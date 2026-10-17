@@ -34,6 +34,17 @@ function selectionLimit(group: MenuModifierGroup) {
   return (group.minSelections ?? 0) > 0 ? 1 : configuredMaximum;
 }
 
+function groupHint(group: MenuModifierGroup, selectedCount: number) {
+  const minimum = group.minSelections ?? 0;
+  const maximum = selectionLimit(group);
+  if (selectedCount < minimum) {
+    const missing = minimum - selectedCount;
+    return `Falta${missing === 1 ? "" : "n"} ${missing} selección${missing === 1 ? "" : "es"}`;
+  }
+  if (minimum > 0 && maximum === minimum) return `Elige ${minimum} opción${minimum === 1 ? "" : "es"}`;
+  return minimum > 0 ? `Mínimo ${minimum} · máximo ${maximum}` : `Opcional · máximo ${maximum}`;
+}
+
 export function ProductCustomizer({
   item,
   restaurant,
