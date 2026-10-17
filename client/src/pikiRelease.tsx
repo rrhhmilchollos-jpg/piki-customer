@@ -10,6 +10,19 @@ import {
 import { shouldShowPushConsent } from "./pushConsentPolicy";
 
 type GateState = "checking" | "ready" | "required" | "error";
+
+async function forceNetworkPwaReload(): Promise<never> {
+  const registrations = await navigator.serviceWorker?.getRegistrations() ?? [];
+  await Promise.all(registrations.map((registration) => registration.unregister()));
+  if ("caches" in window) {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key.startsWith("piki-")).map((key) => caches.delete(key)));
+  }
+  const url = new URL(window.location.href);
+  url.searchParams.set("piki_update", String(Date.now()));
+  window.location.replace(url.toString());
+  return new Promise(() => undefined);
+}
 type WorkerActivation = { activated: boolean; controllerChanged: boolean; hadController: boolean };
 
 const apiOrigin = (import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "");
@@ -314,12 +327,7 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
     try {
       const registration = await registerWorker();
       const activation = await activateUpdatedWorker(registration);
-      if (!activation.activated) {
-        setUpdating(false);
-        setDeferredUpdate(true);
-        setDetail("La nueva versión todavía se está descargando. Mantén esta PWA abierta y vuelve a intentarlo cuando esté lista.");
-        return;
-      }
+      if (!activation.activated) await forceNetworkPwaReload();
       controllerChangedRef.current = activation.controllerChanged;
       if (activation.controllerChanged) {
         reloadAfterControllerChange();

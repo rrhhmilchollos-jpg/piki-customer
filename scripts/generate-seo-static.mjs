@@ -107,6 +107,33 @@ const pages = [
   },
 ];
 
+
+// Catalog-backed profiles. These pages describe the public PIKI catalog without
+// inventing addresses, opening hours, reviews, prices, or permanent availability.
+const restaurantPages = [
+  { id: "kfc-xativa", name: "KFC Xàtiva", slug: "kfc-xativa", cuisine: "Pollo · Americana", tagline: "Pollo crujiente y favoritos para compartir.", image: "https://images.unsplash.com/photo-1562967916-eb82221dfb92?auto=format&fit=crop&w=1200&q=80", menu: ["Bucket de pollo crujiente", "Burger de pollo", "Alitas picantes", "Patatas clásicas"] },
+  { id: "solera", name: "Solera Cocina Viva", slug: "solera-cocina-viva", cuisine: "Mediterránea · Tapas", tagline: "Producto local, fuego lento y mucho verde.", image: "https://pikidelivery.com/manus-storage/mesago-hero_6c5f0245.jpg", menu: ["Berenjena ahumada", "Pollo al limón", "Ensalada de tomate", "Tarta vasca"] },
+  { id: "taller-verde", name: "Taller Verde", slug: "taller-verde", cuisine: "Vegana · Bowls", tagline: "Bowls que viajan bien y saben mejor.", image: "https://pikidelivery.com/manus-storage/mesago-bowl_0c8f947b.jpg", menu: ["Bowl umami", "Bowl de temporada", "Hummus de remolacha", "Té melocotón"] },
+  { id: "forno-rossi", name: "Forno Rossi", slug: "forno-rossi", cuisine: "Pizza · Italiana", tagline: "Masa de 48 horas, borde alto, sin prisa.", image: "https://pikidelivery.com/manus-storage/mesago-pizza_52125c0e.jpg", menu: ["Margherita DOP", "Diavola", "Zucca", "Tiramisú"] },
+  { id: "nori-club", name: "Nori Club", slug: "nori-club", cuisine: "Japonesa · Sushi", tagline: "Sushi diario, cortes limpios, sabores honestos.", image: "https://pikidelivery.com/manus-storage/mesago-bowl_0c8f947b.jpg", menu: ["Maki salmón", "Tartar de atún", "Gyozas de verduras", "Mochi de mango"] },
+  { id: "brasa-callejera", name: "Brasa Callejera", slug: "brasa-callejera", cuisine: "Parrilla · Mediterránea", tagline: "Brasas, bocados y cocina de barrio.", image: "https://pikidelivery.com/manus-storage/mesago-hero_6c5f0245.jpg", menu: [] },
+].map((restaurant) => ({
+  ...restaurant,
+  path: `/restaurante/${restaurant.slug}-xativa`,
+  title: `${restaurant.name} en Xàtiva | PIKI Delivery`,
+  description: `Consulta la ficha de ${restaurant.name} en Xàtiva: cocina, carta de referencia y disponibilidad de pedido a domicilio en PIKI.`,
+  heading: `${restaurant.name} en Xàtiva`,
+  eyebrow: `Catálogo PIKI · ${restaurant.cuisine}`,
+  lead: `${restaurant.tagline} Consulta en PIKI si aparece disponible para tu dirección antes de pedir.`,
+  sections: [
+    ["Ficha local de PIKI", `${restaurant.name} aparece en el catálogo público de PIKI para Xàtiva. La disponibilidad, el horario y las condiciones se validan por dirección en el servicio oficial.`],
+    ["Carta de referencia", restaurant.menu.length ? `Entre las opciones de referencia figuran ${restaurant.menu.join(", ")}. La carta y los precios visibles en PIKI son la información válida antes de confirmar.` : "La carta se muestra en PIKI cuando el establecimiento y la dirección están disponibles para pedido."],
+    ["Cómo comprobar el reparto", "Introduce tu dirección en PIKI, revisa si el establecimiento aparece operativo y confirma el total, las tarifas y el tiempo estimado en el checkout."],
+  ],
+  cta: ["Comprobar disponibilidad en PIKI", "/"],
+}));
+const allPages = [...pages, ...restaurantPages];
+
 const esc = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const absolute = (value) => `${origin}${value === "/" ? "/" : value}`;
 const links = [
@@ -116,10 +143,17 @@ const links = [
   ["Hazte partner", "/hazte-partner-xativa"],
   ["Cobertura", "/cobertura"],
   ["Únete a PIKI", "/unete"],
+  ...restaurantPages.map((page) => [page.name, page.path]),
 ];
 
 function jsonLd(page) {
   const pageUrl = absolute(page.path);
+  const restaurantSchema = page.id && page.name ? {
+    "@type": "Restaurant", "@id": `${pageUrl}#restaurant`, name: page.name, url: pageUrl,
+    image: page.image, description: page.description, servesCuisine: page.cuisine,
+    areaServed: { "@type": "City", name: "Xàtiva", containedInPlace: { "@type": "AdministrativeArea", name: "Valencia" } },
+    parentOrganization: { "@id": `${origin}/#organization` },
+  } : null;
   return JSON.stringify({
     "@context": "https://schema.org",
     "@graph": [
@@ -127,6 +161,7 @@ function jsonLd(page) {
       { "@type": "WebSite", "@id": `${origin}/#website`, url: `${origin}/`, name: "PIKI Delivery", inLanguage: "es-ES", publisher: { "@id": `${origin}/#organization` } },
       { "@type": "WebPage", "@id": `${pageUrl}#webpage`, url: pageUrl, name: page.title, description: page.description, inLanguage: "es-ES", isPartOf: { "@id": `${origin}/#website` }, about: { "@id": `${origin}/#service` } },
       { "@type": "Service", "@id": `${origin}/#service`, name: "PIKI Delivery en Xàtiva", description: "Servicio digital para consultar opciones de comida a domicilio disponibles según la dirección del cliente.", serviceType: "Food delivery service", areaServed: { "@type": "City", name: "Xàtiva" }, provider: { "@id": `${origin}/#organization` }, url: `${origin}/comida-a-domicilio-xativa` },
+      ...(restaurantSchema ? [restaurantSchema] : []),
       { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "PIKI Delivery", item: `${origin}/` }, { "@type": "ListItem", position: 2, name: page.heading, item: pageUrl }] },
     ],
   }).replace(/</g, "\\u003c");
@@ -135,6 +170,7 @@ function jsonLd(page) {
 function pageHtml(page) {
   const pageUrl = absolute(page.path);
   const cards = page.sections.map(([title, body]) => `<article><h2>${esc(title)}</h2><p>${esc(body)}</p></article>`).join("\n");
+  const restaurantBlock = page.id && page.name ? `<section class="restaurant"><h2>Sobre ${esc(page.name)}</h2><p>${esc(page.cuisine)} · ${esc(page.tagline)}</p><p>Esta ficha describe el catálogo público de PIKI en Xàtiva. La disponibilidad real se confirma por dirección y puede cambiar.</p>${page.menu?.length ? `<h3>Opciones de carta de referencia</h3><ul>${page.menu.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>` : ""}</section>` : "";
   const nav = links.map(([label, href]) => `<a href="${href}">${esc(label)}</a>`).join("\n");
   return `<!doctype html>
 <html lang="es-ES">
@@ -162,11 +198,11 @@ function pageHtml(page) {
   <meta name="twitter:description" content="${esc(page.description)}">
   <script type="application/ld+json">${jsonLd(page)}</script>
   <title>${esc(page.title)}</title>
-  <style>body{margin:0;background:#fffdf5;color:#171715;font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.wrap{max-width:1040px;margin:auto;padding:0 22px}.nav{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:1px solid #ece3d9}.brand{font-size:26px;font-weight:900;letter-spacing:-.06em;color:#171715;text-decoration:none}.brand span{color:#dc5c35}.links{display:flex;gap:14px;flex-wrap:wrap}.links a{font-size:14px;font-weight:700;color:#4e5a50;text-decoration:none}.hero{padding:82px 0 44px}.eyebrow{display:inline-block;background:#fff4be;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.hero h1{max-width:800px;margin:20px 0 18px;font-size:clamp(42px,7vw,80px);line-height:.95;letter-spacing:-.07em}.lead{max-width:720px;font-size:20px;color:#536057}.cta{display:inline-block;margin-top:26px;background:#171715;border-radius:999px;padding:13px 20px;color:#ffd72e;font-weight:800;text-decoration:none}.grid{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr));padding:28px 0 64px}.grid article{border:1px solid #eadfd4;border-radius:22px;background:#fff;padding:24px}.grid h2{margin:0;font-size:22px;letter-spacing:-.04em}.grid p{color:#5b695f}.local{margin:12px 0 60px;border-radius:22px;background:#f7f1e7;padding:28px}.local h2{margin-top:0}.footer{border-top:1px solid #ece3d9;padding:28px 0;color:#607065;font-size:14px}@media(max-width:760px){.grid{grid-template-columns:1fr}.hero{padding-top:52px}.links{gap:10px}.links a{font-size:12px}}</style>
+  <style>body{margin:0;background:#fffdf5;color:#171715;font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.wrap{max-width:1040px;margin:auto;padding:0 22px}.nav{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:1px solid #ece3d9}.brand{font-size:26px;font-weight:900;letter-spacing:-.06em;color:#171715;text-decoration:none}.brand span{color:#dc5c35}.links{display:flex;gap:14px;flex-wrap:wrap}.links a{font-size:14px;font-weight:700;color:#4e5a50;text-decoration:none}.hero{padding:82px 0 44px}.eyebrow{display:inline-block;background:#fff4be;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.hero h1{max-width:800px;margin:20px 0 18px;font-size:clamp(42px,7vw,80px);line-height:.95;letter-spacing:-.07em}.lead{max-width:720px;font-size:20px;color:#536057}.cta{display:inline-block;margin-top:26px;background:#171715;border-radius:999px;padding:13px 20px;color:#ffd72e;font-weight:800;text-decoration:none}.grid{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr));padding:28px 0 64px}.grid article{border:1px solid #eadfd4;border-radius:22px;background:#fff;padding:24px}.grid h2{margin:0;font-size:22px;letter-spacing:-.04em}.grid p{color:#5b695f}.restaurant{margin:0 0 34px;border-radius:22px;background:#fff4be;padding:28px}.restaurant h2{margin-top:0}.restaurant ul{margin:8px 0 0;padding-left:22px}.local{margin:12px 0 60px;border-radius:22px;background:#f7f1e7;padding:28px}.local h2{margin-top:0}.footer{border-top:1px solid #ece3d9;padding:28px 0;color:#607065;font-size:14px}@media(max-width:760px){.grid{grid-template-columns:1fr}.hero{padding-top:52px}.links{gap:10px}.links a{font-size:12px}}</style>
 </head>
 <body>
   <header class="wrap"><nav class="nav" aria-label="Navegación principal"><a class="brand" href="/" aria-label="PIKI Delivery, inicio">PIKI<span>.</span></a><div class="links">${nav}</div></nav></header>
-  <main class="wrap"><section class="hero"><span class="eyebrow">${esc(page.eyebrow)}</span><h1>${esc(page.heading)}</h1><p class="lead">${esc(page.lead)}</p><a class="cta" href="${page.cta[1]}">${esc(page.cta[0])}</a></section><section class="grid">${cards}</section><section class="local"><h2>Información oficial de PIKI Delivery</h2><p>PIKI Delivery es una plataforma digital vinculada a Xàtiva, Valencia, España. La disponibilidad de comercios, productos, precios y reparto se confirma para cada dirección dentro del servicio.</p><div class="links">${nav}</div></section></main>
+  <main class="wrap"><section class="hero"><span class="eyebrow">${esc(page.eyebrow)}</span><h1>${esc(page.heading)}</h1><p class="lead">${esc(page.lead)}</p><a class="cta" href="${page.cta[1]}">${esc(page.cta[0])}</a></section>${restaurantBlock}<section class="grid">${cards}</section><section class="local"><h2>Información oficial de PIKI Delivery</h2><p>PIKI Delivery es una plataforma digital vinculada a Xàtiva, Valencia, España. La disponibilidad de comercios, productos, precios y reparto se confirma para cada dirección dentro del servicio.</p><div class="links">${nav}</div></section></main>
   <footer class="wrap footer">PIKI Delivery · Xàtiva, Valencia, España · <a href="${origin}/">Web oficial</a></footer>
 </body>
 </html>`;
@@ -187,7 +223,7 @@ function appShellPage(template, page, robots = "index,follow,max-image-preview:l
 
 fs.mkdirSync(dist, { recursive: true });
 const appTemplate = fs.readFileSync(path.join(dist, "index.html"), "utf8");
-for (const page of pages) {
+for (const page of allPages) {
   // The home and onboarding pages retain their Vite bundles: they contain the
   // live ordering and application forms. Local information pages are rendered
   // as static HTML so crawlers and AI systems can consume their content first.
@@ -217,13 +253,13 @@ for (const page of privateRoutes) {
 
 const publicDir = path.join(root, "client", "public");
 fs.mkdirSync(publicDir, { recursive: true });
-const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((page) => `  <url><loc>${absolute(page.path)}</loc><lastmod>${lastmod}</lastmod><changefreq>weekly</changefreq><priority>${page.path === "/" ? "1.0" : "0.8"}</priority></url>`).join("\n")}\n</urlset>\n`;
-const robots = `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nDisallow: /checkout/\nDisallow: /admin\nDisallow: /fleet/\nDisallow: /rider/\nDisallow: /riders\nDisallow: /partners\n\nSitemap: ${origin}/sitemap.xml\n`;
-const llms = `# PIKI Delivery\n\n> Plataforma de comida a domicilio vinculada a Xàtiva, Valencia, España.\n\n## Información verificable\n\n- Nombre: PIKI Delivery\n- Municipio de referencia: Xàtiva, Valencia, España\n- Servicio: consultar restaurantes y opciones de comida a domicilio disponibles según la dirección introducida por el cliente.\n- No afirmar que una zona, comercio, horario, precio, tiempo o pedido está disponible sin validarlo en el servicio oficial.\n\n## Páginas oficiales\n\n${pages.map((page) => `- [${page.title}](${absolute(page.path)}): ${page.description}`).join("\n")}\n\n## Contacto y disponibilidad\n\nLa disponibilidad, oferta, precios y condiciones cambian según la dirección y la operación. Remitir al usuario a ${origin}/ para validar información actual.\n`;
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${allPages.map((page) => `  <url><loc>${absolute(page.path)}</loc><lastmod>${lastmod}</lastmod><changefreq>weekly</changefreq><priority>${page.path === "/" ? "1.0" : page.id ? "0.7" : "0.8"}</priority></url>`).join("\n")}\n</urlset>\n`;
+const robots = `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nDisallow: /checkout/\nDisallow: /admin\nDisallow: /fleet/\nDisallow: /rider/\nDisallow: /riders\nDisallow: /partners\n\nSitemap: ${origin}/sitemap.xml\nSitemap: ${origin}/news-sitemap.xml\n`;
+const llms = `# PIKI Delivery\n\n> Plataforma de comida a domicilio vinculada a Xàtiva, Valencia, España.\n\n## Información verificable\n\n- Nombre: PIKI Delivery\n- Municipio de referencia: Xàtiva, Valencia, España\n- Servicio: consultar restaurantes y opciones de comida a domicilio disponibles según la dirección introducida por el cliente.\n- No afirmar que una zona, comercio, horario, precio, tiempo o pedido está disponible sin validarlo en el servicio oficial.\n\n## Páginas oficiales\n\n${allPages.map((page) => `- [${page.title}](${absolute(page.path)}): ${page.description}`).join("\n")}\n\n## Catálogo de restaurantes\n\n${restaurantPages.map((page) => `- [${page.name}](${absolute(page.path)}): ficha pública de catálogo PIKI para Xàtiva; comprobar disponibilidad por dirección.`).join("\n")}\n\n## Contacto y disponibilidad\n\nLa disponibilidad, oferta, precios y condiciones cambian según la dirección y la operación. Remitir al usuario a ${origin}/ para validar información actual.\n`;
 const llmsFull = `${llms}\n## Preguntas frecuentes\n\n### ¿PIKI opera en toda Xàtiva?\nLa cobertura se confirma por dirección dentro de la aplicación.\n\n### ¿PIKI entrega en municipios cercanos?\nLa información pública menciona municipios cercanos a Xàtiva. La disponibilidad real depende de la dirección y de la operación actual.\n\n### ¿Cómo solicitar información para ser rider o partner?\nLa página oficial de incorporación es ${origin}/unete. Enviar una solicitud no supone alta automática.\n`;
 for (const [file, content] of Object.entries({ "sitemap.xml": sitemap, "robots.txt": robots, "llms.txt": llms, "llms-full.txt": llmsFull })) {
   fs.writeFileSync(path.join(publicDir, file), content);
   fs.writeFileSync(path.join(dist, file), content);
 }
 
-console.log(`Generated ${pages.length} static SEO pages and discovery files.`);
+console.log(`Generated ${allPages.length} static SEO pages and discovery files.`);
