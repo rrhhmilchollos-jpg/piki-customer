@@ -26,22 +26,12 @@ function initialSelections(item: MenuItem) {
   );
 }
 
-function groupHint(group: MenuModifierGroup, selectedCount: number) {
-  const minimum = group.minSelections ?? 0;
-  const maximum = group.maxSelections ?? group.options.length;
-
-  if (selectedCount < minimum) {
-    const missing = minimum - selectedCount;
-    return `Falta${missing === 1 ? "" : "n"} ${missing} selección${missing === 1 ? "" : "es"}`;
-  }
-
-  if (minimum > 0 && maximum === minimum) {
-    return `Elige ${minimum} opción${minimum === 1 ? "" : "es"}`;
-  }
-
-  return minimum > 0
-    ? `Mínimo ${minimum} · máximo ${maximum}`
-    : `Opcional · máximo ${maximum}`;
+function selectionLimit(group: MenuModifierGroup) {
+  const configuredMaximum = group.maxSelections ?? group.options.length;
+  // Pan, proteína, bebida, etc. son grupos obligatorios de elección única.
+  // Algunos menús antiguos llegaron con maxSelections 2/3 y el cliente
+  // terminaba permitiendo combinaciones inválidas aunque fueran obligatorios.
+  return (group.minSelections ?? 0) > 0 ? 1 : configuredMaximum;
 }
 
 export function ProductCustomizer({
@@ -68,7 +58,7 @@ export function ProductCustomizer({
   const isValid = groups.every(group => {
     const count = selected[group.id]?.length ?? 0;
     const minimum = group.minSelections ?? 0;
-    const maximum = group.maxSelections ?? group.options.length;
+    const maximum = selectionLimit(group);
     return count >= minimum && count <= maximum;
   });
   const imageSource = item.image || restaurant?.image;
@@ -88,7 +78,7 @@ export function ProductCustomizer({
   }, [onClose]);
 
   const setOption = (group: MenuModifierGroup, optionId: string) => {
-    const maximum = group.maxSelections ?? group.options.length;
+    const maximum = selectionLimit(group);
     const minimum = group.minSelections ?? 0;
 
     setSelected(current => {
@@ -187,7 +177,7 @@ export function ProductCustomizer({
             <div className="space-y-7">
               {groups.map(group => {
                 const chosen = selected[group.id] ?? [];
-                const maximum = group.maxSelections ?? group.options.length;
+                const maximum = selectionLimit(group);
                 const minimum = group.minSelections ?? 0;
                 const singleChoice = maximum === 1;
                 const hasMissingRequiredSelection = chosen.length < minimum;
