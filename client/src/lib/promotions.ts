@@ -21,8 +21,8 @@ export const promotionCampaigns: PromotionCampaign[] = [
     active: true,
     eyebrow: "Comparte PIKI",
     title: "Invita a tu gente y preparad el próximo pedido",
-    description: "Anima a tus familiares y amigos a registrarse en PIKI y a descubrir los comercios locales que te acercamos.",
-    finePrint: "Las recompensas y condiciones se activarán y mostrarán aquí cuando la campaña esté habilitada.",
+    description: "Comparte tu código PIKI con familiares y amigos. Cuando una persona nueva se registre y complete su primer pedido, tendrás envío gratis en tu próximo pedido.",
+    finePrint: "Una recompensa por cada referido válido. El beneficio se activa una sola vez y se consume automáticamente en el siguiente checkout.",
     ctaLabel: "Registrarme en PIKI",
   },
   {

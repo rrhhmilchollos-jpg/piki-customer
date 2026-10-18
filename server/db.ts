@@ -26,6 +26,7 @@ let _db: ReturnType<typeof drizzle> | null = null;
 let _chatTableReady = false;
 let _orderNoteReady = false;
 let _customerProfileReady = false;
+let _referralColumnsReady = false;
 
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
@@ -48,6 +49,15 @@ export async function getDb() {
           "ALTER TABLE `users` ADD COLUMN `deliveryLongitude` varchar(32) NULL",
         ]) { try { await _db.execute(sql.raw(statement)); } catch { /* La columna ya existe. */ } }
         _customerProfileReady = true;
+      }
+      if (!_referralColumnsReady) {
+        for (const statement of [
+          "ALTER TABLE `users` ADD COLUMN `referralCode` varchar(20) NULL UNIQUE",
+          "ALTER TABLE `users` ADD COLUMN `referredByCode` varchar(20) NULL",
+          "ALTER TABLE `users` ADD COLUMN `referralRewardAvailable` int NOT NULL DEFAULT 0",
+          "ALTER TABLE `users` ADD COLUMN `referralRewardUsedAt` timestamp NULL",
+        ]) { try { await _db.execute(sql.raw(statement)); } catch { /* La columna ya existe. */ } }
+        _referralColumnsReady = true;
       }
     } catch (error) {
       console.warn("[Database] Failed to connect:", error);
@@ -106,6 +116,8 @@ export async function createCredentialUser(input: {
   email: string;
   passwordHash: string;
   role: "user" | "partner" | "rider";
+  referralCode?: string | null;
+  referredByCode?: string | null;
 }) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
@@ -116,9 +128,41 @@ export async function createCredentialUser(input: {
     passwordHash: input.passwordHash,
     loginMethod: "email",
     role: input.role,
+    referralCode: input.referralCode ?? null,
+    referredByCode: input.referredByCode ?? null,
     lastSignedIn: new Date(),
   });
   return getUserByOpenId(input.openId);
+}
+export async function getUserByReferralCode(code: string) {
+  const db = await getDb();
+  if (!db) return null;
+  const rows = await db.select().from(users).where(eq(users.referralCode, code.trim().toUpperCase())).limit(1);
+  return rows[0] ?? null;
+}
+export async function ensureUserReferralCode(openId: string, code: string) {
+  const db = await getDb();
+  if (!db) return null;
+  await db.update(users).set({ referralCode: code }).where(and(eq(users.openId, openId), isNull(users.referralCode)));
+  return getUserByOpenId(openId);
+}
+export async function activateReferralReward(referrerOpenId: string) {
+  const db = await getDb();
+  if (!db) return false;
+  await db.update(users).set({ referralRewardAvailable: 1, referralRewardUsedAt: null }).where(eq(users.openId, referrerOpenId));
+  return true;
+}
+export async function consumeReferralAttribution(openId: string) {
+  const db = await getDb();
+  if (!db) return false;
+  await db.update(users).set({ referredByCode: null }).where(eq(users.openId, openId));
+  return true;
+}
+export async function consumeReferralReward(openId: string) {
+  const db = await getDb();
+  if (!db) return false;
+  const result = await db.update(users).set({ referralRewardAvailable: 0, referralRewardUsedAt: new Date() }).where(and(eq(users.openId, openId), eq(users.referralRewardAvailable, 1), isNull(users.referralRewardUsedAt)));
+  return Number(result[0].affectedRows || 0) === 1;
 }
 
 export async function updateUserPassword(input: { userId: number; passwordHash: string }) {

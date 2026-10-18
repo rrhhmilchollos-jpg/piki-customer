@@ -14,6 +14,10 @@ import {
   createDeliveryZone,
   createFleet,
   createCredentialUser,
+  activateReferralReward,
+  consumeReferralReward,
+  consumeReferralAttribution,
+  ensureUserReferralCode,
   createOrderRecord,
   createOpsAuditEvent,
   createPartnerStoreRecord,
@@ -28,6 +32,8 @@ import {
   deleteOrderMessages,
   getPartnerStore,
   getUserByEmail,
+  getUserByOpenId,
+  getUserByReferralCode,
   listAdminPartnerStores,
   listAllRiderDocuments,
   listDeliveryIncidents,
@@ -190,9 +196,9 @@ async function dispatchReadyOrderPush(order: { publicCode: string; restaurantNam
   const candidates = (await listRiderProfiles()).filter((rider) => rider.status === "active" && rider.documentsStatus === "verified" && rider.availability === "available");
   return notifyRidersOfReadyOrder({ orderId: order.publicCode, restaurant: order.restaurantName, address: order.address, riderOpenIds: candidates.map((rider) => rider.riderOpenId) });
 }
-function publicAccount(user: { id: number; name: string | null; email: string | null; phone?: string | null; address?: string | null; locality?: string | null; deliveryLatitude?: string | null; deliveryLongitude?: string | null; role: string; createdAt: Date; lastSignedIn: Date } | null) {
+function publicAccount(user: { id: number; name: string | null; email: string | null; phone?: string | null; address?: string | null; locality?: string | null; deliveryLatitude?: string | null; deliveryLongitude?: string | null; referralCode?: string | null; referralRewardAvailable?: number; role: string; createdAt: Date; lastSignedIn: Date } | null) {
   if (!user) return null;
-  return { id: user.id, name: user.name, email: user.email, phone: user.phone ?? null, address: user.address ?? null, locality: user.locality ?? null, deliveryLocation: user.deliveryLatitude && user.deliveryLongitude ? { latitude: Number(user.deliveryLatitude), longitude: Number(user.deliveryLongitude) } : null, role: user.role, createdAt: user.createdAt, lastSignedIn: user.lastSignedIn };
+  return { id: user.id, name: user.name, email: user.email, phone: user.phone ?? null, address: user.address ?? null, locality: user.locality ?? null, deliveryLocation: user.deliveryLatitude && user.deliveryLongitude ? { latitude: Number(user.deliveryLatitude), longitude: Number(user.deliveryLongitude) } : null, referralCode: user.referralCode ?? null, referralRewardAvailable: Number(user.referralRewardAvailable || 0) === 1, role: user.role, createdAt: user.createdAt, lastSignedIn: user.lastSignedIn };
 }
 async function setCredentialSession(ctx: { res: any; req: any }, user: { openId: string; name: string | null }) {
   const sessionToken = await sdk.createSessionToken(user.openId, { name: user.name || "Manduca" , expiresInMs: ONE_YEAR_MS });
@@ -203,15 +209,22 @@ async function setCredentialSession(ctx: { res: any; req: any }, user: { openId:
 export const appRouter = router({
   system: systemRouter,
   auth: router({
-    me: publicProcedure.query((opts) => publicAccount(opts.ctx.user)),
-    register: publicProcedure.input(z.object({ name: z.string().trim().min(2).max(160), email, password })).mutation(async ({ input, ctx }) => {
+    me: publicProcedure.query(async (opts) => {
+      if (!opts.ctx.user) return null;
+      const current = await getUserByOpenId(opts.ctx.user.openId);
+      const user = current?.referralCode ? current : await ensureUserReferralCode(opts.ctx.user.openId, `PIKI-${nanoid(6).toUpperCase()}`);
+      return publicAccount(user || opts.ctx.user);
+    }),
+    register: publicProcedure.input(z.object({ name: z.string().trim().min(2).max(160), email, password, referralCode: z.string().trim().toUpperCase().regex(/^PIKI-[A-Z0-9]{6}$/).optional() })).mutation(async ({ input, ctx }) => {
       const existing = await getUserByEmail(input.email);
       if (existing) throw new TRPCError({ code: "CONFLICT", message: "Ya existe una cuenta con este email. Inicia sesión o recupera tu contraseña." });
       const openId = `email_${nanoid(30)}`;
-      const user = await createCredentialUser({ openId, name: input.name, email: input.email, passwordHash: await hash(input.password, 12), role: "user" });
+      const referrer = input.referralCode ? await getUserByReferralCode(input.referralCode) : null;
+      if (input.referralCode && !referrer) throw new TRPCError({ code: "BAD_REQUEST", message: "El código de invitación no es válido o ya no está activo." });
+      const user = await createCredentialUser({ openId, name: input.name, email: input.email, passwordHash: await hash(input.password, 12), role: "user", referralCode: `PIKI-${nanoid(6).toUpperCase()}`, referredByCode: referrer?.referralCode ?? null });
       if (!user) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "No se pudo crear tu cuenta. Inténtalo de nuevo." });
       await setCredentialSession(ctx, user);
-      return { user: { id: user.id, name: user.name, email: user.email, role: user.role } };
+      return { user: { id: user.id, name: user.name, email: user.email, role: user.role, referralCode: user.referralCode } };
     }),
     login: publicProcedure.input(z.object({ email, password })).mutation(async ({ input, ctx }) => {
       const user = await getUserByEmail(input.email);
@@ -303,18 +316,29 @@ export const appRouter = router({
         throw new TRPCError({ code: "PRECONDITION_FAILED", message: "El pago online no está disponible temporalmente. Puedes seleccionar efectivo al recibir." });
       }
       if (!input.deliveryLocation) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Selecciona una dirección validada de la lista para poder despachar el pedido." });
-      const { restaurant, quote } = buildOrderQuote(
+      const customer = await getUserByOpenId(ctx.user.openId);
+      const referralRewardApplied = Number(customer?.referralRewardAvailable || 0) === 1;
+      const { restaurant, quote: baseQuote } = buildOrderQuote(
         input.restaurantId,
         input.items,
         await customerCatalogue(),
       );
+      const quote = referralRewardApplied ? { ...baseQuote, deliveryCents: 0, totalCents: baseQuote.totalCents - baseQuote.deliveryCents } : baseQuote;
       const code = publicCode();
       const paymentMethod = input.paymentMethod === "cash" ? "cash" : "stripe";
       const canonicalWritten = await writeCanonicalOrder({ publicCode: code, restaurantId: restaurant.id, customerOpenId: ctx.user?.openId ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending", paymentMethod, deliveryLocation: input.deliveryLocation });
       if (!canonicalWritten) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "La API central no está disponible; el pedido no se ha confirmado." });
       const stored = await createOrderRecord({ publicCode: code, restaurantId: restaurant.id, restaurantName: restaurant.name, customerOpenId: ctx.user?.openId ?? null, customerName: input.customerName ?? ctx.user?.name ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending" });
       if (!stored) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "No fue posible guardar el pedido; inténtalo de nuevo." });
+      if (customer?.referredByCode) {
+        const referrer = await getUserByReferralCode(customer.referredByCode);
+        if (referrer && referrer.openId !== customer.openId) {
+          await activateReferralReward(referrer.openId);
+          await consumeReferralAttribution(customer.openId);
+        }
+      }
       if (paymentMethod === "cash") {
+        if (referralRewardApplied) await consumeReferralReward(ctx.user.openId);
         void notifyPartnersOfNewOrder({ orderCode: stored.publicCode, restaurant: stored.restaurantName, address: stored.address, customerName: stored.customerName, totalCents: stored.totalCents });
         return { orderId: code, checkoutUrl: null, totalCents: quote.totalCents, paymentMethod: "cash" as const, paymentState: "pending_cash_collection" as const, cashDueAtDelivery: true };
       }
@@ -332,6 +356,7 @@ export const appRouter = router({
           stripeCheckoutSessionId: session.id,
           stripePaymentIntentId: typeof session.payment_intent === "string" ? session.payment_intent : null,
         });
+        if (referralRewardApplied) await consumeReferralReward(ctx.user.openId);
         return { orderId: code, checkoutUrl: session.url, totalCents: quote.totalCents, paymentMethod: "stripe" as const, paymentState: "pending_payment" as const, cashDueAtDelivery: false };
       } catch (error) {
         await updateOrderRecord(code, { paymentState: "failed", status: "cancelled" });
