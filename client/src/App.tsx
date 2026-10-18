@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { useAuth } from "./_core/hooks/useAuth";
+import { connectPublicCatalogRealtime, invalidateCatalogQueries } from "./lib/catalogRealtime";
 import { connectCustomerRealtime } from "./lib/realtime";
 import Home from "./pages/Home";
 
@@ -66,6 +67,39 @@ function CustomerRealtimeBridge() {
   return null;
 }
 
+function CustomerCatalogRealtimeBridge() {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    // This bundle also serves operational surfaces. Only the anonymous/public
+    // customer catalogue needs the public event stream.
+    if (window.location.pathname !== "/") return;
+
+    const revalidateCatalogue = () => {
+      void invalidateCatalogQueries(queryClient);
+    };
+    const stop = connectPublicCatalogRealtime({
+      onReady: revalidateCatalogue,
+      onCatalogUpdated: (payload) => {
+        void invalidateCatalogQueries(queryClient, payload);
+      },
+    });
+    const revalidateWhenVisible = () => {
+      if (document.visibilityState === "visible") revalidateCatalogue();
+    };
+    const fallback = window.setInterval(revalidateWhenVisible, 20_000);
+
+    window.addEventListener("focus", revalidateWhenVisible);
+    document.addEventListener("visibilitychange", revalidateWhenVisible);
+    return () => {
+      stop();
+      window.clearInterval(fallback);
+      window.removeEventListener("focus", revalidateWhenVisible);
+      document.removeEventListener("visibilitychange", revalidateWhenVisible);
+    };
+  }, [queryClient]);
+  return null;
+}
+
 function RouteAppManifest() {
   useEffect(() => {
     const path = window.location.pathname;
@@ -89,6 +123,7 @@ export default function App() {
       <ThemeProvider defaultTheme="light">
         <TooltipProvider>
           <Toaster position="top-center" richColors />
+          <CustomerCatalogRealtimeBridge />
           <CustomerRealtimeBridge />
           <RouteAppManifest />
           <Router />

@@ -20,6 +20,13 @@
       ]
     },
     {
+      "source": "/api/v1/catalog/events",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store, no-cache, max-age=0, must-revalidate" },
+        { "key": "X-Accel-Buffering", "value": "no" }
+      ]
+    },
+    {
       "source": "/manifest.json",
       "headers": [
         { "key": "Cache-Control", "value": "no-cache, max-age=0, must-revalidate" }
@@ -65,6 +72,10 @@
     {
       "source": "/api/trpc/:path*",
       "destination": "https://api.pikidelivery.com/api/trpc/:path*"
+    },
+    {
+      "source": "/api/v1/catalog/events",
+      "destination": "https://api.pikidelivery.com/api/v1/catalog/events"
     },
     {
       "source": "/api/v1/:path*",

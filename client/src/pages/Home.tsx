@@ -286,6 +286,38 @@ export default function Home() {
     return Array.from(sections.entries()).map(([label, items]) => ({ label, items }));
   }, [selectedRestaurant?.menu]);
   useEffect(() => {
+    if (!restaurants) return;
+
+    // The catalogue list contains each public menu. Keep the open detail and
+    // customizer bound to its refreshed restaurant instead of retaining an
+    // object captured before a partner changed a product or availability.
+    if (selectedRestaurant) {
+      const refreshed = restaurants.find((restaurant) => restaurant.id === selectedRestaurant.id);
+      if (!refreshed || !isRestaurantOrderable(refreshed)) {
+        setSelectedRestaurant(null);
+        setRestaurantInfoOpen(false);
+      } else if (refreshed !== selectedRestaurant) {
+        setSelectedRestaurant(refreshed);
+      }
+    }
+    setCustomizing((current) => {
+      if (!current) return current;
+      const restaurant = restaurants.find((candidate) => candidate.id === current.restaurant.id);
+      const item = restaurant?.menu.find((candidate) => candidate.id === current.item.id);
+      return restaurant && item && isRestaurantOrderable(restaurant)
+        ? { restaurant, item }
+        : null;
+    });
+    setCartRestaurant((current) => {
+      if (!current) return current;
+      const refreshed = restaurants.find((restaurant) => restaurant.id === current.id);
+      // An absent result in a filtered search is not evidence that the store
+      // was paused/removed; don't orphan the basket when changing categories.
+      if (!refreshed && (catalogInput.category || catalogInput.query)) return current;
+      return refreshed && isRestaurantOrderable(refreshed) ? refreshed : null;
+    });
+  }, [restaurants, selectedRestaurant, catalogInput]);
+  useEffect(() => {
     const saved = savedDeliveryAddress.data;
     if (!saved?.saved || !saved.address || !saved.deliveryLocation) return;
     setAddress(saved.address); setAddressDraft(saved.address); setDeliveryLocation(saved.deliveryLocation);
