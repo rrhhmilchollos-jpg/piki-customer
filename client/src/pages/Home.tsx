@@ -8,6 +8,7 @@ import { MapView } from "@/components/Map";
 import CustomerNotificationCenter from "@/components/CustomerNotificationCenter";
 import { PikiSplash } from "@/components/PikiSplash";
 import PikiPlusPilot from "@/components/PikiPlusPilot";
+import { activePromotionCampaigns } from "@/lib/promotions";
 import { useAuth } from "@/_core/hooks/useAuth";
 import QRCode from "qrcode";
 import type { MenuItem, ModifierSelection, Restaurant } from "../../../server/catalog";
@@ -27,6 +28,7 @@ import {
   Coffee,
   CreditCard,
   Flame,
+  Gift,
   Home as HomeIcon,
   Info,
   Leaf,
@@ -551,7 +553,23 @@ export default function Home() {
             <div className="relative min-h-[320px] overflow-hidden bg-[#171715] lg:min-h-full"><img src="/piki-hero.webp" alt="Piki: Comida a domicilio: avispa repartidora, comida y app" className="absolute inset-0 h-full w-full object-cover object-center transition duration-700 hover:scale-[1.02]" /><div className="absolute inset-0 bg-gradient-to-r from-[#FFD72E]/18 via-transparent to-[#171715]/15" /><div className="absolute bottom-5 right-5 rounded-2xl bg-[#FFFDF5]/95 p-3.5 shadow-xl backdrop-blur"><div className="flex items-center gap-2"><div className="grid h-9 w-9 place-items-center rounded-xl bg-[#FFD72E] text-[#171715]"><Bike className="h-5 w-5" /></div><div><p className="text-xs font-bold text-[#667267]">Tiempo medio</p><p className="text-sm font-extrabold text-[#171715]">Menos de 30 min</p></div></div></div></div>
           </div>
 	      </section>
-	      <PikiPlusPilot />
+      {activePromotionCampaigns.length > 0 && <section aria-labelledby="promociones-piki" className="mx-auto max-w-7xl px-4 pb-4 sm:px-6 lg:px-8">
+          <div className="overflow-hidden rounded-[1.8rem] border border-[#ead892] bg-[#fff8d9] p-6 shadow-[0_10px_24px_rgba(120,92,20,.08)] sm:p-8">
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex max-w-3xl items-start gap-4">
+                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#FFD72E] text-[#171715]"><Gift className="h-6 w-6" /></div>
+                <div>
+                  <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#9b7511]">{activePromotionCampaigns[0].eyebrow}</p>
+                  <h2 id="promociones-piki" className="mt-1 font-display text-2xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-3xl">{activePromotionCampaigns[0].title}</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-[#665f35]">{activePromotionCampaigns[0].description}</p>
+                  <p className="mt-2 text-xs font-semibold leading-relaxed text-[#82753a]">{activePromotionCampaigns[0].finePrint}</p>
+                </div>
+              </div>
+              <button onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#171715] px-5 py-3 text-sm font-extrabold text-[#FFD72E] transition hover:bg-black active:scale-[.98]">{activePromotionCampaigns[0].ctaLabel}<ArrowRight className="h-4 w-4" /></button>
+            </div>
+          </div>
+        </section>}
+      <PikiPlusPilot />
 
 	      <section id="explorar" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <SectionTitle eyebrow="Elige tu antojo" title="¿Qué te apetece hoy?" />
