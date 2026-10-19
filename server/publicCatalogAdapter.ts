@@ -13,7 +13,9 @@ import type {
 
 const DEFAULT_PUBLIC_CATALOG_URL =
   "https://api.pikidelivery.com/api/v1/catalog/restaurants";
-const CACHE_TTL_MS = 15_000;
+// Render/MongoDB is the catalogue source of truth. Do not keep a process-local
+// snapshot after a Partner publication or the PWA SSE invalidation.
+const CACHE_TTL_MS = 0;
 
 type UnknownRecord = Record<string, unknown>;
 type CachedCatalogue = { expiresAt: number; restaurants: Restaurant[] };
@@ -266,7 +268,8 @@ export async function fetchPublicCatalogue(): Promise<Restaurant[] | null> {
     process.env.PIKI_PUBLIC_CATALOG_URL?.trim() || DEFAULT_PUBLIC_CATALOG_URL;
   try {
     const response = await fetch(endpoint, {
-      headers: { Accept: "application/json" },
+      headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+      cache: "no-store",
       signal: AbortSignal.timeout(5_000),
     });
     if (!response.ok) return null;
