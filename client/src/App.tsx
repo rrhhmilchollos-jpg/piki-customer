@@ -33,6 +33,7 @@ function Router() {
         <Route path="/admin" component={Admin} />
         <Route path="/unete" component={JoinPiki} />
         <Route path="/comida-a-domicilio-xativa"><LocalSeoPage page="food" /></Route>
+        <Route path="/pizza-a-domicilio-xativa"><LocalSeoPage page="pizza" /></Route>
         <Route path="/restaurantes-a-domicilio-xativa"><LocalSeoPage page="restaurants" /></Route>
         <Route path="/hazte-partner-xativa"><LocalSeoPage page="partners" /></Route>
         <Route path="/trabajo-rider-xativa"><LocalSeoPage page="riders" /></Route>
