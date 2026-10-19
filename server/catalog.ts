@@ -59,6 +59,8 @@ export type Restaurant = {
   isActive?: boolean;
   onboardingStatus?: CatalogOnboardingStatus;
   commissionRateBps?: number;
+  /** Only PIKI can enable cash; absent or false means online payment only. */
+  cashPaymentsEnabled?: boolean;
 };
 
 export type ModifierSelection = {
