@@ -137,6 +137,14 @@ export async function fetchOperationalTracking(publicCode: string): Promise<Oper
   const secret = syncSecret(); if (!secret) return null;
   try { const response = await fetch(`${apiUrl}/api/v1/internal/customer-orders/${encodeURIComponent(publicCode)}/tracking`, { headers: { "x-piki-customer-sync-secret": secret } }); return response.ok ? await response.json() as OperationalTracking : null; } catch { return null; }
 }
+export async function confirmOperationalPickup(publicCode: string, pickupCode: string): Promise<{ ok: boolean; message?: string }> {
+  const secret = syncSecret(); if (!secret) return { ok: false, message: "Sin conexión segura con operaciones" };
+  try {
+    const response = await fetch(`${apiUrl}/api/v1/internal/customer-orders/${encodeURIComponent(publicCode)}/pickup`, { method: "POST", headers: { "Content-Type": "application/json", "x-piki-customer-sync-secret": secret }, body: JSON.stringify({ pickupCode }) });
+    const payload = await response.json().catch(() => ({})) as { message?: string };
+    return { ok: response.ok, message: payload.message };
+  } catch { return { ok: false, message: "No se pudo conectar con operaciones" }; }
+}
 export async function fetchOperationalMessages(publicCode: string, customerId: string) {
   const secret = syncSecret(); if (!secret) return null;
   try { const response = await fetch(`${apiUrl}/api/v1/internal/customer-orders/${encodeURIComponent(publicCode)}/messages`, { method: "POST", headers: { "Content-Type": "application/json", "x-piki-customer-sync-secret": secret }, body: JSON.stringify({ action: "list", customerId }) }); return response.ok ? (await response.json() as { messages: Array<{ id: string; senderRole: string; body: string; createdAt: string }> }).messages : null; } catch { return null; }

@@ -69,7 +69,7 @@ import {
   upsertRiderPushSubscription,
   upsertRiderProfile,
 } from "./db";
-import { createCustomerSupportTicket, customerStatusFromOperational, fetchOperationalMessages, fetchOperationalTracking, listCustomerSupportTickets, sendOperationalMessage, syncOperationalOrder, writeCanonicalOrder } from "./operationalSync";
+import { confirmOperationalPickup, createCustomerSupportTicket, customerStatusFromOperational, fetchOperationalMessages, fetchOperationalTracking, listCustomerSupportTickets, sendOperationalMessage, syncOperationalOrder, writeCanonicalOrder } from "./operationalSync";
 import { sendPasswordResetEmail } from "./credentialEmail";
 import { storagePut } from "./storage";
 import { isFreshRiderLocation, mayShareRiderLocation } from "./deliveryTracking";
@@ -470,6 +470,15 @@ export const appRouter = router({
       await updateRiderProfile(ctx.user.openId, { availability: "busy" });
       await audit(ctx.user.openId, "claim_order", "order", input.id);
       return { id: input.id, status: updated?.status ?? "assigned", riderName: updated?.riderName ?? rider.displayName };
+    }),
+    confirmPickup: protectedProcedure.input(z.object({ id: z.string().min(1), pickupCode: z.string().trim().min(4).max(200) })).mutation(async ({ input, ctx }) => {
+      assertRider(ctx.user.role);
+      const current = await getOrderRecord(input.id);
+      if (!current || current.riderOpenId !== ctx.user.openId || current.status !== "assigned") throw new TRPCError({ code: "FORBIDDEN", message: "Este pedido no está asignado a tu cuenta." });
+      const result = await confirmOperationalPickup(current.publicCode, input.pickupCode);
+      if (!result.ok) throw new TRPCError({ code: "CONFLICT", message: result.message || "El código de recogida no es válido o el Partner aún no ha preparado el pedido." });
+      const updated = await updateOrderRecord(input.id, { status: "picked_up" });
+      return { id: updated?.publicCode ?? input.id, status: updated?.status ?? "picked_up" };
     }),
     confirmDelivery: protectedProcedure.input(z.object({ id: z.string().min(1), method: z.enum(["pin", "qr"]), value: z.string().trim().min(4).max(120) })).mutation(async ({ input, ctx }) => {
       assertRider(ctx.user.role);

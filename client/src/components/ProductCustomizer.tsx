@@ -28,10 +28,7 @@ function initialSelections(item: MenuItem) {
 
 function selectionLimit(group: MenuModifierGroup) {
   const configuredMaximum = group.maxSelections ?? group.options.length;
-  // Pan, proteína, bebida, etc. son grupos obligatorios de elección única.
-  // Algunos menús antiguos llegaron con maxSelections 2/3 y el cliente
-  // terminaba permitiendo combinaciones inválidas aunque fueran obligatorios.
-  return (group.minSelections ?? 0) > 0 ? 1 : configuredMaximum;
+  return Math.max(1, Math.min(configuredMaximum, group.options.length));
 }
 
 function groupHint(group: MenuModifierGroup, selectedCount: number) {

@@ -109,8 +109,8 @@ const mealAddOns: MenuModifierGroup[] = [
   {
     id: "side",
     name: "Añade un complemento",
-    description: "Opcional · puedes elegir uno",
-    maxSelections: 1,
+    description: "Opcional · puedes elegir varios",
+    maxSelections: 4,
     options: [
       { id: "fries", name: "Patatas fritas con salsa", price: 2.7 },
       { id: "bravas", name: "Patatas bravas con salsa", price: 3.45 },
@@ -121,8 +121,8 @@ const mealAddOns: MenuModifierGroup[] = [
   {
     id: "drink",
     name: "Añade una bebida",
-    description: "Opcional · puedes elegir una",
-    maxSelections: 1,
+    description: "Opcional · puedes elegir varias",
+    maxSelections: 6,
     options: [
       { id: "water-small", name: "Agua pequeña", price: 1.35 },
       { id: "coca-cola", name: "Coca-Cola", price: 2.1 },
