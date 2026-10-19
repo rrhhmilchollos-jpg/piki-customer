@@ -784,7 +784,7 @@ export default function Home() {
                               </div>
                               <p className="mt-1 text-sm leading-relaxed text-[#68746a]">{item.description || "Preparado al momento con ingredientes seleccionados."}</p>
                               {item.allergens?.length ? <p className="mt-2 text-[11px] leading-relaxed text-[#8a5a35]"><strong>Alérgenos:</strong> {item.allergens.join(" · ")} · Puede contener trazas</p> : null}
-                              <p className="mt-2 text-sm font-extrabold text-[#263229]">{hasCustomisation ? "Desde " : ""}{money.format(item.price)}</p>
+                              <p className="mt-2 text-sm font-extrabold text-[#263229]">{money.format(item.price)}</p>
                               {hasCustomisation && <p className="mt-1 text-xs font-semibold text-[#7a887b]">Personalizable · elige tus complementos</p>}
                               {quantity > 0 && <p className="mt-1 text-xs font-bold text-[#526952]">{quantity} en tu cesta</p>}
                             </div>
