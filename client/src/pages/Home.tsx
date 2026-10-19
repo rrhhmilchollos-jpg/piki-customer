@@ -103,8 +103,48 @@ const MAX_ACCEPTABLE_GPS_ACCURACY_METERS = 100;
 const GPS_RETRY_COUNT = 3;
 
 function composeDeliveryAddress(street: string, portal: string, floor: string, door: string) {
-  const parts = [portal.trim() ? `portal ${portal.trim()}` : "", floor.trim() ? `planta ${floor.trim()}` : "", door.trim() ? `puerta ${door.trim()}` : ""].filter(Boolean);
+  const cleanStreet = street.trim();
+  const cleanPortal = portal.trim();
+  const hasPortalAlready = Boolean(cleanPortal && new RegExp(`(?:^|\\D)${cleanPortal.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&")}(?:\\D|$)`, "i").test(cleanStreet));
+  const parts = [cleanPortal && !hasPortalAlready ? `portal ${cleanPortal}` : "", floor.trim() ? `planta ${floor.trim()}` : "", door.trim() ? `puerta ${door.trim()}` : ""].filter(Boolean);
   return parts.length ? `${street.trim()} · ${parts.join(", ")}` : street.trim();
+}
+
+function parseAddressDetails(value: string) {
+  const text = value.trim();
+  const detailStart = text.search(/\b(?:piso|planta|puerta|portal|n[ºo°]?\.?\s*\d)/i);
+  const beforeDetails = detailStart >= 0 ? text.slice(0, detailStart) : text;
+  const portal = text.match(/\b(?:portal|n[ºo°]?|número|numero)\s*[:.#-]?\s*([\w-]+)/i)?.[1]
+    ?? beforeDetails.match(/(?:^|\s)(\d{1,4})(?:\s*[-/]\s*[A-Za-z])?(?=\s*(?:,|$))/)?.[1]
+    ?? "";
+  const floor = text.match(/\b(?:piso|planta)\s*[:.-]?\s*([\wªº-]+)/i)?.[1] ?? "";
+  const door = text.match(/\b(?:puerta|pta\.?|letra)\s*[:.-]?\s*([\w-]+)/i)?.[1] ?? "";
+  return { portal, floor, door };
+}
+
+function nextOpeningSlot(restaurant: Restaurant, now = new Date()) {
+  const hours = restaurant.partnerProfile?.openingHours;
+  if (!hours) return null;
+  const dayNames = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+  for (let offset = 0; offset < 8; offset += 1) {
+    const date = new Date(now);
+    date.setDate(now.getDate() + offset);
+    const day = hours[dayNames[date.getDay()]];
+    if (!day || day.closed) continue;
+    const windows = day.morning && day.evening ? [day.morning, day.evening] : [day];
+    for (const window of windows) {
+      if (window.closed || !window.open || !/^\d{2}:\d{2}$/.test(window.open)) continue;
+      const [hour, minute] = window.open.split(":").map(Number);
+      const candidate = new Date(date);
+      candidate.setHours(hour, minute, 0, 0);
+      const closeParts = (window.close || window.open).split(":").map(Number);
+      const closing = new Date(date);
+      closing.setHours(closeParts[0], closeParts[1], 0, 0);
+      if (offset === 0 && now.getTime() >= candidate.getTime() && now.getTime() <= closing.getTime()) return null;
+      if (candidate.getTime() > now.getTime()) return candidate;
+    }
+  }
+  return null;
 }
 
 function getFreshPrecisePosition(): Promise<GeolocationPosition> {
@@ -238,6 +278,7 @@ export default function Home() {
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "stripe">("stripe");
+  const [scheduledFor, setScheduledFor] = useState<Date | null>(null);
   const [deliveryNote, setDeliveryNote] = useState("");
   const [addressOpen, setAddressOpen] = useState(false);
   const [address, setAddress] = useState("Carrer de Montcada, Xàtiva");
@@ -327,6 +368,7 @@ export default function Home() {
   const saveSelectedAddress = async () => {
     const query = addressDraft.trim();
     if (query.length < 5) { toast.error("Escribe una dirección más completa"); return; }
+    const typedDetails = parseAddressDetails(query);
     let verifiedLocation = deliveryLocation;
     let verifiedAddress = query;
     if (!verifiedLocation) {
@@ -353,7 +395,10 @@ export default function Home() {
       }
     }
     if (!isAuthenticated) { setAddressOpen(false); window.dispatchEvent(new CustomEvent("piki:open-customer-auth")); toast("Inicia sesión para guardar tu dirección", { description: "La conservaremos para tus próximos envíos." }); return; }
-    saveDeliveryAddress.mutate({ address: composeDeliveryAddress(verifiedAddress, addressPortal, addressFloor, addressDoor), deliveryLocation: verifiedLocation });
+    const portal = addressPortal.trim() || typedDetails.portal;
+    const floor = addressFloor.trim() || typedDetails.floor;
+    const door = addressDoor.trim() || typedDetails.door;
+    saveDeliveryAddress.mutate({ address: composeDeliveryAddress(verifiedAddress, portal, floor, door), deliveryLocation: verifiedLocation });
   };
 
   useEffect(() => {
@@ -527,8 +572,11 @@ export default function Home() {
       return;
     }
     if (!deliveryLocation) { toast.error("Selecciona una dirección válida", { description: "El pedido necesita coordenadas para poder asignarse a un Rider." }); setAddressOpen(true); return; }
+    const nextSlot = nextOpeningSlot(currentRestaurant ?? cartRestaurant);
+    const plannedFor = nextSlot && nextSlot.getTime() > Date.now() ? nextSlot : null;
+    setScheduledFor(plannedFor);
     checkoutMutation.mutate(
-      { restaurantId: cartRestaurant.id, address, deliveryLocation, deliveryNote: deliveryNote.trim(), origin: window.location.origin, items: cart.map((line) => ({ id: line.item.id, quantity: line.quantity, selections: line.selections })), total, paymentMethod },
+      { restaurantId: cartRestaurant.id, address, deliveryLocation, deliveryNote: deliveryNote.trim(), scheduledFor: plannedFor?.toISOString(), origin: window.location.origin, items: cart.map((line) => ({ id: line.item.id, quantity: line.quantity, selections: line.selections })), total, paymentMethod },
       {
         onSuccess: ({ checkoutUrl, orderId, totalCents }) => {
           const confirmedTotal = Number.isFinite(totalCents) ? totalCents / 100 : total;
@@ -536,7 +584,7 @@ export default function Home() {
           if (paymentMethod === "cash" || !checkoutUrl) {
             setTracking({ id: orderId, restaurant: cartRestaurant.name, eta: "actualizando…", stage: "confirmed", paymentMethod, totalCents: Number.isFinite(totalCents) ? totalCents : Math.round(total * 100) });
             setCart([]); setCartRestaurant(null); setDeliveryNote("");
-            toast.success("Pedido confirmado", { description: `Paga ${money.format(confirmedTotal)} en efectivo al Rider cuando te lo entregue.` });
+            toast.success(plannedFor ? "Pedido programado" : "Pedido confirmado", { description: plannedFor ? `Se enviará al partner cuando abra (${plannedFor.toLocaleString("es-ES", { weekday: "long", hour: "2-digit", minute: "2-digit" })}).` : `Paga ${money.format(confirmedTotal)} en efectivo al Rider cuando te lo entregue.` });
             return;
           }
           const opened = window.open(checkoutUrl, "_blank", "noopener,noreferrer");

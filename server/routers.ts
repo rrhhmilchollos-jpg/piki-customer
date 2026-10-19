@@ -97,6 +97,7 @@ const basketInput = z.object({
   total: z.number().positive().optional(),
   customerName: z.string().max(160).optional(),
   paymentMethod: z.enum(["cash", "stripe"]).default("stripe"),
+  scheduledFor: z.string().datetime().optional(),
   origin: z.string().url().optional(),
   deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).optional(),
 });
@@ -316,6 +317,7 @@ export const appRouter = router({
         throw new TRPCError({ code: "PRECONDITION_FAILED", message: "El pago online no está disponible temporalmente. Puedes seleccionar efectivo al recibir." });
       }
       if (!input.deliveryLocation) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Selecciona una dirección validada de la lista para poder despachar el pedido." });
+      if (input.scheduledFor && new Date(input.scheduledFor).getTime() <= Date.now()) throw new TRPCError({ code: "BAD_REQUEST", message: "La hora programada ya ha pasado. Vuelve a intentarlo." });
       const customer = await getUserByOpenId(ctx.user.openId);
       const referralRewardApplied = Number(customer?.referralRewardAvailable || 0) === 1;
       const { restaurant, quote: baseQuote } = buildOrderQuote(
@@ -326,7 +328,7 @@ export const appRouter = router({
       const quote = referralRewardApplied ? { ...baseQuote, deliveryCents: 0, totalCents: baseQuote.totalCents - baseQuote.deliveryCents } : baseQuote;
       const code = publicCode();
       const paymentMethod = input.paymentMethod === "cash" ? "cash" : "stripe";
-      const canonicalWritten = await writeCanonicalOrder({ publicCode: code, restaurantId: restaurant.id, customerOpenId: ctx.user?.openId ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending", paymentMethod, deliveryLocation: input.deliveryLocation });
+      const canonicalWritten = await writeCanonicalOrder({ publicCode: code, restaurantId: restaurant.id, customerOpenId: ctx.user?.openId ?? null, address: input.address, deliveryNote: input.deliveryNote, scheduledFor: input.scheduledFor ? new Date(input.scheduledFor) : null, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending", paymentMethod, deliveryLocation: input.deliveryLocation });
       if (!canonicalWritten) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "La API central no está disponible; el pedido no se ha confirmado." });
       const stored = await createOrderRecord({ publicCode: code, restaurantId: restaurant.id, restaurantName: restaurant.name, customerOpenId: ctx.user?.openId ?? null, customerName: input.customerName ?? ctx.user?.name ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending" });
       if (!stored) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "No fue posible guardar el pedido; inténtalo de nuevo." });
@@ -339,7 +341,7 @@ export const appRouter = router({
       }
       if (paymentMethod === "cash") {
         if (referralRewardApplied) await consumeReferralReward(ctx.user.openId);
-        void notifyPartnersOfNewOrder({ orderCode: stored.publicCode, restaurant: stored.restaurantName, address: stored.address, customerName: stored.customerName, totalCents: stored.totalCents });
+        if (!input.scheduledFor) void notifyPartnersOfNewOrder({ orderCode: stored.publicCode, restaurant: stored.restaurantName, address: stored.address, customerName: stored.customerName, totalCents: stored.totalCents });
         return { orderId: code, checkoutUrl: null, totalCents: quote.totalCents, paymentMethod: "cash" as const, paymentState: "pending_cash_collection" as const, cashDueAtDelivery: true };
       }
       try {

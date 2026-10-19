@@ -11,6 +11,7 @@ export type OperationalOrderInput = {
   customerName?: string | null;
   address: string;
   deliveryNote?: string | null;
+  scheduledFor?: Date | null;
   itemsJson: string;
   totalCents: number;
   paymentState: "pending" | "paid" | "failed" | "refunded";
@@ -64,6 +65,7 @@ export async function syncOperationalOrder(
         customerName: order.customerName ?? null,
         deliveryAddress: order.address,
         deliveryNote: order.deliveryNote ?? "",
+        scheduledFor: order.scheduledFor?.toISOString() ?? null,
         deliveryLocation: deliveryLocation ?? null,
         items,
         subtotalCents: quote.subtotalCents,
