@@ -56,6 +56,21 @@ const pages = [
     cta: ["Consultar la oferta para mi dirección", "/"],
   },
   {
+    path: "/pizza-a-domicilio-xativa",
+    title: "Pizza para llevar y a domicilio en Xàtiva | PIKI Delivery",
+    description: "Consulta pizza para llevar y a domicilio en Xàtiva con PIKI Delivery y comprueba la disponibilidad para tu dirección.",
+    heading: "Pizza para llevar y a domicilio en Xàtiva",
+    eyebrow: "Pizza a domicilio · Xàtiva",
+    lead: "Consulta las opciones de pizza que PIKI muestra para tu dirección y revisa horarios, carta, precios y condiciones antes de pedir.",
+    sections: [
+      ["Pide pizza según tu dirección", "Introduce tu calle y número para comprobar qué restaurantes, cartas, horarios y opciones de entrega aparecen disponibles para tu zona de Xàtiva."],
+      ["Para llevar o recibir en casa", "La modalidad disponible, el tiempo estimado, el importe mínimo y la tarifa pueden variar según el establecimiento y el momento."],
+      ["Información operativa actual", "Los productos, precios y horarios pueden cambiar. La información que aparece en PIKI al realizar el pedido es la referencia válida."],
+    ],
+    cta: ["Ver opciones de pizza disponibles", "/"],
+    faqs: [["¿Hay pizza a domicilio en Xàtiva?", "La disponibilidad se comprueba introduciendo la dirección completa en PIKI; depende de los comercios y riders disponibles."], ["¿Puedo pedir pizza para llevar?", "La modalidad depende del establecimiento. Consulta las condiciones que se muestran para tu dirección y el momento del pedido."], ["¿Dónde veo el precio final?", "El checkout muestra la carta, el importe total, la tarifa y las condiciones antes de confirmar."]],
+  },
+  {
     path: "/trabajo-rider-xativa",
     title: "Trabajo de rider en Xàtiva | PIKI Riders",
     description: "Solicita información para repartir con PIKI Riders en Xàtiva. El equipo revisa documentación, vehículo y disponibilidad.",
@@ -140,6 +155,7 @@ const xmlEsc = esc;
 const absolute = (value) => `${origin}${value === "/" ? "/" : value}`;
 const links = [
   ["Comida a domicilio", "/comida-a-domicilio-xativa"],
+  ["Pizza a domicilio", "/pizza-a-domicilio-xativa"],
   ["Restaurantes", "/restaurantes-a-domicilio-xativa"],
   ["Trabajar como rider", "/trabajo-rider-xativa"],
   ["Hazte partner", "/hazte-partner-xativa"],
