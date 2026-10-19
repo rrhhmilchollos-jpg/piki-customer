@@ -1,7 +1,7 @@
 import { ArrowRight, Bike, MapPin, Store, Utensils } from "lucide-react";
 import { Link } from "wouter";
 
-type PageKey = "food" | "restaurants" | "riders" | "partners" | "coverage" | "canals" | "alberic";
+type PageKey = "food" | "pizza" | "restaurants" | "riders" | "partners" | "coverage" | "canals" | "alberic";
 
 type LocalPage = {
   eyebrow: string;
@@ -24,6 +24,18 @@ const pages: Record<PageKey, LocalPage> = {
     ],
     primaryHref: "/",
     primaryLabel: "Consultar opciones disponibles",
+  },
+  pizza: {
+    eyebrow: "Pizza a domicilio · Xàtiva",
+    title: "Pizza para llevar y a domicilio en Xàtiva",
+    description: "Consulta las opciones de pizza para llevar o pedir a domicilio que PIKI muestra para tu dirección en Xàtiva.",
+    sections: [
+      { title: "Pide pizza según tu dirección", body: "Introduce tu calle y número para comprobar qué restaurantes, cartas, horarios y opciones de entrega aparecen disponibles para tu zona de Xàtiva." },
+      { title: "Para llevar o recibir en casa", body: "La modalidad disponible, el tiempo estimado, el importe mínimo y la tarifa pueden variar según el establecimiento y el momento. Revisa siempre las condiciones antes de confirmar." },
+      { title: "Carta y disponibilidad actualizadas", body: "PIKI muestra la información operativa que recibe de cada comercio. Los productos, precios y horarios pueden cambiar y la aplicación es la referencia válida al hacer el pedido." },
+    ],
+    primaryHref: "/",
+    primaryLabel: "Ver opciones de pizza disponibles",
   },
   restaurants: {
     eyebrow: "Para comercios · Xàtiva",
@@ -127,7 +139,7 @@ export function LocalSeoPage({ page }: { page: PageKey }) {
       <section className="mx-auto grid max-w-6xl gap-5 px-5 pb-16 md:grid-cols-3">
         {content.sections.map((section) => <article key={section.title} className="rounded-[1.5rem] border border-[#eadfd4] bg-white p-6 shadow-[0_6px_18px_rgba(48,40,28,.04)]"><h2 className="font-display text-2xl font-semibold tracking-[-.04em]">{section.title}</h2><p className="mt-3 text-sm leading-relaxed text-[#637166]">{section.body}</p></article>)}
       </section>
-      {(page === "food" || page === "coverage" || page === "canals" || page === "alberic") && <section className="mx-auto max-w-6xl px-5 pb-16"><div className="rounded-[1.5rem] bg-[#fff4be] p-6 sm:p-8"><p className="text-xs font-black uppercase tracking-[.16em] text-[#8d6d00]">Preguntas frecuentes</p><h2 className="mt-2 font-display text-3xl font-semibold tracking-[-.05em]">Sobre el reparto local de PIKI</h2><div className="mt-6 grid gap-5 md:grid-cols-3"><div><h3 className="font-bold">¿PIKI reparte en mi calle?</h3><p className="mt-2 text-sm leading-relaxed text-[#665f35]">La respuesta depende de la dirección completa, los comercios activos y la operativa del momento. Compruébala en la web.</p></div><div><h3 className="font-bold">¿Cuánto tarda el pedido?</h3><p className="mt-2 text-sm leading-relaxed text-[#665f35]">El tiempo estimado se muestra para cada opción disponible y puede cambiar según restaurante, distancia y demanda.</p></div><div><h3 className="font-bold">¿Puedo colaborar con PIKI?</h3><p className="mt-2 text-sm leading-relaxed text-[#665f35]">Sí, puedes enviar una solicitud inicial como restaurante o rider desde la página de incorporación.</p></div></div></div></section>}
+      {(page === "food" || page === "pizza" || page === "coverage" || page === "canals" || page === "alberic") && <section className="mx-auto max-w-6xl px-5 pb-16"><div className="rounded-[1.5rem] bg-[#fff4be] p-6 sm:p-8"><p className="text-xs font-black uppercase tracking-[.16em] text-[#8d6d00]">Preguntas frecuentes</p><h2 className="mt-2 font-display text-3xl font-semibold tracking-[-.05em]">Sobre el reparto local de PIKI</h2><div className="mt-6 grid gap-5 md:grid-cols-3"><div><h3 className="font-bold">¿PIKI reparte en mi calle?</h3><p className="mt-2 text-sm leading-relaxed text-[#665f35]">La respuesta depende de la dirección completa, los comercios activos y la operativa del momento. Compruébala en la web.</p></div><div><h3 className="font-bold">¿Cuánto tarda el pedido?</h3><p className="mt-2 text-sm leading-relaxed text-[#665f35]">El tiempo estimado se muestra para cada opción disponible y puede cambiar según restaurante, distancia y demanda.</p></div><div><h3 className="font-bold">¿Puedo colaborar con PIKI?</h3><p className="mt-2 text-sm leading-relaxed text-[#665f35]">Sí, puedes enviar una solicitud inicial como restaurante o rider desde la página de incorporación.</p></div></div></div></section>}
       <section className="border-y border-[#eee2d6] bg-[#f7f1e7] px-5 py-12">
         <div className="mx-auto max-w-6xl"><p className="text-xs font-black uppercase tracking-[.16em] text-[#b95231]">Enlaces útiles</p><div className="mt-4 flex flex-wrap gap-3 text-sm font-bold"><Link href="/comida-a-domicilio-xativa" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Comida a domicilio en Xàtiva</Link><Link href="/comida-a-domicilio-canals" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Comida a domicilio en Canals</Link><Link href="/comida-a-domicilio-alberic" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Comida a domicilio en Alberic</Link><Link href="/restaurantes-a-domicilio-xativa" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Restaurantes y comercios</Link><Link href="/trabajo-rider-xativa" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Trabajar como rider</Link><Link href="/cobertura" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Cobertura</Link><Link href="/noticias" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Noticias PIKI</Link></div></div>
       </section>
