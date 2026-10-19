@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import test from "node:test";
+import { describe, expect, it } from "vitest";
 
 type Stage = "confirmed" | "preparing" | "onway";
 const stableStage = (previous: Stage, next: Stage): Stage => {
@@ -7,8 +6,10 @@ const stableStage = (previous: Stage, next: Stage): Stage => {
   return rank[next] < rank[previous] ? previous : next;
 };
 
-test("una respuesta antigua no hace retroceder la tarjeta lista para recoger", () => {
-  assert.equal(stableStage("preparing", "confirmed"), "preparing");
-  assert.equal(stableStage("onway", "preparing"), "onway");
-  assert.equal(stableStage("confirmed", "preparing"), "preparing");
+describe("customer tracking monotonicity", () => {
+  it("una respuesta antigua no hace retroceder la tarjeta lista para recoger", () => {
+    expect(stableStage("preparing", "confirmed")).toBe("preparing");
+    expect(stableStage("onway", "preparing")).toBe("onway");
+    expect(stableStage("confirmed", "preparing")).toBe("preparing");
+  });
 });

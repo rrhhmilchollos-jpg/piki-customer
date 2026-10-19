@@ -1,10 +1,11 @@
-import assert from "node:assert/strict";
-import test from "node:test";
+import { describe, expect, it } from "vitest";
 import { customerStatusFromOperational } from "./operationalSync";
 
-test("traduce todas las etapas Partner a etapas Customer", () => {
-  assert.deepEqual(Object.fromEntries(["pending", "accepted", "preparing", "ready_for_pickup", "picked_up", "on_the_way", "delivered", "cancelled"].map((status) => [status, customerStatusFromOperational(status)])), {
+describe("operational status mapping", () => {
+  it("traduce todas las etapas Partner a etapas Customer", () => {
+    expect(Object.fromEntries(["pending", "accepted", "preparing", "ready_for_pickup", "picked_up", "on_the_way", "delivered", "cancelled"].map((status) => [status, customerStatusFromOperational(status)]))).toEqual({
     pending: "placed", accepted: "accepted", preparing: "ready", ready_for_pickup: "ready", picked_up: "picked_up", on_the_way: "delivering", delivered: "delivered", cancelled: "cancelled",
+    });
   });
+  it("un estado desconocido no altera la tarjeta Customer", () => expect(customerStatusFromOperational("unknown")).toBeNull());
 });
-test("un estado desconocido no altera la tarjeta Customer", () => assert.equal(customerStatusFromOperational("unknown"), null));
