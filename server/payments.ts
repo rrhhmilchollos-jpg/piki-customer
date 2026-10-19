@@ -31,6 +31,9 @@ export async function createCheckoutSession(input: {
   ];
   return stripe.checkout.sessions.create({
     mode: "payment",
+    // Stripe handles Bizum's customer identification; PIKI never stores or
+    // displays the merchant's phone number in the checkout form.
+    payment_method_types: ["card", "bizum"],
     line_items: lineItems,
     allow_promotion_codes: true,
     customer_email: input.customerEmail ?? undefined,
