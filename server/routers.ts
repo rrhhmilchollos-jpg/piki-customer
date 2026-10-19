@@ -258,8 +258,12 @@ export const appRouter = router({
   customer: router({
     profile: router({
       get: protectedProcedure.query(({ ctx }) => publicAccount(ctx.user)),
-      update: protectedProcedure.input(z.object({ name: z.string().trim().min(2).max(160).optional(), phone: z.string().trim().max(32).nullable().optional(), address: z.string().trim().max(280).nullable().optional(), locality: z.string().trim().max(120).nullable().optional(), deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).nullable().optional() })).mutation(async ({ input, ctx }) => {
-        const updated = await updateCustomerProfile({ userId: ctx.user.id, name: input.name, phone: input.phone, address: input.address, locality: input.locality, deliveryLatitude: input.deliveryLocation?.latitude ?? (input.deliveryLocation === null ? null : undefined), deliveryLongitude: input.deliveryLocation?.longitude ?? (input.deliveryLocation === null ? null : undefined) });
+      update: protectedProcedure.input(z.object({ name: z.string().trim().min(2).max(160).optional(), email: email.optional(), phone: z.string().trim().max(32).nullable().optional(), address: z.string().trim().max(280).nullable().optional(), locality: z.string().trim().max(120).nullable().optional(), deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).nullable().optional() })).mutation(async ({ input, ctx }) => {
+        if (input.email) {
+          const duplicate = await getUserByEmail(input.email);
+          if (duplicate && duplicate.id !== ctx.user.id) throw new TRPCError({ code: "CONFLICT", message: "Ese correo ya está asociado a otra cuenta." });
+        }
+        const updated = await updateCustomerProfile({ userId: ctx.user.id, name: input.name, email: input.email, phone: input.phone, address: input.address, locality: input.locality, deliveryLatitude: input.deliveryLocation?.latitude ?? (input.deliveryLocation === null ? null : undefined), deliveryLongitude: input.deliveryLocation?.longitude ?? (input.deliveryLocation === null ? null : undefined) });
         if (!updated) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "No se pudo guardar el perfil." });
         return publicAccount(updated);
       }),

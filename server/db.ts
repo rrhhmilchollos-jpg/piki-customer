@@ -179,11 +179,12 @@ export async function updateLastSignedIn(userId: number) {
   await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.id, userId));
 }
 
-export async function updateCustomerProfile(input: { userId: number; name?: string; phone?: string | null; address?: string | null; locality?: string | null; deliveryLatitude?: number | null; deliveryLongitude?: number | null }) {
+export async function updateCustomerProfile(input: { userId: number; name?: string; email?: string | null; phone?: string | null; address?: string | null; locality?: string | null; deliveryLatitude?: number | null; deliveryLongitude?: number | null }) {
   const db = await getDb();
   if (!db) return null;
   await db.update(users).set({
     ...(input.name === undefined ? {} : { name: input.name }),
+    ...(input.email === undefined ? {} : { email: input.email?.trim().toLowerCase() || null }),
     ...(input.phone === undefined ? {} : { phone: input.phone }),
     ...(input.address === undefined ? {} : { address: input.address }),
     ...(input.locality === undefined ? {} : { locality: input.locality }),
