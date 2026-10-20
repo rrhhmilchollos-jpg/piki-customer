@@ -347,6 +347,11 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
   }, [check]);
 
   const update = useCallback(async () => {
+    // Las actualizaciones de Customer se distribuyen exclusivamente desde Google Play,
+    // tanto en la app instalada como cuando el cliente usa PIKI desde un navegador.
+    window.location.assign(customerPlayStoreUrl);
+    return;
+    /*
     if (!canApplyPwaUpdate(isSafeToReload())) {
       setDeferredUpdate(true);
       setDetail("La actualización se aplicará cuando recuperes la conexión y termines la acción en curso.");
@@ -378,6 +383,7 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
       setUpdating(false);
       setDetail(error instanceof Error ? error.message : "No se pudo descargar la actualización.");
     }
+    */
   }, [isSafeToReload, reloadAfterControllerChange, requestWorkerActivation]);
 
   useEffect(() => {
@@ -414,6 +420,6 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
   }, [check, deferredUpdate, isSafeToReload, reloadAfterControllerChange]);
 
   if (state === "checking") return <main aria-live="polite" style={{ minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "system-ui", padding: "24px" }}>Comprobando la versión segura de PIKI…</main>;
-  if (state === "required" || state === "available") return <main aria-labelledby="piki-update-title" style={{ minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "system-ui", padding: "24px", background: "#f8fafc" }}><section role="dialog" aria-modal="true" style={{ maxWidth: "480px", padding: "28px", background: "white", borderRadius: "16px", boxShadow: "0 12px 40px rgba(15,23,42,.15)" }}><p style={{ fontWeight: 700, color: "#b45309" }}>PIKI · {state === "required" ? "ACTUALIZACIÓN NECESARIA" : "ACTUALIZACIÓN DISPONIBLE"}</p><h1 id="piki-update-title">Hay una nueva versión de la PWA</h1><p>{state === "required" && isInstalledAndroidApp() ? `Hay una versión nueva (${requiredVersion}). Abre Google Play para actualizar PIKI sin perder tu sesión.` : `La versión ${requiredVersion} está disponible. La sesión y los datos se conservan; la recarga solo se ejecuta con conexión y sin una acción en curso.`}</p>{detail && <p role="alert">{detail}</p>}<button type="button" onClick={() => void update()} disabled={updating} style={{ padding: "12px 16px", border: 0, borderRadius: "9px", background: "#111827", color: "white", fontWeight: 700 }}>{updating ? (isInstalledAndroidApp() ? "Abriendo Google Play…" : "Preparando actualización…") : state === "required" && isInstalledAndroidApp() ? "Actualizar en Google Play" : "Actualizar ahora"}</button></section></main>;
+  if (state === "required" || state === "available") return <main aria-labelledby="piki-update-title" style={{ minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "system-ui", padding: "24px", background: "#f8fafc" }}><section role="dialog" aria-modal="true" style={{ maxWidth: "480px", padding: "28px", background: "white", borderRadius: "16px", boxShadow: "0 12px 40px rgba(15,23,42,.15)" }}><p style={{ fontWeight: 700, color: "#b45309" }}>PIKI · {state === "required" ? "ACTUALIZACIÓN NECESARIA" : "ACTUALIZACIÓN DISPONIBLE"}</p><h1 id="piki-update-title">Actualiza PIKI desde Google Play</h1><p>La versión {requiredVersion} está disponible. Pulsa el botón para abrir Google Play Store y actualizar la aplicación desde la ficha oficial de PIKI.</p>{detail && <p role="alert">{detail}</p>}<button type="button" onClick={() => void update()} disabled={updating} style={{ padding: "12px 16px", border: 0, borderRadius: "9px", background: "#111827", color: "white", fontWeight: 700 }}>{updating ? "Abriendo Google Play…" : "Actualizar en Google Play"}</button></section></main>;
   return <>{state === "error" && <div role="status" style={{ position: "fixed", zIndex: 9998, top: 0, left: 0, right: 0, padding: "8px", textAlign: "center", background: "#fef3c7", color: "#78350f", fontSize: "13px" }}>No se ha podido comprobar la versión: {detail}</div>}{state === "ready" && deferredUpdate && <div role="status" style={{ position: "fixed", zIndex: 9998, top: 0, left: 0, right: 0, padding: "8px", textAlign: "center", background: "#e8f4e5", color: "#24532b", fontSize: "13px" }}>Hay una nueva versión de la PWA pendiente. Se aplicará al terminar la acción en curso y con conexión.</div>}{children}<PushConsentControl /></>;
 }
