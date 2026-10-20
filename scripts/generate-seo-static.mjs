@@ -33,13 +33,14 @@ const pages = [
     description: "Consulta comida a domicilio en Xàtiva con PIKI Delivery: revisa restaurantes, productos y disponibilidad para tu dirección.",
     heading: "Comida a domicilio en Xàtiva",
     eyebrow: "PIKI Delivery · Xàtiva",
-    lead: "PIKI es una plataforma para consultar restaurantes y pedir comida a domicilio en Xàtiva cuando exista oferta disponible para tu dirección.",
+    lead: "PIKI conecta clientes con restaurantes locales de Xàtiva y muestra la oferta, los horarios y la cobertura disponibles para cada dirección.",
     sections: [
-      ["Comprueba la disponibilidad", "La oferta, los comercios activos, los precios, las tarifas y los tiempos de entrega dependen de la dirección y de la operativa del momento."],
-      ["Antes de pedir", "Revisa el restaurante, los productos, el total y las condiciones que aparecen en el checkout. La información visible en la aplicación es la referencia válida."],
-      ["Zonas cercanas", "PIKI también informa sobre municipios cercanos a Xàtiva. Cada dirección debe comprobarse en la plataforma antes de hacer un pedido."],
+      ["Restaurantes locales y horarios", "Consulta restaurantes de Xàtiva, sus cartas y los horarios que aparecen activos para tu dirección. La disponibilidad puede cambiar según el establecimiento y el momento."],
+      ["Cobertura en el Casco Urbano", "La Fase 1 de PIKI está restringida al Casco Urbano de Xàtiva. Introduce tu dirección completa para comprobar la cobertura antes de crear el pedido."],
+      ["Tarifa y tiempo de entrega", "La tarifa estándar dentro de la geocerca activa es de 2,99 € por pedido. El tiempo estimado se muestra según restaurante, horario y disponibilidad de riders."],
     ],
-    cta: ["Consultar la oferta", "/"],
+    cta: ["Consultar restaurantes disponibles", "/"],
+    faqs: [["¿PIKI reparte en todo Xàtiva?", "La Fase 1 está restringida al Casco Urbano. La cobertura se confirma introduciendo la dirección completa."], ["¿Cuánto cuesta el envío?", "La tarifa estándar dentro de la geocerca activa es de 2,99 € por pedido."], ["¿Cuánto tarda el pedido?", "El tiempo estimado aparece según restaurante, horario y disponibilidad de riders."], ["¿Qué restaurantes puedo pedir?", "La página de restaurantes muestra únicamente fichas públicas de comercios operativos y con información suficiente."]],
   },
   {
     path: "/restaurantes-a-domicilio-xativa",
@@ -63,12 +64,27 @@ const pages = [
     eyebrow: "Pizza a domicilio · Xàtiva",
     lead: "Consulta las opciones de pizza que PIKI muestra para tu dirección y revisa horarios, carta, precios y condiciones antes de pedir.",
     sections: [
-      ["Pide pizza según tu dirección", "Introduce tu calle y número para comprobar qué restaurantes, cartas, horarios y opciones de entrega aparecen disponibles para tu zona de Xàtiva."],
-      ["Para llevar o recibir en casa", "La modalidad disponible, el tiempo estimado, el importe mínimo y la tarifa pueden variar según el establecimiento y el momento."],
-      ["Información operativa actual", "Los productos, precios y horarios pueden cambiar. La información que aparece en PIKI al realizar el pedido es la referencia válida."],
+      ["Pizzerías locales activas", "Consulta las fichas públicas de restaurantes operativos en Xàtiva, sus categorías y la información de carta que PIKI tiene disponible."],
+      ["Pizza a domicilio en el Casco Urbano", "Introduce tu calle y número para comprobar qué pizzerías, horarios y opciones de entrega aparecen disponibles dentro de la geocerca activa."],
+      ["Pizza para llevar", "La recogida depende de cada partner. Confirma en la ficha y en el checkout que el restaurante ofrece esa modalidad antes de desplazarte."],
     ],
     cta: ["Ver opciones de pizza disponibles", "/"],
-    faqs: [["¿Hay pizza a domicilio en Xàtiva?", "La disponibilidad se comprueba introduciendo la dirección completa en PIKI; depende de los comercios y riders disponibles."], ["¿Puedo pedir pizza para llevar?", "La modalidad depende del establecimiento. Consulta las condiciones que se muestran para tu dirección y el momento del pedido."], ["¿Dónde veo el precio final?", "El checkout muestra la carta, el importe total, la tarifa y las condiciones antes de confirmar."]],
+    faqs: [["¿Hay pizza a domicilio en Xàtiva?", "La disponibilidad se comprueba introduciendo la dirección completa; depende de los restaurantes y riders activos."], ["¿Puedo pedir pizza para llevar?", "Sí, cuando el restaurante ofrece recogida. Revisa la modalidad, horarios y condiciones de la ficha."], ["¿Dónde veo el precio final?", "El checkout muestra carta, total, tarifa de 2,99 € cuando aplica y condiciones antes de confirmar."]],
+  },
+  {
+    path: "/comida-para-recoger-xativa",
+    title: "Comida para recoger en Xàtiva | PIKI Delivery",
+    description: "Busca comida y pizza para recoger en Xàtiva y consulta los restaurantes, horarios y condiciones disponibles en PIKI.",
+    heading: "Comida para recoger en Xàtiva",
+    eyebrow: "Comida para recoger · Xàtiva",
+    lead: "Consulta restaurantes de Xàtiva con opción de recoger el pedido y confirma siempre la modalidad y el horario antes de desplazarte.",
+    sections: [
+      ["Recogida según cada restaurante", "La opción de recoger depende de cada partner. Consulta la ficha del restaurante y confirma que la modalidad esté disponible antes de desplazarte."],
+      ["Pizza para llevar", "Si buscas pizza para llevar en Xàtiva, revisa las cartas, categorías y horarios de los restaurantes que aparecen activos en PIKI."],
+      ["Información actualizada", "Los productos, precios, horarios y modalidades pueden cambiar. La ficha y el checkout son la referencia válida para tu pedido."],
+    ],
+    cta: ["Ver restaurantes de Xàtiva", "/restaurantes-a-domicilio-xativa"],
+    faqs: [["¿Todos los restaurantes ofrecen recogida?", "No. La recogida depende de cada partner y debe confirmarse en su ficha o en el checkout."], ["¿Puedo recoger pizza en Xàtiva?", "Puedes consultar las pizzerías activas y comprobar si ofrecen pizza para llevar."], ["¿La tarifa de 2,99 € se aplica a la recogida?", "La tarifa fija de 2,99 € corresponde a pedidos con entrega dentro de la geocerca activa; la recogida depende de las condiciones del partner."]],
   },
   {
     path: "/trabajo-rider-xativa",
@@ -156,6 +172,7 @@ const absolute = (value) => `${origin}${value === "/" ? "/" : value}`;
 const links = [
   ["Comida a domicilio", "/comida-a-domicilio-xativa"],
   ["Pizza a domicilio", "/pizza-a-domicilio-xativa"],
+  ["Comida para recoger", "/comida-para-recoger-xativa"],
   ["Restaurantes", "/restaurantes-a-domicilio-xativa"],
   ["Trabajar como rider", "/trabajo-rider-xativa"],
   ["Hazte partner", "/hazte-partner-xativa"],
@@ -174,7 +191,7 @@ function jsonLd(page) {
       { "@type": "Organization", "@id": `${origin}/#organization`, name: "PIKI Delivery", alternateName: "PIKI", url: `${origin}/`, logo: `${origin}/piki-delivery-512.png`, areaServed: [{ "@type": "City", name: "Xàtiva" }, { "@type": "AdministrativeArea", name: "Valencia" }] },
       { "@type": "WebSite", "@id": `${origin}/#website`, url: `${origin}/`, name: "PIKI Delivery", inLanguage: "es-ES", publisher: { "@id": `${origin}/#organization` } },
       { "@type": "WebPage", "@id": `${pageUrl}#webpage`, url: pageUrl, name: page.title, description: page.description, inLanguage: "es-ES", isPartOf: { "@id": `${origin}/#website` }, about: { "@id": `${origin}/#service` } },
-      { "@type": "Service", "@id": `${origin}/#service`, name: "PIKI Delivery en Xàtiva", description: "Servicio digital para consultar opciones de comida a domicilio disponibles según la dirección del cliente.", serviceType: "Food delivery service", areaServed: [{ "@type": "City", name: "Xàtiva" }, { "@type": "City", name: "Canals" }, { "@type": "City", name: "Alberic" }, { "@type": "GeoCircle", geoMidpoint: { "@type": "GeoCoordinates", latitude: 38.9908, longitude: -0.5186 }, geoRadius: "30000" }], provider: { "@id": `${origin}/#organization` }, url: `${origin}/comida-a-domicilio-xativa` },
+      { "@type": "Service", "@id": `${origin}/#service`, name: "PIKI Delivery en Xàtiva", description: "Servicio digital para consultar opciones de comida a domicilio disponibles según la dirección del cliente.", serviceType: "Food delivery service", areaServed: [{ "@type": "City", name: "Xàtiva" }], provider: { "@id": `${origin}/#organization` }, url: `${origin}/comida-a-domicilio-xativa` },
       ...(page.faqs ? [{ "@type": "FAQPage", "@id": `${pageUrl}#faq`, mainEntity: page.faqs.map(([question, answer]) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })) }] : []),
       { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "PIKI Delivery", item: `${origin}/` }, { "@type": "ListItem", position: 2, name: page.heading, item: pageUrl }] },
     ],
@@ -295,6 +312,10 @@ function pageHtml(page) {
   const cards = page.sections.map(([title, body]) => `<article><h2>${esc(title)}</h2><p>${esc(body)}</p></article>`).join("\n");
   const faqs = page.faqs ? `<section class="faq"><h2>Preguntas frecuentes</h2>${page.faqs.map(([question, answer]) => `<div><h3>${esc(question)}</h3><p>${esc(answer)}</p></div>`).join("\n")}</section>` : "";
   const nav = links.map(([label, href]) => `<a href="${href}">${esc(label)}</a>`).join("\n");
+  const showLocalRestaurants = ["/", "/comida-a-domicilio-xativa", "/pizza-a-domicilio-xativa", "/comida-para-recoger-xativa"].includes(page.path);
+  const restaurantLinks = showLocalRestaurants && indexableRestaurants.length
+    ? `<section class="local-list"><h2>Restaurantes operativos en Xàtiva</h2><p>Estas fichas corresponden a comercios con información pública y disponibilidad operativa durante la generación. Comprueba siempre el horario y la modalidad para tu dirección.</p><div class="restaurant-links">${indexableRestaurants.slice(0, 8).map((restaurant) => `<article><p class="label">${esc(restaurant.cuisine || "Restaurante")} · Xàtiva</p><h3><a href="${restaurant.path}">${esc(restaurant.name)}</a></h3><p>${esc(restaurant.address)}</p><a class="more" href="${restaurant.path}">Ver ficha y carta →</a></article>`).join("\n")}</div><a class="secondary" href="${RESTAURANT_DIRECTORY_PATH}">Ver todos los restaurantes de Xàtiva</a></section>`
+    : "";
   return `<!doctype html>
 <html lang="es-ES">
 <head>
@@ -322,11 +343,11 @@ function pageHtml(page) {
   <meta name="twitter:description" content="${esc(page.description)}">
   <script type="application/ld+json">${jsonLd(page)}</script>
   <title>${esc(page.title)}</title>
-  <style>body{margin:0;background:#fffdf5;color:#171715;font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.wrap{max-width:1040px;margin:auto;padding:0 22px}.nav{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:1px solid #ece3d9}.brand{font-size:26px;font-weight:900;letter-spacing:-.06em;color:#171715;text-decoration:none}.brand span{color:#dc5c35}.links{display:flex;gap:14px;flex-wrap:wrap}.links a{font-size:14px;font-weight:700;color:#4e5a50;text-decoration:none}.hero{padding:82px 0 44px}.eyebrow{display:inline-block;background:#fff4be;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.hero h1{max-width:800px;margin:20px 0 18px;font-size:clamp(42px,7vw,80px);line-height:.95;letter-spacing:-.07em}.lead{max-width:720px;font-size:20px;color:#536057}.cta{display:inline-block;margin-top:26px;background:#171715;border-radius:999px;padding:13px 20px;color:#ffd72e;font-weight:800;text-decoration:none}.grid{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr));padding:28px 0 64px}.grid article{border:1px solid #eadfd4;border-radius:22px;background:#fff;padding:24px}.grid h2{margin:0;font-size:22px;letter-spacing:-.04em}.grid p{color:#5b695f}.local{margin:12px 0 28px;border-radius:22px;background:#f7f1e7;padding:28px}.faq{margin:0 0 60px;border-radius:22px;background:#fff4be;padding:28px}.faq h2{margin-top:0}.faq h3{margin:20px 0 4px;font-size:18px}.faq p{margin:0;color:#665f35}.local h2{margin-top:0}.footer{border-top:1px solid #ece3d9;padding:28px 0;color:#607065;font-size:14px}@media(max-width:760px){.grid{grid-template-columns:1fr}.hero{padding-top:52px}.links{gap:10px}.links a{font-size:12px}}</style>
+  <style>body{margin:0;background:#fffdf5;color:#171715;font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.wrap{max-width:1040px;margin:auto;padding:0 22px}.nav{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:1px solid #ece3d9}.brand{font-size:26px;font-weight:900;letter-spacing:-.06em;color:#171715;text-decoration:none}.brand span{color:#dc5c35}.links{display:flex;gap:14px;flex-wrap:wrap}.links a{font-size:14px;font-weight:700;color:#4e5a50;text-decoration:none}.hero{padding:82px 0 44px}.eyebrow{display:inline-block;background:#fff4be;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.hero h1{max-width:800px;margin:20px 0 18px;font-size:clamp(42px,7vw,80px);line-height:.95;letter-spacing:-.07em}.lead{max-width:720px;font-size:20px;color:#536057}.cta{display:inline-block;margin-top:26px;background:#171715;border-radius:999px;padding:13px 20px;color:#ffd72e;font-weight:800;text-decoration:none}.grid{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr));padding:28px 0 64px}.grid article{border:1px solid #eadfd4;border-radius:22px;background:#fff;padding:24px}.grid h2{margin:0;font-size:22px;letter-spacing:-.04em}.grid p{color:#5b695f}.local{margin:12px 0 28px;border-radius:22px;background:#f7f1e7;padding:28px}.local-list{margin:0 0 60px;border-radius:22px;background:#f7f1e7;padding:28px}.restaurant-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}.restaurant-links article{border:1px solid #eadfd4;border-radius:18px;background:#fff;padding:18px}.restaurant-links h3{margin:8px 0 4px;font-size:24px;line-height:1.05}.restaurant-links h3 a{color:inherit}.restaurant-links p{margin:6px 0;color:#5b695f}.label{display:inline-block;border-radius:999px;background:#fff4be;padding:5px 9px;font-size:11px;font-weight:800;text-transform:uppercase}.more{font-weight:800;color:#171715}.secondary{display:inline-block;margin-top:20px;border-radius:999px;background:#ffd72e;padding:12px 18px;color:#171715;font-weight:800;text-decoration:none}.faq{margin:0 0 60px;border-radius:22px;background:#fff4be;padding:28px}.faq h2{margin-top:0}.faq h3{margin:20px 0 4px;font-size:18px}.faq p{margin:0;color:#665f35}.local h2{margin-top:0}.footer{border-top:1px solid #ece3d9;padding:28px 0;color:#607065;font-size:14px}@media(max-width:760px){.grid{grid-template-columns:1fr}.restaurant-links{grid-template-columns:1fr}.hero{padding-top:52px}.links{gap:10px}.links a{font-size:12px}}</style>
 </head>
 <body>
   <header class="wrap"><nav class="nav" aria-label="Navegación principal"><a class="brand" href="/" aria-label="PIKI Delivery, inicio">PIKI<span>.</span></a><div class="links">${nav}</div></nav></header>
-  <main class="wrap"><section class="hero"><span class="eyebrow">${esc(page.eyebrow)}</span><h1>${esc(page.heading)}</h1><p class="lead">${esc(page.lead)}</p><a class="cta" href="${page.cta[1]}">${esc(page.cta[0])}</a></section><section class="grid">${cards}</section>${faqs}<section class="local"><h2>Información oficial de PIKI Delivery</h2><p>PIKI Delivery es una plataforma digital vinculada a Xàtiva, Valencia, España. La disponibilidad de comercios, productos, precios y reparto se confirma para cada dirección dentro del servicio.</p><div class="links">${nav}</div></section></main>
+  <main class="wrap"><section class="hero"><span class="eyebrow">${esc(page.eyebrow)}</span><h1>${esc(page.heading)}</h1><p class="lead">${esc(page.lead)}</p><a class="cta" href="${page.cta[1]}">${esc(page.cta[0])}</a></section><section class="grid">${cards}</section>${faqs}${restaurantLinks}<section class="local"><h2>Información oficial de PIKI Delivery</h2><p>PIKI Delivery es una plataforma digital vinculada a Xàtiva, Valencia, España. La disponibilidad de comercios, productos, precios y reparto se confirma para cada dirección dentro del servicio.</p><div class="links">${nav}</div></section></main>
   <footer class="wrap footer">PIKI Delivery · Xàtiva, Valencia, España · <a href="${origin}/">Web oficial</a></footer>
 </body>
 </html>`;

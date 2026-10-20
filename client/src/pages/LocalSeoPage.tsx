@@ -1,7 +1,7 @@
 import { ArrowRight, Bike, MapPin, Store, Utensils } from "lucide-react";
 import { Link } from "wouter";
 
-type PageKey = "food" | "pizza" | "restaurants" | "riders" | "partners" | "coverage" | "canals" | "alberic";
+type PageKey = "food" | "pizza" | "pickup" | "restaurants" | "riders" | "partners" | "coverage" | "canals" | "alberic";
 
 type LocalPage = {
   eyebrow: string;
@@ -16,11 +16,11 @@ const pages: Record<PageKey, LocalPage> = {
   food: {
     eyebrow: "Piki: Comida a domicilio · Xàtiva",
     title: "Comida a domicilio en Xàtiva",
-    description: "Consulta los restaurantes y productos que aparecen disponibles para tu dirección en Piki: Comida a domicilio.",
+    description: "Comida a domicilio en Xàtiva con restaurantes locales, horarios actualizados y cobertura en el Casco Urbano.",
     sections: [
-      { title: "Comprueba la disponibilidad por dirección", body: "La oferta, los comercios activos, los precios, las tarifas y los tiempos de entrega dependen de la dirección y de la operativa del momento. Introduce tu ubicación para consultar las opciones que PIKI muestra para tu zona." },
-      { title: "Una plataforma local", body: "PIKI conecta clientes, comercios asociados y riders en Xàtiva. Antes de confirmar un pedido, revisa siempre el restaurante, los productos, el total y las condiciones que aparecen en el checkout." },
-      { title: "Cobertura", body: "Xàtiva es el municipio de referencia. PIKI también informa sobre cobertura en localidades cercanas; la disponibilidad real de cada dirección se confirma dentro de la aplicación." },
+      { title: "Restaurantes locales y horarios", body: "Consulta restaurantes de Xàtiva, sus cartas y los horarios que aparecen activos para tu dirección. La disponibilidad puede cambiar según el establecimiento y el momento." },
+      { title: "Cobertura en el Casco Urbano", body: "La Fase 1 de PIKI está restringida al Casco Urbano de Xàtiva. Introduce tu dirección completa para comprobar si tu zona está cubierta antes de crear el pedido." },
+      { title: "Tarifa y tiempo de entrega", body: "La tarifa estándar de entrega dentro de la geocerca activa es de 2,99 € por pedido. El tiempo estimado se muestra en la aplicación según restaurante, horario y disponibilidad de riders." },
     ],
     primaryHref: "/",
     primaryLabel: "Consultar opciones disponibles",
@@ -36,6 +36,18 @@ const pages: Record<PageKey, LocalPage> = {
     ],
     primaryHref: "/",
     primaryLabel: "Ver opciones de pizza disponibles",
+  },
+  pickup: {
+    eyebrow: "Comida para recoger · Xàtiva",
+    title: "Comida para recoger en Xàtiva",
+    description: "Busca restaurantes de Xàtiva con opción de recoger el pedido y consulta sus horarios y condiciones en PIKI.",
+    sections: [
+      { title: "Recogida según cada restaurante", body: "La opción de recoger depende de cada partner. Consulta la ficha del restaurante y confirma que la modalidad esté disponible antes de desplazarte." },
+      { title: "Pizza para llevar", body: "Si buscas pizza para llevar en Xàtiva, revisa las cartas, horarios y condiciones de los restaurantes que aparecen activos en PIKI." },
+      { title: "Información actualizada", body: "Los productos, precios, horarios y modalidades pueden cambiar. La información visible en la ficha y el checkout es la referencia válida para tu pedido." },
+    ],
+    primaryHref: "/pizza-a-domicilio-xativa",
+    primaryLabel: "Ver pizza para llevar y a domicilio",
   },
   restaurants: {
     eyebrow: "Para comercios · Xàtiva",
@@ -123,6 +135,7 @@ export function LocalSeoPage({ page }: { page: PageKey }) {
           <Link href="/" className="font-display text-2xl font-black tracking-[-.06em]" aria-label="Piki: Comida a domicilio, inicio">PIKI<span className="text-[#dc5c35]">.</span></Link>
           <nav className="flex items-center gap-4 text-sm font-bold text-[#56635a]" aria-label="Navegación principal">
             <Link href="/comida-a-domicilio-xativa" className="hover:text-[#171715]">Comida a domicilio</Link>
+            <Link href="/comida-para-recoger-xativa" className="hover:text-[#171715]">Para recoger</Link>
             <Link href="/noticias" className="hover:text-[#171715]">Noticias</Link>
             <Link href="/unete" className="hover:text-[#171715]">Únete a PIKI</Link>
           </nav>
@@ -139,9 +152,9 @@ export function LocalSeoPage({ page }: { page: PageKey }) {
       <section className="mx-auto grid max-w-6xl gap-5 px-5 pb-16 md:grid-cols-3">
         {content.sections.map((section) => <article key={section.title} className="rounded-[1.5rem] border border-[#eadfd4] bg-white p-6 shadow-[0_6px_18px_rgba(48,40,28,.04)]"><h2 className="font-display text-2xl font-semibold tracking-[-.04em]">{section.title}</h2><p className="mt-3 text-sm leading-relaxed text-[#637166]">{section.body}</p></article>)}
       </section>
-      {(page === "food" || page === "pizza" || page === "coverage" || page === "canals" || page === "alberic") && <section className="mx-auto max-w-6xl px-5 pb-16"><div className="rounded-[1.5rem] bg-[#fff4be] p-6 sm:p-8"><p className="text-xs font-black uppercase tracking-[.16em] text-[#8d6d00]">Preguntas frecuentes</p><h2 className="mt-2 font-display text-3xl font-semibold tracking-[-.05em]">Sobre el reparto local de PIKI</h2><div className="mt-6 grid gap-5 md:grid-cols-3"><div><h3 className="font-bold">¿PIKI reparte en mi calle?</h3><p className="mt-2 text-sm leading-relaxed text-[#665f35]">La respuesta depende de la dirección completa, los comercios activos y la operativa del momento. Compruébala en la web.</p></div><div><h3 className="font-bold">¿Cuánto tarda el pedido?</h3><p className="mt-2 text-sm leading-relaxed text-[#665f35]">El tiempo estimado se muestra para cada opción disponible y puede cambiar según restaurante, distancia y demanda.</p></div><div><h3 className="font-bold">¿Puedo colaborar con PIKI?</h3><p className="mt-2 text-sm leading-relaxed text-[#665f35]">Sí, puedes enviar una solicitud inicial como restaurante o rider desde la página de incorporación.</p></div></div></div></section>}
+      {(page === "food" || page === "pizza" || page === "pickup" || page === "coverage" || page === "canals" || page === "alberic") && <section className="mx-auto max-w-6xl px-5 pb-16"><div className="rounded-[1.5rem] bg-[#fff4be] p-6 sm:p-8"><p className="text-xs font-black uppercase tracking-[.16em] text-[#8d6d00]">Preguntas frecuentes</p><h2 className="mt-2 font-display text-3xl font-semibold tracking-[-.05em]">Sobre la oferta local de PIKI</h2><div className="mt-6 grid gap-5 md:grid-cols-3"><div><h3 className="font-bold">¿PIKI reparte en todo Xàtiva?</h3><p className="mt-2 text-sm leading-relaxed text-[#665f35]">La Fase 1 está restringida al Casco Urbano. Comprueba la dirección completa para confirmar la cobertura.</p></div><div><h3 className="font-bold">¿Cuánto cuesta el envío?</h3><p className="mt-2 text-sm leading-relaxed text-[#665f35]">La tarifa estándar dentro de la geocerca activa es de 2,99 € por pedido.</p></div><div><h3 className="font-bold">¿Cuánto tarda y puedo recoger?</h3><p className="mt-2 text-sm leading-relaxed text-[#665f35]">El tiempo aparece según restaurante y disponibilidad. La recogida solo está disponible cuando el partner la ofrece.</p></div></div></div></section>}
       <section className="border-y border-[#eee2d6] bg-[#f7f1e7] px-5 py-12">
-        <div className="mx-auto max-w-6xl"><p className="text-xs font-black uppercase tracking-[.16em] text-[#b95231]">Enlaces útiles</p><div className="mt-4 flex flex-wrap gap-3 text-sm font-bold"><Link href="/comida-a-domicilio-xativa" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Comida a domicilio en Xàtiva</Link><Link href="/comida-a-domicilio-canals" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Comida a domicilio en Canals</Link><Link href="/comida-a-domicilio-alberic" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Comida a domicilio en Alberic</Link><Link href="/restaurantes-a-domicilio-xativa" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Restaurantes y comercios</Link><Link href="/trabajo-rider-xativa" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Trabajar como rider</Link><Link href="/cobertura" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Cobertura</Link><Link href="/noticias" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Noticias PIKI</Link></div></div>
+        <div className="mx-auto max-w-6xl"><p className="text-xs font-black uppercase tracking-[.16em] text-[#b95231]">Enlaces útiles</p><div className="mt-4 flex flex-wrap gap-3 text-sm font-bold"><Link href="/comida-a-domicilio-xativa" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Comida a domicilio en Xàtiva</Link><Link href="/pizza-a-domicilio-xativa" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Pizza a domicilio en Xàtiva</Link><Link href="/comida-para-recoger-xativa" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Comida para recoger</Link><Link href="/comida-a-domicilio-canals" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Comida a domicilio en Canals</Link><Link href="/comida-a-domicilio-alberic" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Comida a domicilio en Alberic</Link><Link href="/restaurantes-a-domicilio-xativa" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Restaurantes y comercios</Link><Link href="/trabajo-rider-xativa" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Trabajar como rider</Link><Link href="/cobertura" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Cobertura</Link><Link href="/noticias" className="rounded-full bg-white px-4 py-2 hover:bg-[#fff4be]">Noticias PIKI</Link></div></div>
       </section>
       <footer className="px-5 py-10"><div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 text-sm text-[#66736a]"><span>Piki: Comida a domicilio · Xàtiva, Valencia</span><div className="flex gap-4"><Link href="/noticias" className="font-bold text-[#171715]">Noticias PIKI</Link><Link href="/" className="font-bold text-[#171715]">Web oficial</Link></div></div></footer>
     </main>
