@@ -29,6 +29,32 @@ describe("public catalogue availability adapter", () => {
     ]);
   });
 
+  it("maps delivery zones and Golden partner promotion fields", () => {
+    const catalogue = mapPublicCataloguePayload([
+      {
+        id: "golden-xativa",
+        name: "Golden Xàtiva",
+        postalCode: "46800",
+        locality: "Xàtiva",
+        goldenFounder: true,
+        goldenFounderLabel: "Golden Fundador",
+        freeDeliveryEligible: true,
+        freeDeliveryOrdersRemaining: 30,
+        commissionRateBps: 2300,
+      },
+    ]);
+
+    expect(catalogue?.[0]).toEqual(expect.objectContaining({
+      postalCode: "46800",
+      locality: "Xàtiva",
+      goldenFounder: true,
+      goldenFounderLabel: "Golden Fundador",
+      freeDeliveryEligible: true,
+      freeDeliveryOrdersRemaining: 30,
+      commissionRateBps: 2300,
+    }));
+  });
+
   it("does not fabricate optional visual data absent from the API response", () => {
     const catalogue = mapPublicCataloguePayload([
       {

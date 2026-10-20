@@ -26,6 +26,22 @@ describe("buildOrderQuote", () => {
     expect(quote.totalCents).toBe(4383);
   });
 
+  it("aplica el envío gratis de un partner Golden elegible", () => {
+    const catalogue = [{
+      id: "golden",
+      name: "Partner Golden",
+      fee: 2.99,
+      freeDeliveryEligible: true,
+      freeDeliveryOrdersRemaining: 30,
+      menu: [{ id: "menu-golden", name: "Plato Golden", description: "", price: 10 }],
+    }];
+
+    const { quote } = buildOrderQuote("golden", [{ id: "menu-golden", quantity: 1 }], catalogue);
+
+    expect(quote.deliveryCents).toBe(0);
+    expect(quote.totalCents).toBe(1180);
+  });
+
   it("rechaza precios y opciones que no pertenecen al producto", () => {
     expect(() =>
       buildOrderQuote("brasa-callejera", [
