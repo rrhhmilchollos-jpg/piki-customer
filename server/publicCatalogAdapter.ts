@@ -201,6 +201,8 @@ export function mapPublicCatalogueRestaurant(
     id,
     name,
     menu,
+    ...(stringValue(value.postalCode, 12) ? { postalCode: stringValue(value.postalCode, 12) } : {}),
+    ...(stringValue(value.locality, 160) ? { locality: stringValue(value.locality, 160) } : {}),
     ...(stringValue(value.cuisine, 160)
       ? { cuisine: stringValue(value.cuisine, 160) }
       : {}),

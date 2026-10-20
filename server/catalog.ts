@@ -40,6 +40,8 @@ export type MenuItem = {
 export type Restaurant = {
   id: string;
   name: string;
+  postalCode?: string;
+  locality?: string;
   cuisine?: string;
   category?: string;
   tagline?: string;

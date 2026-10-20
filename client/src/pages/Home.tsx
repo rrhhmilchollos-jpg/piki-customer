@@ -122,6 +122,12 @@ function parseAddressDetails(value: string) {
   return { portal, floor, door };
 }
 
+function addressZone(value: string) {
+  const postalCode = value.match(/\b\d{5}\b/)?.[0];
+  const locality = value.replace(/\b\d{5}\b/g, "").split(",").at(-1)?.trim().replace(/\s*·.*$/, "") || undefined;
+  return { postalCode, locality: locality && locality.length >= 2 ? locality : undefined };
+}
+
 function nextOpeningSlot(restaurant: Restaurant, now = new Date()) {
   const hours = restaurant.partnerProfile?.openingHours;
   if (!hours) return null;
@@ -298,10 +304,15 @@ export default function Home() {
   const [tracking, setTracking] = useState<TrackingOrder | null>(null);
   const [customizing, setCustomizing] = useState<CustomizingProduct | null>(null);
 
-  const catalogInput = useMemo(
-    () => ({ category: category === "Todos" ? undefined : category, query: search.trim() || undefined }),
-    [category, search],
-  );
+  const catalogInput = useMemo(() => {
+    const zone = addressZone(address);
+    return {
+      category: category === "Todos" ? undefined : category,
+      query: search.trim() || undefined,
+      postalCode: addressPostalCode || zone.postalCode,
+      locality: addressPostalCode || zone.postalCode ? undefined : (addressLocality || zone.locality),
+    };
+  }, [category, search, address, addressPostalCode, addressLocality]);
   const { data: restaurants, isLoading } = trpc.catalog.list.useQuery(catalogInput);
   const checkoutMutation = trpc.order.checkout.useMutation();
   const savedDeliveryAddress = trpc.customer.deliveryAddress.get.useQuery(undefined, { enabled: isAuthenticated, retry: false, refetchOnWindowFocus: false });
@@ -366,7 +377,7 @@ export default function Home() {
     setAddress(saved.address); setAddressDraft(saved.address); setDeliveryLocation(saved.deliveryLocation);
   }, [savedDeliveryAddress.data]);
 
-  const openAddressDialog = () => { setAddressDraft(address); setAddressPortal(""); setAddressFloor(""); setAddressDoor(""); setAddressPostalCode(""); setAddressLocality(""); setAddressOpen(true); };
+  const openAddressDialog = () => { const zone = addressZone(address); setAddressDraft(address); setAddressPortal(""); setAddressFloor(""); setAddressDoor(""); setAddressPostalCode(zone.postalCode || ""); setAddressLocality(zone.locality || ""); setAddressOpen(true); };
   const saveSelectedAddress = async () => {
     const locality = addressLocality.trim();
     const postalCode = addressPostalCode.trim();

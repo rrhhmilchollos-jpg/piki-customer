@@ -289,12 +289,15 @@ export const appRouter = router({
     }),
   }),
   catalog: router({
-    list: publicProcedure.input(z.object({ category: z.string().optional(), query: z.string().optional() })).query(async ({ input }) => {
+    list: publicProcedure.input(z.object({ category: z.string().optional(), query: z.string().optional(), postalCode: z.string().regex(/^\d{5}$/).optional(), locality: z.string().trim().min(2).max(120).optional() })).query(async ({ input }) => {
       const query = input.query?.trim().toLocaleLowerCase();
+      const locality = input.locality?.trim().toLocaleLowerCase();
       const catalogue = await customerCatalogue();
       return catalogue.filter((restaurant) => (
         (!input.category || restaurant.category === input.category) &&
-        (!query || `${restaurant.name} ${restaurant.cuisine ?? ""} ${restaurant.category ?? ""} ${restaurant.tagline ?? ""}`.toLocaleLowerCase().includes(query))
+        (!query || `${restaurant.name} ${restaurant.cuisine ?? ""} ${restaurant.category ?? ""} ${restaurant.tagline ?? ""}`.toLocaleLowerCase().includes(query)) &&
+        (!input.postalCode || restaurant.postalCode === input.postalCode) &&
+        (!locality || input.postalCode || restaurant.locality?.toLocaleLowerCase() === locality)
       ));
     }),
     byId: publicProcedure.input(z.object({ id: z.string() })).query(async ({ input }) => findRestaurant(input.id, await customerCatalogue()) ?? null),
