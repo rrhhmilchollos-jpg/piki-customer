@@ -61,6 +61,10 @@ export type Restaurant = {
   isActive?: boolean;
   onboardingStatus?: CatalogOnboardingStatus;
   commissionRateBps?: number;
+  goldenFounder?: boolean;
+  goldenFounderLabel?: string;
+  freeDeliveryEligible?: boolean;
+  freeDeliveryOrdersRemaining?: number;
   /** Only PIKI can enable cash; absent or false means online payment only. */
   cashPaymentsEnabled?: boolean;
 };
@@ -658,7 +662,7 @@ export function buildOrderQuote(
     0
   );
   const commissionCents = subtotalCents - partnerSubtotalCents;
-  const deliveryCents = 299;
+  const deliveryCents = restaurant.freeDeliveryEligible ? 0 : 299;
   const serviceCents = 0;
 
   return {

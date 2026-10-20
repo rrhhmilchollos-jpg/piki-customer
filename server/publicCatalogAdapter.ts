@@ -236,6 +236,11 @@ export function mapPublicCatalogueRestaurant(
       ? { isActive: booleanValue(value.isActive) }
       : {}),
     ...(onboardingStatus ? { onboardingStatus } : {}),
+    ...(booleanValue(value.goldenFounder) !== undefined ? { goldenFounder: booleanValue(value.goldenFounder) } : {}),
+    ...(stringValue(value.goldenFounderLabel, 120) ? { goldenFounderLabel: stringValue(value.goldenFounderLabel, 120) } : {}),
+    ...(booleanValue(value.freeDeliveryEligible) !== undefined ? { freeDeliveryEligible: booleanValue(value.freeDeliveryEligible) } : {}),
+    ...(Number.isInteger(numberValue(value.freeDeliveryOrdersRemaining)) && numberValue(value.freeDeliveryOrdersRemaining)! >= 0 ? { freeDeliveryOrdersRemaining: numberValue(value.freeDeliveryOrdersRemaining) } : {}),
+    ...(Number.isInteger(numberValue(value.commissionRateBps)) && numberValue(value.commissionRateBps)! >= 0 ? { commissionRateBps: numberValue(value.commissionRateBps) } : {}),
   };
 }
 

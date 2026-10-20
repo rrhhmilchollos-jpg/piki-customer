@@ -228,7 +228,9 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
           <div className="h-full w-full bg-[radial-gradient(circle_at_top_left,#fff8d6,transparent_48%),linear-gradient(135deg,#e7e0d6,#f8f4ed)]" aria-hidden="true" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/0 to-transparent" />
-        {comingSoon ? (
+        {restaurant.goldenFounder ? (
+          <span className="absolute left-3 top-3 rounded-full bg-[#FFD72E] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#171715] shadow-sm">Golden Fundador</span>
+        ) : comingSoon ? (
           <span className="absolute left-3 top-3 rounded-full bg-[#fff7ed] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#bd4f2e] shadow-sm">Disponible muy pronto</span>
         ) : restaurant.promoted ? (
           <span className="absolute left-3 top-3 rounded-full bg-[#fff7ed] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#bd4f2e] shadow-sm">Favorito local</span>
@@ -249,7 +251,7 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#506056]">
             {restaurant.eta && <span className="flex items-center gap-1"><Clock3 className="h-3.5 w-3.5" /> {restaurant.eta}</span>}
             {restaurant.eta && hasFee && <span className="h-1 w-1 rounded-full bg-[#b7c0b8]" />}
-            {hasFee && <span>{restaurant.fee === 0 ? "Envío gratis" : `Envío ${money.format(restaurant.fee!)}`}</span>}
+            {restaurant.freeDeliveryEligible ? <span className="font-extrabold text-[#b56a1f]">Envío gratis · primeros {restaurant.freeDeliveryOrdersRemaining ?? 30}</span> : hasFee && <span>{restaurant.fee === 0 ? "Envío gratis" : `Envío ${money.format(restaurant.fee!)}`}</span>}
           </div>
         )}
       </div>
