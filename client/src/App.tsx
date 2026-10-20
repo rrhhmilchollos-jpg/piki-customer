@@ -37,6 +37,9 @@ function Router() {
         <Route path="/comida-para-recoger-xativa"><LocalSeoPage page="pickup" /></Route>
         <Route path="/restaurantes-a-domicilio-xativa"><LocalSeoPage page="restaurants" /></Route>
         <Route path="/hazte-partner-xativa"><LocalSeoPage page="partners" /></Route>
+        <Route path="/hazte-partner-ontinyent"><LocalSeoPage page="partners" /></Route>
+        <Route path="/hazte-partner-gandia"><LocalSeoPage page="partners" /></Route>
+        <Route path="/hazte-partner-onteniente"><LocalSeoPage page="partners" /></Route>
         <Route path="/trabajo-rider-xativa"><LocalSeoPage page="riders" /></Route>
         <Route path="/cobertura"><LocalSeoPage page="coverage" /></Route>
         <Route path="/comida-a-domicilio-canals"><LocalSeoPage page="canals" /></Route>
