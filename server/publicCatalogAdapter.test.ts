@@ -161,6 +161,40 @@ describe("public catalogue availability adapter", () => {
     ]);
   });
 
+  it("does not apply the partner commission twice to public API prices", () => {
+    const catalogue = mapPublicCataloguePayload([
+      {
+        id: "alibaba",
+        name: "Alibaba Kebab Xàtiva",
+        availabilityStatus: "available",
+        isActive: true,
+        onboardingStatus: "approved",
+        fee: 2.99,
+        menu: [
+          {
+            id: "menu-10",
+            name: "Menú 10",
+            price: 12.08,
+            modifiers: [
+              {
+                id: "extra",
+                name: "Extras",
+                options: [{ id: "queso", name: "Extra de queso", price: 1.15 }],
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+    const { quote } = buildOrderQuote(
+      "alibaba",
+      [{ id: "menu-10", quantity: 1, selections: [{ groupId: "extra", optionIds: ["queso"] }] }],
+      catalogue ?? [],
+    );
+    expect(quote.subtotalCents).toBe(1323);
+    expect(quote.totalCents).toBe(1622);
+  });
+
   it("fails closed for a coming-soon restaurant even if a caller submits menu lines", () => {
     const catalogue = mapPublicCataloguePayload([
       {
