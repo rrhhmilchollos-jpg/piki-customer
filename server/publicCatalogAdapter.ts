@@ -154,6 +154,7 @@ function mapMenuItem(value: unknown): MenuItem | null {
     name,
     description: stringValue(value.description, 1_000) ?? "",
     price,
+    ...(booleanValue(value.requestOnly) ? { requestOnly: true } : {}),
     ...(category ? { category } : {}),
     ...(image ? { image } : {}),
     ...(allergens?.length ? { allergens } : {}),
@@ -212,6 +213,11 @@ export function mapPublicCatalogueRestaurant(
     ...(value.listingType === "official_partner" || value.listingType === "local_directory"
       ? { listingType: value.listingType }
       : {}),
+    ...(value.fulfillmentMode === "partner_delivery" || value.fulfillmentMode === "assisted_purchase"
+      ? { fulfillmentMode: value.fulfillmentMode }
+      : value.listingType === "local_directory"
+        ? { fulfillmentMode: "assisted_purchase" as const }
+        : {}),
     ...(booleanValue(value.goldFounder) !== undefined
       ? { goldFounder: booleanValue(value.goldFounder) }
       : {}),

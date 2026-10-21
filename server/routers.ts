@@ -96,7 +96,7 @@ const basketInput = z.object({
   // Kept only for backward compatible callers; never trusted by the server.
   total: z.number().positive().optional(),
   customerName: z.string().max(160).optional(),
-  paymentMethod: z.enum(["cash", "stripe"]).default("stripe"),
+  paymentMethod: z.enum(["cash", "stripe", "bizum_manual"]).default("stripe"),
   scheduledFor: z.string().datetime().optional(),
   origin: z.string().url().optional(),
   deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).optional(),
@@ -308,7 +308,7 @@ export const appRouter = router({
         await customerCatalogue(),
       );
       const code = publicCode();
-      const canonicalWritten = await writeCanonicalOrder({ publicCode: code, restaurantId: restaurant.id, customerOpenId: ctx.user?.openId ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending", paymentMethod: input.paymentMethod === "cash" ? "cash" : "stripe", deliveryLocation: input.deliveryLocation });
+      const canonicalWritten = await writeCanonicalOrder({ publicCode: code, restaurantId: restaurant.id, customerOpenId: ctx.user?.openId ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending", paymentMethod: input.paymentMethod === "cash" ? "cash" : input.paymentMethod === "bizum_manual" ? "bizum_manual" : "stripe", deliveryLocation: input.deliveryLocation });
       if (!canonicalWritten) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "La API central no está disponible; el pedido no se ha confirmado." });
       const stored = await createOrderRecord({ publicCode: code, restaurantId: restaurant.id, restaurantName: restaurant.name, customerOpenId: ctx.user?.openId ?? null, customerName: input.customerName ?? ctx.user?.name ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents });
       if (stored) {
@@ -339,7 +339,7 @@ export const appRouter = router({
         }
       }
       const code = publicCode();
-      const paymentMethod = input.paymentMethod === "cash" ? "cash" : "stripe";
+      const paymentMethod = input.paymentMethod === "cash" ? "cash" : input.paymentMethod === "bizum_manual" ? "bizum_manual" : "stripe";
       const canonicalWritten = await writeCanonicalOrder({ publicCode: code, restaurantId: restaurant.id, customerOpenId: ctx.user?.openId ?? null, address: input.address, deliveryNote: input.deliveryNote, scheduledFor: input.scheduledFor ? new Date(input.scheduledFor) : null, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending", paymentMethod, deliveryLocation: input.deliveryLocation });
       if (!canonicalWritten) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "La API central no está disponible; el pedido no se ha confirmado." });
       const stored = await createOrderRecord({ publicCode: code, restaurantId: restaurant.id, restaurantName: restaurant.name, customerOpenId: ctx.user?.openId ?? null, customerName: input.customerName ?? ctx.user?.name ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending" });
@@ -351,10 +351,10 @@ export const appRouter = router({
           await consumeReferralAttribution(customer.openId);
         }
       }
-      if (paymentMethod === "cash") {
+      if (paymentMethod === "cash" || paymentMethod === "bizum_manual") {
         if (referralRewardApplied) await consumeReferralReward(ctx.user.openId);
         if (!input.scheduledFor) void notifyPartnersOfNewOrder({ orderCode: stored.publicCode, restaurant: stored.restaurantName, address: stored.address, customerName: stored.customerName, totalCents: stored.totalCents });
-        return { orderId: code, checkoutUrl: null, totalCents: quote.totalCents, paymentMethod: "cash" as const, paymentState: "pending_cash_collection" as const, cashDueAtDelivery: true };
+        return { orderId: code, checkoutUrl: null, totalCents: quote.totalCents, paymentMethod: paymentMethod as "cash" | "bizum_manual", paymentState: paymentMethod === "cash" ? "pending_cash_collection" : "pending_bizum_confirmation", cashDueAtDelivery: false };
       }
       try {
         const session = await createCheckoutSession({
