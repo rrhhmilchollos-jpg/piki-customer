@@ -209,6 +209,12 @@ export function mapPublicCatalogueRestaurant(
     // customerCatalogPolicy. Mark these prices as final so buildOrderQuote
     // does not apply the commission a second time.
     commissionRateBps: 0,
+    ...(value.listingType === "official_partner" || value.listingType === "local_directory"
+      ? { listingType: value.listingType }
+      : {}),
+    ...(booleanValue(value.goldFounder) !== undefined
+      ? { goldFounder: booleanValue(value.goldFounder) }
+      : {}),
     ...(stringValue(value.cuisine, 160)
       ? { cuisine: stringValue(value.cuisine, 160) }
       : {}),

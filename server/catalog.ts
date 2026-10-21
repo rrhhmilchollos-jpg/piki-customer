@@ -40,6 +40,10 @@ export type MenuItem = {
 export type Restaurant = {
   id: string;
   name: string;
+  /** Public listing mode: transactional partner or local directory listing. */
+  listingType?: "official_partner" | "local_directory";
+  /** Reserved for the two founding Gold partners of PIKI. */
+  goldFounder?: boolean;
   cuisine?: string;
   category?: string;
   tagline?: string;

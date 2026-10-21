@@ -75,6 +75,16 @@ const categories = [
   { label: "Todos", icon: Sparkles, hue: "bg-[#ffe9df] text-[#bd4f2e]" },
   { label: "Supermercados", icon: ShoppingBasket, hue: "bg-[#e5f1df] text-[#3e733c]" },
   { label: "Farmacias", icon: Pill, hue: "bg-[#e2f0f4] text-[#246175]" },
+  { label: "Parafarmacia y bienestar", icon: Pill, hue: "bg-[#e2f0f4] text-[#246175]" },
+  { label: "Alimentación y frescos", icon: ShoppingBasket, hue: "bg-[#e5f1df] text-[#3e733c]" },
+  { label: "Panadería y pastelería", icon: Coffee, hue: "bg-[#f6ead4] text-[#9a692b]" },
+  { label: "Fruterías y carnicerías", icon: ShoppingBasket, hue: "bg-[#ffe9df] text-[#bd4f2e]" },
+  { label: "Moda y calzado", icon: Store, hue: "bg-[#f3e4ef] text-[#8b4d79]" },
+  { label: "Informática y electrónica", icon: Store, hue: "bg-[#e5e9ec] text-[#3e5364]" },
+  { label: "Hogar y decoración", icon: HomeIcon, hue: "bg-[#f4e8d5] text-[#8a5a28]" },
+  { label: "Floristería y jardinería", icon: Store, hue: "bg-[#e1f0dd] text-[#4f753c]" },
+  { label: "Ópticas y salud", icon: Pill, hue: "bg-[#dcebef] text-[#245866]" },
+  { label: "Servicios locales", icon: BriefcaseBusiness, hue: "bg-[#e5e9ec] text-[#3e5364]" },
   { label: "Ferretería y hogar", icon: Hammer, hue: "bg-[#f4e8d5] text-[#8a5a28]" },
   { label: "Mascotas", icon: PawPrint, hue: "bg-[#f3e4ef] text-[#8b4d79]" },
   { label: "Deporte", icon: Dumbbell, hue: "bg-[#e8e4f4] text-[#5c4b91]" },
@@ -223,7 +233,9 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
           <div className="h-full w-full bg-[radial-gradient(circle_at_top_left,#fff8d6,transparent_48%),linear-gradient(135deg,#e7e0d6,#f8f4ed)]" aria-hidden="true" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/0 to-transparent" />
-        {comingSoon ? (
+        {restaurant.goldFounder ? (
+          <span className="absolute left-3 top-3 rounded-full bg-[#f7d774] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#5c4312] shadow-sm">Gold fundador</span>
+        ) : comingSoon ? (
           <span className="absolute left-3 top-3 rounded-full bg-[#fff7ed] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#bd4f2e] shadow-sm">Disponible muy pronto</span>
         ) : restaurant.promoted ? (
           <span className="absolute left-3 top-3 rounded-full bg-[#fff7ed] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#bd4f2e] shadow-sm">Favorito local</span>
@@ -236,6 +248,7 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
         <div className="mb-2 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-base font-extrabold tracking-[-0.02em] text-[#171715]">{restaurant.name}</h3>
+            {restaurant.goldFounder && <p className="mt-0.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#9a7417]">Partner Gold fundador de PIKI</p>}
             {restaurant.cuisine && <p className="mt-0.5 text-sm text-[#657066]">{restaurant.cuisine}</p>}
           </div>
           {orderable ? <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#859087] transition-transform group-hover:translate-x-1" /> : <span className="mt-1 shrink-0 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#a15d43]">Próximamente</span>}
