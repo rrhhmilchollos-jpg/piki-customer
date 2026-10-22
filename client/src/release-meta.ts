@@ -1,7 +1,7 @@
 export const PIKI_RELEASE = {
   "surface": "customer",
-  "version": "0.2.15",
-  "minimumVersion": "0.2.15",
-  "buildId": "316b08dbada5",
+  "version": "0.2.16",
+  "minimumVersion": "0.2.16",
+  "buildId": "d7964f36ccd2",
   "forceUpdate": true
 } as const;

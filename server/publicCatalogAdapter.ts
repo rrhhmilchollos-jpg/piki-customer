@@ -238,6 +238,11 @@ export function mapPublicCatalogueRestaurant(
       ? { isActive: booleanValue(value.isActive) }
       : {}),
     ...(onboardingStatus ? { onboardingStatus } : {}),
+    // Cash is an explicit partner capability from the API. Preserve it so
+    // Customer can offer cash only for partners authorised by PIKI.
+    ...(booleanValue(value.cashPaymentsEnabled) !== undefined
+      ? { cashPaymentsEnabled: booleanValue(value.cashPaymentsEnabled) }
+      : {}),
   };
 }
 

@@ -45,6 +45,21 @@ describe("public catalogue availability adapter", () => {
     expect(catalogue?.[0]).not.toHaveProperty("eta");
   });
 
+  it("preserves the explicit cash-payment capability from the API", () => {
+    const catalogue = mapPublicCataloguePayload({
+      restaurants: [{
+        id: "rooster-kebab-xativa",
+        name: "Mr Rooster Xàtiva",
+        cashPaymentsEnabled: true,
+      }],
+    });
+
+    expect(catalogue?.[0]).toEqual(expect.objectContaining({
+      id: "rooster-kebab-xativa",
+      cashPaymentsEnabled: true,
+    }));
+  });
+
   it("maps the API modifiers alias to modifier groups for the product configurator", () => {
     const catalogue = mapPublicCataloguePayload([
       {
