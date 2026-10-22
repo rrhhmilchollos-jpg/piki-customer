@@ -18,6 +18,7 @@ import {
   consumeReferralReward,
   consumeReferralAttribution,
   ensureUserReferralCode,
+  markReferralShared,
   createOrderRecord,
   createOpsAuditEvent,
   createPartnerStoreRecord,
@@ -197,9 +198,9 @@ async function dispatchReadyOrderPush(order: { publicCode: string; restaurantNam
   const candidates = (await listRiderProfiles()).filter((rider) => rider.status === "active" && rider.documentsStatus === "verified" && rider.availability === "available");
   return notifyRidersOfReadyOrder({ orderId: order.publicCode, restaurant: order.restaurantName, address: order.address, riderOpenIds: candidates.map((rider) => rider.riderOpenId) });
 }
-function publicAccount(user: { id: number; name: string | null; email: string | null; phone?: string | null; address?: string | null; locality?: string | null; deliveryLatitude?: string | null; deliveryLongitude?: string | null; referralCode?: string | null; referralRewardAvailable?: number; role: string; createdAt: Date; lastSignedIn: Date } | null) {
+function publicAccount(user: { id: number; name: string | null; email: string | null; phone?: string | null; address?: string | null; locality?: string | null; deliveryLatitude?: string | null; deliveryLongitude?: string | null; referralCode?: string | null; referralSharedAt?: Date | null; referralRewardAvailable?: number; role: string; createdAt: Date; lastSignedIn: Date } | null) {
   if (!user) return null;
-  return { id: user.id, name: user.name, email: user.email, phone: user.phone ?? null, address: user.address ?? null, locality: user.locality ?? null, deliveryLocation: user.deliveryLatitude && user.deliveryLongitude ? { latitude: Number(user.deliveryLatitude), longitude: Number(user.deliveryLongitude) } : null, referralCode: user.referralCode ?? null, referralRewardAvailable: Number(user.referralRewardAvailable || 0) === 1, role: user.role, createdAt: user.createdAt, lastSignedIn: user.lastSignedIn };
+  return { id: user.id, name: user.name, email: user.email, phone: user.phone ?? null, address: user.address ?? null, locality: user.locality ?? null, deliveryLocation: user.deliveryLatitude && user.deliveryLongitude ? { latitude: Number(user.deliveryLatitude), longitude: Number(user.deliveryLongitude) } : null, referralCode: user.referralCode ?? null, referralSharedAt: user.referralSharedAt ?? null, referralRewardAvailable: Number(user.referralRewardAvailable || 0) === 1, role: user.role, createdAt: user.createdAt, lastSignedIn: user.lastSignedIn };
 }
 async function setCredentialSession(ctx: { res: any; req: any }, user: { openId: string; name: string | null }) {
   const sessionToken = await sdk.createSessionToken(user.openId, { name: user.name || "Manduca" , expiresInMs: ONE_YEAR_MS });
@@ -215,6 +216,10 @@ export const appRouter = router({
       const current = await getUserByOpenId(opts.ctx.user.openId);
       const user = current?.referralCode ? current : await ensureUserReferralCode(opts.ctx.user.openId, `PIKI-${nanoid(6).toUpperCase()}`);
       return publicAccount(user || opts.ctx.user);
+    }),
+    markReferralShared: protectedProcedure.mutation(async ({ ctx }) => {
+      const updated = await markReferralShared(ctx.user.openId);
+      return { sharedAt: updated?.referralSharedAt ?? new Date() };
     }),
     register: publicProcedure.input(z.object({ name: z.string().trim().min(2).max(160), email, password, referralCode: z.string().trim().toUpperCase().regex(/^PIKI-[A-Z0-9]{6}$/).optional() })).mutation(async ({ input, ctx }) => {
       const existing = await getUserByEmail(input.email);

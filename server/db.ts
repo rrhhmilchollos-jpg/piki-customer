@@ -54,6 +54,7 @@ export async function getDb() {
         for (const statement of [
           "ALTER TABLE `users` ADD COLUMN `referralCode` varchar(20) NULL UNIQUE",
           "ALTER TABLE `users` ADD COLUMN `referredByCode` varchar(20) NULL",
+          "ALTER TABLE `users` ADD COLUMN `referralSharedAt` timestamp NULL",
           "ALTER TABLE `users` ADD COLUMN `referralRewardAvailable` int NOT NULL DEFAULT 0",
           "ALTER TABLE `users` ADD COLUMN `referralRewardUsedAt` timestamp NULL",
         ]) { try { await _db.execute(sql.raw(statement)); } catch { /* La columna ya existe. */ } }
@@ -144,6 +145,12 @@ export async function ensureUserReferralCode(openId: string, code: string) {
   const db = await getDb();
   if (!db) return null;
   await db.update(users).set({ referralCode: code }).where(and(eq(users.openId, openId), isNull(users.referralCode)));
+  return getUserByOpenId(openId);
+}
+export async function markReferralShared(openId: string) {
+  const db = await getDb();
+  if (!db) return null;
+  await db.update(users).set({ referralSharedAt: new Date() }).where(and(eq(users.openId, openId), isNull(users.referralSharedAt)));
   return getUserByOpenId(openId);
 }
 export async function activateReferralReward(referrerOpenId: string) {
