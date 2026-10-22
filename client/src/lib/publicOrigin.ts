@@ -19,3 +19,13 @@ export function getShareableAppOrigin(currentOrigin?: string): string {
 }
 
 export { PUBLIC_APP_ORIGIN };
+
+export function buildReferralUrl(referralCode: string | null | undefined, currentOrigin?: string): string {
+  if (!referralCode) return "";
+  return `${getShareableAppOrigin(currentOrigin)}/?ref=${encodeURIComponent(referralCode)}`;
+}
+
+export function buildWhatsAppReferralUrl(referralUrl: string): string {
+  const text = `Únete a PIKI y consigue tu recompensa: ${referralUrl}`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}

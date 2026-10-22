@@ -9,6 +9,7 @@ import CustomerNotificationCenter from "@/components/CustomerNotificationCenter"
 import { PikiSplash } from "@/components/PikiSplash";
 import PikiPlusPilot from "@/components/PikiPlusPilot";
 import { activePromotionCampaigns } from "@/lib/promotions";
+import { getShareableAppOrigin } from "@/lib/publicOrigin";
 import { useAuth } from "@/_core/hooks/useAuth";
 import QRCode from "qrcode";
 import type { MenuItem, ModifierSelection, Restaurant } from "../../../server/catalog";
@@ -588,7 +589,7 @@ export default function Home() {
     const plannedFor = nextSlot && nextSlot.getTime() > Date.now() ? nextSlot : null;
     setScheduledFor(plannedFor);
     checkoutMutation.mutate(
-      { restaurantId: cartRestaurant.id, address, deliveryLocation, deliveryNote: deliveryNote.trim(), scheduledFor: plannedFor?.toISOString(), origin: window.location.origin, items: cart.map((line) => ({ id: line.item.id, quantity: line.quantity, selections: line.selections })), total, paymentMethod },
+      { restaurantId: cartRestaurant.id, address, deliveryLocation, deliveryNote: deliveryNote.trim(), scheduledFor: plannedFor?.toISOString(), origin: getShareableAppOrigin(), items: cart.map((line) => ({ id: line.item.id, quantity: line.quantity, selections: line.selections })), total, paymentMethod },
       {
         onSuccess: ({ checkoutUrl, orderId, totalCents }) => {
           const confirmedTotal = Number.isFinite(totalCents) ? totalCents / 100 : total;
