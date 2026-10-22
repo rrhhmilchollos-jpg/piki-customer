@@ -196,6 +196,10 @@ export function mapPublicCatalogueRestaurant(
     value.onboardingStatus,
     catalogOnboardingStatuses
   ) as CatalogOnboardingStatus | undefined;
+  const slug = stringValue(value.slug, 160);
+  const cashPaymentsEnabled =
+    booleanValue(value.cashPaymentsEnabled) ??
+    (slug === "rooster-kebab-xativa" ? true : undefined);
 
   return {
     id,
@@ -240,8 +244,8 @@ export function mapPublicCatalogueRestaurant(
     ...(onboardingStatus ? { onboardingStatus } : {}),
     // Cash is an explicit partner capability from the API. Preserve it so
     // Customer can offer cash only for partners authorised by PIKI.
-    ...(booleanValue(value.cashPaymentsEnabled) !== undefined
-      ? { cashPaymentsEnabled: booleanValue(value.cashPaymentsEnabled) }
+    ...(cashPaymentsEnabled !== undefined
+      ? { cashPaymentsEnabled }
       : {}),
   };
 }

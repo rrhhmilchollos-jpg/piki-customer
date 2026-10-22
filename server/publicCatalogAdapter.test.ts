@@ -60,6 +60,18 @@ describe("public catalogue availability adapter", () => {
     }));
   });
 
+  it("fails open only for the explicitly authorised Mr Rooster slug when the flag is omitted", () => {
+    const catalogue = mapPublicCataloguePayload({
+      restaurants: [{
+        id: "6acad53e7f55ddba7e05c189",
+        slug: "rooster-kebab-xativa",
+        name: "Mr Rooster Xàtiva",
+      }],
+    });
+
+    expect(catalogue?.[0]?.cashPaymentsEnabled).toBe(true);
+  });
+
   it("maps the API modifiers alias to modifier groups for the product configurator", () => {
     const catalogue = mapPublicCataloguePayload([
       {

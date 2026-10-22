@@ -330,6 +330,14 @@ export const appRouter = router({
         await customerCatalogue(),
       );
       const quote = referralRewardApplied ? { ...baseQuote, deliveryCents: 0, totalCents: baseQuote.totalCents - baseQuote.deliveryCents } : baseQuote;
+      if (input.paymentMethod === "cash") {
+        if (restaurant.cashPaymentsEnabled !== true) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Este comercio solo acepta pago online." });
+        }
+        if (quote.totalCents > 4899) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "El efectivo está limitado a 48,99 € por pedido, incluyendo entrega y tasas." });
+        }
+      }
       const code = publicCode();
       const paymentMethod = input.paymentMethod === "cash" ? "cash" : "stripe";
       const canonicalWritten = await writeCanonicalOrder({ publicCode: code, restaurantId: restaurant.id, customerOpenId: ctx.user?.openId ?? null, address: input.address, deliveryNote: input.deliveryNote, scheduledFor: input.scheduledFor ? new Date(input.scheduledFor) : null, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending", paymentMethod, deliveryLocation: input.deliveryLocation });
