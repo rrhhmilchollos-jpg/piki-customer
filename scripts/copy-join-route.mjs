@@ -99,6 +99,11 @@ await mkdir(joinDirectory, { recursive: true });
 await writeFile(new URL("index.html", joinDirectory), joinHtml, "utf8");
 console.log("Generated route-specific recruitment HTML: /unete");
 
+const prlDirectory = new URL("formacion-prl/", outputRoot);
+await mkdir(prlDirectory, { recursive: true });
+await writeFile(new URL("index.html", prlDirectory), source, "utf8");
+console.log("Generated route-specific PRL HTML: /formacion-prl");
+
 const localBody = `
       <div class="seo-fallback">
         <header class="seo-nav"><a class="seo-brand" href="/" aria-label="PIKI, inicio">PIKI<span aria-hidden="true">.</span></a><nav class="seo-links" aria-label="Enlaces principales"><a href="/">Inicio</a><a href="/unete">Únete a PIKI</a></nav></header>
