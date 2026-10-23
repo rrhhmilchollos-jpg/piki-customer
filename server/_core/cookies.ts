@@ -42,7 +42,9 @@ export function getSessionCookieOptions(
   return {
     httpOnly: true,
     path: "/",
-    sameSite: "none",
+    // Cross-site requests are rejected by the HTTP origin guard. Do not
+    // disable browser CSRF protection globally for the session cookie.
+    sameSite: "lax",
     secure: isSecureRequest(req),
   };
 }

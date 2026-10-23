@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
   deliveryIncidents,
@@ -257,6 +257,45 @@ export async function updateOrderRecord(publicCode: string, patch: Partial<typeo
   if (!db) return null;
   await db.update(orders).set(patch).where(eq(orders.publicCode, publicCode));
   return getOrderRecord(publicCode);
+}
+
+const ORDER_TRANSITIONS: Record<string, string[]> = {
+  placed: ["accepted", "cancelled"], accepted: ["ready", "cancelled"],
+  ready: ["assigned", "cancelled"], assigned: ["picked_up", "cancelled"],
+  picked_up: ["delivering", "delivered"], delivering: ["delivered"],
+};
+
+export async function transitionOrderRecord(publicCode: string, nextStatus: typeof orders.status.enumValues[number], patch: Partial<typeof orders.$inferInsert> = {}) {
+  const db = await getDb();
+  if (!db) return null;
+  const allowedFrom = Array.from(new Set([
+    ...Object.entries(ORDER_TRANSITIONS).filter(([, next]) => next.includes(nextStatus)).map(([current]) => current),
+    nextStatus,
+  ])) as Array<typeof orders.status.enumValues[number]>;
+  if (!allowedFrom.length) return null;
+  const result = await db.update(orders).set({ ...patch, status: nextStatus }).where(and(eq(orders.publicCode, publicCode), inArray(orders.status, allowedFrom)));
+  return Number(result[0]?.affectedRows ?? 0) === 1 ? getOrderRecord(publicCode) : null;
+}
+
+export async function claimOrderRecord(input: { publicCode: string; riderOpenId: string; riderName: string }) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.update(orders).set({ status: "assigned", riderOpenId: input.riderOpenId, riderName: input.riderName }).where(and(eq(orders.publicCode, input.publicCode), eq(orders.status, "ready"), eq(orders.paymentState, "paid"), isNull(orders.riderOpenId)));
+  return Number(result[0]?.affectedRows ?? 0) === 1 ? getOrderRecord(input.publicCode) : null;
+}
+
+export async function recordDeliveryAttempt(publicCode: string) {
+  const db = await getDb();
+  if (!db) return false;
+  const result = await db.update(orders).set({ deliveryPinAttempts: sql`${orders.deliveryPinAttempts} + 1`, deliveryVerificationState: "failed" }).where(and(eq(orders.publicCode, publicCode), sql`${orders.deliveryPinAttempts} < 5`, inArray(orders.status, ["picked_up", "delivering"])));
+  return Number(result[0]?.affectedRows ?? 0) === 1;
+}
+
+export async function confirmDeliveryRecord(publicCode: string, riderOpenId: string) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.update(orders).set({ status: "delivered", deliveryVerificationState: "confirmed", deliveryVerifiedAt: new Date() }).where(and(eq(orders.publicCode, publicCode), eq(orders.riderOpenId, riderOpenId), inArray(orders.status, ["picked_up", "delivering"]), eq(orders.deliveryVerificationState, "pending")));
+  return Number(result[0]?.affectedRows ?? 0) === 1 ? getOrderRecord(publicCode) : null;
 }
 
 export async function listOrderMessages(orderCode: string) {

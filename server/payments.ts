@@ -42,5 +42,5 @@ export async function createCheckoutSession(input: {
     payment_intent_data: { metadata },
     success_url: `${input.origin}/?checkout=success&order_id=${input.orderCode}`,
     cancel_url: `${input.origin}/?checkout=cancelled&order_id=${input.orderCode}`,
-  });
+  }, { idempotencyKey: `checkout-session:${input.orderCode}` });
 }

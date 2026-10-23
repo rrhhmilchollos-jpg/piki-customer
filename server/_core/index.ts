@@ -11,6 +11,33 @@ import { serveStatic, setupVite } from "./vite";
 import { registerStripeWebhook } from "../stripeWebhook";
 import { registerCustomerRealtime } from "../realtimeHttp";
 
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+function allowedOrigins(request: express.Request) {
+  const configured = (process.env.APP_ORIGINS ?? process.env.APP_URL ?? "")
+    .split(",").map(origin => origin.trim().replace(/\/$/, "")).filter(Boolean);
+  const defaults = process.env.NODE_ENV === "production"
+    ? ["https://pikidelivery.com", "https://app.pikidelivery.com"]
+    : ["http://localhost:3000", "http://127.0.0.1:3000"];
+  const requestOrigin = `${request.protocol}://${request.get("host")}`.replace(/\/$/, "");
+  return new Set([...defaults, ...configured, requestOrigin]);
+}
+
+function rejectCrossSiteMutations(request: express.Request, response: express.Response, next: express.NextFunction) {
+  if (!MUTATING_METHODS.has(request.method)) return next();
+  const origin = request.headers.origin;
+  const fetchSite = request.headers["sec-fetch-site"];
+  if (typeof origin === "string" && !allowedOrigins(request).has(origin.replace(/\/$/, ""))) {
+    response.status(403).json({ error: "Origen no permitido" });
+    return;
+  }
+  if (fetchSite === "cross-site" && !origin) {
+    response.status(403).json({ error: "Solicitud cross-site no permitida" });
+    return;
+  }
+  next();
+}
+
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
     const server = net.createServer();
@@ -33,6 +60,7 @@ async function startServer() {
     response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
     next();
   });
+  app.use(rejectCrossSiteMutations);
   const server = createServer(app);
   // Stripe needs the unmodified raw body for Stripe-Signature verification.
   app.use("/api/stripe/webhook", express.raw({ type: "application/json" }));
@@ -42,6 +70,16 @@ async function startServer() {
   registerStorageProxy(app);
   registerOAuthRoutes(app);
   registerCustomerRealtime(app);
+  app.get("/healthz", (_request, response) => response.json({ ok: true }));
+  app.get("/readyz", async (_request, response) => {
+    try {
+      const { getDb } = await import("../db");
+      if (!(await getDb())) return response.status(503).json({ ok: false, dependency: "database" });
+      return response.json({ ok: true });
+    } catch {
+      return response.status(503).json({ ok: false, dependency: "database" });
+    }
+  });
   app.use("/api/trpc", createExpressMiddleware({ router: appRouter, createContext }));
   if (process.env.NODE_ENV === "development") await setupVite(app, server); else serveStatic(app);
   const preferredPort = parseInt(process.env.PORT || "3000");

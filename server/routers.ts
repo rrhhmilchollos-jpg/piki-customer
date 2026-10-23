@@ -60,6 +60,10 @@ import {
   updateLastSignedIn,
   updateCustomerProfile,
   updateOrderRecord,
+  transitionOrderRecord,
+  claimOrderRecord,
+  recordDeliveryAttempt,
+  confirmDeliveryRecord,
   updatePartnerMenuItem,
   updatePartnerStoreRecord,
   updateRiderProfile,
@@ -382,9 +386,12 @@ export const appRouter = router({
         throw new TRPCError({ code: "PRECONDITION_FAILED", message: error instanceof Error ? error.message : "No se pudo iniciar el pago seguro." });
       }
     }),
-    get: publicProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input }) => {
+    get: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input, ctx }) => {
       const row = await getOrderRecord(input.id);
       if (!row) return null;
+      if (row.customerOpenId !== ctx.user.openId && row.riderOpenId !== ctx.user.openId && !["admin", "fleet_manager", "zone_manager"].includes(ctx.user.role)) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permiso para consultar este pedido." });
+      }
       const live = await fetchOperationalTracking(row.publicCode);
       const localLiveStatus = customerStatusFromOperational(live?.status);
       if (localLiveStatus && localLiveStatus !== row.status) await updateOrderRecord(row.publicCode, { status: localLiveStatus as typeof row.status, riderName: live?.riderName ?? row.riderName, riderOpenId: live?.riderId ?? row.riderOpenId });
@@ -447,7 +454,7 @@ export const appRouter = router({
       return createOrderMessage({ orderCode: order.publicCode, senderOpenId: ctx.user.openId, senderRole, body: input.body });
     }),
     feed: protectedProcedure.input(z.object({ statuses: z.array(z.enum(orderStatuses)).optional() }).optional()).query(async ({ input, ctx }) => {
-      if (!["partner", "fleet_manager", "zone_manager", "admin"].includes(ctx.user.role)) throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permisos para consultar el feed operativo." });
+      if (!["fleet_manager", "zone_manager", "admin"].includes(ctx.user.role)) throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permisos para consultar el feed operativo." });
       const rows = await listOrderRecords(input?.statuses);
       return rows.map((row) => ({ id: row.publicCode, restaurant: row.restaurantName, address: row.address, total: row.totalCents / 100, status: row.status, riderName: row.riderName, createdAt: row.createdAt.getTime() }));
     }),
@@ -458,7 +465,8 @@ export const appRouter = router({
       if (ctx.user.role === "rider" && current.riderOpenId !== ctx.user.openId) throw new TRPCError({ code: "FORBIDDEN", message: "Este pedido no está asignado a tu cuenta." });
       if (ctx.user.role !== "rider" && !isOps) throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permisos para actualizar este pedido." });
       if (ctx.user.role === "rider" && input.status === "delivered") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Confirma la entrega con el PIN o QR del cliente." });
-      const updated = await updateOrderRecord(input.id, { status: input.status, riderName: input.riderName });
+      const updated = await transitionOrderRecord(input.id, input.status, { riderName: input.riderName });
+      if (!updated) throw new TRPCError({ code: "CONFLICT", message: "La transición de estado ya no es válida." });
       if (input.status === "ready") await dispatchReadyOrderPush(current);
       if (input.status === "delivered" && current.riderOpenId) {
         const rider = await getRiderProfile(current.riderOpenId);
@@ -469,9 +477,10 @@ export const appRouter = router({
     }),
     requestRider: protectedProcedure.input(z.object({ id: z.string() })).mutation(async ({ input, ctx }) => {
       assertPartner(ctx.user.role);
-      const current = await getOrderRecord(input.id);
+      const current = await getPartnerOrder(ctx.user.openId, input.id);
       if (!current || current.paymentState !== "paid") throw new TRPCError({ code: "NOT_FOUND", message: "Pedido pagado no encontrado" });
-      const updated = await updateOrderRecord(input.id, { status: "ready" });
+      const updated = await transitionOrderRecord(input.id, "ready");
+      if (!updated) throw new TRPCError({ code: "CONFLICT", message: "El pedido no está preparado para solicitar rider." });
       await dispatchReadyOrderPush(current);
       await audit(ctx.user.openId, "request_rider", "order", input.id);
       return { id: input.id, status: updated?.status ?? "ready", requestedAt: Date.now() };
@@ -483,7 +492,8 @@ export const appRouter = router({
       if (rider.availability !== "available") throw new TRPCError({ code: "CONFLICT", message: "Activa tu disponibilidad antes de aceptar un pedido." });
       const current = await getOrderRecord(input.id);
       if (!current || current.paymentState !== "paid" || current.status !== "ready") throw new TRPCError({ code: "CONFLICT", message: "Este pedido ya no está disponible" });
-      const updated = await updateOrderRecord(input.id, { status: "assigned", riderName: rider.displayName, riderOpenId: ctx.user.openId });
+      const updated = await claimOrderRecord({ publicCode: input.id, riderOpenId: ctx.user.openId, riderName: rider.displayName });
+      if (!updated) throw new TRPCError({ code: "CONFLICT", message: "Este pedido ya no está disponible." });
       await updateRiderProfile(ctx.user.openId, { availability: "busy" });
       await audit(ctx.user.openId, "claim_order", "order", input.id);
       return { id: input.id, status: updated?.status ?? "assigned", riderName: updated?.riderName ?? rider.displayName };
@@ -494,7 +504,8 @@ export const appRouter = router({
       if (!current || current.riderOpenId !== ctx.user.openId || current.status !== "assigned") throw new TRPCError({ code: "FORBIDDEN", message: "Este pedido no está asignado a tu cuenta." });
       const result = await confirmOperationalPickup(current.publicCode, input.pickupCode);
       if (!result.ok) throw new TRPCError({ code: "CONFLICT", message: result.message || "El código de recogida no es válido o el Partner aún no ha preparado el pedido." });
-      const updated = await updateOrderRecord(input.id, { status: "picked_up" });
+      const updated = await transitionOrderRecord(input.id, "picked_up");
+      if (!updated) throw new TRPCError({ code: "CONFLICT", message: "El pedido ya no está asignado para recogerlo." });
       return { id: updated?.publicCode ?? input.id, status: updated?.status ?? "picked_up" };
     }),
     confirmDelivery: protectedProcedure.input(z.object({ id: z.string().min(1), method: z.enum(["pin", "qr"]), value: z.string().trim().min(4).max(120) })).mutation(async ({ input, ctx }) => {
@@ -509,11 +520,16 @@ export const appRouter = router({
       }
       const legacy = input.method === "qr" ? `MANDUCA:${current.publicCode}:${expected}` : expected;
       if (received !== expected && received !== legacy) {
-        await updateOrderRecord(current.publicCode, { deliveryPinAttempts: current.deliveryPinAttempts + 1, deliveryVerificationState: "failed" });
+        await recordDeliveryAttempt(current.publicCode);
         throw new TRPCError({ code: "BAD_REQUEST", message: "El código no coincide. Compruébalo con el cliente." });
       }
       const rider = await getRiderProfile(ctx.user.openId);
-      const updated = await updateOrderRecord(current.publicCode, { status: "delivered", deliveryVerificationState: "confirmed", deliveryVerifiedAt: new Date() });
+      const updated = await confirmDeliveryRecord(current.publicCode, ctx.user.openId);
+      if (!updated) {
+        const alreadyConfirmed = await getOrderRecord(current.publicCode);
+        if (alreadyConfirmed?.status === "delivered" && alreadyConfirmed.riderOpenId === ctx.user.openId) return { id: current.publicCode, status: "delivered" as const, verifiedAt: alreadyConfirmed.deliveryVerifiedAt?.getTime() ?? Date.now() };
+        throw new TRPCError({ code: "CONFLICT", message: "La entrega ya fue confirmada o el pedido cambió de estado." });
+      }
       await deleteOrderMessages(current.publicCode);
       if (rider) await updateRiderProfile(ctx.user.openId, { availability: "available", earningsCents: rider.earningsCents + Math.max(350, Math.round(current.totalCents * 0.09)) });
       await audit(ctx.user.openId, "confirm_delivery", "order", current.publicCode, { method: input.method });
