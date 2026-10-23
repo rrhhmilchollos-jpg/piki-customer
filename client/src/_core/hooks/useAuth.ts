@@ -18,7 +18,9 @@ export function useAuth(options?: UseAuthOptions) {
 
   const meQuery = trpc.auth.me.useQuery(undefined, {
     retry: false,
-    refetchOnWindowFocus: false,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 
   const logoutMutation = trpc.auth.logout.useMutation({
@@ -89,6 +91,18 @@ export function useAuth(options?: UseAuthOptions) {
     meQuery.isLoading,
     state.user,
   ]);
+
+  useEffect(() => {
+    const refreshSession = () => {
+      if (document.visibilityState === "visible") void meQuery.refetch();
+    };
+    window.addEventListener("pageshow", refreshSession);
+    window.addEventListener("online", refreshSession);
+    return () => {
+      window.removeEventListener("pageshow", refreshSession);
+      window.removeEventListener("online", refreshSession);
+    };
+  }, [meQuery.refetch]);
 
   return {
     ...state,
