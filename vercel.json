@@ -86,6 +86,8 @@
     { "source": "/admin", "destination": "/admin/index.html" },
     { "source": "/unete", "destination": "/unete/index.html" },
     { "source": "/unete/", "destination": "/unete/index.html" },
+    { "source": "/formacion-prl", "destination": "/index.html" },
+    { "source": "/formacion-prl/", "destination": "/index.html" },
     { "source": "/comida-a-domicilio-xativa", "destination": "/comida-a-domicilio-xativa/index.html" },
     { "source": "/comida-a-domicilio-xativa/", "destination": "/comida-a-domicilio-xativa/index.html" },
     { "source": "/restaurantes-a-domicilio-xativa", "destination": "/restaurantes-a-domicilio-xativa/index.html" },
