@@ -3,9 +3,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { PIKI_RELEASE } from "./release-meta";
 import {
   canApplyPwaUpdate,
-  hasNewerWebBuild,
+  hasPlayStoreUpdate,
   isValidReleasePolicy,
-  requiresMandatoryPwaUpdate,
   type ReleasePolicy,
 } from "./pikiReleasePolicy";
 import { shouldShowPushConsent } from "./pushConsentPolicy";
@@ -295,31 +294,13 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
   const check = useCallback(async () => {
     if (Capacitor.isNativePlatform()) { setState("ready"); return; }
     try {
-      const registration = await registerWorker();
-      requestWorkerActivation(registration);
-      registration?.addEventListener("updatefound", () => {
-        const installing = registration.installing;
-        if (!installing) return;
-        const onStateChange = () => {
-          if (installing.state === "installed") requestWorkerActivation(registration);
-          if (installing.state === "installed" || installing.state === "redundant") installing.removeEventListener("statechange", onStateChange);
-        };
-        installing.addEventListener("statechange", onStateChange);
-        onStateChange();
-      }, { once: true });
+      // Customer web no es el canal de actualización de Android. El Service Worker
+      // se registra para push/offline, pero un build web distinto no activa el gate.
+      await registerWorker();
       const policy = await fetchPolicy();
       if (!isValidReleasePolicy(policy, PIKI_RELEASE.surface)) throw new Error("La política de versión no es válida.");
-      const requiresUpdate = requiresMandatoryPwaUpdate(policy, PIKI_RELEASE);
-      if (requiresUpdate) {
-        setRequiredVersion(`${String(policy.version || policy.minimumVersion)} · ${policy.buildId}`);
-        if (!canApplyPwaUpdate(isSafeToReload())) {
-          setDeferredUpdate(true);
-          setState("ready");
-        } else {
-          setState("required");
-        }
-      } else if (hasNewerWebBuild(policy, PIKI_RELEASE) || Boolean(registration?.waiting)) {
-        setRequiredVersion(`${String(policy.version || policy.minimumVersion)} · ${policy.buildId}`);
+      if (hasPlayStoreUpdate(policy)) {
+        setRequiredVersion(`${String(policy.playVersion || policy.version || policy.minimumVersion)} · Google Play`);
         setState("available");
       } else {
         setState("ready");
@@ -347,44 +328,10 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
   }, [check]);
 
   const update = useCallback(async () => {
-    // Las actualizaciones de Customer se distribuyen exclusivamente desde Google Play,
-    // tanto en la app instalada como cuando el cliente usa PIKI desde un navegador.
-    window.location.assign(customerPlayStoreUrl);
-    return;
-    /*
-    if (!canApplyPwaUpdate(isSafeToReload())) {
-      setDeferredUpdate(true);
-      setDetail("La actualización se aplicará cuando recuperes la conexión y termines la acción en curso.");
-      return;
-    }
+    // Google Play es el único canal de actualización de la aplicación Android.
     setUpdating(true);
-    setDetail("");
-    try {
-      if (Capacitor.isNativePlatform()) {
-        window.location.assign(customerPlayStoreUrl);
-        return;
-      }
-      const registration = await registerWorker();
-      const activation = await activateUpdatedWorker(registration);
-      if (!activation.activated) {
-        setDetail("El navegador no ha activado el worker anterior. Limpiando la caché y aplicando la versión nueva…");
-        await forceRefreshPwa();
-        return;
-      }
-      controllerChangedRef.current = activation.controllerChanged;
-      if (activation.controllerChanged) {
-        reloadAfterControllerChange();
-        return;
-      }
-      setUpdating(false);
-      setDeferredUpdate(true);
-      setDetail("La actualización está lista y se aplicará al volver a una pantalla segura.");
-    } catch (error) {
-      setUpdating(false);
-      setDetail(error instanceof Error ? error.message : "No se pudo descargar la actualización.");
-    }
-    */
-  }, [isSafeToReload, reloadAfterControllerChange, requestWorkerActivation]);
+    window.location.assign(customerPlayStoreUrl);
+  }, []);
 
   useEffect(() => {
     const setSensitiveActivity = (event: Event) => {
