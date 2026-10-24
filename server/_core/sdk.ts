@@ -32,9 +32,9 @@ class OAuthService {
   constructor(private client: ReturnType<typeof axios.create>) {}
 
   private requireConfiguredProvider(): void {
-    if (!ENV.oAuthServerUrl) {
+    if (!ENV.oAuthServerUrl || !ENV.appId) {
       throw ForbiddenError(
-        "El inicio de sesión OAuth externo no está habilitado en este entorno."
+        "El inicio de sesión OAuth no está configurado completamente en este entorno."
       );
     }
   }

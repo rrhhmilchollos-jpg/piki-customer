@@ -238,4 +238,29 @@ describe("public catalogue availability adapter", () => {
       buildOrderQuote("soon", [{ id: "dish", quantity: 1 }], catalogue ?? [])
     ).toThrow("Este establecimiento estará disponible muy pronto.");
   });
+
+  it("muestra en el catálogo el producto actualizado del partner fixture", () => {
+    const catalogue = mapPublicCataloguePayload({
+      restaurants: [{
+        id: "sync-fixture-partner",
+        name: "Partner Fixture",
+        menu: [{
+          id: "sync-fixture-bowl-001",
+          name: "Bowl de prueba de sincronización",
+          description: "Fixture sintético para verificar Partner → catálogo",
+          price: 10.2,
+          category: "Pruebas",
+          available: true,
+        }],
+      }],
+    });
+
+    expect(catalogue?.[0]?.menu).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        id: "sync-fixture-bowl-001",
+        name: "Bowl de prueba de sincronización",
+        price: 10.2,
+      }),
+    ]));
+  });
 });

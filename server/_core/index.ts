@@ -10,6 +10,7 @@ import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { registerStripeWebhook } from "../stripeWebhook";
 import { registerCustomerRealtime } from "../realtimeHttp";
+import { registerCsrfProtection } from "./csrfProtection";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -39,6 +40,7 @@ async function startServer() {
   registerStripeWebhook(app);
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  registerCsrfProtection(app);
   registerStorageProxy(app);
   registerOAuthRoutes(app);
   registerCustomerRealtime(app);

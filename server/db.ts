@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
   deliveryIncidents,
@@ -239,6 +239,16 @@ export async function getOrderRecord(publicCode: string) {
   return rows[0] ?? null;
 }
 
+export async function hasActiveRiderOrder(riderOpenId: string) {
+  const db = await getDb();
+  if (!db) return false;
+  const rows = await db.select({ id: orders.id }).from(orders).where(and(
+    eq(orders.riderOpenId, riderOpenId),
+    inArray(orders.status, ["assigned", "picked_up", "delivering"]),
+  )).limit(1);
+  return rows.length > 0;
+}
+
 export async function listOrderRecords(statuses?: Array<typeof orders.status.enumValues[number]>, paidOnly = true) {
   const db = await getDb();
   if (!db) return [];
@@ -257,6 +267,124 @@ export async function updateOrderRecord(publicCode: string, patch: Partial<typeo
   if (!db) return null;
   await db.update(orders).set(patch).where(eq(orders.publicCode, publicCode));
   return getOrderRecord(publicCode);
+}
+function affectedExactlyOne(result: unknown): boolean {
+  return Array.isArray(result) && Number((result[0] as { affectedRows?: number } | undefined)?.affectedRows) === 1;
+}
+/** Compare-and-set order state: concurrent transitions can have only one winner. */
+export async function updateOrderRecordIfStatus(
+  publicCode: string,
+  expectedStatuses: Array<typeof orders.status.enumValues[number]>,
+  patch: Partial<typeof orders.$inferInsert>,
+  riderOpenId?: string,
+) {
+  const db = await getDb();
+  if (!db || !expectedStatuses.length) return null;
+  const conditions = [
+    eq(orders.publicCode, publicCode),
+    inArray(orders.status, expectedStatuses),
+  ];
+  if (riderOpenId) conditions.push(eq(orders.riderOpenId, riderOpenId));
+  const result = await db.update(orders).set(patch).where(and(
+    ...conditions,
+  ));
+  if (!affectedExactlyOne(result)) return null;
+  return getOrderRecord(publicCode);
+}
+
+/** Claim an order and reserve the rider's single legacy slot in one transaction. */
+export async function claimReadyOrderAtomically(input: { publicCode: string; riderOpenId: string; riderName: string }) {
+  const db = await getDb();
+  if (!db) return null;
+  const rollbackClaim = Symbol("rollback-claim");
+  try {
+    return await db.transaction(async (tx) => {
+      const activeRows = await tx.select({ id: orders.id }).from(orders).where(and(
+        eq(orders.riderOpenId, input.riderOpenId),
+        inArray(orders.status, ["assigned", "picked_up", "delivering"]),
+      )).limit(1);
+      if (activeRows.length) return null;
+
+      const orderResult = await tx.update(orders).set({
+        status: "assigned",
+        riderName: input.riderName,
+        riderOpenId: input.riderOpenId,
+      }).where(and(
+        eq(orders.publicCode, input.publicCode),
+        eq(orders.paymentState, "paid"),
+        eq(orders.status, "ready"),
+        isNull(orders.riderOpenId),
+      ));
+      if (!affectedExactlyOne(orderResult)) return null;
+
+      const riderResult = await tx.update(riderProfiles).set({ availability: "busy" }).where(and(
+        eq(riderProfiles.riderOpenId, input.riderOpenId),
+        eq(riderProfiles.status, "active"),
+        eq(riderProfiles.documentsStatus, "verified"),
+        eq(riderProfiles.availability, "available"),
+      ));
+      if (!affectedExactlyOne(riderResult)) throw rollbackClaim;
+
+      const rows = await tx.select().from(orders).where(eq(orders.publicCode, input.publicCode)).limit(1);
+      return rows[0] ?? null;
+    });
+  } catch (error) {
+    if (error === rollbackClaim) return null;
+    throw error;
+  }
+}
+
+/** Count invalid delivery credentials atomically without exceeding the limit. */
+export async function incrementDeliveryAttemptAtomically(publicCode: string, riderOpenId: string) {
+  const db = await getDb();
+  if (!db) return false;
+  const result = await db.update(orders).set({
+    deliveryPinAttempts: sql`${orders.deliveryPinAttempts} + 1`,
+    deliveryVerificationState: "failed",
+  }).where(and(
+    eq(orders.publicCode, publicCode),
+    eq(orders.riderOpenId, riderOpenId),
+    eq(orders.paymentState, "paid"),
+    inArray(orders.status, ["picked_up", "delivering"]),
+    lt(orders.deliveryPinAttempts, 5),
+  ));
+  return affectedExactlyOne(result);
+}
+
+/** Settle delivery and rider earnings once; a duplicate request loses the status CAS. */
+export async function confirmDeliveryAtomically(input: { publicCode: string; riderOpenId: string; earningsCents: number; verifiedAt: Date }) {
+  const db = await getDb();
+  if (!db) return null;
+  const rollbackDelivery = Symbol("rollback-delivery");
+  try {
+    return await db.transaction(async (tx) => {
+      const orderResult = await tx.update(orders).set({
+        status: "delivered",
+        deliveryVerificationState: "confirmed",
+        deliveryVerifiedAt: input.verifiedAt,
+      }).where(and(
+        eq(orders.publicCode, input.publicCode),
+        eq(orders.riderOpenId, input.riderOpenId),
+        eq(orders.paymentState, "paid"),
+        inArray(orders.status, ["picked_up", "delivering"]),
+        lt(orders.deliveryPinAttempts, 5),
+      ));
+      if (!affectedExactlyOne(orderResult)) return null;
+
+      const riderResult = await tx.update(riderProfiles).set({
+        availability: "available",
+        earningsCents: sql`${riderProfiles.earningsCents} + ${input.earningsCents}`,
+      }).where(eq(riderProfiles.riderOpenId, input.riderOpenId));
+      if (!affectedExactlyOne(riderResult)) throw rollbackDelivery;
+
+      await tx.delete(orderMessages).where(eq(orderMessages.orderCode, input.publicCode));
+      const rows = await tx.select().from(orders).where(eq(orders.publicCode, input.publicCode)).limit(1);
+      return rows[0] ?? null;
+    });
+  } catch (error) {
+    if (error === rollbackDelivery) return null;
+    throw error;
+  }
 }
 
 export async function listOrderMessages(orderCode: string) {
