@@ -4,6 +4,8 @@ import { compare, hash } from "bcryptjs";
 import { createHash, createHmac, randomBytes, randomInt } from "crypto";
 import { buildOrderQuote, findRestaurant, restaurants } from "./catalog";
 import { fetchPublicCatalogue } from "./publicCatalogAdapter";
+import { safeAppOrigin, trustedCheckoutOrigin } from "./originPolicy";
+import { isOrderTransitionAllowed, type OrderActor, type OrderState } from "./orderStatePolicy";
 import {
   addPartnerMenuItem,
   adminUpdatePartnerStore,
@@ -18,7 +20,10 @@ import {
   consumeReferralReward,
   consumeReferralAttribution,
   ensureUserReferralCode,
+  markReferralShared,
   createOrderRecord,
+  claimReadyOrderAtomically,
+  confirmDeliveryAtomically,
   createOpsAuditEvent,
   createPartnerStoreRecord,
   createResetToken,
@@ -27,6 +32,8 @@ import {
   getRiderProfile,
   getLatestRiderLocation,
   getOrderRecord,
+  hasActiveRiderOrder,
+  incrementDeliveryAttemptAtomically,
   listOrderMessages,
   createOrderMessage,
   deleteOrderMessages,
@@ -59,6 +66,7 @@ import {
   updateLastSignedIn,
   updateCustomerProfile,
   updateOrderRecord,
+  updateOrderRecordIfStatus,
   updatePartnerMenuItem,
   updatePartnerStoreRecord,
   updateRiderProfile,
@@ -96,7 +104,7 @@ const basketInput = z.object({
   // Kept only for backward compatible callers; never trusted by the server.
   total: z.number().positive().optional(),
   customerName: z.string().max(160).optional(),
-  paymentMethod: z.enum(["cash", "stripe"]).default("stripe"),
+  paymentMethod: z.enum(["cash", "stripe", "bizum_manual"]).default("stripe"),
   scheduledFor: z.string().datetime().optional(),
   origin: z.string().url().optional(),
   deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).optional(),
@@ -138,8 +146,7 @@ async function customerCatalogue() {
   return (await fetchPublicCatalogue()) ?? restaurants;
 }
 function requestOrigin(headers: Record<string, string | string[] | undefined>) {
-  const origin = headers.origin;
-  return typeof origin === "string" && origin.startsWith("http") ? origin : "https://mesagodeliv-gdrjgnii.manus.space";
+  return safeAppOrigin(headers.origin);
 }
 function tokenHash(value: string) { return createHash("sha256").update(value).digest("hex"); }
 function deliveryPin(orderCode: string) {
@@ -197,9 +204,9 @@ async function dispatchReadyOrderPush(order: { publicCode: string; restaurantNam
   const candidates = (await listRiderProfiles()).filter((rider) => rider.status === "active" && rider.documentsStatus === "verified" && rider.availability === "available");
   return notifyRidersOfReadyOrder({ orderId: order.publicCode, restaurant: order.restaurantName, address: order.address, riderOpenIds: candidates.map((rider) => rider.riderOpenId) });
 }
-function publicAccount(user: { id: number; name: string | null; email: string | null; phone?: string | null; address?: string | null; locality?: string | null; deliveryLatitude?: string | null; deliveryLongitude?: string | null; referralCode?: string | null; referralRewardAvailable?: number; role: string; createdAt: Date; lastSignedIn: Date } | null) {
+function publicAccount(user: { id: number; name: string | null; email: string | null; phone?: string | null; address?: string | null; locality?: string | null; deliveryLatitude?: string | null; deliveryLongitude?: string | null; referralCode?: string | null; referralSharedAt?: Date | null; referralRewardAvailable?: number; role: string; createdAt: Date; lastSignedIn: Date } | null) {
   if (!user) return null;
-  return { id: user.id, name: user.name, email: user.email, phone: user.phone ?? null, address: user.address ?? null, locality: user.locality ?? null, deliveryLocation: user.deliveryLatitude && user.deliveryLongitude ? { latitude: Number(user.deliveryLatitude), longitude: Number(user.deliveryLongitude) } : null, referralCode: user.referralCode ?? null, referralRewardAvailable: Number(user.referralRewardAvailable || 0) === 1, role: user.role, createdAt: user.createdAt, lastSignedIn: user.lastSignedIn };
+  return { id: user.id, name: user.name, email: user.email, phone: user.phone ?? null, address: user.address ?? null, locality: user.locality ?? null, deliveryLocation: user.deliveryLatitude && user.deliveryLongitude ? { latitude: Number(user.deliveryLatitude), longitude: Number(user.deliveryLongitude) } : null, referralCode: user.referralCode ?? null, referralSharedAt: user.referralSharedAt ?? null, referralRewardAvailable: Number(user.referralRewardAvailable || 0) === 1, role: user.role, createdAt: user.createdAt, lastSignedIn: user.lastSignedIn };
 }
 async function setCredentialSession(ctx: { res: any; req: any }, user: { openId: string; name: string | null }) {
   const sessionToken = await sdk.createSessionToken(user.openId, { name: user.name || "Manduca" , expiresInMs: ONE_YEAR_MS });
@@ -215,6 +222,10 @@ export const appRouter = router({
       const current = await getUserByOpenId(opts.ctx.user.openId);
       const user = current?.referralCode ? current : await ensureUserReferralCode(opts.ctx.user.openId, `PIKI-${nanoid(6).toUpperCase()}`);
       return publicAccount(user || opts.ctx.user);
+    }),
+    markReferralShared: protectedProcedure.mutation(async ({ ctx }) => {
+      const updated = await markReferralShared(ctx.user.openId);
+      return { sharedAt: updated?.referralSharedAt ?? new Date() };
     }),
     register: publicProcedure.input(z.object({ name: z.string().trim().min(2).max(160), email, password, referralCode: z.string().trim().toUpperCase().regex(/^PIKI-[A-Z0-9]{6}$/).optional() })).mutation(async ({ input, ctx }) => {
       const existing = await getUserByEmail(input.email);
@@ -311,7 +322,7 @@ export const appRouter = router({
         await customerCatalogue(),
       );
       const code = publicCode();
-      const canonicalWritten = await writeCanonicalOrder({ publicCode: code, restaurantId: restaurant.id, customerOpenId: ctx.user?.openId ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending", paymentMethod: input.paymentMethod === "cash" ? "cash" : "stripe", deliveryLocation: input.deliveryLocation });
+      const canonicalWritten = await writeCanonicalOrder({ publicCode: code, restaurantId: restaurant.id, customerOpenId: ctx.user?.openId ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending", paymentMethod: input.paymentMethod === "cash" ? "cash" : input.paymentMethod === "bizum_manual" ? "bizum_manual" : "stripe", deliveryLocation: input.deliveryLocation });
       if (!canonicalWritten) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "La API central no está disponible; el pedido no se ha confirmado." });
       const stored = await createOrderRecord({ publicCode: code, restaurantId: restaurant.id, restaurantName: restaurant.name, customerOpenId: ctx.user?.openId ?? null, customerName: input.customerName ?? ctx.user?.name ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents });
       if (stored) {
@@ -320,6 +331,12 @@ export const appRouter = router({
       return { id: stored?.publicCode ?? code, restaurant: restaurant.name, eta: restaurant.eta, createdAt: stored?.createdAt?.getTime() ?? Date.now(), status: stored?.status ?? "placed", totalCents: quote.totalCents } as const;
     }),
     checkout: protectedProcedure.input(basketInput).mutation(async ({ input, ctx }) => {
+      let checkoutOrigin: string;
+      try {
+        checkoutOrigin = trustedCheckoutOrigin(ctx.req.headers.origin);
+      } catch {
+        throw new TRPCError({ code: "FORBIDDEN", message: "El origen de la solicitud no está autorizado para iniciar el checkout." });
+      }
       if (input.paymentMethod === "stripe" && !hasStripeConfiguration()) {
         throw new TRPCError({ code: "PRECONDITION_FAILED", message: "El pago online no está disponible temporalmente. Puedes seleccionar efectivo al recibir." });
       }
@@ -333,8 +350,16 @@ export const appRouter = router({
         await customerCatalogue(),
       );
       const quote = referralRewardApplied ? { ...baseQuote, deliveryCents: 0, totalCents: baseQuote.totalCents - baseQuote.deliveryCents } : baseQuote;
+      if (input.paymentMethod === "cash") {
+        if (restaurant.cashPaymentsEnabled !== true) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Este comercio solo acepta pago online." });
+        }
+        if (quote.totalCents > 4899) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "El efectivo está limitado a 48,99 € por pedido, incluyendo entrega y tasas." });
+        }
+      }
       const code = publicCode();
-      const paymentMethod = input.paymentMethod === "cash" ? "cash" : "stripe";
+      const paymentMethod = input.paymentMethod === "cash" ? "cash" : input.paymentMethod === "bizum_manual" ? "bizum_manual" : "stripe";
       const canonicalWritten = await writeCanonicalOrder({ publicCode: code, restaurantId: restaurant.id, customerOpenId: ctx.user?.openId ?? null, address: input.address, deliveryNote: input.deliveryNote, scheduledFor: input.scheduledFor ? new Date(input.scheduledFor) : null, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending", paymentMethod, deliveryLocation: input.deliveryLocation });
       if (!canonicalWritten) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "La API central no está disponible; el pedido no se ha confirmado." });
       const stored = await createOrderRecord({ publicCode: code, restaurantId: restaurant.id, restaurantName: restaurant.name, customerOpenId: ctx.user?.openId ?? null, customerName: input.customerName ?? ctx.user?.name ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending" });
@@ -346,14 +371,14 @@ export const appRouter = router({
           await consumeReferralAttribution(customer.openId);
         }
       }
-      if (paymentMethod === "cash") {
+      if (paymentMethod === "cash" || paymentMethod === "bizum_manual") {
         if (referralRewardApplied) await consumeReferralReward(ctx.user.openId);
         if (!input.scheduledFor) void notifyPartnersOfNewOrder({ orderCode: stored.publicCode, restaurant: stored.restaurantName, address: stored.address, customerName: stored.customerName, totalCents: stored.totalCents });
-        return { orderId: code, checkoutUrl: null, totalCents: quote.totalCents, paymentMethod: "cash" as const, paymentState: "pending_cash_collection" as const, cashDueAtDelivery: true };
+        return { orderId: code, checkoutUrl: null, totalCents: quote.totalCents, paymentMethod: paymentMethod as "cash" | "bizum_manual", paymentState: paymentMethod === "cash" ? "pending_cash_collection" : "pending_bizum_confirmation", cashDueAtDelivery: false };
       }
       try {
         const session = await createCheckoutSession({
-          origin: requestOrigin(ctx.req.headers),
+          origin: checkoutOrigin,
           orderCode: code,
           restaurantName: restaurant.name,
           quote,
@@ -372,9 +397,12 @@ export const appRouter = router({
         throw new TRPCError({ code: "PRECONDITION_FAILED", message: error instanceof Error ? error.message : "No se pudo iniciar el pago seguro." });
       }
     }),
-    get: publicProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input }) => {
+    get: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input, ctx }) => {
       const row = await getOrderRecord(input.id);
       if (!row) return null;
+      if (row.customerOpenId !== ctx.user.openId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Solo la cuenta que realizó el pedido puede ver su seguimiento." });
+      }
       const live = await fetchOperationalTracking(row.publicCode);
       const localLiveStatus = customerStatusFromOperational(live?.status);
       if (localLiveStatus && localLiveStatus !== row.status) await updateOrderRecord(row.publicCode, { status: localLiveStatus as typeof row.status, riderName: live?.riderName ?? row.riderName, riderOpenId: live?.riderId ?? row.riderOpenId });
@@ -438,8 +466,10 @@ export const appRouter = router({
     }),
     feed: protectedProcedure.input(z.object({ statuses: z.array(z.enum(orderStatuses)).optional() }).optional()).query(async ({ input, ctx }) => {
       if (!["partner", "fleet_manager", "zone_manager", "admin"].includes(ctx.user.role)) throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permisos para consultar el feed operativo." });
-      const rows = await listOrderRecords(input?.statuses);
-      return rows.map((row) => ({ id: row.publicCode, restaurant: row.restaurantName, address: row.address, total: row.totalCents / 100, status: row.status, riderName: row.riderName, createdAt: row.createdAt.getTime() }));
+      const rows = ctx.user.role === "partner"
+        ? await listPartnerOrders(ctx.user.openId)
+        : await listOrderRecords(input?.statuses);
+      return rows.filter((row) => !input?.statuses?.length || input.statuses.includes(row.status)).map((row) => ({ id: row.publicCode, restaurant: row.restaurantName, address: row.address, total: row.totalCents / 100, status: row.status, riderName: row.riderName, createdAt: row.createdAt.getTime() }));
     }),
     updateStatus: protectedProcedure.input(z.object({ id: z.string(), status: z.enum(orderStatuses), riderName: z.string().optional() })).mutation(async ({ input, ctx }) => {
       const current = await getOrderRecord(input.id);
@@ -448,7 +478,11 @@ export const appRouter = router({
       if (ctx.user.role === "rider" && current.riderOpenId !== ctx.user.openId) throw new TRPCError({ code: "FORBIDDEN", message: "Este pedido no está asignado a tu cuenta." });
       if (ctx.user.role !== "rider" && !isOps) throw new TRPCError({ code: "FORBIDDEN", message: "No tienes permisos para actualizar este pedido." });
       if (ctx.user.role === "rider" && input.status === "delivered") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Confirma la entrega con el PIN o QR del cliente." });
-      const updated = await updateOrderRecord(input.id, { status: input.status, riderName: input.riderName });
+      if (!isOrderTransitionAllowed(ctx.user.role as OrderActor, current.status as OrderState, input.status as OrderState)) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: `Transición de pedido no permitida: ${current.status} → ${input.status}.` });
+      }
+      const updated = await updateOrderRecordIfStatus(input.id, [current.status], { status: input.status, riderName: input.riderName }, ctx.user.role === "rider" ? ctx.user.openId : undefined);
+      if (!updated) throw new TRPCError({ code: "CONFLICT", message: "El pedido cambió mientras se actualizaba. Recarga y vuelve a intentarlo." });
       if (input.status === "ready") await dispatchReadyOrderPush(current);
       if (input.status === "delivered" && current.riderOpenId) {
         const rider = await getRiderProfile(current.riderOpenId);
@@ -459,24 +493,25 @@ export const appRouter = router({
     }),
     requestRider: protectedProcedure.input(z.object({ id: z.string() })).mutation(async ({ input, ctx }) => {
       assertPartner(ctx.user.role);
-      const current = await getOrderRecord(input.id);
-      if (!current || current.paymentState !== "paid") throw new TRPCError({ code: "NOT_FOUND", message: "Pedido pagado no encontrado" });
-      const updated = await updateOrderRecord(input.id, { status: "ready" });
-      await dispatchReadyOrderPush(current);
+      const current = await getPartnerOrder(ctx.user.openId, input.id);
+      if (!current || current.paymentState !== "paid") throw new TRPCError({ code: "NOT_FOUND", message: "Pedido pagado de tu establecimiento no encontrado" });
+      if (current.status === "ready") return { id: input.id, status: "ready" as const, requestedAt: current.updatedAt.getTime() };
+      if (!isOrderTransitionAllowed("partner", current.status as OrderState, "ready")) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "El pedido debe aceptarse antes de solicitar un rider." });
+      const updated = await updateOrderRecordIfStatus(input.id, [current.status], { status: "ready" });
+      if (!updated) throw new TRPCError({ code: "CONFLICT", message: "El pedido cambió mientras se solicitaba un rider. Recarga la lista." });
+      await dispatchReadyOrderPush(updated);
       await audit(ctx.user.openId, "request_rider", "order", input.id);
-      return { id: input.id, status: updated?.status ?? "ready", requestedAt: Date.now() };
+      return { id: input.id, status: updated.status, requestedAt: Date.now() };
     }),
     claim: protectedProcedure.input(z.object({ id: z.string() })).mutation(async ({ input, ctx }) => {
       assertRider(ctx.user.role);
       const rider = await getRiderProfile(ctx.user.openId);
       if (!rider || rider.status !== "active" || rider.documentsStatus !== "verified") throw new TRPCError({ code: "FORBIDDEN", message: "Tu perfil debe ser validado por operaciones antes de aceptar pedidos." });
       if (rider.availability !== "available") throw new TRPCError({ code: "CONFLICT", message: "Activa tu disponibilidad antes de aceptar un pedido." });
-      const current = await getOrderRecord(input.id);
-      if (!current || current.paymentState !== "paid" || current.status !== "ready") throw new TRPCError({ code: "CONFLICT", message: "Este pedido ya no está disponible" });
-      const updated = await updateOrderRecord(input.id, { status: "assigned", riderName: rider.displayName, riderOpenId: ctx.user.openId });
-      await updateRiderProfile(ctx.user.openId, { availability: "busy" });
+      const updated = await claimReadyOrderAtomically({ publicCode: input.id, riderOpenId: ctx.user.openId, riderName: rider.displayName });
+      if (!updated) throw new TRPCError({ code: "CONFLICT", message: "Este pedido ya no está disponible o ya tienes otro pedido asignado." });
       await audit(ctx.user.openId, "claim_order", "order", input.id);
-      return { id: input.id, status: updated?.status ?? "assigned", riderName: updated?.riderName ?? rider.displayName };
+      return { id: input.id, status: updated.status, riderName: updated.riderName ?? rider.displayName };
     }),
     confirmPickup: protectedProcedure.input(z.object({ id: z.string().min(1), pickupCode: z.string().trim().min(4).max(200) })).mutation(async ({ input, ctx }) => {
       assertRider(ctx.user.role);
@@ -484,7 +519,8 @@ export const appRouter = router({
       if (!current || current.riderOpenId !== ctx.user.openId || current.status !== "assigned") throw new TRPCError({ code: "FORBIDDEN", message: "Este pedido no está asignado a tu cuenta." });
       const result = await confirmOperationalPickup(current.publicCode, input.pickupCode);
       if (!result.ok) throw new TRPCError({ code: "CONFLICT", message: result.message || "El código de recogida no es válido o el Partner aún no ha preparado el pedido." });
-      const updated = await updateOrderRecord(input.id, { status: "picked_up" });
+      const updated = await updateOrderRecordIfStatus(input.id, ["assigned"], { status: "picked_up" }, ctx.user.openId);
+      if (!updated) throw new TRPCError({ code: "CONFLICT", message: "El pedido cambió mientras se confirmaba la recogida. Actualiza la app." });
       return { id: updated?.publicCode ?? input.id, status: updated?.status ?? "picked_up" };
     }),
     confirmDelivery: protectedProcedure.input(z.object({ id: z.string().min(1), method: z.enum(["pin", "qr"]), value: z.string().trim().min(4).max(120) })).mutation(async ({ input, ctx }) => {
@@ -499,15 +535,19 @@ export const appRouter = router({
       }
       const legacy = input.method === "qr" ? `MANDUCA:${current.publicCode}:${expected}` : expected;
       if (received !== expected && received !== legacy) {
-        await updateOrderRecord(current.publicCode, { deliveryPinAttempts: current.deliveryPinAttempts + 1, deliveryVerificationState: "failed" });
+        const counted = await incrementDeliveryAttemptAtomically(current.publicCode, ctx.user.openId);
+        if (!counted) throw new TRPCError({ code: "CONFLICT", message: "El pedido cambió o se alcanzó el límite de intentos. Actualiza la app." });
         throw new TRPCError({ code: "BAD_REQUEST", message: "El código no coincide. Compruébalo con el cliente." });
       }
-      const rider = await getRiderProfile(ctx.user.openId);
-      const updated = await updateOrderRecord(current.publicCode, { status: "delivered", deliveryVerificationState: "confirmed", deliveryVerifiedAt: new Date() });
-      await deleteOrderMessages(current.publicCode);
-      if (rider) await updateRiderProfile(ctx.user.openId, { availability: "available", earningsCents: rider.earningsCents + Math.max(350, Math.round(current.totalCents * 0.09)) });
+      const updated = await confirmDeliveryAtomically({
+        publicCode: current.publicCode,
+        riderOpenId: ctx.user.openId,
+        earningsCents: Math.max(350, Math.round(current.totalCents * 0.09)),
+        verifiedAt: new Date(),
+      });
+      if (!updated) throw new TRPCError({ code: "CONFLICT", message: "La entrega ya se confirmó o el pedido dejó de estar asignado a tu cuenta." });
       await audit(ctx.user.openId, "confirm_delivery", "order", current.publicCode, { method: input.method });
-      return { id: updated?.publicCode ?? current.publicCode, status: "delivered" as const, verifiedAt: Date.now() };
+      return { id: updated.publicCode, status: "delivered" as const, verifiedAt: updated.deliveryVerifiedAt?.getTime() ?? Date.now() };
     }),
   }),
   rider: router({
@@ -545,8 +585,9 @@ export const appRouter = router({
     setAvailability: protectedProcedure.input(z.object({ availability: z.enum(["offline", "available", "busy"]) })).mutation(async ({ input, ctx }) => {
       assertRider(ctx.user.role);
       const rider = await getRiderProfile(ctx.user.openId);
-      if (!rider) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Completa tu perfil de rider antes de cambiar la disponibilidad." });
+      if (!rider) throw new TRPCError({ code: "NOT_FOUND", message: "Completa tu perfil antes de conectarte." });
       if (input.availability === "available" && (rider.status !== "active" || rider.documentsStatus !== "verified")) throw new TRPCError({ code: "FORBIDDEN", message: "Tu cuenta está pendiente de validación documental." });
+      if (input.availability === "available" && await hasActiveRiderOrder(ctx.user.openId)) throw new TRPCError({ code: "CONFLICT", message: "No puedes volver a disponible mientras tengas un pedido activo." });
       return updateRiderProfile(ctx.user.openId, { availability: input.availability });
     }),
     pushConfig: protectedProcedure.query(({ ctx }) => {
@@ -736,10 +777,12 @@ export const appRouter = router({
       assertPartner(ctx.user.role);
       const order = await getPartnerOrder(ctx.user.openId, input.orderCode);
       if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Este pedido no pertenece a ninguno de tus establecimientos." });
-      if (input.status === "accepted" && !["placed", "accepted"].includes(order.status)) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "El pedido ya no está pendiente de aceptación." });
-      if (input.status === "ready" && !["accepted", "ready"].includes(order.status)) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "El pedido debe aceptarse antes de marcarlo como listo." });
-      const updated = await updateOrderRecord(input.orderCode, { status: input.status, ...(input.prepMinutes ? { prepMinutes: input.prepMinutes } : {}) });
-      if (!updated) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "No se pudo actualizar el pedido." });
+      if (order.status === input.status) return order;
+      if (!isOrderTransitionAllowed("partner", order.status as OrderState, input.status as OrderState)) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: `Transición de pedido no permitida: ${order.status} → ${input.status}.` });
+      }
+      const updated = await updateOrderRecordIfStatus(input.orderCode, [order.status], { status: input.status, ...(input.prepMinutes ? { prepMinutes: input.prepMinutes } : {}) });
+      if (!updated) throw new TRPCError({ code: "CONFLICT", message: "El pedido cambió en otra sesión. Actualiza la lista antes de volver a intentarlo." });
       return updated;
     }),
     pushConfig: protectedProcedure.query(({ ctx }) => {

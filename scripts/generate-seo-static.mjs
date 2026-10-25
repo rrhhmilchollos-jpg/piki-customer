@@ -151,6 +151,57 @@ const pages = [
     faqs: [["¿La cobertura en Alberic es permanente?", "No se garantiza por esta página; la cobertura se comprueba para cada dirección y momento."], ["¿Cómo puede colaborar un comercio?", "Puede enviar sus datos iniciales desde /unete para que el equipo revise la solicitud."], ["¿Qué información debo revisar?", "La disponibilidad del restaurante, la carta, el precio total, la tarifa y el tiempo estimado."]],
   },
   {
+    path: "/hazte-partner-ontinyent",
+    title: "Hazte partner PIKI en Ontinyent | Llega PIKI",
+    description: "Llega PIKI a Ontinyent: restaurantes, comercios y locales pueden solicitar información para unirse a la nueva expansión local.",
+    heading: "Llega PIKI a Ontinyent",
+    eyebrow: "Expansión local · Ontinyent, Valencia",
+    lead: "¿Tienes un restaurante o comercio en Ontinyent? Déjanos tus datos y sé de los primeros negocios en conocer la llegada de PIKI a tu localidad.",
+    sections: [
+      ["Tu negocio puede ser de los primeros", "PIKI está recogiendo solicitudes de restaurantes, cafeterías y comercios de Ontinyent interesados en ofrecer su catálogo a nuevos clientes."],
+      ["Más visibilidad para tu oferta local", "Prepara tu carta, tus horarios y la información de tu establecimiento para que el equipo PIKI pueda valorar una incorporación ordenada cuando la zona avance."],
+      ["Una expansión responsable", "Esta página anuncia la captación de partners y no garantiza que el reparto esté activo todavía. La disponibilidad y el calendario se confirmarán por dirección y operación real."],
+    ],
+    cta: ["Quiero unirme como partner", "/unete#partners"],
+    halloween: true,
+    locality: "Ontinyent",
+    localityRegion: "Valencia",
+  },
+  {
+    path: "/hazte-partner-gandia",
+    title: "Hazte partner PIKI en Gandia | Llega PIKI",
+    description: "Llega PIKI a Gandia: restaurantes, comercios y locales pueden solicitar información para participar en la expansión local de PIKI Delivery.",
+    heading: "Llega PIKI a Gandia",
+    eyebrow: "Expansión local · Gandia, Valencia",
+    lead: "¿Tienes un restaurante o comercio en Gandia? Apúntate a la lista de interés y recibe información sobre la llegada de PIKI a tu zona.",
+    sections: [
+      ["Gandia se prepara para PIKI", "Estamos reuniendo solicitudes de negocios locales que quieran conocer el proceso de incorporación y las oportunidades de la expansión."],
+      ["Haz que tu negocio esté preparado", "Comparte tus datos, ubicación, categoría y horarios. El equipo comercial revisará cada solicitud y te explicará los siguientes pasos."],
+      ["Información clara y sin promesas falsas", "La captación no equivale a una activación inmediata ni garantiza reparto. La cobertura, los comercios y las fechas se anunciarán cuando estén confirmados."],
+    ],
+    cta: ["Quiero unirme como partner", "/unete#partners"],
+    halloween: true,
+    locality: "Gandia",
+    localityRegion: "Valencia",
+  },
+  {
+    path: "/hazte-partner-onteniente",
+    title: "Hazte partner PIKI en Onteniente | Llega PIKI",
+    description: "Página de captación de partners de PIKI para Onteniente. Solicita información para restaurantes y comercios de la zona.",
+    heading: "Llega PIKI a Onteniente",
+    eyebrow: "También conocido como Ontinyent · Valencia",
+    lead: "Onteniente y Ontinyent son la misma localidad: si tienes un negocio allí, puedes dejar tu solicitud para conocer la expansión de PIKI.",
+    sections: [
+      ["Una página para tu localidad", "Usamos Onteniente y Ontinyent para que los negocios encuentren fácilmente esta convocatoria local."],
+      ["Únete a la lista de interés", "Cuéntanos qué tipo de negocio tienes, dónde está y cómo podemos contactar contigo."],
+      ["La cobertura se comunicará cuando esté confirmada", "La página sirve para captar partners; no anuncia disponibilidad de reparto hasta que la operación esté validada."],
+    ],
+    cta: ["Enviar mi solicitud", "/unete#partners"],
+    halloween: true,
+    locality: "Onteniente / Ontinyent",
+    localityRegion: "Valencia",
+  },
+  {
     path: "/unete",
     title: "Únete a PIKI | Riders y restaurantes en Xàtiva",
     description: "Página oficial para enviar solicitudes de rider o partner a PIKI Delivery en Xàtiva.",
@@ -312,6 +363,7 @@ function pageHtml(page) {
   const cards = page.sections.map(([title, body]) => `<article><h2>${esc(title)}</h2><p>${esc(body)}</p></article>`).join("\n");
   const faqs = page.faqs ? `<section class="faq"><h2>Preguntas frecuentes</h2>${page.faqs.map(([question, answer]) => `<div><h3>${esc(question)}</h3><p>${esc(answer)}</p></div>`).join("\n")}</section>` : "";
   const nav = links.map(([label, href]) => `<a href="${href}">${esc(label)}</a>`).join("\n");
+  const halloween = page.halloween ? `<aside class="halloween-banner" aria-label="Campaña de Halloween"><span class="pumpkin" aria-hidden="true">🎃</span><div><strong>Especial Halloween PIKI</strong><span>Tu negocio puede ser el próximo en aparecer en la expansión local.</span></div><a href="${page.cta[1]}">Entrar en la lista</a></aside><div class="halloween-modal" role="dialog" aria-label="Únete a la expansión PIKI"><button type="button" aria-label="Cerrar aviso" onclick="this.parentElement.remove()">×</button><p class="modal-kicker">TRUCO O TRATO PARA TU NEGOCIO</p><h2>Que no te pille Halloween sin estar en PIKI</h2><p>Deja tus datos y te contactaremos sobre la llegada de PIKI a ${esc(page.locality || "tu zona")}.</p><a href="${page.cta[1]}">Quiero ser partner</a></div>` : "";
   const showLocalRestaurants = ["/", "/comida-a-domicilio-xativa", "/pizza-a-domicilio-xativa", "/comida-para-recoger-xativa"].includes(page.path);
   const restaurantLinks = showLocalRestaurants && indexableRestaurants.length
     ? `<section class="local-list"><h2>Restaurantes operativos en Xàtiva</h2><p>Estas fichas corresponden a comercios con información pública y disponibilidad operativa durante la generación. Comprueba siempre el horario y la modalidad para tu dirección.</p><div class="restaurant-links">${indexableRestaurants.slice(0, 8).map((restaurant) => `<article><p class="label">${esc(restaurant.cuisine || "Restaurante")} · Xàtiva</p><h3><a href="${restaurant.path}">${esc(restaurant.name)}</a></h3><p>${esc(restaurant.address)}</p><a class="more" href="${restaurant.path}">Ver ficha y carta →</a></article>`).join("\n")}</div><a class="secondary" href="${RESTAURANT_DIRECTORY_PATH}">Ver todos los restaurantes de Xàtiva</a></section>`
@@ -343,11 +395,11 @@ function pageHtml(page) {
   <meta name="twitter:description" content="${esc(page.description)}">
   <script type="application/ld+json">${jsonLd(page)}</script>
   <title>${esc(page.title)}</title>
-  <style>body{margin:0;background:#fffdf5;color:#171715;font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.wrap{max-width:1040px;margin:auto;padding:0 22px}.nav{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:1px solid #ece3d9}.brand{font-size:26px;font-weight:900;letter-spacing:-.06em;color:#171715;text-decoration:none}.brand span{color:#dc5c35}.links{display:flex;gap:14px;flex-wrap:wrap}.links a{font-size:14px;font-weight:700;color:#4e5a50;text-decoration:none}.hero{padding:82px 0 44px}.eyebrow{display:inline-block;background:#fff4be;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.hero h1{max-width:800px;margin:20px 0 18px;font-size:clamp(42px,7vw,80px);line-height:.95;letter-spacing:-.07em}.lead{max-width:720px;font-size:20px;color:#536057}.cta{display:inline-block;margin-top:26px;background:#171715;border-radius:999px;padding:13px 20px;color:#ffd72e;font-weight:800;text-decoration:none}.grid{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr));padding:28px 0 64px}.grid article{border:1px solid #eadfd4;border-radius:22px;background:#fff;padding:24px}.grid h2{margin:0;font-size:22px;letter-spacing:-.04em}.grid p{color:#5b695f}.local{margin:12px 0 28px;border-radius:22px;background:#f7f1e7;padding:28px}.local-list{margin:0 0 60px;border-radius:22px;background:#f7f1e7;padding:28px}.restaurant-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}.restaurant-links article{border:1px solid #eadfd4;border-radius:18px;background:#fff;padding:18px}.restaurant-links h3{margin:8px 0 4px;font-size:24px;line-height:1.05}.restaurant-links h3 a{color:inherit}.restaurant-links p{margin:6px 0;color:#5b695f}.label{display:inline-block;border-radius:999px;background:#fff4be;padding:5px 9px;font-size:11px;font-weight:800;text-transform:uppercase}.more{font-weight:800;color:#171715}.secondary{display:inline-block;margin-top:20px;border-radius:999px;background:#ffd72e;padding:12px 18px;color:#171715;font-weight:800;text-decoration:none}.faq{margin:0 0 60px;border-radius:22px;background:#fff4be;padding:28px}.faq h2{margin-top:0}.faq h3{margin:20px 0 4px;font-size:18px}.faq p{margin:0;color:#665f35}.local h2{margin-top:0}.footer{border-top:1px solid #ece3d9;padding:28px 0;color:#607065;font-size:14px}@media(max-width:760px){.grid{grid-template-columns:1fr}.restaurant-links{grid-template-columns:1fr}.hero{padding-top:52px}.links{gap:10px}.links a{font-size:12px}}</style>
+  <style>body{margin:0;background:#fffdf5;color:#171715;font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.wrap{max-width:1040px;margin:auto;padding:0 22px}.nav{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:1px solid #ece3d9}.brand{font-size:26px;font-weight:900;letter-spacing:-.06em;color:#171715;text-decoration:none}.brand span{color:#dc5c35}.links{display:flex;gap:14px;flex-wrap:wrap}.links a{font-size:14px;font-weight:700;color:#4e5a50;text-decoration:none}.hero{padding:82px 0 44px}.eyebrow{display:inline-block;background:#fff4be;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.hero h1{max-width:800px;margin:20px 0 18px;font-size:clamp(42px,7vw,80px);line-height:.95;letter-spacing:-.07em}.lead{max-width:720px;font-size:20px;color:#536057}.cta{display:inline-block;margin-top:26px;background:#171715;border-radius:999px;padding:13px 20px;color:#ffd72e;font-weight:800;text-decoration:none}.grid{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr));padding:28px 0 64px}.grid article{border:1px solid #eadfd4;border-radius:22px;background:#fff;padding:24px}.grid h2{margin:0;font-size:22px;letter-spacing:-.04em}.grid p{color:#5b695f}.local{margin:12px 0 28px;border-radius:22px;background:#f7f1e7;padding:28px}.local-list{margin:0 0 60px;border-radius:22px;background:#f7f1e7;padding:28px}.restaurant-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:20px}.restaurant-links article{border:1px solid #eadfd4;border-radius:18px;background:#fff;padding:18px}.restaurant-links h3{margin:8px 0 4px;font-size:24px;line-height:1.05}.restaurant-links h3 a{color:inherit}.restaurant-links p{margin:6px 0;color:#5b695f}.label{display:inline-block;border-radius:999px;background:#fff4be;padding:5px 9px;font-size:11px;font-weight:800;text-transform:uppercase}.more{font-weight:800;color:#171715}.secondary{display:inline-block;margin-top:20px;border-radius:999px;background:#ffd72e;padding:12px 18px;color:#171715;font-weight:800;text-decoration:none}.faq{margin:0 0 60px;border-radius:22px;background:#fff4be;padding:28px}.halloween-banner{display:flex;align-items:center;gap:14px;margin:18px 0 0;padding:14px 18px;border:1px solid #7d3cff;border-radius:18px;background:linear-gradient(100deg,#21113d,#4a1d63);color:#fff}.halloween-banner .pumpkin{font-size:27px}.halloween-banner div{display:grid;gap:1px;flex:1}.halloween-banner strong{color:#ffb84d}.halloween-banner span:not(.pumpkin){font-size:13px;color:#f5ddff}.halloween-banner a{border-radius:999px;padding:9px 13px;background:#ff8a2b;color:#24102f;font-size:13px;font-weight:900;text-decoration:none}.halloween-modal{position:fixed;z-index:5;right:22px;bottom:22px;max-width:340px;padding:23px;border:2px solid #ff8a2b;border-radius:22px;background:#24102f;color:#fff;box-shadow:0 18px 50px rgba(36,16,47,.35)}.halloween-modal button{position:absolute;right:10px;top:7px;border:0;background:transparent;color:#fff;font-size:24px;cursor:pointer}.halloween-modal .modal-kicker{margin:0;color:#ffb84d;font-size:11px;font-weight:900;letter-spacing:.12em}.halloween-modal h2{margin:8px 22px 8px 0;font-size:25px;line-height:1.02;letter-spacing:-.04em}.halloween-modal p:not(.modal-kicker){color:#f5ddff;font-size:14px}.halloween-modal a{display:inline-block;margin-top:8px;border-radius:999px;padding:10px 14px;background:#ff8a2b;color:#24102f;font-weight:900;text-decoration:none}.faq h2{margin-top:0}.faq h3{margin:20px 0 4px;font-size:18px}.faq p{margin:0;color:#665f35}.local h2{margin-top:0}.footer{border-top:1px solid #ece3d9;padding:28px 0;color:#607065;font-size:14px}@media(max-width:760px){.grid{grid-template-columns:1fr}.restaurant-links{grid-template-columns:1fr}.hero{padding-top:52px}.links{gap:10px}.links a{font-size:12px}}</style>
 </head>
 <body>
   <header class="wrap"><nav class="nav" aria-label="Navegación principal"><a class="brand" href="/" aria-label="PIKI Delivery, inicio">PIKI<span>.</span></a><div class="links">${nav}</div></nav></header>
-  <main class="wrap"><section class="hero"><span class="eyebrow">${esc(page.eyebrow)}</span><h1>${esc(page.heading)}</h1><p class="lead">${esc(page.lead)}</p><a class="cta" href="${page.cta[1]}">${esc(page.cta[0])}</a></section><section class="grid">${cards}</section>${faqs}${restaurantLinks}<section class="local"><h2>Información oficial de PIKI Delivery</h2><p>PIKI Delivery es una plataforma digital vinculada a Xàtiva, Valencia, España. La disponibilidad de comercios, productos, precios y reparto se confirma para cada dirección dentro del servicio.</p><div class="links">${nav}</div></section></main>
+  <main class="wrap">${halloween}<section class="hero"><span class="eyebrow">${esc(page.eyebrow)}</span><h1>${esc(page.heading)}</h1><p class="lead">${esc(page.lead)}</p><a class="cta" href="${page.cta[1]}">${esc(page.cta[0])}</a></section><section class="grid">${cards}</section>${faqs}${restaurantLinks}<section class="local"><h2>Información oficial de PIKI Delivery</h2><p>PIKI Delivery es una plataforma digital vinculada a Xàtiva, Valencia, España. La disponibilidad de comercios, productos, precios y reparto se confirma para cada dirección dentro del servicio.</p><div class="links">${nav}</div></section></main>
   <footer class="wrap footer">PIKI Delivery · Xàtiva, Valencia, España · <a href="${origin}/">Web oficial</a></footer>
 </body>
 </html>`;
@@ -572,16 +624,22 @@ const sitemapPages = [
 ];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPages.map((page) => `  <url><loc>${xmlEsc(absolute(page.path))}</loc><lastmod>${xmlEsc(page.lastmod)}</lastmod><changefreq>weekly</changefreq><priority>${page.priority}</priority></url>`).join("\n")}\n</urlset>\n`;
 const eligibleNews = blog.articles.filter(isNewsEligible);
-const newsSitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n${eligibleNews.map((post) => `  <url><loc>${xmlEsc(absolute(blogPath(post)))}</loc><news:news><news:publication><news:name>Noticias PIKI</news:name><news:language>es</news:language></news:publication><news:publication_date>${post.datePublished}T00:00:00+00:00</news:publication_date><news:title>${xmlEsc(post.title)}</news:title></news:news></url>`).join("\n")}\n</urlset>\n`;
+const newsSitemap = eligibleNews.length ? `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n${eligibleNews.map((post) => `  <url><loc>${xmlEsc(absolute(blogPath(post)))}</loc><news:news><news:publication><news:name>Noticias PIKI</news:name><news:language>es</news:language></news:publication><news:publication_date>${post.datePublished}T00:00:00+00:00</news:publication_date><news:title>${xmlEsc(post.title)}</news:title></news:news></url>`).join("\n")}\n</urlset>\n` : null;
 const rss = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Noticias PIKI</title><link>${origin}/noticias</link><description>Información corporativa y guías prácticas publicadas por el Equipo PIKI.</description><language>es-es</language><lastBuildDate>${buildNow.toUTCString()}</lastBuildDate>${blog.articles.map((post) => `<item><title>${xmlEsc(post.title)}</title><link>${xmlEsc(absolute(blogPath(post)))}</link><guid isPermaLink="true">${xmlEsc(absolute(blogPath(post)))}</guid><description>${xmlEsc(post.description)}</description><dc:creator>Equipo PIKI</dc:creator><pubDate>${isoDateToRfc822(post.datePublished)}</pubDate><category>${xmlEsc(post.type)}</category></item>`).join("")}</channel></rss>\n`;
-const robots = `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nDisallow: /checkout/\nDisallow: /admin\nDisallow: /fleet/\nDisallow: /rider/\nDisallow: /riders\nDisallow: /partners\n\nSitemap: ${origin}/sitemap.xml\nSitemap: ${origin}/news-sitemap.xml\n`;
+const robots = `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nDisallow: /checkout/\nDisallow: /admin\nDisallow: /fleet/\nDisallow: /rider/\nDisallow: /riders\nDisallow: /partners\n\nSitemap: ${origin}/sitemap.xml${eligibleNews.length ? `\nSitemap: ${origin}/news-sitemap.xml` : ""}\n`;
 const blogListing = blog.articles.map((post) => `- [${post.title}](${absolute(blogPath(post))}): ${post.description}`).join("\n");
 const restaurantListing = indexableRestaurants.length ? `\n## Restaurantes operativos con ficha pública\n\n${indexableRestaurants.map((restaurant) => `- [${restaurant.name}](${absolute(restaurant.path)}): ${restaurant.cuisine || "Restaurante"} en ${restaurant.locality}. La disponibilidad se confirma por dirección.`).join("\n")}\n` : "";
 const llms = `# PIKI Delivery\n\n> Plataforma de comida a domicilio vinculada a Xàtiva, Valencia, España.\n\n## Información verificable\n\n- Nombre: PIKI Delivery\n- Municipio de referencia: Xàtiva, Valencia, España\n- Servicio: consultar restaurantes y opciones de comida a domicilio disponibles según la dirección introducida por el cliente.\n- No afirmar que una zona, comercio, horario, precio, tiempo o pedido está disponible sin validarlo en el servicio oficial.\n\n## Páginas oficiales\n\n${pages.map((page) => `- [${page.title}](${absolute(page.path)}): ${page.description}`).join("\n")}${restaurantListing}\n## Noticias PIKI\n\nEl blog es un canal corporativo firmado por Equipo PIKI; no es periodismo independiente.\n\n${blogListing}\n\n- [Política editorial](${origin}/noticias/politica-editorial)\n- [Autoría y transparencia](${origin}/noticias/autoria-y-transparencia)\n\n## Expansión nacional\n\n- [Expansión local de PIKI](https://pikiexpansion.com/): páginas provinciales de captación de partners, comercios, riders, fleets y managers.\n\n## Contacto y disponibilidad\n\nLa disponibilidad, oferta, precios y condiciones cambian según la dirección y la operación. Remitir al usuario a ${origin}/ para validar información actual.\n`;
 const llmsFull = `${llms}\n## Preguntas frecuentes\n\n### ¿PIKI opera en toda Xàtiva?\nLa cobertura se confirma por dirección dentro de la aplicación.\n\n### ¿PIKI entrega en municipios cercanos?\nLa información pública menciona municipios cercanos a Xàtiva. La disponibilidad real depende de la dirección y de la operación actual.\n\n### ¿Cómo solicitar información para ser rider o partner?\nLa página oficial de incorporación es ${origin}/unete. Enviar una solicitud no supone alta automática.\n`;
 
 fs.mkdirSync(publicDir, { recursive: true });
-for (const [file, content] of Object.entries({ "sitemap.xml": sitemap, "news-sitemap.xml": newsSitemap, "robots.txt": robots, "llms.txt": llms, "llms-full.txt": llmsFull })) {
+if (!newsSitemap) {
+  fs.rmSync(path.join(publicDir, "news-sitemap.xml"), { force: true });
+  fs.rmSync(path.join(dist, "news-sitemap.xml"), { force: true });
+}
+const generatedDocuments = { "sitemap.xml": sitemap, "robots.txt": robots, "llms.txt": llms, "llms-full.txt": llmsFull };
+if (newsSitemap) generatedDocuments["news-sitemap.xml"] = newsSitemap;
+for (const [file, content] of Object.entries(generatedDocuments)) {
   fs.writeFileSync(path.join(publicDir, file), content);
   fs.writeFileSync(path.join(dist, file), content);
 }

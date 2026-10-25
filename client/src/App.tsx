@@ -18,6 +18,7 @@ const Riders = lazy(() => import("./pages/Riders"));
 const Admin = lazy(() => import("./pages/Admin"));
 const JoinPiki = lazy(() => import("./pages/JoinPiki"));
 const LocalSeoPage = lazy(() => import("./pages/LocalSeoPage").then((module) => ({ default: module.LocalSeoPage })));
+const PrlCoursePage = lazy(() => import("./pages/PrlCoursePage"));
 const NoticiasIndex = lazy(() => import("./pages/Noticias").then((module) => ({ default: module.NoticiasIndex })));
 const NoticiasArticle = lazy(() => import("./pages/Noticias").then((module) => ({ default: module.NoticiasArticle })));
 const PoliticaEditorial = lazy(() => import("./pages/Noticias").then((module) => ({ default: module.PoliticaEditorial })));
@@ -32,11 +33,15 @@ function Router() {
         <Route path="/riders" component={Riders} />
         <Route path="/admin" component={Admin} />
         <Route path="/unete" component={JoinPiki} />
+        <Route path="/formacion-prl" component={PrlCoursePage} />
         <Route path="/comida-a-domicilio-xativa"><LocalSeoPage page="food" /></Route>
         <Route path="/pizza-a-domicilio-xativa"><LocalSeoPage page="pizza" /></Route>
         <Route path="/comida-para-recoger-xativa"><LocalSeoPage page="pickup" /></Route>
         <Route path="/restaurantes-a-domicilio-xativa"><LocalSeoPage page="restaurants" /></Route>
         <Route path="/hazte-partner-xativa"><LocalSeoPage page="partners" /></Route>
+        <Route path="/hazte-partner-ontinyent"><LocalSeoPage page="partners" /></Route>
+        <Route path="/hazte-partner-gandia"><LocalSeoPage page="partners" /></Route>
+        <Route path="/hazte-partner-onteniente"><LocalSeoPage page="partners" /></Route>
         <Route path="/trabajo-rider-xativa"><LocalSeoPage page="riders" /></Route>
         <Route path="/cobertura"><LocalSeoPage page="coverage" /></Route>
         <Route path="/comida-a-domicilio-canals"><LocalSeoPage page="canals" /></Route>

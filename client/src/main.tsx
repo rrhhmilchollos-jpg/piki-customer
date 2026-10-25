@@ -41,16 +41,19 @@ queryClient.getMutationCache().subscribe((event) => {
 const trpcClient = trpc.createClient({ links: [httpBatchLink({
   url: `${trpcApiOrigin}/api/trpc`, transformer: superjson,
   headers() {
+    const headers: Record<string, string> = { "X-PIKI-Surface": PIKI_RELEASE.surface, "X-PIKI-Client-Version": PIKI_RELEASE.version, "X-PIKI-Client-Build": PIKI_RELEASE.buildId };
     try {
+      const customerSession = localStorage.getItem("piki-customer-session");
+      if (customerSession) headers["X-PIKI-Session"] = customerSession;
       const raw = sessionStorage.getItem("manus-cookie");
       if (raw) {
         const prefix = `${COOKIE_NAME}=`;
         const pair = raw.split(";").find((item) => item.trim().startsWith(prefix));
         const token = pair?.trim().slice(prefix.length);
-        if (token) return { Authorization: `Bearer ${token}`, "X-PIKI-Surface": PIKI_RELEASE.surface, "X-PIKI-Client-Version": PIKI_RELEASE.version, "X-PIKI-Client-Build": PIKI_RELEASE.buildId };
+        if (token) headers.Authorization = `Bearer ${token}`;
       }
     } catch { /* sessionStorage unavailable */ }
-    return { "X-PIKI-Surface": PIKI_RELEASE.surface, "X-PIKI-Client-Version": PIKI_RELEASE.version, "X-PIKI-Client-Build": PIKI_RELEASE.buildId };
+    return headers;
   },
   fetch(input, init) { return globalThis.fetch(input, { ...(init ?? {}), credentials: "include" }); },
 })] });

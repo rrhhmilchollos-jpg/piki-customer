@@ -51,6 +51,26 @@ describe("public catalogue realtime contract", () => {
     expect(matchesCatalogUpdateQuery(orderKey, payload)).toBe(false);
   });
 
+  it("revalida listas y detalle del partner fixture tras publicar un cambio de menú", () => {
+    const event = parsePublicCatalogEvent(JSON.stringify({
+      type: "catalog.updated",
+      payload: {
+        restaurantId: "sync-fixture-partner",
+        slug: "sync-fixture-partner",
+        reason: "partner.menu.updated",
+      },
+    }));
+    expect(event?.type).toBe("catalog.updated");
+    if (event?.type !== "catalog.updated") throw new Error("Expected public catalogue update");
+
+    expect(matchesCatalogUpdateQuery(listKey, event.payload)).toBe(true);
+    expect(matchesCatalogUpdateQuery(
+      [["catalog", "byId"], { input: { id: "sync-fixture-partner" }, type: "query" }],
+      event.payload,
+    )).toBe(true);
+    expect(matchesCatalogUpdateQuery(otherDetailKey, event.payload)).toBe(false);
+  });
+
   it("invalidates every catalogue record when a removal has no public identifier", () => {
     expect(matchesCatalogUpdateQuery(roosterDetailKey, {})).toBe(true);
     expect(matchesCatalogUpdateQuery(otherDetailKey, {})).toBe(true);

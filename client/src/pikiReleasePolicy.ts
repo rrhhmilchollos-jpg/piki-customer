@@ -11,6 +11,8 @@ export type ReleasePolicy = {
   buildId?: unknown;
   forceUpdate?: unknown;
   updateRequired?: unknown;
+  playUpdateAvailable?: unknown;
+  playVersion?: unknown;
 };
 
 export type ValidReleasePolicy = {
@@ -20,6 +22,8 @@ export type ValidReleasePolicy = {
   buildId: string;
   forceUpdate: boolean;
   updateRequired?: unknown;
+  playUpdateAvailable?: boolean;
+  playVersion?: string;
 };
 
 export type PwaUpdateSafety = {
@@ -48,7 +52,14 @@ export function isValidReleasePolicy(value: ReleasePolicy, surface: string): val
     && typeof value.minimumVersion === "string"
     && versionParts(value.minimumVersion) !== null
     && typeof value.buildId === "string"
-    && typeof value.forceUpdate === "boolean";
+    && typeof value.forceUpdate === "boolean"
+    && (value.playUpdateAvailable === undefined || typeof value.playUpdateAvailable === "boolean")
+    && (value.playVersion === undefined || (typeof value.playVersion === "string" && versionParts(value.playVersion) !== null));
+}
+
+/** A Customer web build never opens Google Play by itself. */
+export function hasPlayStoreUpdate(policy: ValidReleasePolicy): boolean {
+  return policy.playUpdateAvailable === true;
 }
 
 /**

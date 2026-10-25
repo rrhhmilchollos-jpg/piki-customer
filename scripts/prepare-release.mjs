@@ -14,11 +14,14 @@ function buildId() {
   try { return execFileSync("git", ["rev-parse", "--short=12", "HEAD"], { cwd: root, encoding: "utf8" }).trim(); }
   catch { return `local-${version}`; }
 }
-// The recovery worker and update gate are now validated in production. Keep the
-// flag enabled so cached customer PWAs receive the update prompt; setting it to
-// false remains available for an emergency rollback.
-const forceUpdate = process.env.PIKI_FORCE_UPDATE !== "false";
-const release = { surface, version, minimumVersion: forceUpdate ? version : "0.0.0", buildId: buildId(), forceUpdate };
+// Customer Android releases are distributed through Google Play. A changed web
+// build must not block the browser or open the Play Store; enable this only for
+// an explicitly requested web compatibility gate.
+const forceUpdate = process.env.PIKI_FORCE_UPDATE === "true";
+const playUpdateAvailable = process.env.PIKI_PLAY_UPDATE_AVAILABLE === "true";
+const playVersion = process.env.PIKI_PLAY_VERSION || undefined;
+if (playVersion && !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(playVersion)) throw new Error(`PIKI_PLAY_VERSION inválida: ${playVersion}`);
+const release = { surface, version, minimumVersion: forceUpdate ? version : "0.0.0", buildId: buildId(), forceUpdate, playUpdateAvailable, ...(playVersion ? { playVersion } : {}) };
 const publicDir = path.join(root, "client/public");
 fs.writeFileSync(path.join(publicDir, "release.json"), `${JSON.stringify(release, null, 2)}\n`);
 fs.writeFileSync(path.join(root, "client/src", "release-meta.ts"), `export const PIKI_RELEASE = ${JSON.stringify(release, null, 2)} as const;\n`);

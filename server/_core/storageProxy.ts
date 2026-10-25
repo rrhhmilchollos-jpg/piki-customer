@@ -1,11 +1,17 @@
 import type { Express } from "express";
 import { ENV } from "./env";
+import { isPublicStorageImageKey } from "./publicStorageKey";
 
 export function registerStorageProxy(app: Express) {
   app.get("/manus-storage/*", async (req, res) => {
     const key = (req.params as Record<string, string>)[0];
     if (!key) {
       res.status(400).send("Missing storage key");
+      return;
+    }
+
+    if (!isPublicStorageImageKey(key)) {
+      res.status(404).send("Not found");
       return;
     }
 
@@ -38,8 +44,20 @@ export function registerStorageProxy(app: Express) {
         return;
       }
 
-      res.set("Cache-Control", "no-store");
-      res.redirect(307, url);
+      let destination: URL;
+      try {
+        destination = new URL(url);
+      } catch {
+        res.status(502).send("Invalid signed URL from backend");
+        return;
+      }
+      if (destination.protocol !== "https:" || destination.username || destination.password) {
+        res.status(502).send("Invalid signed URL from backend");
+        return;
+      }
+
+      res.set("Cache-Control", "public, max-age=300, immutable");
+      res.redirect(307, destination.toString());
     } catch (err) {
       console.error("[StorageProxy] failed:", err);
       res.status(502).send("Storage proxy error");

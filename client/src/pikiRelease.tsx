@@ -3,9 +3,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { PIKI_RELEASE } from "./release-meta";
 import {
   canApplyPwaUpdate,
-  hasNewerWebBuild,
+  hasPlayStoreUpdate,
   isValidReleasePolicy,
-  requiresMandatoryPwaUpdate,
   type ReleasePolicy,
 } from "./pikiReleasePolicy";
 import { shouldShowPushConsent } from "./pushConsentPolicy";
@@ -311,31 +310,13 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
   const check = useCallback(async () => {
     if (Capacitor.isNativePlatform()) { setState("ready"); return; }
     try {
-      const registration = await registerWorker();
-      requestWorkerActivation(registration);
-      registration?.addEventListener("updatefound", () => {
-        const installing = registration.installing;
-        if (!installing) return;
-        const onStateChange = () => {
-          if (installing.state === "installed") requestWorkerActivation(registration);
-          if (installing.state === "installed" || installing.state === "redundant") installing.removeEventListener("statechange", onStateChange);
-        };
-        installing.addEventListener("statechange", onStateChange);
-        onStateChange();
-      }, { once: true });
+      // Customer web no es el canal de actualización de Android. El Service Worker
+      // se registra para push/offline, pero un build web distinto no activa el gate.
+      await registerWorker();
       const policy = await fetchPolicy();
       if (!isValidReleasePolicy(policy, PIKI_RELEASE.surface)) throw new Error("La política de versión no es válida.");
-      const requiresUpdate = requiresMandatoryPwaUpdate(policy, PIKI_RELEASE);
-      if (requiresUpdate) {
-        setRequiredVersion(`${String(policy.version || policy.minimumVersion)} · ${policy.buildId}`);
-        if (!canApplyPwaUpdate(isSafeToReload())) {
-          setDeferredUpdate(true);
-          setState("ready");
-        } else {
-          setState("required");
-        }
-      } else if (hasNewerWebBuild(policy, PIKI_RELEASE) || Boolean(registration?.waiting)) {
-        setRequiredVersion(`${String(policy.version || policy.minimumVersion)} · ${policy.buildId}`);
+      if (hasPlayStoreUpdate(policy)) {
+        setRequiredVersion(`${String(policy.playVersion || policy.version || policy.minimumVersion)} · Google Play`);
         setState("available");
       } else {
         setState("ready");
@@ -363,38 +344,10 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
   }, [check]);
 
   const update = useCallback(async () => {
-    if (!canApplyPwaUpdate(isSafeToReload())) {
-      setDeferredUpdate(true);
-      setDetail("La actualización se aplicará cuando recuperes la conexión y termines la acción en curso.");
-      return;
-    }
+    // Google Play es el único canal de actualización de la aplicación Android.
     setUpdating(true);
-    setDetail("");
-    try {
-      if (Capacitor.isNativePlatform()) {
-        window.location.assign(customerPlayStoreUrl);
-        return;
-      }
-      const registration = await registerWorker();
-      const activation = await activateUpdatedWorker(registration);
-      if (!activation.activated) {
-        setDetail("El navegador no ha activado el worker anterior. Limpiando la caché y aplicando la versión nueva…");
-        await forceRefreshPwa();
-        return;
-      }
-      controllerChangedRef.current = activation.controllerChanged;
-      if (activation.controllerChanged) {
-        reloadAfterControllerChange();
-        return;
-      }
-      setUpdating(false);
-      setDeferredUpdate(true);
-      setDetail("La actualización está lista y se aplicará al volver a una pantalla segura.");
-    } catch (error) {
-      setUpdating(false);
-      setDetail(error instanceof Error ? error.message : "No se pudo descargar la actualización.");
-    }
-  }, [isSafeToReload, reloadAfterControllerChange, requestWorkerActivation]);
+    window.location.assign(customerPlayStoreUrl);
+  }, []);
 
   useEffect(() => {
     const setSensitiveActivity = (event: Event) => {
@@ -430,6 +383,6 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
   }, [check, deferredUpdate, isSafeToReload, reloadAfterControllerChange]);
 
   if (state === "checking") return <main aria-live="polite" style={{ minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "system-ui", padding: "24px" }}>Comprobando la versión segura de PIKI…</main>;
-  if (state === "required" || state === "available") return <main aria-labelledby="piki-update-title" style={{ minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "system-ui", padding: "24px", background: "#f8fafc" }}><section role="dialog" aria-modal="true" style={{ maxWidth: "480px", padding: "28px", background: "white", borderRadius: "16px", boxShadow: "0 12px 40px rgba(15,23,42,.15)" }}><p style={{ fontWeight: 700, color: "#b45309" }}>PIKI · {state === "required" ? "ACTUALIZACIÓN NECESARIA" : "ACTUALIZACIÓN DISPONIBLE"}</p><h1 id="piki-update-title">Hay una nueva versión de la PWA</h1><p>{state === "required" && isInstalledAndroidApp() ? `Hay una versión nueva (${requiredVersion}). Abre Google Play para actualizar PIKI sin perder tu sesión.` : `La versión ${requiredVersion} está disponible. La sesión y los datos se conservan; la recarga solo se ejecuta con conexión y sin una acción en curso.`}</p>{detail && <p role="alert">{detail}</p>}<button type="button" onClick={() => void update()} disabled={updating} style={{ padding: "12px 16px", border: 0, borderRadius: "9px", background: "#111827", color: "white", fontWeight: 700 }}>{updating ? (isInstalledAndroidApp() ? "Abriendo Google Play…" : "Preparando actualización…") : state === "required" && isInstalledAndroidApp() ? "Actualizar en Google Play" : "Actualizar ahora"}</button></section></main>;
+  if (state === "required" || state === "available") return <main aria-labelledby="piki-update-title" style={{ minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "system-ui", padding: "24px", background: "#f8fafc" }}><section role="dialog" aria-modal="true" style={{ maxWidth: "480px", padding: "28px", background: "white", borderRadius: "16px", boxShadow: "0 12px 40px rgba(15,23,42,.15)" }}><p style={{ fontWeight: 700, color: "#b45309" }}>PIKI · {state === "required" ? "ACTUALIZACIÓN NECESARIA" : "ACTUALIZACIÓN DISPONIBLE"}</p><h1 id="piki-update-title">Actualiza PIKI desde Google Play</h1><p>La versión {requiredVersion} está disponible. Pulsa el botón para abrir Google Play Store y actualizar la aplicación desde la ficha oficial de PIKI.</p>{detail && <p role="alert">{detail}</p>}<button type="button" onClick={() => void update()} disabled={updating} style={{ padding: "12px 16px", border: 0, borderRadius: "9px", background: "#111827", color: "white", fontWeight: 700 }}>{updating ? "Abriendo Google Play…" : "Actualizar en Google Play"}</button></section></main>;
   return <>{state === "error" && <div role="status" style={{ position: "fixed", zIndex: 9998, top: 0, left: 0, right: 0, padding: "8px", textAlign: "center", background: "#fef3c7", color: "#78350f", fontSize: "13px" }}>No se ha podido comprobar la versión: {detail}</div>}{state === "ready" && deferredUpdate && <div role="status" style={{ position: "fixed", zIndex: 9998, top: 0, left: 0, right: 0, padding: "8px", textAlign: "center", background: "#e8f4e5", color: "#24532b", fontSize: "13px" }}>Hay una nueva versión de la PWA pendiente. Se aplicará al terminar la acción en curso y con conexión.</div>}{children}<PushConsentControl /></>;
 }

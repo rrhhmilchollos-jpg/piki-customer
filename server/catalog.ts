@@ -28,6 +28,8 @@ export type MenuItem = {
   name: string;
   description: string;
   price: number;
+  /** Producto de una ficha local: se solicita a PIKI y no promete precio fijo. */
+  requestOnly?: boolean;
   category?: string;
   image?: string;
   allergens?: string[];
@@ -42,6 +44,11 @@ export type Restaurant = {
   name: string;
   postalCode?: string;
   locality?: string;
+  /** Public listing mode: transactional partner or local directory listing. */
+  listingType?: "official_partner" | "local_directory";
+  fulfillmentMode?: "partner_delivery" | "assisted_purchase";
+  /** Reserved for the two founding Gold partners of PIKI. */
+  goldFounder?: boolean;
   cuisine?: string;
   category?: string;
   tagline?: string;

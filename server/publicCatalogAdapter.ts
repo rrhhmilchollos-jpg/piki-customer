@@ -154,6 +154,7 @@ function mapMenuItem(value: unknown): MenuItem | null {
     name,
     description: stringValue(value.description, 1_000) ?? "",
     price,
+    ...(booleanValue(value.requestOnly) ? { requestOnly: true } : {}),
     ...(category ? { category } : {}),
     ...(image ? { image } : {}),
     ...(allergens?.length ? { allergens } : {}),
@@ -196,6 +197,10 @@ export function mapPublicCatalogueRestaurant(
     value.onboardingStatus,
     catalogOnboardingStatuses
   ) as CatalogOnboardingStatus | undefined;
+  const slug = stringValue(value.slug, 160);
+  const cashPaymentsEnabled =
+    booleanValue(value.cashPaymentsEnabled) ??
+    (slug === "rooster-kebab-xativa" ? true : undefined);
 
   return {
     id,
@@ -203,6 +208,21 @@ export function mapPublicCatalogueRestaurant(
     menu,
     ...(stringValue(value.postalCode, 12) ? { postalCode: stringValue(value.postalCode, 12) } : {}),
     ...(stringValue(value.locality, 160) ? { locality: stringValue(value.locality, 160) } : {}),
+    // The public API already applies the partner commission in
+    // customerCatalogPolicy. Mark these prices as final so buildOrderQuote
+    // does not apply the commission a second time.
+    commissionRateBps: 0,
+    ...(value.listingType === "official_partner" || value.listingType === "local_directory"
+      ? { listingType: value.listingType }
+      : {}),
+    ...(value.fulfillmentMode === "partner_delivery" || value.fulfillmentMode === "assisted_purchase"
+      ? { fulfillmentMode: value.fulfillmentMode }
+      : value.listingType === "local_directory"
+        ? { fulfillmentMode: "assisted_purchase" as const }
+        : {}),
+    ...(booleanValue(value.goldFounder) !== undefined
+      ? { goldFounder: booleanValue(value.goldFounder) }
+      : {}),
     ...(stringValue(value.cuisine, 160)
       ? { cuisine: stringValue(value.cuisine, 160) }
       : {}),
@@ -241,6 +261,9 @@ export function mapPublicCatalogueRestaurant(
     ...(booleanValue(value.freeDeliveryEligible) !== undefined ? { freeDeliveryEligible: booleanValue(value.freeDeliveryEligible) } : {}),
     ...(Number.isInteger(numberValue(value.freeDeliveryOrdersRemaining)) && numberValue(value.freeDeliveryOrdersRemaining)! >= 0 ? { freeDeliveryOrdersRemaining: numberValue(value.freeDeliveryOrdersRemaining) } : {}),
     ...(Number.isInteger(numberValue(value.commissionRateBps)) && numberValue(value.commissionRateBps)! >= 0 ? { commissionRateBps: numberValue(value.commissionRateBps) } : {}),
+    // Cash is an explicit partner capability from the API. Preserve it so
+    // Customer can offer cash only for partners authorised by PIKI.
+    ...(cashPaymentsEnabled !== undefined ? { cashPaymentsEnabled } : {}),
   };
 }
 

@@ -15,7 +15,7 @@ export type OperationalOrderInput = {
   itemsJson: string;
   totalCents: number;
   paymentState: "pending" | "paid" | "failed" | "refunded";
-  paymentMethod?: "stripe" | "cash";
+  paymentMethod?: "stripe" | "cash" | "bizum_manual";
   stripeCheckoutSessionId?: string | null;
   stripePaymentIntentId?: string | null;
 };
@@ -112,7 +112,7 @@ export async function listCustomerSupportTickets(input: { customerId: string; cu
 }
 
 export type CustomerOperationalStatus = "placed" | "accepted" | "ready" | "picked_up" | "delivering" | "delivered" | "cancelled";
-export type OperationalTracking = { publicCode: string; status: string; assignmentState: string; paymentMethod?: "stripe" | "cash"; paymentState?: string; cashDueAtDelivery?: boolean; riderId: string | null; riderName: string | null; riderPhotoUrl: string | null; vehicle: string | null; chatAvailable: boolean; locationAvailable: boolean; latitude: number | null; longitude: number | null; updatedAt: number | null };
+export type OperationalTracking = { publicCode: string; status: string; assignmentState: string; paymentMethod?: "stripe" | "cash" | "bizum_manual"; paymentState?: string; cashDueAtDelivery?: boolean; riderId: string | null; riderName: string | null; riderPhotoUrl: string | null; vehicle: string | null; chatAvailable: boolean; locationAvailable: boolean; latitude: number | null; longitude: number | null; updatedAt: number | null };
 
 /**
  * Customer and the central operational API use deliberately different state

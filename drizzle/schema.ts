@@ -12,6 +12,7 @@ export const users = mysqlTable("users", {
   deliveryLongitude: varchar("deliveryLongitude", { length: 32 }),
   referralCode: varchar("referralCode", { length: 20 }).unique(),
   referredByCode: varchar("referredByCode", { length: 20 }),
+  referralSharedAt: timestamp("referralSharedAt"),
   referralRewardAvailable: int("referralRewardAvailable").default(0).notNull(),
   referralRewardUsedAt: timestamp("referralRewardUsedAt"),
   passwordHash: varchar("passwordHash", { length: 255 }),
