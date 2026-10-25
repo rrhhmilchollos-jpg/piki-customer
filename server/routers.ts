@@ -78,6 +78,7 @@ import {
   upsertRiderProfile,
 } from "./db";
 import { confirmOperationalPickup, createCustomerSupportTicket, customerStatusFromOperational, fetchOperationalMessages, fetchOperationalTracking, listCustomerSupportTickets, sendOperationalMessage, syncOperationalOrder, writeCanonicalOrder } from "./operationalSync";
+import { syncCustomerRegistration } from "./customerApiBridge";
 import { sendPasswordResetEmail } from "./credentialEmail";
 import { storagePut } from "./storage";
 import { isFreshRiderLocation, mayShareRiderLocation } from "./deliveryTracking";
@@ -233,8 +234,10 @@ export const appRouter = router({
       const openId = `email_${nanoid(30)}`;
       const referrer = input.referralCode ? await getUserByReferralCode(input.referralCode) : null;
       if (input.referralCode && !referrer) throw new TRPCError({ code: "BAD_REQUEST", message: "El código de invitación no es válido o ya no está activo." });
-      const user = await createCredentialUser({ openId, name: input.name, email: input.email, passwordHash: await hash(input.password, 12), role: "user", referralCode: `PIKI-${nanoid(6).toUpperCase()}`, referredByCode: referrer?.referralCode ?? null });
+      const referralCode = `PIKI-${nanoid(6).toUpperCase()}`;
+      const user = await createCredentialUser({ openId, name: input.name, email: input.email, passwordHash: await hash(input.password, 12), role: "user", referralCode, referredByCode: referrer?.referralCode ?? null });
       if (!user) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "No se pudo crear tu cuenta. Inténtalo de nuevo." });
+      void syncCustomerRegistration({ sourceId: String(user.id), name: user.name ?? input.name, email: user.email ?? input.email, referralCode: user.referralCode ?? referralCode, referredByCode: user.referredByCode ?? null });
       await setCredentialSession(ctx, user);
       return { user: { id: user.id, name: user.name, email: user.email, role: user.role, referralCode: user.referralCode } };
     }),
