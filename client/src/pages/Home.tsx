@@ -87,6 +87,11 @@ const categories = [
   { label: "Desayuno", icon: Coffee, hue: "bg-[#f6ead4] text-[#9a692b]" },
 ];
 
+const founderRestaurantPriority: Record<string, number> = {
+  "alibaba-kebab-xativa": 0,
+  "mr-rooster-kebab-xativa": 1,
+};
+
 const expandingPartners = [
   ["Leroy Merlin", "Hogar y reforma"],
   ["Decathlon", "Deporte"],
@@ -243,7 +248,7 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
         <div className="mb-2 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-base font-extrabold tracking-[-0.02em] text-[#171715]">{restaurant.name}</h3>
-            {restaurant.cuisine && <p className="mt-0.5 text-sm text-[#657066]">{restaurant.cuisine}</p>}
+            {(restaurant.category || restaurant.cuisine) && <p className="mt-0.5 text-sm text-[#657066]">{restaurant.category || restaurant.cuisine}</p>}
           </div>
           {orderable ? <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#859087] transition-transform group-hover:translate-x-1" /> : <span className="mt-1 shrink-0 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#a15d43]">Próximamente</span>}
         </div>
@@ -316,6 +321,23 @@ export default function Home() {
     };
   }, [category, search, address, addressPostalCode, addressLocality]);
   const { data: restaurants, isLoading } = trpc.catalog.list.useQuery(catalogInput);
+  const orderedRestaurants = useMemo(() => {
+    if (!restaurants) return restaurants;
+    return [...restaurants].sort((a, b) => {
+      const priorityFor = (restaurant: Restaurant) => {
+        const name = restaurant.name.toLocaleLowerCase("es-ES").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        if (name.includes("alibaba") && name.includes("xativa")) return founderRestaurantPriority["alibaba-kebab-xativa"];
+        if (name.includes("mr rooster") && name.includes("xativa")) return founderRestaurantPriority["mr-rooster-kebab-xativa"];
+        return 100;
+      };
+      const aPriority = priorityFor(a);
+      const bPriority = priorityFor(b);
+      if (aPriority !== bPriority) return aPriority - bPriority;
+      const aCategory = (a.category || a.cuisine || "").toLocaleLowerCase("es-ES");
+      const bCategory = (b.category || b.cuisine || "").toLocaleLowerCase("es-ES");
+      return aCategory.localeCompare(bCategory, "es-ES") || a.name.localeCompare(b.name, "es-ES");
+    });
+  }, [restaurants]);
   const checkoutMutation = trpc.order.checkout.useMutation();
   const savedDeliveryAddress = trpc.customer.deliveryAddress.get.useQuery(undefined, { enabled: isAuthenticated, retry: false, refetchOnWindowFocus: false });
   const saveDeliveryAddress = trpc.customer.deliveryAddress.save.useMutation({
@@ -725,7 +747,7 @@ export default function Home() {
             <div className="flex flex-1 items-center gap-3 rounded-xl bg-[#faf6f0] px-3.5 py-3"><Search className="h-5 w-5 text-[#718073]" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Busca un comercio, producto o categoría" className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-[#9aa49b]" aria-label="Buscar comercios" /></div>
             <button onClick={() => { setSearch(""); setCategory("Todos"); }} className="flex items-center justify-center gap-2 rounded-xl border border-[#e8ded4] px-4 py-3 text-sm font-bold text-[#3a473d] transition hover:bg-[#faf6f0]" aria-label="Buscar en todos los comercios"><Search className="h-4 w-4 text-[#FFD72E]" /> Buscar <ChevronDown className="h-4 w-4" /></button>
           </div>
-          {isLoading ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3, 4, 5, 6].map((index) => <div key={index} className="h-[280px] animate-pulse rounded-[1.55rem] bg-[#eee6dd]" />)}</div> : restaurants?.length ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{restaurants.map((restaurant) => <RestaurantCard key={restaurant.id} restaurant={restaurant} onOpen={setSelectedRestaurant} />)}</div> : <div className="rounded-[1.6rem] border border-dashed border-[#d9d0c5] bg-[#fffcf8] px-6 py-16 text-center"><Search className="mx-auto h-8 w-8 text-[#a3afa2]" /><h3 className="mt-4 text-lg font-extrabold">No encontramos ese sabor</h3><p className="mt-1 text-sm text-[#68746a]">Prueba con otra búsqueda o vuelve a ver todo el barrio.</p><button onClick={() => { setSearch(""); setCategory("Todos"); }} className="mt-5 rounded-full bg-[#171715] px-4 py-2 text-sm font-bold text-white">Ver todos</button></div>}
+          {isLoading ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3, 4, 5, 6].map((index) => <div key={index} className="h-[280px] animate-pulse rounded-[1.55rem] bg-[#eee6dd]" />)}</div> : orderedRestaurants?.length ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{orderedRestaurants.map((restaurant) => <RestaurantCard key={restaurant.id} restaurant={restaurant} onOpen={setSelectedRestaurant} />)}</div> : <div className="rounded-[1.6rem] border border-dashed border-[#d9d0c5] bg-[#fffcf8] px-6 py-16 text-center"><Search className="mx-auto h-8 w-8 text-[#a3afa2]" /><h3 className="mt-4 text-lg font-extrabold">No encontramos ese sabor</h3><p className="mt-1 text-sm text-[#68746a]">Prueba con otra búsqueda o vuelve a ver todo el barrio.</p><button onClick={() => { setSearch(""); setCategory("Todos"); }} className="mt-5 rounded-full bg-[#171715] px-4 py-2 text-sm font-bold text-white">Ver todos</button></div>}
         </section>
       </main>
 

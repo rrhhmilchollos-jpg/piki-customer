@@ -187,6 +187,8 @@ function PushConsentControl() {
   const [visible, setVisible] = useState(false);
   const customerSurface: boolean = String(PIKI_RELEASE.surface) === "customer";
   const nativePush = nativePushSupported();
+  const nativePreferenceKey = `piki-native-push-${PIKI_RELEASE.surface}-enabled`;
+  const nativePendingKey = `piki-native-push-${PIKI_RELEASE.surface}-pending`;
   useEffect(() => {
     const wake = () => setAuthEpoch((value) => value + 1);
     window.addEventListener("piki-authenticated", wake);
@@ -205,11 +207,16 @@ function PushConsentControl() {
     }
     const authenticated = customerSurface ? authEpoch > 0 : Boolean(storedEmployeeToken());
     if (nativePush) {
-      const preferenceKey = `piki-native-push-${PIKI_RELEASE.surface}-enabled`;
-      const alreadyEnabled = localStorage.getItem(preferenceKey) === "true";
+      const alreadyEnabled = localStorage.getItem(nativePreferenceKey) === "true";
+      const pendingRequest = localStorage.getItem(nativePendingKey) === "true";
       setVisible(authenticated && !alreadyEnabled);
-      if (authenticated && alreadyEnabled) void syncPushSubscription(false).catch((error) => {
-        localStorage.removeItem(preferenceKey);
+      if (authenticated && (alreadyEnabled || pendingRequest)) void syncPushSubscription(false).then(() => {
+        localStorage.setItem(nativePreferenceKey, "true");
+        localStorage.removeItem(nativePendingKey);
+        setVisible(false);
+      }).catch((error) => {
+        localStorage.removeItem(nativePreferenceKey);
+        if (pendingRequest) localStorage.removeItem(nativePendingKey);
         setVisible(true);
         console.warn("No se pudo resincronizar FCM.", error);
       });
@@ -226,18 +233,27 @@ function PushConsentControl() {
   const enable = useCallback(async () => {
     setBusy(true); setMessage("");
     try {
+      if (nativePush) localStorage.setItem(nativePendingKey, "true");
       await syncPushSubscription(true);
-      if (nativePush) localStorage.setItem(`piki-native-push-${PIKI_RELEASE.surface}-enabled`, "true");
+      if (nativePush) {
+        localStorage.setItem(nativePreferenceKey, "true");
+        localStorage.removeItem(nativePendingKey);
+      }
       setMessage(""); setVisible(false);
     }
     catch (error) {
-      if (nativePush) { setMessage(error instanceof Error ? error.message : "No se pudieron activar los avisos."); setVisible(true); return; }
+      if (nativePush) {
+        localStorage.removeItem(nativePendingKey);
+        setMessage(error instanceof Error ? error.message : "No se pudieron activar los avisos.");
+        setVisible(true);
+        return;
+      }
       const permission = "Notification" in window ? Notification.permission : "default";
       if (permission === "default") { setMessage(error instanceof Error ? error.message : "No se pudieron activar los avisos."); setVisible(true); }
       else { setMessage(""); setVisible(false); console.warn("No se pudo registrar este dispositivo para avisos.", error); }
     }
     finally { setBusy(false); }
-  }, [nativePush]);
+  }, [nativePendingKey, nativePreferenceKey, nativePush]);
   useEffect(() => {
     if (!supported || nativePush) return;
     const listener = (event: MessageEvent) => {
