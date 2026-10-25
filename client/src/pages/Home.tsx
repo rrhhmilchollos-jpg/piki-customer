@@ -731,29 +731,32 @@ export default function Home() {
               </button>
             ))}
           </div>
-          <div className="mt-7 overflow-hidden rounded-[1.7rem] border border-[#dfe8da] bg-[#f3f8ef] p-5 sm:p-7">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <details className="mt-7 overflow-hidden rounded-[1.7rem] border border-[#dfe8da] bg-[#f3f8ef] p-5 sm:p-7" open>
+            <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+              <div className="flex items-center justify-between gap-4">
+                <div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#5b795f]">PIKI se expande</p><h3 className="mt-1 font-display text-2xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-3xl">Mucho más que restaurantes</h3></div>
+                <ChevronDown className="h-5 w-5 shrink-0 text-[#5b795f] transition-transform [[open]>&]:rotate-180" />
+              </div>
+            </summary>
+            <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="max-w-xl">
-                <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#5b795f]">PIKI se expande</p>
-                <h3 className="mt-1 font-display text-2xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-3xl">Mucho más que restaurantes</h3>
                 <p className="mt-2 text-sm leading-relaxed text-[#5f7062]">Ya puedes explorar alimentación, parafarmacia, hogar, mascotas, deporte y suministros B2B. Las marcas externas se activarán por zona cuando su catálogo y operación estén conectados.</p>
               </div>
               <div className="flex max-w-2xl flex-wrap gap-2">
                 {expandingPartners.map(([name, label]) => <button key={name} onClick={() => { const match = categories.find((categoryItem) => categoryItem.label === label); if (match) setCategory(match.label); else if (name === "Leroy Merlin") setCategory("Ferretería y hogar"); }} className="rounded-full border border-[#d7e3d2] bg-white px-3.5 py-2 text-xs font-extrabold text-[#3c5942] transition hover:-translate-y-0.5 hover:border-[#a9c19f]">{name}<span className="ml-1.5 font-medium text-[#829286]">· {label}</span></button>)}
               </div>
             </div>
-          </div>
+          </details>
         </section>
 
         <section aria-labelledby="cobertura-piki" className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
-          <div className="rounded-[1.8rem] border border-[#eadfce] bg-[#fff8d9] p-6 sm:p-8">
-            <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#bd4f2e]">PIKI cerca de ti</p>
-            <h2 id="cobertura-piki" className="mt-2 font-display text-3xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-4xl">Delivery en Xàtiva y alrededores</h2>
+          <details className="rounded-[1.8rem] border border-[#eadfce] bg-[#fff8d9] p-6 sm:p-8" open>
+            <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden"><div className="flex items-center justify-between gap-4"><div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#bd4f2e]">PIKI cerca de ti</p><h2 id="cobertura-piki" className="mt-2 font-display text-3xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-4xl">Delivery en Xàtiva y alrededores</h2></div><ChevronDown className="h-5 w-5 shrink-0 text-[#bd4f2e] transition-transform [[open]>&]:rotate-180" /></div></summary>
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#526056] sm:text-base">Pide comida, productos y tus favoritos a negocios locales de Xàtiva, sus pedanías y las localidades cercanas. PIKI conecta restaurantes partners con clientes y riders de la zona.</p>
             <div className="mt-5 flex flex-wrap gap-2 text-xs font-bold text-[#3a473d]">
               {['Xàtiva', 'Annauir', 'Bixquert', 'Sorió', 'El Genovés', 'Novetlè', 'La Llosa de Ranes', 'Vallés', 'Rotglà i Corberà', "L'Alcúdia de Crespins", 'Canals'].map((place) => <span key={place} className="rounded-full bg-white px-3 py-2 shadow-sm">{place}</span>)}
             </div>
-          </div>
+          </details>
         </section>
 
         <section id="restaurantes" className="mx-auto max-w-7xl px-4 pb-28 pt-2 sm:px-6 lg:px-8">

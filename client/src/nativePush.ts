@@ -7,7 +7,8 @@ const tokenWaitTimeoutMs = 15_000;
 
 let listenersReady: Promise<void> | null = null;
 let tokenWaiter: { resolve: (token: string) => void; reject: (error: Error) => void; timer: number } | null = null;
-let latestToken = "";
+let latestToken = localStorage.getItem("piki-customer-fcm-token") || "";
+let nativeSyncInFlight: Promise<string> | null = null;
 
 export function nativePushSupported(): boolean {
   return Capacitor.isNativePlatform();
@@ -47,7 +48,11 @@ async function saveNativeToken(token: string): Promise<void> {
     headers: authHeaders(),
     body: JSON.stringify({ token, platform: Capacitor.getPlatform() === "ios" ? "ios" : "android" }),
   });
-  if (response.ok) return;
+  if (response.ok) {
+    latestToken = token;
+    localStorage.setItem("piki-customer-fcm-token", token);
+    return;
+  }
   const body = await response.json().catch(() => ({})) as { error?: string };
   if (response.status === 401) throw new Error("Inicia sesión antes de activar avisos.");
   if (body.error === "FCM_NOT_CONFIGURED") throw new Error("Los avisos nativos todavía no están configurados.");
@@ -56,6 +61,7 @@ async function saveNativeToken(token: string): Promise<void> {
 
 function resolveToken(token: string) {
   latestToken = token;
+  localStorage.setItem("piki-customer-fcm-token", token);
   const waiter = tokenWaiter;
   if (!waiter) return;
   tokenWaiter = null;
@@ -125,13 +131,21 @@ async function requestRegistrationToken(): Promise<string> {
 }
 
 export async function syncNativeCustomerPush(requestPermission: boolean): Promise<string> {
-  if (!nativePushSupported()) throw new Error("Esta instalación no admite avisos nativos.");
-  if (!await nativeFcmEnabled()) throw new Error("Los avisos nativos todavía no están configurados.");
-  await prepareListeners();
-  let permission = await PushNotifications.checkPermissions();
-  if (permission.receive !== "granted" && requestPermission) permission = await PushNotifications.requestPermissions();
-  if (permission.receive !== "granted") throw new Error("No se concedió permiso para mostrar avisos.");
-  const token = latestToken || await requestRegistrationToken();
-  await saveNativeToken(token);
-  return "Avisos nativos activados correctamente.";
+  if (nativeSyncInFlight) return nativeSyncInFlight;
+  nativeSyncInFlight = (async () => {
+    if (!nativePushSupported()) throw new Error("Esta instalación no admite avisos nativos.");
+    if (!await nativeFcmEnabled()) throw new Error("Los avisos nativos todavía no están configurados.");
+    await prepareListeners();
+    let permission = await PushNotifications.checkPermissions();
+    if (permission.receive !== "granted" && requestPermission) permission = await PushNotifications.requestPermissions();
+    if (permission.receive !== "granted") throw new Error("No se concedió permiso para mostrar avisos.");
+    const token = latestToken || await requestRegistrationToken();
+    await saveNativeToken(token);
+    return "Avisos nativos activados correctamente.";
+  })();
+  try {
+    return await nativeSyncInFlight;
+  } finally {
+    nativeSyncInFlight = null;
+  }
 }

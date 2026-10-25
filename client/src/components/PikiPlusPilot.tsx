@@ -34,8 +34,9 @@ export default function PikiPlusPilot() {
 
   return (
     <section id="piki-plus" className="mx-auto max-w-7xl px-4 pb-4 pt-2 sm:px-6 lg:px-8" aria-labelledby="piki-plus-title">
-      <div className="overflow-hidden rounded-[2rem] border border-[#1c2a20] bg-[#171715] text-white shadow-[0_22px_54px_rgba(23,23,21,.20)]">
-        <div className="grid gap-7 p-6 sm:p-8 lg:grid-cols-[1.15fr_.85fr] lg:gap-10 lg:p-10">
+      <details className="overflow-hidden rounded-[2rem] border border-[#1c2a20] bg-[#171715] text-white shadow-[0_22px_54px_rgba(23,23,21,.20)]" open>
+        <summary className="cursor-pointer list-none p-6 sm:p-8 [&::-webkit-details-marker]:hidden"><div className="flex items-center justify-between gap-4"><div><div className="inline-flex items-center gap-2 rounded-full bg-[#FFD72E] px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[.13em] text-[#171715]"><Sparkles className="h-3.5 w-3.5" /> PIKI Plus · piloto local</div><p className="mt-4 font-display text-3xl font-semibold leading-[.95] tracking-[-.06em] sm:text-4xl">Más cerca de tus favoritos.</p></div><span aria-hidden="true" className="text-2xl text-[#FFD72E]">⌄</span></div></summary>
+        <div className="grid gap-7 px-6 pb-6 sm:px-8 sm:pb-8 lg:grid-cols-[1.15fr_.85fr] lg:gap-10 lg:px-10 lg:pb-10">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-[#FFD72E] px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[.13em] text-[#171715]"><Sparkles className="h-3.5 w-3.5" /> PIKI Plus · piloto local</div>
             <h2 id="piki-plus-title" className="mt-5 font-display text-4xl font-semibold leading-[.95] tracking-[-.06em] sm:text-5xl">Más cerca de tus favoritos.<br /><span className="text-[#FFD72E]">Sin promesas vacías.</span></h2>
@@ -53,7 +54,7 @@ export default function PikiPlusPilot() {
             ].map(([title, detail]) => <article key={title} className="flex gap-3 rounded-2xl border border-white/10 bg-white/[.06] p-4 backdrop-blur-sm"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#FFD72E] text-[#171715]"><BadgeCheck className="h-5 w-5" /></span><div><h3 className="text-sm font-extrabold">{title}</h3><p className="mt-1 text-xs leading-relaxed text-[#c8cdc3]">{detail}</p></div></article>)}
           </div>
         </div>
-      </div>
+      </details>
     </section>
   );
 }

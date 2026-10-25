@@ -6,6 +6,8 @@ export type PromotionCampaign = {
   description: string;
   finePrint: string;
   ctaLabel: string;
+  startsAt?: string;
+  endsAt?: string;
 };
 
 /**
@@ -27,13 +29,16 @@ export const promotionCampaigns: PromotionCampaign[] = [
   },
   {
     id: "launch-offers",
-    active: false,
-    eyebrow: "Ofertas de lanzamiento",
-    title: "Nuevos comercios, nuevas sorpresas",
-    description: "Activa esta campaña cuando quieras destacar descuentos, envíos promocionales o ventajas para clientes registrados.",
-    finePrint: "Campaña preparada para activarse desde este catálogo.",
+    active: true,
+    eyebrow: "Oferta de lanzamiento · 28 oct–4 nov",
+    title: "Envío gratis durante una semana",
+    description: "Del 28 de octubre al 4 de noviembre, disfruta de envío gratis en los partners participantes de tu zona.",
+    finePrint: "Después del 4 de noviembre se aplicará automáticamente la tarifa habitual de 2,99 €. Alibaba Kebab Xàtiva y Mr Rooster Kebab Xàtiva mantienen sus condiciones B2B Gold.",
     ctaLabel: "Ver comercios",
+    startsAt: "2026-10-28T00:00:00+02:00",
+    endsAt: "2026-11-04T00:00:00+01:00",
   },
 ];
 
-export const activePromotionCampaigns = promotionCampaigns.filter((campaign) => campaign.active);
+const now = Date.now();
+export const activePromotionCampaigns = promotionCampaigns.filter((campaign) => campaign.active && (!campaign.startsAt || now >= Date.parse(campaign.startsAt)) && (!campaign.endsAt || now < Date.parse(campaign.endsAt)));
