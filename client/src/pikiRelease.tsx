@@ -16,6 +16,7 @@ type WorkerActivation = { activated: boolean; controllerChanged: boolean; hadCon
 const apiOrigin = (import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "");
 const apiHost = new URL(apiOrigin, window.location.origin).origin;
 const requestTimeoutMs = 15_000;
+const workerReloadKey = `piki-customer-worker-reloaded:${PIKI_RELEASE.buildId}`;
 const customerPlayStoreUrl = "https://play.google.com/store/apps/details?id=com.pikidelivery.customer";
 
 function isInstalledAndroidApp(): boolean {
@@ -359,6 +360,8 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
     };
     const onControllerChange = () => {
       if (!hadControllerOnMountRef.current) return;
+      if (sessionStorage.getItem(workerReloadKey) === "1") return;
+      sessionStorage.setItem(workerReloadKey, "1");
       controllerChangedRef.current = true;
       // Let the browser publish the new controller before reading safety and reloading.
       window.setTimeout(reloadAfterControllerChange, 0);
