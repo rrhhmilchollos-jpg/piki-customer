@@ -15,7 +15,13 @@ public class MainActivity extends BridgeActivity {
     private static final int APP_UPDATE_REQUEST_CODE = 17001;
     private AppUpdateManager appUpdateManager;
 
-    @Override public void onCreate(@Nullable Bundle savedInstanceState) { super.onCreate(savedInstanceState); appUpdateManager = AppUpdateManagerFactory.create(this); checkForUpdate(); }
+    @Override public void onCreate(@Nullable Bundle savedInstanceState) {
+        // Debe registrarse antes de crear el bridge para que JS pueda hacer preflight sin tocar Firebase.
+        registerPlugin(NativePushPreflightPlugin.class);
+        super.onCreate(savedInstanceState);
+        appUpdateManager = AppUpdateManagerFactory.create(this);
+        checkForUpdate();
+    }
     @Override public void onResume() { super.onResume(); if (appUpdateManager == null) return; appUpdateManager.getAppUpdateInfo().addOnSuccessListener(info -> { if (info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS) startImmediateUpdate(info); }); }
     private void checkForUpdate() { appUpdateManager.getAppUpdateInfo().addOnSuccessListener(info -> {
         if (info.updateAvailability() != UpdateAvailability.UPDATE_AVAILABLE) return;

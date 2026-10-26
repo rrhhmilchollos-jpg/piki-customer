@@ -48,7 +48,8 @@ export async function setupVite(app: Express, server: Server) {
   });
 
   app.use(vite.middlewares);
-  app.use("*", async (req, res, next) => {
+  // Pathless middleware includes / and nested SPA routes on Express 4 and 5.
+  app.use(async (req, res, next) => {
     const url = req.originalUrl;
 
     try {
@@ -113,7 +114,7 @@ export function serveStatic(app: Express) {
   // rejecting path traversal or arbitrary file names.
   app.get("/noticias/:slug", (req, res, next) => {
     const { slug } = req.params;
-    if (!/^[a-z0-9-]+$/.test(slug)) return next();
+    if (typeof slug !== "string" || !/^[a-z0-9-]+$/.test(slug)) return next();
     const page = path.resolve(distPath, "noticias", slug, "index.html");
     res.sendFile(page, (error) => {
       if (error) next(error);
@@ -121,7 +122,7 @@ export function serveStatic(app: Express) {
   });
 
   // fall through to index.html if the file doesn't exist
-  app.use("*", async (req, res, next) => {
+  app.use(async (req, res, next) => {
     try {
       const template = await fs.promises.readFile(path.resolve(distPath, "index.html"), "utf-8");
       res.status(200).set({ "Content-Type": "text/html" }).end(pwaHtmlForPath(template, req.originalUrl));

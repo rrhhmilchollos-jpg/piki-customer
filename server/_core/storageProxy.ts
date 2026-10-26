@@ -3,8 +3,9 @@ import { ENV } from "./env";
 import { isPublicStorageImageKey } from "./publicStorageKey";
 
 export function registerStorageProxy(app: Express) {
-  app.get("/manus-storage/*", async (req, res) => {
-    const key = (req.params as Record<string, string>)[0];
+  // A RegExp capture is stable across Express 4 and 5, unlike an unnamed *.
+  app.get(/^\/manus-storage\/(.*)$/, async (req, res) => {
+    const key = req.params[0];
     if (!key) {
       res.status(400).send("Missing storage key");
       return;
