@@ -1,6 +1,7 @@
 import { getMenuItemUnitPrice } from "@/lib/menu";
 import { Check, Minus, Plus, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import type {
   MenuItem,
   MenuModifierGroup,
@@ -110,7 +111,11 @@ export function ProductCustomizer({
   const clearGroup = (groupId: string) =>
     setSelected(current => ({ ...current, [groupId]: [] }));
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  // A body portal avoids transformed/filtered app ancestors becoming the
+  // containing block for this fixed viewport overlay (including dark mode).
+  return createPortal(
     <div
       className="fixed inset-0 z-[55] flex items-end justify-center bg-[#1b211b]/60 p-0 backdrop-blur-sm sm:items-center sm:p-5"
       onMouseDown={onClose}
@@ -120,7 +125,7 @@ export function ProductCustomizer({
         aria-modal="true"
         aria-label={`Personalizar ${item.name}`}
         onMouseDown={event => event.stopPropagation()}
-        className="flex h-[94dvh] max-h-[94dvh] min-h-0 w-full max-w-6xl flex-col overflow-hidden rounded-t-[1.75rem] bg-[#fffdf8] shadow-[0_28px_80px_rgba(20,25,20,.35)] sm:h-[min(780px,92dvh)] sm:max-h-[min(780px,92dvh)] sm:rounded-[1.75rem]"
+        className="product-customizer-dialog flex min-h-0 w-full max-w-6xl flex-col overflow-hidden rounded-t-[1.75rem] bg-[#fffdf8] shadow-[0_28px_80px_rgba(20,25,20,.35)] sm:rounded-[1.75rem]"
       >
         <header className="flex shrink-0 items-center justify-between border-b border-[#e9e1d8] bg-white px-5 py-4 sm:px-7">
           <div className="flex min-w-0 items-center gap-3">
@@ -146,8 +151,8 @@ export function ProductCustomizer({
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-hidden md:grid md:grid-cols-[minmax(0,1fr)_350px]">
-          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain px-5 py-5 pb-8 touch-pan-y [-webkit-overflow-scrolling:touch] sm:px-7 sm:py-7">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:grid md:grid-cols-[minmax(0,1fr)_350px]">
+          <main className="product-customizer-scroll min-h-0 min-w-0 flex-1 px-5 py-5 pb-8 sm:px-7 sm:py-7">
             <div className="mb-6 flex gap-4 rounded-2xl border border-[#eee4da] bg-white p-4 md:hidden">
               {imageSource ? (
                 <img
@@ -322,7 +327,7 @@ export function ProductCustomizer({
             </div>
           </main>
 
-          <aside className="hidden min-h-0 overflow-y-auto overscroll-contain border-l border-[#e9e1d8] bg-[#f8f5ef] p-6 touch-pan-y [-webkit-overflow-scrolling:touch] md:block">
+          <aside className="product-customizer-scroll hidden min-h-0 border-l border-[#e9e1d8] bg-[#f8f5ef] p-6 md:block">
             {imageSource ? (
               <img
                 src={imageSource}
@@ -419,6 +424,7 @@ export function ProductCustomizer({
           </div>
         </footer>
       </section>
-    </div>
+    </div>,
+    document.body
   );
 }
