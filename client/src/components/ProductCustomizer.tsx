@@ -120,7 +120,7 @@ export function ProductCustomizer({
         aria-modal="true"
         aria-label={`Personalizar ${item.name}`}
         onMouseDown={event => event.stopPropagation()}
-        className="flex max-h-[94dvh] w-full max-w-6xl flex-col overflow-hidden rounded-t-[1.75rem] bg-[#fffdf8] shadow-[0_28px_80px_rgba(20,25,20,.35)] sm:max-h-[min(780px,92dvh)] sm:rounded-[1.75rem]"
+        className="flex h-[94dvh] max-h-[94dvh] min-h-0 w-full max-w-6xl flex-col overflow-hidden rounded-t-[1.75rem] bg-[#fffdf8] shadow-[0_28px_80px_rgba(20,25,20,.35)] sm:h-[min(780px,92dvh)] sm:max-h-[min(780px,92dvh)] sm:rounded-[1.75rem]"
       >
         <header className="flex shrink-0 items-center justify-between border-b border-[#e9e1d8] bg-white px-5 py-4 sm:px-7">
           <div className="flex min-w-0 items-center gap-3">
@@ -147,7 +147,7 @@ export function ProductCustomizer({
         </header>
 
         <div className="min-h-0 flex-1 overflow-hidden md:grid md:grid-cols-[minmax(0,1fr)_350px]">
-          <main className="min-h-0 overflow-y-auto overscroll-contain px-5 py-5 pb-8 touch-pan-y [-webkit-overflow-scrolling:touch] sm:px-7 sm:py-7">
+          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain px-5 py-5 pb-8 touch-pan-y [-webkit-overflow-scrolling:touch] sm:px-7 sm:py-7">
             <div className="mb-6 flex gap-4 rounded-2xl border border-[#eee4da] bg-white p-4 md:hidden">
               {imageSource ? (
                 <img
