@@ -3,8 +3,8 @@ package com.pikidelivery.customer;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
-import com.getcapacitor.annotation.PluginMethod;
 
 /**
  * Comprueba si el APK contiene los recursos que genera el plugin Google Services.
