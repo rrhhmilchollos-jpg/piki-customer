@@ -313,7 +313,13 @@ export default function Home() {
       locality: addressPostalCode || zone.postalCode ? undefined : (addressLocality || zone.locality),
     };
   }, [category, search, address, addressPostalCode, addressLocality]);
-  const { data: restaurants, isLoading } = trpc.catalog.list.useQuery(catalogInput);
+  // Opening/closing transitions happen even without a catalogue mutation.
+  // Revalidate with the server instead of calculating business hours locally.
+  const { data: restaurants, isLoading } = trpc.catalog.list.useQuery(catalogInput, {
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
+    refetchIntervalInBackground: false,
+  });
   const orderedRestaurants = useMemo(() => {
     if (!restaurants) return restaurants;
     return [...restaurants].sort((a, b) => {
