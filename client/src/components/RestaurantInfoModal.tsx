@@ -1,5 +1,5 @@
 import { Clock3, MapPin, Phone, Star, Truck, X } from "lucide-react";
-import type { Restaurant } from "../../../server/catalog";
+import type { OpeningHoursDay, Restaurant } from "../../../server/catalog";
 
 const money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
 
@@ -8,11 +8,17 @@ type RestaurantInfoModalProps = {
   onClose: () => void;
 };
 
+function openingHoursLabel(day: OpeningHoursDay) {
+  if (day.closed) return "Cerrado";
+  const slots = [day.morning, day.afternoon, day.evening]
+    .filter((slot) => slot && !slot.closed && (slot.open || slot.close))
+    .map((slot) => `${slot?.open || "—"} – ${slot?.close || "—"}`);
+  return slots.length ? slots.join(" · ") : `${day.open || "—"} – ${day.close || "—"}`;
+}
+
 export function RestaurantInfoModal({ restaurant, onClose }: RestaurantInfoModalProps) {
   const openingHours = restaurant.partnerProfile?.openingHours;
-  const openingEntries = openingHours && typeof openingHours === "object"
-    ? Object.entries(openingHours as Record<string, { open?: string; close?: string; closed?: boolean }>)
-    : [];
+  const openingEntries = openingHours ? Object.entries(openingHours) : [];
 
   return (
     <div className="fixed inset-0 z-[65] grid place-items-center bg-[#171715]/50 p-4 backdrop-blur-sm" onMouseDown={onClose}>
@@ -40,7 +46,7 @@ export function RestaurantInfoModal({ restaurant, onClose }: RestaurantInfoModal
           </div>
           <div className="mt-5 rounded-2xl border border-[#e9dfd5] bg-white p-4">
             <h3 className="font-extrabold text-[#263229]">Horario de apertura</h3>
-            {openingEntries.length ? <div className="mt-3 space-y-2">{openingEntries.map(([day, value]) => <div key={day} className="flex justify-between gap-4 text-sm"><span className="capitalize text-[#68746a]">{day}</span><span className="font-bold text-[#263229]">{value.closed ? "Cerrado" : `${value.open || "—"} – ${value.close || "—"}`}</span></div>)}</div> : <p className="mt-2 text-sm leading-relaxed text-[#68746a]">El estado de apertura y la disponibilidad se calculan en tiempo real según la configuración del partner.</p>}
+            {openingEntries.length ? <div className="mt-3 space-y-2">{openingEntries.map(([day, value]) => <div key={day} className="flex justify-between gap-4 text-sm"><span className="capitalize text-[#68746a]">{day}</span><span className="font-bold text-[#263229]">{openingHoursLabel(value)}</span></div>)}</div> : <p className="mt-2 text-sm leading-relaxed text-[#68746a]">El estado de apertura y la disponibilidad se calculan en tiempo real según la configuración del partner.</p>}
           </div>
         </div>
         <footer className="border-t border-[#ece2d8] bg-[#FFFDF5] p-5 sm:p-7"><button onClick={onClose} className="w-full rounded-xl bg-[#171715] py-3.5 text-sm font-extrabold text-white">Volver a la carta</button></footer>

@@ -143,29 +143,8 @@ function addressZone(value: string) {
   return { postalCode, locality: locality && locality.length >= 2 ? locality : undefined };
 }
 
-function nextOpeningSlot(restaurant: Restaurant, now = new Date()) {
-  const hours = restaurant.partnerProfile?.openingHours;
-  if (!hours) return null;
-  const dayNames = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
-  for (let offset = 0; offset < 8; offset += 1) {
-    const date = new Date(now);
-    date.setDate(now.getDate() + offset);
-    const day = hours[dayNames[date.getDay()]];
-    if (!day || day.closed) continue;
-    const windows = day.morning && day.evening ? [day.morning, day.evening] : [day];
-    for (const window of windows) {
-      if (window.closed || !window.open || !/^\d{2}:\d{2}$/.test(window.open)) continue;
-      const [hour, minute] = window.open.split(":").map(Number);
-      const candidate = new Date(date);
-      candidate.setHours(hour, minute, 0, 0);
-      const closeParts = (window.close || window.open).split(":").map(Number);
-      const closing = new Date(date);
-      closing.setHours(closeParts[0], closeParts[1], 0, 0);
-      if (offset === 0 && now.getTime() >= candidate.getTime() && now.getTime() <= closing.getTime()) return null;
-      if (candidate.getTime() > now.getTime()) return candidate;
-    }
-  }
-  return null;
+function restaurantUnavailableMessage(restaurant: Restaurant) {
+  return restaurant.reason || restaurant.availabilityLabel || (isRestaurantComingSoon(restaurant) ? "Disponible muy pronto" : "No disponible ahora");
 }
 
 function getFreshPrecisePosition(): Promise<GeolocationPosition> {
@@ -231,7 +210,7 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
   const orderable = isRestaurantOrderable(restaurant);
   const localDirectory = restaurant.listingType === "local_directory";
   const clickable = orderable || localDirectory;
-  const comingSoon = isRestaurantComingSoon(restaurant);
+  const unavailableMessage = restaurantUnavailableMessage(restaurant);
   const hasRating = typeof restaurant.rating === "number" && Number.isFinite(restaurant.rating);
   const hasFee = typeof restaurant.fee === "number" && Number.isFinite(restaurant.fee);
   const hasDeliveryDetails = Boolean(restaurant.eta) || hasFee;
@@ -249,8 +228,8 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
           <span className="absolute left-3 top-3 rounded-full bg-[#FFD72E] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#171715] shadow-sm">Golden Fundador</span>
         ) : localDirectory ? (
           <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#52656d] shadow-sm">Comercio local</span>
-        ) : comingSoon ? (
-          <span className="absolute left-3 top-3 rounded-full bg-[#fff7ed] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#bd4f2e] shadow-sm">Disponible muy pronto</span>
+        ) : !orderable ? (
+          <span className="absolute left-3 top-3 rounded-full bg-[#fff7ed] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#bd4f2e] shadow-sm">{unavailableMessage}</span>
         ) : restaurant.promoted ? (
           <span className="absolute left-3 top-3 rounded-full bg-[#fff7ed] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#bd4f2e] shadow-sm">Favorito local</span>
         ) : null}
@@ -265,7 +244,7 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
             {(restaurant.goldenFounder || restaurant.goldFounder) && <p className="mt-0.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#9a7417]">Partner Gold fundador de PIKI</p>}
             {(restaurant.category || restaurant.cuisine) && <p className="mt-0.5 text-sm text-[#657066]">{restaurant.category || restaurant.cuisine}</p>}
           </div>
-          {orderable ? <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#859087] transition-transform group-hover:translate-x-1" /> : <span className="mt-1 shrink-0 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#a15d43]">{localDirectory ? "Solicitar en PIKI" : "Próximamente"}</span>}
+          {orderable ? <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#859087] transition-transform group-hover:translate-x-1" /> : <span className="mt-1 shrink-0 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#a15d43]">{localDirectory ? "Solicitar en PIKI" : unavailableMessage}</span>}
         </div>
         {hasDeliveryDetails && (
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#506056]">
@@ -285,7 +264,7 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
           {content}
         </button>
       ) : (
-        <div aria-disabled="true" aria-label={`${restaurant.name}. ${localDirectory ? "Compra asistida por PIKI" : "Disponible muy pronto"}`}>
+        <div aria-disabled="true" aria-label={`${restaurant.name}. ${localDirectory ? "Compra asistida por PIKI" : unavailableMessage}`}>
           {content}
         </div>
       )}
@@ -306,7 +285,6 @@ export default function Home() {
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "stripe" | "bizum_manual">("stripe");
-  const [scheduledFor, setScheduledFor] = useState<Date | null>(null);
   const [deliveryNote, setDeliveryNote] = useState("");
   const [addressOpen, setAddressOpen] = useState(false);
   const [address, setAddress] = useState("Carrer de Montcada, Xàtiva");
@@ -574,7 +552,7 @@ export default function Home() {
   ) => {
     if (!isRestaurantOrderable(restaurant) && restaurant.listingType !== "local_directory") {
       setCustomizing(null);
-      toast.error("Este establecimiento estará disponible muy pronto.");
+      toast.error(restaurantUnavailableMessage(restaurant));
       return;
     }
     const key = selectionKey(item.id, selections);
@@ -619,9 +597,10 @@ export default function Home() {
   const submitOrder = () => {
     if (!cartRestaurant || !cart.length) return;
     const currentRestaurant = restaurants?.find((restaurant) => restaurant.id === cartRestaurant.id);
-    if (!isRestaurantOrderable(currentRestaurant ?? cartRestaurant) && (currentRestaurant ?? cartRestaurant).listingType !== "local_directory") {
+    const activeRestaurant = currentRestaurant ?? cartRestaurant;
+    if (!isRestaurantOrderable(activeRestaurant) && activeRestaurant.listingType !== "local_directory") {
       setCheckoutOpen(false);
-      toast.error("Este establecimiento estará disponible muy pronto.");
+      toast.error(restaurantUnavailableMessage(activeRestaurant));
       return;
     }
     if (!isAuthenticated) {
@@ -634,11 +613,8 @@ export default function Home() {
       return;
     }
     if (!deliveryLocation) { toast.error("Selecciona una dirección válida", { description: "El pedido necesita coordenadas para poder asignarse a un Rider." }); setAddressOpen(true); return; }
-    const nextSlot = nextOpeningSlot(currentRestaurant ?? cartRestaurant);
-    const plannedFor = nextSlot && nextSlot.getTime() > Date.now() ? nextSlot : null;
-    setScheduledFor(plannedFor);
     checkoutMutation.mutate(
-      { restaurantId: cartRestaurant.id, address, deliveryLocation, deliveryNote: deliveryNote.trim(), scheduledFor: plannedFor?.toISOString(), origin: window.location.origin, items: cart.map((line) => ({ id: line.item.id, quantity: line.quantity, selections: line.selections })), total, paymentMethod },
+      { restaurantId: cartRestaurant.id, address, deliveryLocation, deliveryNote: deliveryNote.trim(), origin: window.location.origin, items: cart.map((line) => ({ id: line.item.id, quantity: line.quantity, selections: line.selections })), total, paymentMethod },
       {
         onSuccess: ({ checkoutUrl, orderId, totalCents }) => {
           const confirmedTotal = Number.isFinite(totalCents) ? totalCents / 100 : total;
@@ -646,7 +622,7 @@ export default function Home() {
           if (paymentMethod === "cash" || paymentMethod === "bizum_manual" || !checkoutUrl) {
             setTracking({ id: orderId, restaurant: cartRestaurant.name, eta: "actualizando…", stage: "confirmed", paymentMethod, totalCents: Number.isFinite(totalCents) ? totalCents : Math.round(total * 100) });
             setCart([]); setCartRestaurant(null); setDeliveryNote("");
-            toast.success(paymentMethod === "bizum_manual" ? "Solicitud recibida" : plannedFor ? "Pedido programado" : "Pedido confirmado", { description: paymentMethod === "bizum_manual" ? "PIKI revisará la lista, confirmará el importe y te indicará cómo completar el Bizum antes de enviarlo a compra." : plannedFor ? `Se enviará al partner cuando abra (${plannedFor.toLocaleString("es-ES", { weekday: "long", hour: "2-digit", minute: "2-digit" })}).` : `Paga ${money.format(confirmedTotal)} en efectivo al Rider cuando te lo entregue.` });
+            toast.success(paymentMethod === "bizum_manual" ? "Solicitud recibida" : "Pedido confirmado", { description: paymentMethod === "bizum_manual" ? "PIKI revisará la lista, confirmará el importe y te indicará cómo completar el Bizum antes de enviarlo a compra." : `Paga ${money.format(confirmedTotal)} en efectivo al Rider cuando te lo entregue.` });
             return;
           }
           const opened = window.open(checkoutUrl, "_blank", "noopener,noreferrer");
@@ -1147,5 +1123,5 @@ function DeliveryCredentials({ orderId, status }: { orderId: string; status?: st
   const { data } = trpc.order.deliveryCredentials.useQuery({ id: orderId }, { enabled: isAuthenticated && ["assigned", "picked_up", "delivering", "on_the_way"].includes(status || ""), refetchInterval: 5000, retry: false });
   useEffect(() => { if (data?.qrToken) QRCode.toDataURL(data.qrToken, { margin: 1, width: 180 }).then(setQrDataUrl).catch(() => setQrDataUrl("")); }, [data?.qrToken]);
   if (!isAuthenticated || !data?.available || data.state === "confirmed") return null;
-  return <div className="fixed inset-0 z-[85] pointer-events-none flex items-end justify-center p-4"><div className="pointer-events-auto w-full max-w-md rounded-[1.4rem] border border-[#d8e3d4] bg-[#FFFDF5] p-4 shadow-2xl"><div className="flex items-start gap-3"><div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#FFF4BE] text-[#171715]"><PackageCheck className="h-5 w-5" /></div><div className="min-w-0 flex-1"><p className="text-sm font-extrabold">Código de entrega seguro</p><p className="mt-1 text-xs leading-relaxed text-[#68746a]">Muéstraselo al rider al recibir el pedido. La entrega solo se cierra con este PIN o QR.</p></div></div><div className="mt-4 grid grid-cols-[1fr_116px] gap-3"><div className="rounded-2xl bg-[#143b2b] p-4 text-white"><p className="text-xs font-bold text-[#cfe2cf]">PIN</p><p className="mt-2 font-mono text-4xl font-black tracking-[.18em]">{data.pin}</p></div><div className="grid place-items-center rounded-2xl bg-white p-2 ring-1 ring-[#e2eadf]">{qrDataUrl ? <img src={qrDataUrl} alt="QR de confirmación de entrega" className="h-24 w-24" /> : <span className="text-xs font-bold text-[#718076]">QR</span>}</div></div></div></div>;
+  return <div className="fixed inset-0 z-[85] pointer-events-none flex items-end justify-center p-4"><div className="pointer-events-auto w-full max-w-md rounded-[1.4rem] border border-[#d8e3d4] bg-[#FFFDF5] p-4 shadow-2xl"><div className="flex items-start gap-3"><div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#FFF4BE] text-[#171715]"><PackageCheck className="h-5 w-5" /></div><div className="min-w-0 flex-1"><p className="text-sm font-extrabold">Código de entrega seguro</p><p className="mt-1 text-xs leading-relaxed text-[#68746a]">Muéstraselo al rider al recibir el pedido. La entrega solo se cierra con este PIN o QR. Basta con el PIN o el QR; no hace falta usar ambos.</p></div></div><div className="mt-4 grid grid-cols-[1fr_116px] gap-3"><div className="rounded-2xl bg-[#143b2b] p-4 text-white"><p className="text-xs font-bold text-[#cfe2cf]">PIN</p><p className="mt-2 font-mono text-4xl font-black tracking-[.18em]">{data.pin}</p></div><div className="grid place-items-center rounded-2xl bg-white p-2 ring-1 ring-[#e2eadf]">{qrDataUrl ? <img src={qrDataUrl} alt="QR de confirmación de entrega" className="h-24 w-24" /> : <span className="text-xs font-bold text-[#718076]">QR</span>}</div></div></div></div>;
 }

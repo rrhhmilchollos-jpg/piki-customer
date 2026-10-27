@@ -25,6 +25,12 @@ export type CatalogAvailability = {
   availabilityStatus?: CatalogAvailabilityStatus;
   isActive?: boolean;
   onboardingStatus?: CatalogOnboardingStatus;
+  /** Canonical public operational availability from presentCustomerCatalogRestaurant. */
+  isOpen?: boolean;
+  withinHours?: boolean;
+  canOrder?: boolean;
+  /** Kept only while older API records still publish the prior field name. */
+  orderable?: boolean;
 };
 
 /** A coming-soon record is intentionally visible but must never be actionable. */
@@ -38,6 +44,9 @@ export function isRestaurantComingSoon(restaurant: CatalogAvailability): boolean
  * until the public catalogue migration is complete.
  */
 export function isRestaurantOrderable(restaurant: CatalogAvailability): boolean {
+  if (typeof restaurant.canOrder === "boolean") return restaurant.canOrder;
+  if (typeof restaurant.orderable === "boolean") return restaurant.orderable;
+  if (restaurant.isOpen === false || restaurant.withinHours === false) return false;
   return (
     restaurant.availabilityStatus !== "coming_soon" &&
     restaurant.availabilityStatus !== "unavailable" &&

@@ -38,6 +38,18 @@ export type MenuItem = {
   modifierGroups?: MenuModifierGroup[];
 };
 
+export type OpeningHourSlot = {
+  open?: string;
+  close?: string;
+  closed?: boolean;
+};
+
+export type OpeningHoursDay = OpeningHourSlot & {
+  morning?: OpeningHourSlot;
+  afternoon?: OpeningHourSlot;
+  evening?: OpeningHourSlot;
+};
+
 /** Public restaurant shape consumed by the customer catalogue API. */
 export type Restaurant = {
   id: string;
@@ -61,7 +73,16 @@ export type Restaurant = {
   accent?: string;
   address?: string;
   phone?: string;
-  partnerProfile?: { openingHours?: Record<string, { open?: string; close?: string; closed?: boolean; morning?: { open?: string; close?: string; closed?: boolean }; evening?: { open?: string; close?: string; closed?: boolean } }> };
+  /** Partner hours are published by the central catalogue; Customer must not recreate them locally. */
+  partnerProfile?: { openingHours?: Record<string, OpeningHoursDay> };
+  /** Canonical operational availability published with the public catalogue. */
+  isOpen?: boolean;
+  withinHours?: boolean;
+  canOrder?: boolean;
+  reason?: string;
+  /** Transitional API fields retained while older public catalogue records migrate. */
+  orderable?: boolean;
+  availabilityLabel?: string;
   menu: MenuItem[];
   /** Visible lifecycle signals from the canonical public catalogue. */
   availabilityStatus?: CatalogAvailabilityStatus;

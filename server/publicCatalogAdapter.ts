@@ -8,6 +8,7 @@ import type {
   MenuItem,
   MenuModifierGroup,
   MenuModifierOption,
+  OpeningHoursDay,
   Restaurant,
 } from "./catalog";
 
@@ -50,6 +51,40 @@ function enumValue<T extends readonly string[]>(
     (allowed as readonly string[]).includes(value)
     ? (value as T[number])
     : undefined;
+}
+
+function mapOpeningHourSlot(value: unknown) {
+  if (!isRecord(value)) return undefined;
+  const open = stringValue(value.open, 8);
+  const close = stringValue(value.close, 8);
+  const closed = booleanValue(value.closed);
+  if (!open && !close && closed === undefined) return undefined;
+  return {
+    ...(open ? { open } : {}),
+    ...(close ? { close } : {}),
+    ...(closed !== undefined ? { closed } : {}),
+  };
+}
+
+function mapPartnerProfile(value: unknown): Restaurant["partnerProfile"] | undefined {
+  if (!isRecord(value) || !isRecord(value.openingHours)) return undefined;
+  const openingHours = Object.entries(value.openingHours)
+    .map(([day, rawDay]) => {
+      if (!isRecord(rawDay)) return null;
+      const direct = mapOpeningHourSlot(rawDay);
+      const morning = mapOpeningHourSlot(rawDay.morning);
+      const afternoon = mapOpeningHourSlot(rawDay.afternoon);
+      const evening = mapOpeningHourSlot(rawDay.evening);
+      if (!direct && !morning && !afternoon && !evening) return null;
+      return [day, {
+        ...(direct || {}),
+        ...(morning ? { morning } : {}),
+        ...(afternoon ? { afternoon } : {}),
+        ...(evening ? { evening } : {}),
+      }] as const;
+    })
+    .filter((entry): entry is readonly [string, OpeningHoursDay] => entry !== null);
+  return openingHours.length ? { openingHours: Object.fromEntries(openingHours) } : undefined;
 }
 
 function mapModifierOption(
@@ -201,6 +236,7 @@ export function mapPublicCatalogueRestaurant(
   const cashPaymentsEnabled =
     booleanValue(value.cashPaymentsEnabled) ??
     (slug === "rooster-kebab-xativa" ? true : undefined);
+  const partnerProfile = mapPartnerProfile(value.partnerProfile);
 
   return {
     id,
@@ -251,11 +287,20 @@ export function mapPublicCatalogueRestaurant(
     ...(stringValue(value.accent, 32)
       ? { accent: stringValue(value.accent, 32) }
       : {}),
+    ...(partnerProfile ? { partnerProfile } : {}),
     ...(availabilityStatus ? { availabilityStatus } : {}),
     ...(booleanValue(value.isActive) !== undefined
       ? { isActive: booleanValue(value.isActive) }
       : {}),
     ...(onboardingStatus ? { onboardingStatus } : {}),
+    ...(booleanValue(value.isOpen) !== undefined ? { isOpen: booleanValue(value.isOpen) } : {}),
+    ...(booleanValue(value.withinHours) !== undefined ? { withinHours: booleanValue(value.withinHours) } : {}),
+    ...(booleanValue(value.canOrder) !== undefined ? { canOrder: booleanValue(value.canOrder) } : {}),
+    ...(stringValue(value.reason, 500) ? { reason: stringValue(value.reason, 500) } : {}),
+    // Preserve the current API fields during the rollout; canOrder takes
+    // precedence in the shared policy as soon as the canonical API emits it.
+    ...(booleanValue(value.orderable) !== undefined ? { orderable: booleanValue(value.orderable) } : {}),
+    ...(stringValue(value.availabilityLabel, 500) ? { availabilityLabel: stringValue(value.availabilityLabel, 500) } : {}),
     ...(booleanValue(value.goldenFounder) !== undefined ? { goldenFounder: booleanValue(value.goldenFounder) } : {}),
     ...(stringValue(value.goldenFounderLabel, 120) ? { goldenFounderLabel: stringValue(value.goldenFounderLabel, 120) } : {}),
     ...(booleanValue(value.freeDeliveryEligible) !== undefined ? { freeDeliveryEligible: booleanValue(value.freeDeliveryEligible) } : {}),

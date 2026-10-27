@@ -29,6 +29,20 @@ describe("public catalogue availability adapter", () => {
     ]);
   });
 
+  it("preserves partner opening hours and canonical operational availability from the API", () => {
+    const catalogue = mapPublicCataloguePayload({
+      restaurants: [{
+        id: "live-hours", name: "Horario publicado", isOpen: false, withinHours: false,
+        canOrder: false, reason: "Cerrado ahora", availabilityStatus: "available", isActive: true, onboardingStatus: "approved",
+        partnerProfile: { openingHours: { lunes: { morning: { open: "12:00", close: "16:00", closed: false }, evening: { open: "19:00", close: "23:30", closed: false }, closed: false } } },
+      }],
+    });
+    expect(catalogue?.[0]).toEqual(expect.objectContaining({
+      isOpen: false, withinHours: false, canOrder: false, reason: "Cerrado ahora",
+      partnerProfile: { openingHours: { lunes: expect.objectContaining({ morning: { open: "12:00", close: "16:00", closed: false }, evening: { open: "19:00", close: "23:30", closed: false } }) } },
+    }));
+  });
+
   it("maps delivery zones and Golden partner promotion fields", () => {
     const catalogue = mapPublicCataloguePayload([
       {
