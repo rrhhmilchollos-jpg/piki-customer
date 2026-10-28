@@ -74,10 +74,19 @@ html, body, #root { max-width: 100%; overflow-x: hidden; }
 .product-customizer-dialog {
   height: 94vh;
   max-height: 94vh;
+  min-height: 0;
+}
+.product-customizer-body {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  touch-action: pan-y;
 }
 .product-customizer-scroll {
   overflow-x: hidden;
-  overflow-y: auto;
+  overflow-y: scroll;
+  min-height: 0;
+  flex: 1 1 0%;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
   touch-action: pan-y pinch-zoom;

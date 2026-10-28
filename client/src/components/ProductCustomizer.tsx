@@ -151,7 +151,7 @@ export function ProductCustomizer({
           </button>
         </header>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden md:grid md:grid-cols-[minmax(0,1fr)_350px]">
+        <div className="product-customizer-body flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden md:grid md:grid-cols-[minmax(0,1fr)_350px]">
           <main className="product-customizer-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-5 py-5 pb-8 sm:px-7 sm:py-7">
             <div className="mb-6 flex gap-4 rounded-2xl border border-[#eee4da] bg-white p-4 md:hidden">
               {imageSource ? (
