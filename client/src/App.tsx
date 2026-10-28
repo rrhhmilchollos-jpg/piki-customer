@@ -12,6 +12,7 @@ import { useAuth } from "./_core/hooks/useAuth";
 import { connectPublicCatalogRealtime, invalidateCatalogQueries } from "./lib/catalogRealtime";
 import { connectCustomerRealtime } from "./lib/realtime";
 import Home from "./pages/Home";
+import CookieConsent from "./components/CookieConsent";
 
 const Partners = lazy(() => import("./pages/Partners"));
 const Riders = lazy(() => import("./pages/Riders"));
@@ -134,6 +135,7 @@ export default function App() {
           <CustomerRealtimeBridge />
           <RouteAppManifest />
           <Router />
+          <CookieConsent />
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>
