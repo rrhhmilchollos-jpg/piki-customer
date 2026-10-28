@@ -77,7 +77,7 @@ import {
   upsertRiderPushSubscription,
   upsertRiderProfile,
 } from "./db";
-import { confirmOperationalPickup, createCustomerSupportTicket, customerStatusFromOperational, fetchOperationalMessages, fetchOperationalTracking, listCustomerSupportTickets, sendOperationalMessage, syncOperationalOrder, writeCanonicalOrder } from "./operationalSync";
+import { confirmOperationalPickup, createCustomerSupportTicket, createOperationalTipCheckout, customerStatusFromOperational, fetchOperationalMessages, fetchOperationalTracking, listCustomerSupportTickets, sendOperationalMessage, syncOperationalOrder, writeCanonicalOrder } from "./operationalSync";
 import { syncCustomerRegistration } from "./customerApiBridge";
 import { sendPasswordResetEmail } from "./credentialEmail";
 import { storageGetSignedUrl, storagePut } from "./storage";
@@ -400,6 +400,16 @@ export const appRouter = router({
         throw new TRPCError({ code: "PRECONDITION_FAILED", message: error instanceof Error ? error.message : "No se pudo iniciar el pago seguro." });
       }
     }),
+    tipCheckout: protectedProcedure.input(z.object({ id: z.string().min(1), tipCents: z.number().int().min(100).max(5000) })).mutation(async ({ input, ctx }) => {
+      const row = await getOrderRecord(input.id);
+      if (!row || row.customerOpenId !== ctx.user.openId) throw new TRPCError({ code: "FORBIDDEN", message: "Solo la cuenta que realizó el pedido puede enviar una propina." });
+      if (row.status !== "delivered") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "La propina se puede enviar cuando el pedido esté entregado." });
+      if (row.tipCents && row.tipCents > 0) throw new TRPCError({ code: "CONFLICT", message: "Este pedido ya tiene una propina registrada." });
+      const origin = trustedCheckoutOrigin(ctx.req.headers.origin);
+      const checkout = await createOperationalTipCheckout({ publicCode: row.publicCode, customerId: ctx.user.openId, tipCents: input.tipCents, origin, customerEmail: ctx.user.email });
+      if (!checkout?.checkoutUrl) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "No se pudo iniciar el pago seguro de la propina." });
+      return checkout;
+    }),
     get: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input, ctx }) => {
       const row = await getOrderRecord(input.id);
       if (!row) return null;
@@ -409,7 +419,7 @@ export const appRouter = router({
       const live = await fetchOperationalTracking(row.publicCode);
       const localLiveStatus = customerStatusFromOperational(live?.status);
       if (localLiveStatus && localLiveStatus !== row.status) await updateOrderRecord(row.publicCode, { status: localLiveStatus as typeof row.status, riderName: live?.riderName ?? row.riderName, riderOpenId: live?.riderId ?? row.riderOpenId });
-      return { id: row.publicCode, status: localLiveStatus ?? row.status, operationalStatus: live?.status ?? null, paymentMethod: live?.paymentMethod ?? "cash", paymentState: live?.paymentState ?? row.paymentState, cashDueAtDelivery: live?.cashDueAtDelivery ?? (row.paymentState !== "paid"), totalCents: row.totalCents, restaurant: row.restaurantName, address: row.address, riderName: live?.riderName ?? row.riderName, riderPhotoUrl: live?.riderPhotoUrl ?? null, deliveryVerificationState: row.deliveryVerificationState, updatedAt: live?.updatedAt ?? row.updatedAt.getTime() };
+      return { id: row.publicCode, status: localLiveStatus ?? row.status, operationalStatus: live?.status ?? null, paymentMethod: live?.paymentMethod ?? "cash", paymentState: live?.paymentState ?? row.paymentState, cashDueAtDelivery: live?.cashDueAtDelivery ?? (row.paymentState !== "paid"), tipCents: live?.tipCents ?? row.tipCents ?? 0, tipGivenAt: live?.tipGivenAt ?? null, totalCents: row.totalCents, restaurant: row.restaurantName, address: row.address, riderName: live?.riderName ?? row.riderName, riderPhotoUrl: live?.riderPhotoUrl ?? null, deliveryVerificationState: row.deliveryVerificationState, updatedAt: live?.updatedAt ?? row.updatedAt.getTime() };
     }),
     deliveryCredentials: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input, ctx }) => {
       const row = await getOrderRecord(input.id);

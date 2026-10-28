@@ -51,6 +51,8 @@ export const orders = mysqlTable("orders", {
   riderOpenId: varchar("riderOpenId", { length: 64 }),
   riderName: varchar("riderName", { length: 160 }),
   deliveryVerificationState: mysqlEnum("deliveryVerificationState", ["pending", "confirmed", "failed"]).default("pending").notNull(),
+  tipCents: int("tipCents").default(0).notNull(),
+  tipGivenAt: timestamp("tipGivenAt"),
   deliveryPinAttempts: int("deliveryPinAttempts").default(0).notNull(),
   deliveryVerifiedAt: timestamp("deliveryVerifiedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),

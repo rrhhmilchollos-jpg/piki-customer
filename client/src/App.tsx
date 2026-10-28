@@ -70,6 +70,7 @@ function CustomerRealtimeBridge() {
       void queryClient.invalidateQueries();
       if (event.type === "order.processing") toast.success("Pago confirmado: tu pedido está siendo procesado por el restaurante.");
       if (event.type === "order.status_changed" && typeof event.payload.message === "string") toast.info(event.payload.message);
+      if (event.type === "order.tip_added") toast.success(typeof event.payload.message === "string" ? event.payload.message : "Propina enviada a tu Rider.", { duration: 4500 });
     });
   }, [isAuthenticated, queryClient]);
   return null;

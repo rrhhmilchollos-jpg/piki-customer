@@ -112,7 +112,7 @@ export async function listCustomerSupportTickets(input: { customerId: string; cu
 }
 
 export type CustomerOperationalStatus = "placed" | "accepted" | "ready" | "picked_up" | "delivering" | "delivered" | "cancelled";
-export type OperationalTracking = { publicCode: string; status: string; assignmentState: string; paymentMethod?: "stripe" | "cash" | "bizum_manual"; paymentState?: string; cashDueAtDelivery?: boolean; riderId: string | null; riderName: string | null; riderPhotoUrl: string | null; vehicle: string | null; chatAvailable: boolean; locationAvailable: boolean; latitude: number | null; longitude: number | null; updatedAt: number | null };
+export type OperationalTracking = { publicCode: string; status: string; assignmentState: string; paymentMethod?: "stripe" | "cash" | "bizum_manual"; paymentState?: string; cashDueAtDelivery?: boolean; tipCents?: number; tipGivenAt?: string | null; riderId: string | null; riderName: string | null; riderPhotoUrl: string | null; vehicle: string | null; chatAvailable: boolean; locationAvailable: boolean; latitude: number | null; longitude: number | null; updatedAt: number | null };
 
 /**
  * Customer and the central operational API use deliberately different state
@@ -152,4 +152,12 @@ export async function fetchOperationalMessages(publicCode: string, customerId: s
 export async function sendOperationalMessage(publicCode: string, customerId: string, body: string) {
   const secret = syncSecret(); if (!secret) return null;
   try { const response = await fetch(`${apiUrl}/api/v1/internal/customer-orders/${encodeURIComponent(publicCode)}/messages`, { method: "POST", headers: { "Content-Type": "application/json", "x-piki-customer-sync-secret": secret }, body: JSON.stringify({ action: "send", customerId, body }) }); return response.ok ? await response.json() : null; } catch { return null; }
+}
+
+export async function createOperationalTipCheckout(input: { publicCode: string; customerId: string; tipCents: number; origin: string; customerEmail?: string | null }): Promise<{ checkoutUrl: string; sessionId: string } | null> {
+  const secret = syncSecret(); if (!secret) return null;
+  try {
+    const response = await fetch(`${apiUrl}/api/v1/internal/customer-orders/${encodeURIComponent(input.publicCode)}/tip-checkout`, { method: "POST", headers: { "Content-Type": "application/json", "x-piki-customer-sync-secret": secret }, body: JSON.stringify(input) });
+    return response.ok ? await response.json() as { checkoutUrl: string; sessionId: string } : null;
+  } catch { return null; }
 }
