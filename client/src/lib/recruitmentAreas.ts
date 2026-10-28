@@ -151,6 +151,29 @@ export function localityAcceptsTarget(locality: RecruitmentLocality, target: Rec
   return target === "rider" ? locality.acceptingRiders : locality.acceptingPartners;
 }
 
+/** Stable selector value that distinguishes localities sharing an administrative code. */
+export function recruitmentLocalitySelectionKey(
+  locality: Pick<RecruitmentLocality, "code" | "zoneSlug">,
+): string {
+  return JSON.stringify([locality.code, locality.zoneSlug]);
+}
+
+function parseRecruitmentLocalitySelectionKey(value: string): [string, string] | null {
+  if (!value.startsWith("[")) return null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (
+      Array.isArray(parsed) && parsed.length === 2 &&
+      typeof parsed[0] === "string" && parsed[0].length > 0 &&
+      typeof parsed[1] === "string" && parsed[1].length > 0 &&
+      JSON.stringify(parsed) === value
+    ) return [parsed[0], parsed[1]];
+  } catch {
+    // A malformed compound selector must not fall through to bare-code lookup.
+  }
+  return null;
+}
+
 /** Lists only API-confirmed provinces with a locality accepting this kind of request. */
 export function availableRecruitmentProvinces(areas: RecruitmentAreas, target: RecruitmentTarget): RecruitmentProvince[] {
   return areas.provinces.filter((province) => province.localities.some((locality) => localityAcceptsTarget(locality, target)));
@@ -174,16 +197,25 @@ export function getRecruitmentSelection(
   areas: RecruitmentAreas | null,
   target: RecruitmentTarget,
   provinceCode: string,
-  localityCode: string,
+  localitySelectionKey: string,
 ): RecruitmentSelection | null {
-  if (!areas || !provinceCode || !localityCode) return null;
+  if (!areas || !provinceCode || !localitySelectionKey) return null;
   const province = areas.provinces.find((candidate) => candidate.code === provinceCode);
-  const locality = province?.localities.find((candidate) => (
-    candidate.code === localityCode &&
-    candidate.provinceCode === provinceCode &&
-    localityAcceptsTarget(candidate, target)
-  ));
-  return province && locality ? { province, locality } : null;
+  if (!province) return null;
+
+  const compositeKey = parseRecruitmentLocalitySelectionKey(localitySelectionKey);
+  if (localitySelectionKey.startsWith("[") && !compositeKey) return null;
+  const matches = compositeKey
+    ? province.localities.filter((candidate) => (
+      candidate.code === compositeKey[0] && candidate.zoneSlug === compositeKey[1]
+    ))
+    : province.localities.filter((candidate) => candidate.code === localitySelectionKey);
+  if (matches.length !== 1) return null;
+
+  const locality = matches[0];
+  return locality.provinceCode === provinceCode && localityAcceptsTarget(locality, target)
+    ? { province, locality }
+    : null;
 }
 
 export function recruitmentCoverageMessage(locality: RecruitmentLocality): string | null {

@@ -4,6 +4,7 @@ import {
   availableRecruitmentProvinces,
   getRecruitmentSelection,
   mapRecruitmentAreasPayload,
+  recruitmentLocalitySelectionKey,
   recruitmentAreasUrl,
   recruitmentCoverageMessage,
 } from "./recruitmentAreas";
@@ -45,6 +46,19 @@ const payload = {
   ],
 };
 
+const sharedCodePayload = {
+  provinces: [{
+    code: "VC",
+    name: "València",
+    localities: [
+      { code: "46145", name: "Xàtiva", provinceCode: "VC", zoneSlug: "xativa", acceptingRiders: true, acceptingPartners: true, priorityRecruitment: false, coverage: "full", coverageCheck: "coordinates_required" },
+      { code: "46145", name: "Bixquert", provinceCode: "VC", zoneSlug: "bixquert", acceptingRiders: true, acceptingPartners: true, priorityRecruitment: false, coverage: "partial", coverageCheck: "coordinates_required" },
+      { code: "46132", name: "El Genovés", provinceCode: "VC", zoneSlug: "el-genoves", acceptingRiders: true, acceptingPartners: true, priorityRecruitment: false, coverage: "full", coverageCheck: "coordinates_required" },
+      { code: "46132", name: "Alboi", provinceCode: "VC", zoneSlug: "alboi", acceptingRiders: true, acceptingPartners: true, priorityRecruitment: false, coverage: "partial", coverageCheck: "coordinates_required" },
+    ],
+  }],
+};
+
 describe("public recruitment areas", () => {
   it("maps only complete, province-consistent API localities without a static fallback", () => {
     const areas = mapRecruitmentAreasPayload(payload);
@@ -73,6 +87,33 @@ describe("public recruitment areas", () => {
     expect(partner).toEqual(expect.objectContaining({ locality: expect.objectContaining({ name: "Gandia", zoneSlug: "gandia" }) }));
     expect(getRecruitmentSelection(areas, "rider", "VC", "gandia")).toBeNull();
     expect(getRecruitmentSelection(areas, "rider", "AL", "xativa")).toBeNull();
+  });
+
+  it("distinguishes localities that share a code and keeps the canonical code for backend payloads", () => {
+    const areas = mapRecruitmentAreasPayload(sharedCodePayload);
+    if (!areas) throw new Error("Expected shared-code fixture to be valid");
+    const byZone = (code: string, zoneSlug: string) => {
+      const locality = areas.provinces[0].localities.find((candidate) => candidate.code === code && candidate.zoneSlug === zoneSlug);
+      if (!locality) throw new Error(`Missing fixture locality ${zoneSlug}`);
+      return getRecruitmentSelection(areas, "rider", "VC", recruitmentLocalitySelectionKey(locality));
+    };
+
+    const xativa = byZone("46145", "xativa");
+    const bixquert = byZone("46145", "bixquert");
+    const genoves = byZone("46132", "el-genoves");
+    const alboi = byZone("46132", "alboi");
+    expect(xativa?.locality.name).toBe("Xàtiva");
+    expect(bixquert?.locality.name).toBe("Bixquert");
+    expect(genoves?.locality.name).toBe("El Genovés");
+    expect(alboi?.locality.name).toBe("Alboi");
+    expect([xativa, bixquert, genoves, alboi].map((selection) => selection?.locality.code)).toEqual([
+      "46145", "46145", "46132", "46132",
+    ]);
+    expect([xativa, bixquert, genoves, alboi].every((selection) => (
+      selection && recruitmentLocalitySelectionKey(selection.locality) !== selection.locality.code
+    ))).toBe(true);
+    expect(getRecruitmentSelection(areas, "rider", "VC", "46145")).toBeNull();
+    expect(getRecruitmentSelection(areas, "rider", "VC", "46132")).toBeNull();
   });
 
   it("marks only priority entries and explains partial coverage without claiming demand", () => {

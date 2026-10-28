@@ -34,7 +34,9 @@ export type CatalogAvailability = {
 };
 
 /** A coming-soon record is intentionally visible but must never be actionable. */
-export function isRestaurantComingSoon(restaurant: CatalogAvailability): boolean {
+export function isRestaurantComingSoon(
+  restaurant: CatalogAvailability
+): boolean {
   return restaurant.availabilityStatus === "coming_soon";
 }
 
@@ -43,10 +45,13 @@ export function isRestaurantComingSoon(restaurant: CatalogAvailability): boolean
  * every lifecycle signal allows it. Unknown legacy records remain orderable
  * until the public catalogue migration is complete.
  */
-export function isRestaurantOrderable(restaurant: CatalogAvailability): boolean {
+export function isRestaurantOrderable(
+  restaurant: CatalogAvailability
+): boolean {
   if (typeof restaurant.canOrder === "boolean") return restaurant.canOrder;
   if (typeof restaurant.orderable === "boolean") return restaurant.orderable;
-  if (restaurant.isOpen === false || restaurant.withinHours === false) return false;
+  if (restaurant.isOpen === false || restaurant.withinHours === false)
+    return false;
   return (
     restaurant.availabilityStatus !== "coming_soon" &&
     restaurant.availabilityStatus !== "unavailable" &&
@@ -54,4 +59,77 @@ export function isRestaurantOrderable(restaurant: CatalogAvailability): boolean 
     restaurant.onboardingStatus !== "pending_review" &&
     restaurant.onboardingStatus !== "rejected"
   );
+}
+
+type CatalogAvailabilityDisplay = CatalogAvailability & {
+  availabilityLabel?: string;
+  reason?: string;
+};
+
+const technicalAvailabilityFlags = new Set([
+  "available",
+  "coming_soon",
+  "unavailable",
+  "open",
+  "closed",
+  "outside_hours",
+  "inactive",
+  "pending_review",
+  "rejected",
+  "not_orderable",
+]);
+
+function normalizedAvailabilityFlag(value?: string): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed
+    ? trimmed.toLocaleLowerCase("es-ES").replace(/[\s-]+/g, "_")
+    : undefined;
+}
+
+function readableAvailabilityText(value?: string): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed &&
+    !technicalAvailabilityFlags.has(normalizedAvailabilityFlag(trimmed) ?? "")
+    ? trimmed
+    : undefined;
+}
+
+/**
+ * Keeps operational flags internal to the catalogue contract. Customer-facing
+ * cards receive a supplied human label when one exists, otherwise a concise
+ * Spanish fallback derived from canonical availability signals.
+ */
+export function getRestaurantUnavailableLabel(
+  restaurant: CatalogAvailabilityDisplay
+): string {
+  const availabilityLabel = readableAvailabilityText(
+    restaurant.availabilityLabel
+  );
+  if (availabilityLabel) return availabilityLabel;
+
+  const reason = readableAvailabilityText(restaurant.reason);
+  if (reason) return reason;
+
+  const rawAvailability = normalizedAvailabilityFlag(
+    restaurant.availabilityStatus
+  );
+  const rawReason = normalizedAvailabilityFlag(restaurant.reason);
+  const rawLabel = normalizedAvailabilityFlag(restaurant.availabilityLabel);
+  if (
+    isRestaurantComingSoon(restaurant) ||
+    rawAvailability === "coming_soon" ||
+    rawReason === "coming_soon" ||
+    rawLabel === "coming_soon"
+  ) {
+    return "Disponible muy pronto";
+  }
+  if (
+    restaurant.isOpen === false ||
+    restaurant.withinHours === false ||
+    rawReason === "closed" ||
+    rawReason === "outside_hours"
+  ) {
+    return "Cerrado ahora";
+  }
+  return "No disponible ahora";
 }

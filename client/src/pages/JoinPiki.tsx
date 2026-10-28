@@ -7,6 +7,7 @@ import {
   availableRecruitmentProvinces,
   fetchRecruitmentAreas,
   getRecruitmentSelection,
+  recruitmentLocalitySelectionKey,
   recruitmentCoverageMessage,
   type RecruitmentAreas,
   type RecruitmentTarget,
@@ -41,8 +42,8 @@ export default function JoinPiki() {
   const [areas, setAreas] = useState<RecruitmentAreas | null>(null);
   const [areasStatus, setAreasStatus] = useState<AreasStatus>("loading");
   const [areasError, setAreasError] = useState("");
-  const [rider, setRider] = useState({ name: "", email: "", phone: "", provinceCode: "", localityCode: "", vehicle: "electric_bike" as Vehicle, availability: "Tardes y fines de semana", privacyNoticeAccepted: false });
-  const [partner, setPartner] = useState({ name: "", email: "", phone: "", address: "", provinceCode: "", localityCode: "", privacyNoticeAccepted: false });
+  const [rider, setRider] = useState({ name: "", email: "", phone: "", provinceCode: "", localitySelectionKey: "", vehicle: "electric_bike" as Vehicle, availability: "Tardes y fines de semana", privacyNoticeAccepted: false });
+  const [partner, setPartner] = useState({ name: "", email: "", phone: "", address: "", provinceCode: "", localitySelectionKey: "", privacyNoticeAccepted: false });
   const [riderState, setRiderState] = useState<LeadStatus>("idle");
   const [partnerState, setPartnerState] = useState<LeadStatus>("idle");
   const [riderError, setRiderError] = useState("");
@@ -68,8 +69,8 @@ export default function JoinPiki() {
   }, []);
   useEffect(() => { void loadRecruitmentAreas(); }, [loadRecruitmentAreas]);
 
-  const riderSelection = getRecruitmentSelection(areas, "rider", rider.provinceCode, rider.localityCode);
-  const partnerSelection = getRecruitmentSelection(areas, "partner", partner.provinceCode, partner.localityCode);
+  const riderSelection = getRecruitmentSelection(areas, "rider", rider.provinceCode, rider.localitySelectionKey);
+  const partnerSelection = getRecruitmentSelection(areas, "partner", partner.provinceCode, partner.localitySelectionKey);
 
   const submitRider = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -84,7 +85,7 @@ export default function JoinPiki() {
         city: riderSelection.locality.name, provinceCode: riderSelection.province.code, localityCode: riderSelection.locality.code, requestedZoneSlug: riderSelection.locality.zoneSlug, website: "",
       });
       setRiderState("success");
-      setRider({ name: "", email: "", phone: "", provinceCode: "", localityCode: "", vehicle: "electric_bike", availability: "Tardes y fines de semana", privacyNoticeAccepted: false });
+      setRider({ name: "", email: "", phone: "", provinceCode: "", localitySelectionKey: "", vehicle: "electric_bike", availability: "Tardes y fines de semana", privacyNoticeAccepted: false });
       toast.success("Solicitud recibida", { description: payload.message || "El equipo Fleet revisará tus datos." });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Revisa los datos e inténtalo de nuevo.";
@@ -105,7 +106,7 @@ export default function JoinPiki() {
         city: partnerSelection.locality.name, provinceCode: partnerSelection.province.code, localityCode: partnerSelection.locality.code, requestedZoneSlug: partnerSelection.locality.zoneSlug, website: "",
       });
       setPartnerState("success");
-      setPartner({ name: "", email: "", phone: "", address: "", provinceCode: "", localityCode: "", privacyNoticeAccepted: false });
+      setPartner({ name: "", email: "", phone: "", address: "", provinceCode: "", localitySelectionKey: "", privacyNoticeAccepted: false });
       toast.success("Solicitud recibida", { description: payload.message || "El equipo comercial revisará tus datos." });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Revisa los datos e inténtalo de nuevo.";
@@ -125,7 +126,7 @@ export default function JoinPiki() {
         <form onSubmit={submitRider} className="space-y-4">
           <Field label="Nombre y apellidos" value={rider.name} onChange={(value) => setRider({ ...rider, name: value })} autoComplete="name" maxLength={160} required />
           <div className="grid gap-4 sm:grid-cols-2"><Field label="Email" type="email" value={rider.email} onChange={(value) => setRider({ ...rider, email: value })} autoComplete="email" maxLength={320} required /><Field label="Teléfono" type="tel" value={rider.phone} onChange={(value) => setRider({ ...rider, phone: value })} autoComplete="tel" maxLength={32} required /></div>
-          <RecruitmentAreaFields target="rider" idPrefix="rider" areas={areas} status={areasStatus} error={areasError} provinceCode={rider.provinceCode} localityCode={rider.localityCode} onRetry={loadRecruitmentAreas} onProvinceChange={(provinceCode) => setRider((current) => ({ ...current, provinceCode, localityCode: "" }))} onLocalityChange={(localityCode) => setRider((current) => ({ ...current, localityCode }))} />
+          <RecruitmentAreaFields target="rider" idPrefix="rider" areas={areas} status={areasStatus} error={areasError} provinceCode={rider.provinceCode} localitySelectionKey={rider.localitySelectionKey} onRetry={loadRecruitmentAreas} onProvinceChange={(provinceCode) => setRider((current) => ({ ...current, provinceCode, localitySelectionKey: "" }))} onLocalityChange={(localitySelectionKey) => setRider((current) => ({ ...current, localitySelectionKey }))} />
           <label className="grid gap-2 text-sm font-bold">Vehículo<select value={rider.vehicle} onChange={(event) => setRider({ ...rider, vehicle: event.target.value as Vehicle })} className="rounded-xl border border-[#e2d8cd] bg-white px-3 py-3 font-normal outline-none focus:border-[#dc5c35]">{Object.entries(vehicles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <Field label="Disponibilidad habitual" value={rider.availability} onChange={(value) => setRider({ ...rider, availability: value })} maxLength={240} required />
           <PrivacyConsent checked={rider.privacyNoticeAccepted} onChange={(checked) => setRider({ ...rider, privacyNoticeAccepted: checked })} /><Honeypot />
@@ -138,7 +139,7 @@ export default function JoinPiki() {
           <Field label="Nombre del establecimiento" value={partner.name} onChange={(value) => setPartner({ ...partner, name: value })} autoComplete="organization" maxLength={160} required />
           <div className="grid gap-4 sm:grid-cols-2"><Field label="Email de contacto" type="email" value={partner.email} onChange={(value) => setPartner({ ...partner, email: value })} autoComplete="email" maxLength={320} required /><Field label="Teléfono" type="tel" value={partner.phone} onChange={(value) => setPartner({ ...partner, phone: value })} autoComplete="tel" maxLength={32} required /></div>
           <Field label="Dirección del establecimiento" value={partner.address} onChange={(value) => setPartner({ ...partner, address: value })} autoComplete="street-address" maxLength={1000} required />
-          <RecruitmentAreaFields target="partner" idPrefix="partner" areas={areas} status={areasStatus} error={areasError} provinceCode={partner.provinceCode} localityCode={partner.localityCode} onRetry={loadRecruitmentAreas} onProvinceChange={(provinceCode) => setPartner((current) => ({ ...current, provinceCode, localityCode: "" }))} onLocalityChange={(localityCode) => setPartner((current) => ({ ...current, localityCode }))} />
+          <RecruitmentAreaFields target="partner" idPrefix="partner" areas={areas} status={areasStatus} error={areasError} provinceCode={partner.provinceCode} localitySelectionKey={partner.localitySelectionKey} onRetry={loadRecruitmentAreas} onProvinceChange={(provinceCode) => setPartner((current) => ({ ...current, provinceCode, localitySelectionKey: "" }))} onLocalityChange={(localitySelectionKey) => setPartner((current) => ({ ...current, localitySelectionKey }))} />
           <div className="rounded-xl bg-[#fff4be] p-4 text-sm leading-relaxed text-[#5d531f]"><strong>Condiciones informativas:</strong> la web anuncia 18% de comisión y 200 € de alta anual. El contrato definitivo debe detallar la base de cálculo, impuestos, liquidación y servicios incluidos antes de la firma.</div>
           <PrivacyConsent checked={partner.privacyNoticeAccepted} onChange={(checked) => setPartner({ ...partner, privacyNoticeAccepted: checked })} /><Honeypot />
           {partnerError && <p role="alert" className="rounded-xl bg-[#fff0e9] px-3 py-2 text-sm font-semibold text-[#a85135]">{partnerError}</p>}
@@ -149,10 +150,10 @@ export default function JoinPiki() {
   </main>;
 }
 
-function RecruitmentAreaFields({ target, idPrefix, areas, status, error, provinceCode, localityCode, onRetry, onProvinceChange, onLocalityChange }: { target: RecruitmentTarget; idPrefix: string; areas: RecruitmentAreas | null; status: AreasStatus; error: string; provinceCode: string; localityCode: string; onRetry: () => void; onProvinceChange: (provinceCode: string) => void; onLocalityChange: (localityCode: string) => void }) {
+function RecruitmentAreaFields({ target, idPrefix, areas, status, error, provinceCode, localitySelectionKey, onRetry, onProvinceChange, onLocalityChange }: { target: RecruitmentTarget; idPrefix: string; areas: RecruitmentAreas | null; status: AreasStatus; error: string; provinceCode: string; localitySelectionKey: string; onRetry: () => void; onProvinceChange: (provinceCode: string) => void; onLocalityChange: (localitySelectionKey: string) => void }) {
   const provinces = areas ? availableRecruitmentProvinces(areas, target) : [];
   const localities = areas ? availableRecruitmentLocalities(areas, target, provinceCode) : [];
-  const selection = getRecruitmentSelection(areas, target, provinceCode, localityCode);
+  const selection = getRecruitmentSelection(areas, target, provinceCode, localitySelectionKey);
   const unavailable = status !== "ready";
   const coverageMessage = selection ? recruitmentCoverageMessage(selection.locality) : null;
   const targetLabel = target === "rider" ? "riders" : "partners";
@@ -160,7 +161,7 @@ function RecruitmentAreaFields({ target, idPrefix, areas, status, error, provinc
     <legend className="text-sm font-bold">Zona de incorporación</legend>
     <div className="grid gap-4 sm:grid-cols-2">
       <label className="grid gap-2 text-sm font-bold">Provincia<select id={`${idPrefix}-province`} value={provinceCode} onChange={(event) => onProvinceChange(event.target.value)} required disabled={unavailable} className="rounded-xl border border-[#e2d8cd] bg-white px-3 py-3 font-normal outline-none focus:border-[#dc5c35] disabled:bg-[#f4efe8]"><option value="">{status === "loading" ? "Cargando provincias…" : provinces.length ? "Selecciona una provincia" : "Sin provincias disponibles"}</option>{provinces.map((province) => <option key={province.code} value={province.code}>{province.name}</option>)}</select></label>
-      <label className="grid gap-2 text-sm font-bold">Localidad<select id={`${idPrefix}-locality`} value={localityCode} onChange={(event) => onLocalityChange(event.target.value)} required disabled={unavailable || !provinceCode || !localities.length} className="rounded-xl border border-[#e2d8cd] bg-white px-3 py-3 font-normal outline-none focus:border-[#dc5c35] disabled:bg-[#f4efe8]"><option value="">{!provinceCode ? "Selecciona primero una provincia" : !localities.length ? "Sin localidades disponibles" : "Selecciona una localidad"}</option>{localities.map((locality) => <option key={locality.code} value={locality.code}>{locality.name}{locality.priorityRecruitment ? " · Reclutamiento prioritario" : ""}</option>)}</select></label>
+      <label className="grid gap-2 text-sm font-bold">Localidad<select id={`${idPrefix}-locality`} value={localitySelectionKey} onChange={(event) => onLocalityChange(event.target.value)} required disabled={unavailable || !provinceCode || !localities.length} className="rounded-xl border border-[#e2d8cd] bg-white px-3 py-3 font-normal outline-none focus:border-[#dc5c35] disabled:bg-[#f4efe8]"><option value="">{!provinceCode ? "Selecciona primero una provincia" : !localities.length ? "Sin localidades disponibles" : "Selecciona una localidad"}</option>{localities.map((locality) => { const key = recruitmentLocalitySelectionKey(locality); return <option key={key} value={key}>{locality.name}{locality.priorityRecruitment ? " · Reclutamiento prioritario" : ""}</option>; })}</select></label>
     </div>
     <div id={`${idPrefix}-areas-status`}>
       {status === "loading" && <p role="status" className="text-xs leading-relaxed text-[#68746a]">Cargando zonas de incorporación confirmadas por PIKI…</p>}

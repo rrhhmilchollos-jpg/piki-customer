@@ -12,7 +12,7 @@ import { activePromotionCampaigns } from "@/lib/promotions";
 import { useAuth } from "@/_core/hooks/useAuth";
 import QRCode from "qrcode";
 import type { MenuItem, ModifierSelection, Restaurant } from "../../../server/catalog";
-import { isRestaurantComingSoon, isRestaurantOrderable } from "@shared/catalogAvailability";
+import { getRestaurantUnavailableLabel, isRestaurantOrderable } from "@shared/catalogAvailability";
 import {
   ArrowLeft,
   Heart,
@@ -144,7 +144,7 @@ function addressZone(value: string) {
 }
 
 function restaurantUnavailableMessage(restaurant: Restaurant) {
-  return restaurant.reason || restaurant.availabilityLabel || (isRestaurantComingSoon(restaurant) ? "Disponible muy pronto" : "No disponible ahora");
+  return getRestaurantUnavailableLabel(restaurant);
 }
 
 function getFreshPrecisePosition(): Promise<GeolocationPosition> {
