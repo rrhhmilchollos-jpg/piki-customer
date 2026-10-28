@@ -21,10 +21,45 @@ function canCache(response) {
     && !/\b(?:no-store|private)\b/i.test(cacheControl);
 }
 
+const CACHE_RETRY_LIMIT = 3;
+const CACHE_REQUEST_TIMEOUT_MS = 12_000;
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchForCache(asset) {
+  let lastError;
+  for (let attempt = 0; attempt < CACHE_RETRY_LIMIT; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), CACHE_REQUEST_TIMEOUT_MS);
+    try {
+      const response = await fetch(new Request(asset, { cache: "no-store" }), { signal: controller.signal });
+      if (!response.ok) throw new Error(`CACHE_${response.status}_${asset}`);
+      return response;
+    } catch (error) {
+      lastError = error;
+      if (attempt + 1 < CACHE_RETRY_LIMIT) await sleep(250 * (2 ** attempt));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error(`CACHE_FAILED_${asset}`);
+}
+
+async function cacheAppShell(cache) {
+  for (const asset of APP_SHELL) {
+    const response = await fetchForCache(asset);
+    await cache.put(new Request(asset), response);
+  }
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.allSettled(APP_SHELL.map((asset) => cache.add(asset)));
+    // Do not activate a partial shell: a transient network error retries, and
+    // a persistent error makes this worker redundant instead of breaking the app.
+    await cacheAppShell(cache);
     // Keep the worker waiting. The safe, explicit UI owns activation.
   })());
 });
@@ -58,7 +93,14 @@ self.addEventListener("fetch", (event) => {
   event.respondWith((async () => {
     const cached = await caches.match(request);
     if (cached) return cached;
-    const response = await fetch(request);
+    let response;
+    try {
+      response = await fetch(request);
+    } catch (error) {
+      const fallback = await caches.match("/");
+      if (fallback && request.mode === "navigate") return fallback;
+      throw error;
+    }
     if (canCache(response) && url.pathname.startsWith("/assets/")) {
       const cache = await caches.open(CACHE_NAME);
       event.waitUntil(cache.put(request, response.clone()));

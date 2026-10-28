@@ -21,6 +21,25 @@ export type PikiPwaTarget = {
   buildId: string;
 };
 
+export type PikiUpdateProgressMessage = {
+  type?: unknown;
+  buildId?: unknown;
+  progress?: unknown;
+};
+
+export function readPikiUpdateProgress(
+  value: unknown,
+  targetBuildId?: string,
+): number | null {
+  if (!value || typeof value !== "object") return null;
+  const message = value as PikiUpdateProgressMessage;
+  if (message.type !== "PIKI_SW_UPDATE_PROGRESS") return null;
+  if (targetBuildId && message.buildId !== targetBuildId) return null;
+  const progress = Number(message.progress);
+  if (!Number.isFinite(progress)) return null;
+  return Math.max(0, Math.min(100, Math.round(progress)));
+}
+
 export type PikiWorkerPort = {
   state?: string;
   postMessage(message: unknown): void;

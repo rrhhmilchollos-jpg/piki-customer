@@ -1,55 +1,107 @@
-const BUILD_ID = "d4f9486c7278";
+const BUILD_ID = "88f2f3dd3886";
 const CACHE_PREFIX = "piki-customer-";
 const CACHE_NAME = `${CACHE_PREFIX}${BUILD_ID}`;
 const APP_SHELL = ["/","/riders","/partners","/admin","/manifest.json","/manifest-riders.json","/manifest-partners.json","/manifest-admin.json","/piki-mascot-192.png","/piki-mascot-512.png","/piki-hero.webp"];
 const CONTROL_PATHS = new Set(["/sw.js", "/release.json", "/manifest.json", "/manifest-riders.json", "/manifest-partners.json", "/manifest-admin.json", "/piki-mascot-192.png", "/piki-mascot-512.png"]);
 
+function isControlRequest(request, url) {
+  return CONTROL_PATHS.has(url.pathname)
+    || url.pathname.startsWith("/api/") || url.pathname.startsWith("/piki-api/")
+    || url.pathname.startsWith("/auth/")
+    || request.headers.has("authorization")
+    || request.headers.get("cache-control") === "no-store";
+}
+
+function canCache(response) {
+  const cacheControl = response.headers.get("cache-control") || "";
+  return response.ok
+    && response.type === "basic"
+    && !response.headers.has("authorization")
+    && !response.headers.has("set-cookie")
+    && !/\b(?:no-store|private)\b/i.test(cacheControl);
+}
+
+const CACHE_RETRY_LIMIT = 3;
+const CACHE_REQUEST_TIMEOUT_MS = 12_000;
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchForCache(asset) {
+  let lastError;
+  for (let attempt = 0; attempt < CACHE_RETRY_LIMIT; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), CACHE_REQUEST_TIMEOUT_MS);
+    try {
+      const response = await fetch(new Request(asset, { cache: "no-store" }), { signal: controller.signal });
+      if (!response.ok) throw new Error(`CACHE_${response.status}_${asset}`);
+      return response;
+    } catch (error) {
+      lastError = error;
+      if (attempt + 1 < CACHE_RETRY_LIMIT) await sleep(250 * (2 ** attempt));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error(`CACHE_FAILED_${asset}`);
+}
+
+async function cacheAppShell(cache) {
+  for (const asset of APP_SHELL) {
+    const response = await fetchForCache(asset);
+    await cache.put(new Request(asset), response);
+  }
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.allSettled(APP_SHELL.map((asset) => cache.add(asset)));
-    // Keep a new worker waiting; only the required-update UI sends SKIP_WAITING.
+    // Do not activate a partial shell: a transient network error retries, and
+    // a persistent error makes this worker redundant instead of breaking the app.
+    await cacheAppShell(cache);
+    // Keep the worker waiting. The safe, explicit UI owns activation.
   })());
 });
 
-/* PIKI_PWA_MIGRATION_2026_09 */
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map((key) => caches.delete(key)));
     await self.clients.claim();
+    const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    clients.forEach((client) => client.postMessage({ type: "PIKI_SW_ACTIVATED", buildId: BUILD_ID }));
   })());
 });
 
 self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") event.waitUntil(self.skipWaiting());
+  if (event.data?.type === "GET_BUILD_ID") event.source?.postMessage({ type: "PIKI_SW_BUILD_ID", buildId: BUILD_ID });
 });
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || CONTROL_PATHS.has(url.pathname) || url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/") || request.headers.has("authorization") || request.headers.get("cache-control") === "no-store") return;
+  if (url.origin !== self.location.origin || isControlRequest(request, url)) return;
+
   if (request.mode === "navigate") {
-    event.respondWith((async () => {
-      try {
-        const response = await fetch(request, { cache: "no-store" });
-        if (response.ok && response.type === "basic") {
-          const cache = await caches.open(CACHE_NAME);
-          event.waitUntil(cache.put("/", response.clone()));
-        }
-        return response;
-      } catch {
-        return (await caches.match("/")) || Response.error();
-      }
-    })());
+    event.respondWith(fetch(new Request(request, { cache: "no-store" })).catch(async () => (await caches.match("/")) || Response.error()));
     return;
   }
+
   event.respondWith((async () => {
     const cached = await caches.match(request);
     if (cached) return cached;
-    const response = await fetch(request);
-    if (response.ok && response.type === "basic") {
+    let response;
+    try {
+      response = await fetch(request);
+    } catch (error) {
+      const fallback = await caches.match("/");
+      if (fallback && request.mode === "navigate") return fallback;
+      throw error;
+    }
+    if (canCache(response) && url.pathname.startsWith("/assets/")) {
       const cache = await caches.open(CACHE_NAME);
       event.waitUntil(cache.put(request, response.clone()));
     }

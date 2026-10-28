@@ -19,6 +19,7 @@ import {
   getPikiWebTarget,
   markPikiTargetNavigation,
   pikiTargetNavigationUrl,
+  readPikiUpdateProgress,
   shouldCheckPikiVersion,
   waitForPikiControllerChange,
   waitForPikiWaitingWorker,
@@ -28,11 +29,6 @@ import { shouldShowPushConsent } from "./pushConsentPolicy";
 import { nativePushSupported, syncNativeCustomerPush } from "./nativePush";
 
 type GateState = "checking" | "ready" | "available" | "required" | "error";
-type WorkerActivation = {
-  activated: boolean;
-  controllerChanged: boolean;
-  hadController: boolean;
-};
 
 const apiOrigin = (
   import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com"
@@ -57,92 +53,11 @@ async function registerWorker(): Promise<ServiceWorkerRegistration | null> {
     const registration = await navigator.serviceWorker.register("/sw.js", {
       updateViaCache: "none",
     });
-    try {
-      await registration.update();
-    } catch {
-      /* Un SW antiguo o una red móvil no debe bloquear la app. */
-    }
     return registration;
   } catch {
     // La aplicación sigue funcionando aunque Android tarde en actualizar el SW.
     return null;
   }
-}
-
-async function waitForWaitingWorker(
-  registration: ServiceWorkerRegistration
-): Promise<ServiceWorker | null> {
-  if (registration.waiting) return registration.waiting;
-  try {
-    await registration.update();
-  } catch {
-    return null;
-  }
-  if (registration.waiting) return registration.waiting;
-  return await new Promise<ServiceWorker | null>(resolve => {
-    let timer = 0;
-    let installing: ServiceWorker | null = null;
-    const finish = (worker: ServiceWorker | null) => {
-      window.clearTimeout(timer);
-      installing?.removeEventListener("statechange", onStateChange);
-      registration.removeEventListener("updatefound", onUpdateFound);
-      resolve(worker);
-    };
-    const onStateChange = () => {
-      if (!installing) return;
-      if (installing.state === "installed")
-        finish(registration.waiting ?? null);
-      if (installing.state === "redundant") finish(null);
-    };
-    const onUpdateFound = () => {
-      installing = registration.installing;
-      installing?.addEventListener("statechange", onStateChange);
-      onStateChange();
-    };
-    timer = window.setTimeout(() => finish(null), 8_000);
-    registration.addEventListener("updatefound", onUpdateFound);
-    onUpdateFound();
-  });
-}
-
-async function activateUpdatedWorker(
-  registration: ServiceWorkerRegistration | null
-): Promise<WorkerActivation> {
-  if (!registration || !("serviceWorker" in navigator))
-    return { activated: false, controllerChanged: false, hadController: false };
-  const waiting = await waitForWaitingWorker(registration);
-  if (!waiting)
-    return {
-      activated: false,
-      controllerChanged: false,
-      hadController: Boolean(navigator.serviceWorker.controller),
-    };
-  const previousController = navigator.serviceWorker.controller;
-  return await new Promise<WorkerActivation>(resolve => {
-    let settled = false;
-    const finish = (controllerChanged: boolean) => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timeout);
-      navigator.serviceWorker.removeEventListener(
-        "controllerchange",
-        onControllerChange
-      );
-      resolve({
-        activated: controllerChanged,
-        controllerChanged,
-        hadController: Boolean(previousController),
-      });
-    };
-    const onControllerChange = () =>
-      finish(navigator.serviceWorker.controller !== previousController);
-    const timeout = window.setTimeout(() => finish(false), 4_000);
-    navigator.serviceWorker.addEventListener(
-      "controllerchange",
-      onControllerChange
-    );
-    waiting.postMessage({ type: "SKIP_WAITING" });
-  });
 }
 
 export function installPikiReleaseHeaders(): void {
@@ -519,6 +434,7 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
   const [requiredVersion, setRequiredVersion] = useState("");
   const [detail, setDetail] = useState("");
   const [updating, setUpdating] = useState(false);
+  const [updateProgress, setUpdateProgress] = useState(0);
   const [deferredUpdate, setDeferredUpdate] = useState(false);
   const [nativeSecurityUpdate, setNativeSecurityUpdate] = useState(false);
   const sensitiveActivityRef = useRef(false);
@@ -527,6 +443,7 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
   const checkInFlightRef = useRef<Promise<void> | null>(null);
   const lastCheckAtRef = useRef(0);
   const activationRequestedRef = useRef(false);
+  const navigationStartedRef = useRef(false);
 
   const isSafeToReload = useCallback(() => ({
     online: navigator.onLine,
@@ -542,6 +459,7 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
   }, []);
 
   const navigateToTarget = useCallback((target: PikiPwaTarget | null, manualRetry = false) => {
+    if (navigationStartedRef.current) return true;
     if (!canApplyPwaUpdate(isSafeToReload())) {
       setDeferredUpdate(true);
       setDetail("Termina el formulario o la acción en curso antes de cargar la nueva versión PWA.");
@@ -553,6 +471,7 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
       return false;
     }
     markPikiTargetNavigation(sessionStorage, PIKI_RELEASE.surface, target!.buildId);
+    navigationStartedRef.current = true;
     window.location.replace(pikiTargetNavigationUrl(window.location.href, target!.buildId));
     return true;
   }, [isSafeToReload]);
@@ -608,7 +527,12 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVisible);
     const timer = window.setInterval(() => void check("interval"), 5 * 60_000);
-    return () => { window.removeEventListener("focus", onFocus); document.removeEventListener("visibilitychange", onVisible); window.clearInterval(timer); };
+    const onWorkerMessage = (event: MessageEvent) => {
+      const progress = readPikiUpdateProgress(event.data, targetRef.current?.buildId);
+      if (progress !== null) setUpdateProgress(progress);
+    };
+    if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", onWorkerMessage);
+    return () => { window.removeEventListener("focus", onFocus); document.removeEventListener("visibilitychange", onVisible); window.clearInterval(timer); if ("serviceWorker" in navigator) navigator.serviceWorker.removeEventListener("message", onWorkerMessage); };
   }, [check]);
 
   const update = useCallback(async () => {
@@ -616,20 +540,24 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
     const target = targetRef.current;
     if (!target) { setDetail("No se ha confirmado una nueva versión web para esta superficie."); return; }
     if (!canApplyPwaUpdate(isSafeToReload())) { setDeferredUpdate(true); setDetail("Termina el formulario o la acción en curso antes de actualizar la PWA."); return; }
-    setUpdating(true); setDetail("");
+    setUpdating(true); setUpdateProgress(0); setDetail("Actualización 0% · preparando la descarga…");
     try {
       const registration = await getRegistration();
       if (!registration) throw new Error("Este navegador no puede iniciar la actualización PWA.");
+      setUpdateProgress(15); setDetail("Actualización 15% · comprobando el nuevo build…");
       await Promise.race([registration.update().catch(() => undefined), new Promise<void>((resolve) => window.setTimeout(resolve, 10_000))]);
+      setUpdateProgress(40); setDetail("Actualización 40% · descargando los recursos de la aplicación…");
       const waiting = await waitForPikiWaitingWorker(registration, 10_000);
-      if (!waiting) { navigateToTarget(target, true); return; }
+      if (!waiting) throw new Error("La nueva versión no pudo instalarse por completo. Comprueba la conexión y vuelve a pulsar Actualizar PWA.");
       activationRequestedRef.current = true;
       const previous = navigator.serviceWorker.controller;
       const changed = waitForPikiControllerChange(navigator.serviceWorker, previous, 10_000);
       waiting.postMessage({ type: "SKIP_WAITING" });
-      if (await changed) navigateToTarget(target, true);
-      else if (!navigateToTarget(target, true)) setUpdating(false);
-    } catch (error) { setUpdating(false); setDetail(error instanceof Error ? error.message : "No se pudo actualizar la PWA."); }
+      if (!(await changed)) throw new Error("La nueva versión se descargó, pero no pudo activarse. Vuelve a intentarlo.");
+      activationRequestedRef.current = false;
+      setUpdateProgress(98); setDetail("Actualización 98% · activando la nueva versión…");
+      navigateToTarget(target, true);
+    } catch (error) { activationRequestedRef.current = false; setUpdating(false); setDetail(error instanceof Error ? error.message : "No se pudo actualizar la PWA."); }
   }, [getRegistration, isSafeToReload, navigateToTarget, updating]);
 
   useEffect(() => {
@@ -637,7 +565,7 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
       sensitiveActivityRef.current = Boolean((event as CustomEvent<{ active?: boolean }>).detail?.active);
       if (!sensitiveActivityRef.current && deferredUpdate && canApplyPwaUpdate(isSafeToReload())) setState("required");
     };
-    const onControllerChange = () => { if (activationRequestedRef.current) void navigateToTarget(targetRef.current, true); };
+    const onControllerChange = () => { if (activationRequestedRef.current) { activationRequestedRef.current = false; setUpdateProgress(95); void navigateToTarget(targetRef.current, true); } };
     window.addEventListener("piki-sensitive-activity", setSensitiveActivity);
     if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
     return () => { window.removeEventListener("piki-sensitive-activity", setSensitiveActivity); if ("serviceWorker" in navigator) navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange); };
