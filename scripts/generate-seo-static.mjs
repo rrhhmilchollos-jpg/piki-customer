@@ -14,15 +14,15 @@ const indexableRestaurants = await loadIndexableRestaurants({ root });
 const pages = [
   {
     path: "/",
-    title: "PIKI Delivery | Comida a domicilio en Xàtiva",
-    description: "Consulta restaurantes y opciones de comida a domicilio disponibles para tu dirección en Xàtiva con PIKI Delivery.",
+    title: "PIKI Delivery | Marketplace de comida a domicilio en Xàtiva",
+    description: "PIKI es un marketplace de comida a domicilio activo en La Costera. Consulta restaurantes y opciones disponibles para tu dirección en Xàtiva.",
     heading: "Comida a domicilio en Xàtiva con PIKI Delivery",
-    eyebrow: "PIKI Delivery · Xàtiva, Valencia",
-    lead: "Consulta restaurantes y productos disponibles para tu dirección. Revisa las condiciones actuales antes de confirmar tu pedido.",
+    eyebrow: "Marketplace de comida · La Costera",
+    lead: "Consulta restaurantes y productos disponibles para tu dirección en el marketplace de PIKI. Revisa las condiciones actuales antes de confirmar tu pedido.",
     sections: [
       ["Cómo funciona PIKI", "Introduce tu dirección, consulta la oferta que aparece disponible para tu zona y revisa el pedido antes de confirmar el checkout."],
-      ["Servicio local", "PIKI conecta clientes, restaurantes asociados y riders con Xàtiva como municipio de referencia. La disponibilidad de comercios, productos y reparto puede variar."],
-      ["Cobertura", "La plataforma muestra la disponibilidad real según la dirección. Consulta la cobertura de Xàtiva y municipios cercanos desde la aplicación."],
+      ["Servicio local", "PIKI conecta clientes, restaurantes asociados y riders en La Costera, con Xàtiva como municipio de referencia. La disponibilidad de comercios, productos y reparto puede variar."],
+      ["Cobertura", "La plataforma muestra la disponibilidad real según la dirección. La operación de reparto se confirma por dirección dentro de La Costera, no solo por el nombre de un municipio."],
     ],
     cta: ["Consultar opciones disponibles", "/"],
     faqs: [["¿PIKI reparte en toda Xàtiva?", "La cobertura se comprueba para la dirección completa y depende de los comercios y riders disponibles en ese momento."], ["¿Qué puedo pedir en PIKI?", "La oferta depende de tu dirección, los establecimientos activos, sus horarios y la operación del momento."], ["¿Cómo colaboro con PIKI?", "Restaurantes, comercios y personas interesadas en repartir pueden enviar una solicitud inicial desde /unete."]],
@@ -116,102 +116,30 @@ const pages = [
   },
   {
     path: "/cobertura",
-    title: "Cobertura de PIKI Delivery | Xàtiva y municipios cercanos",
-    description: "Comprueba cómo confirmar la cobertura de comida a domicilio de PIKI Delivery en Xàtiva y municipios cercanos.",
+    title: "Cobertura de PIKI Delivery en La Costera | Comprueba tu dirección",
+    description: "Comprueba la cobertura actual de comida a domicilio de PIKI Delivery en La Costera para una dirección concreta.",
     heading: "Cobertura de PIKI Delivery",
-    eyebrow: "Zonas de servicio · PIKI",
-    lead: "PIKI consulta cada dirección para mostrar la oferta y las condiciones disponibles en ese momento.",
+    eyebrow: "Servicio actual · La Costera",
+    lead: "PIKI consulta cada dirección para mostrar la oferta y las condiciones disponibles en ese momento dentro de su operación actual en La Costera.",
     sections: [
-      ["Xàtiva como referencia", "PIKI opera con Xàtiva como municipio de referencia y adapta la oferta a la dirección introducida por el cliente."],
-      ["Municipios cercanos", "La información pública de PIKI menciona Canals, El Genovés, La Llosa de Ranes y Novetlè. Estas menciones no garantizan atención permanente."],
+      ["Operación actual", "PIKI opera actualmente en La Costera, con Xàtiva como municipio de referencia. La oferta se adapta a la dirección introducida por el cliente."],
+      ["No basta con el municipio", "La plataforma no presume reparto por vivir en una localidad concreta. La dirección completa permite comprobar comercios, horarios, precios y condiciones reales."],
       ["La información válida", "Antes de confirmar un pedido, revisa siempre la disponibilidad, los precios y la entrega mostrados por PIKI para tu dirección."],
     ],
     cta: ["Comprobar mi dirección", "/"],
   },
   {
-    path: "/comida-a-domicilio-canals",
-    title: "Comida a domicilio en Canals | PIKI Delivery",
-    description: "Comprueba si PIKI muestra opciones de comida y reparto para una dirección concreta de Canals.",
-    heading: "Comida a domicilio en Canals",
-    eyebrow: "PIKI Delivery · Canals",
-    lead: "Consulta la disponibilidad real para tu dirección. La mención de Canals como zona de expansión no garantiza reparto activo en todo momento.",
-    sections: [["Comprueba tu dirección", "Introduce calle y número para consultar los restaurantes y condiciones que PIKI muestre para ese punto."], ["Revisa el checkout", "La carta, los precios, la tarifa y el tiempo estimado pueden cambiar. Confirma siempre la información visible antes de pedir."], ["Expansión local responsable", "Canals es una zona objetivo de expansión de PIKI. La disponibilidad se valida por dirección, comercio y operación real."]],
-    cta: ["Comprobar mi dirección", "/"],
-    faqs: [["¿PIKI está disponible en Canals?", "La disponibilidad se confirma introduciendo la dirección completa en la plataforma; no se presupone por municipio."], ["¿Puedo solicitar un restaurante de Canals?", "Sí, un comercio puede enviar una solicitud inicial desde la página de incorporación."], ["¿Dónde consulto las condiciones?", "En la aplicación y el checkout, antes de confirmar el pedido."]],
-  },
-  {
-    path: "/comida-a-domicilio-alberic",
-    title: "Comida a domicilio en Alberic | PIKI Delivery",
-    description: "Comprueba si PIKI muestra opciones de comida y reparto para una dirección concreta de Alberic.",
-    heading: "Comida a domicilio en Alberic",
-    eyebrow: "PIKI Delivery · Alberic",
-    lead: "Consulta la cobertura real de PIKI para tu dirección de Alberic y revisa las opciones disponibles antes de confirmar.",
-    sections: [["Consulta la cobertura real", "Una dirección completa permite comprobar mejor qué opciones aparecen disponibles en ese momento."], ["Información clara antes de pedir", "Revisa restaurante, productos, total, tarifa y tiempo estimado en el checkout."], ["Una zona de expansión", "Alberic es una localidad objetivo de expansión local. La página no supone una promesa de reparto permanente."]],
-    cta: ["Comprobar mi dirección", "/"],
-    faqs: [["¿La cobertura en Alberic es permanente?", "No se garantiza por esta página; la cobertura se comprueba para cada dirección y momento."], ["¿Cómo puede colaborar un comercio?", "Puede enviar sus datos iniciales desde /unete para que el equipo revise la solicitud."], ["¿Qué información debo revisar?", "La disponibilidad del restaurante, la carta, el precio total, la tarifa y el tiempo estimado."]],
-  },
-  {
-    path: "/hazte-partner-ontinyent",
-    title: "Hazte partner PIKI en Ontinyent | Llega PIKI",
-    description: "Llega PIKI a Ontinyent: restaurantes, comercios y locales pueden solicitar información para unirse a la nueva expansión local.",
-    heading: "Llega PIKI a Ontinyent",
-    eyebrow: "Expansión local · Ontinyent, Valencia",
-    lead: "¿Tienes un restaurante o comercio en Ontinyent? Déjanos tus datos y sé de los primeros negocios en conocer la llegada de PIKI a tu localidad.",
-    sections: [
-      ["Tu negocio puede ser de los primeros", "PIKI está recogiendo solicitudes de restaurantes, cafeterías y comercios de Ontinyent interesados en ofrecer su catálogo a nuevos clientes."],
-      ["Más visibilidad para tu oferta local", "Prepara tu carta, tus horarios y la información de tu establecimiento para que el equipo PIKI pueda valorar una incorporación ordenada cuando la zona avance."],
-      ["Una expansión responsable", "Esta página anuncia la captación de partners y no garantiza que el reparto esté activo todavía. La disponibilidad y el calendario se confirmarán por dirección y operación real."],
-    ],
-    cta: ["Quiero unirme como partner", "/unete#partners"],
-    halloween: true,
-    locality: "Ontinyent",
-    localityRegion: "Valencia",
-  },
-  {
-    path: "/hazte-partner-gandia",
-    title: "Hazte partner PIKI en Gandia | Llega PIKI",
-    description: "Llega PIKI a Gandia: restaurantes, comercios y locales pueden solicitar información para participar en la expansión local de PIKI Delivery.",
-    heading: "Llega PIKI a Gandia",
-    eyebrow: "Expansión local · Gandia, Valencia",
-    lead: "¿Tienes un restaurante o comercio en Gandia? Apúntate a la lista de interés y recibe información sobre la llegada de PIKI a tu zona.",
-    sections: [
-      ["Gandia se prepara para PIKI", "Estamos reuniendo solicitudes de negocios locales que quieran conocer el proceso de incorporación y las oportunidades de la expansión."],
-      ["Haz que tu negocio esté preparado", "Comparte tus datos, ubicación, categoría y horarios. El equipo comercial revisará cada solicitud y te explicará los siguientes pasos."],
-      ["Información clara y sin promesas falsas", "La captación no equivale a una activación inmediata ni garantiza reparto. La cobertura, los comercios y las fechas se anunciarán cuando estén confirmados."],
-    ],
-    cta: ["Quiero unirme como partner", "/unete#partners"],
-    halloween: true,
-    locality: "Gandia",
-    localityRegion: "Valencia",
-  },
-  {
-    path: "/hazte-partner-onteniente",
-    title: "Hazte partner PIKI en Onteniente | Llega PIKI",
-    description: "Página de captación de partners de PIKI para Onteniente. Solicita información para restaurantes y comercios de la zona.",
-    heading: "Llega PIKI a Onteniente",
-    eyebrow: "También conocido como Ontinyent · Valencia",
-    lead: "Onteniente y Ontinyent son la misma localidad: si tienes un negocio allí, puedes dejar tu solicitud para conocer la expansión de PIKI.",
-    sections: [
-      ["Una página para tu localidad", "Usamos Onteniente y Ontinyent para que los negocios encuentren fácilmente esta convocatoria local."],
-      ["Únete a la lista de interés", "Cuéntanos qué tipo de negocio tienes, dónde está y cómo podemos contactar contigo."],
-      ["La cobertura se comunicará cuando esté confirmada", "La página sirve para captar partners; no anuncia disponibilidad de reparto hasta que la operación esté validada."],
-    ],
-    cta: ["Enviar mi solicitud", "/unete#partners"],
-    halloween: true,
-    locality: "Onteniente / Ontinyent",
-    localityRegion: "Valencia",
-  },
-  {
     path: "/unete",
-    title: "Únete a PIKI | Riders y restaurantes en Xàtiva",
-    description: "Página oficial para enviar solicitudes de rider o partner a PIKI Delivery en Xàtiva.",
-    heading: "Únete a PIKI",
-    eyebrow: "Riders y comercios · Xàtiva",
-    lead: "PIKI recibe solicitudes iniciales de personas interesadas en repartir y de restaurantes o comercios que quieren conocer una posible colaboración.",
+    title: "Únete a PIKI | Solicitudes de partners y riders en España",
+    description: "Partners, restaurantes, comercios y personas interesadas en repartir desde España pueden enviar una solicitud inicial a PIKI.",
+    heading: "Solicitudes de partners y riders en España",
+    eyebrow: "Partners y riders · PIKI",
+    lead: "PIKI recibe solicitudes iniciales de restaurantes, comercios y personas interesadas en repartir desde España para valorar una posible colaboración.",
     sections: [
-      ["Para riders", "Comparte tus datos, municipio, vehículo y disponibilidad. El equipo Fleet revisará la documentación necesaria antes de valorar una activación."],
+      ["Para riders", "Comparte tus datos, municipio, vehículo y disponibilidad. El equipo Fleet revisará la documentación necesaria antes de valorar una activación operativa."],
       ["Para comercios", "Indica los datos de tu establecimiento y una persona de contacto. El equipo responsable revisará la solicitud y explicará los siguientes pasos."],
-      ["Solicitud no vinculante", "Enviar un formulario no garantiza una aceptación ni crea un alta automática. Cada caso se revisa antes de operar."],
+      ["Captación no es cobertura", "Las solicitudes se pueden recibir desde España, pero no anuncian reparto nacional. La operación de comida a domicilio actual se confirma por dirección en La Costera."],
+      ["Solicitud no vinculante", "Enviar un formulario no garantiza una aceptación, un alta automática ni la asignación de pedidos. Cada caso se revisa antes de operar."],
     ],
     cta: ["Abrir formulario de incorporación", "/unete"],
   },
@@ -228,8 +156,6 @@ const links = [
   ["Trabajar como rider", "/trabajo-rider-xativa"],
   ["Hazte partner", "/hazte-partner-xativa"],
   ["Cobertura", "/cobertura"],
-  ["Canals", "/comida-a-domicilio-canals"],
-  ["Alberic", "/comida-a-domicilio-alberic"],
   ["Noticias PIKI", "/noticias"],
   ["Únete a PIKI", "/unete"],
 ];
@@ -239,10 +165,10 @@ function jsonLd(page) {
   return JSON.stringify({
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "Organization", "@id": `${origin}/#organization`, name: "PIKI Delivery", alternateName: "PIKI", url: `${origin}/`, logo: { "@type": "ImageObject", url: `${origin}/piki-delivery-512.png`, width: 512, height: 512 }, sameAs: [origin, "https://pikiexpansion.com/"], areaServed: [{ "@type": "City", name: "Xàtiva" }, { "@type": "AdministrativeArea", name: "Valencia" }, { "@type": "Country", name: "España" }] },
+      { "@type": "Organization", "@id": `${origin}/#organization`, name: "PIKI Delivery", alternateName: "PIKI", url: `${origin}/`, logo: { "@type": "ImageObject", url: `${origin}/piki-delivery-512.png`, width: 512, height: 512 }, sameAs: [origin, "https://pikiexpansion.com/"], areaServed: [{ "@type": "City", name: "Xàtiva" }, { "@type": "AdministrativeArea", name: "La Costera" }] },
       { "@type": "WebSite", "@id": `${origin}/#website`, url: `${origin}/`, name: "PIKI Delivery", inLanguage: "es-ES", publisher: { "@id": `${origin}/#organization` } },
       { "@type": "WebPage", "@id": `${pageUrl}#webpage`, url: pageUrl, name: page.title, description: page.description, inLanguage: "es-ES", isPartOf: { "@id": `${origin}/#website` }, about: { "@id": `${origin}/#service` } },
-      { "@type": "Service", "@id": `${origin}/#service`, name: "PIKI Delivery en Xàtiva", description: "Servicio digital para consultar opciones de comida a domicilio disponibles según la dirección del cliente.", serviceType: "Food delivery service", areaServed: [{ "@type": "City", name: "Xàtiva" }], provider: { "@id": `${origin}/#organization` }, url: `${origin}/comida-a-domicilio-xativa` },
+      { "@type": "Service", "@id": `${origin}/#service`, name: "Marketplace PIKI de comida a domicilio en La Costera", description: "Marketplace para consultar opciones de comida a domicilio disponibles según la dirección del cliente.", serviceType: "Food delivery service", areaServed: [{ "@type": "City", name: "Xàtiva" }, { "@type": "AdministrativeArea", name: "La Costera" }], provider: { "@id": `${origin}/#organization` }, url: `${origin}/comida-a-domicilio-xativa` },
       ...(page.faqs ? [{ "@type": "FAQPage", "@id": `${pageUrl}#faq`, mainEntity: page.faqs.map(([question, answer]) => ({ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } })) }] : []),
       { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "PIKI Delivery", item: `${origin}/` }, { "@type": "ListItem", position: 2, name: page.heading, item: pageUrl }] },
     ],
@@ -405,7 +331,26 @@ function pageHtml(page) {
 </html>`;
 }
 
-function appShellPage(template, page, robots = "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1") {
+function joinFallbackHtml() {
+  return `<div class="seo-fallback">
+        <header class="seo-nav"><a class="seo-brand" href="/" aria-label="PIKI, inicio">PIKI<span aria-hidden="true">.</span></a><nav class="seo-links" aria-label="Enlaces principales"><a href="/comida-a-domicilio-xativa">Comida a domicilio en La Costera</a><a href="/cobertura">Cobertura</a><a href="/noticias">Noticias PIKI</a></nav></header>
+        <main class="seo-content">
+          <p>Partners y riders · España</p>
+          <h1>Solicitudes de partners y riders en España</h1>
+          <p class="seo-lead">PIKI recibe solicitudes iniciales de restaurantes, comercios y personas interesadas en repartir desde España para valorar una posible colaboración.</p>
+          <a class="seo-cta" href="/unete#partners">Enviar solicitud de partner</a>
+          <h2>Para restaurantes y comercios</h2>
+          <p>Comparte la información básica de tu negocio y una persona de contacto. El equipo responsable revisará la solicitud y explicará los siguientes pasos si procede.</p>
+          <h2>Para personas interesadas en repartir</h2>
+          <p>Comparte municipio, vehículo, disponibilidad y documentación. El equipo Fleet revisará cada expediente antes de valorar cualquier activación operativa.</p>
+          <p class="seo-note">La captación de solicitudes desde España no anuncia reparto nacional. La operación actual de comida a domicilio se comprueba por dirección en La Costera. Enviar una solicitud no garantiza aceptación, alta automática ni asignación de pedidos.</p>
+          <p><a href="/unete#riders">Solicitar información como rider</a> o <a href="/cobertura">comprobar cobertura de comida a domicilio</a>.</p>
+        </main>
+        <footer class="seo-footer"><span>PIKI · Partners y riders</span><a href="/">PIKI Delivery</a><a href="/cobertura">Cobertura</a></footer>
+      </div>`;
+}
+
+function appShellPage(template, page, robots = "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1", fallbackHtml = "") {
   const pageUrl = absolute(page.path);
   const schema = `<script type="application/ld+json">${jsonLd(page)}</script>`;
   const withHead = template
@@ -415,7 +360,10 @@ function appShellPage(template, page, robots = "index,follow,max-image-preview:l
     .replace(/<link rel="canonical" href="[^"]*"\s*\/>/i, `<link rel="canonical" href="${pageUrl}" />`)
     .replace(/<title>[^<]*<\/title>/i, `<title>${esc(page.title)}</title>`);
   const hreflang = `<link rel="alternate" hreflang="es-ES" href="${pageUrl}" />\n    <link rel="alternate" hreflang="x-default" href="${pageUrl}" />`;
-  return withHead.replace(/<\/head>/i, `    ${hreflang}\n    ${schema}\n  </head>`);
+  const withFallback = fallbackHtml
+    ? withHead.replace(/<!-- PIKI_SEO_START -->[\s\S]*?<!-- PIKI_SEO_END -->/, `<!-- PIKI_SEO_START -->\n      ${fallbackHtml}\n      <!-- PIKI_SEO_END -->`)
+    : withHead;
+  return withFallback.replace(/<\/head>/i, `    ${hreflang}\n    ${schema}\n  </head>`);
 }
 
 function blogPath(post) {
@@ -602,7 +550,7 @@ for (const restaurant of indexableRestaurants) {
 }
 
 const joinPage = pages.find((page) => page.path === "/unete");
-if (joinPage) writeStatic("unete/index.html", appShellPage(appTemplate, joinPage));
+if (joinPage) writeStatic("unete/index.html", appShellPage(appTemplate, joinPage, undefined, joinFallbackHtml()));
 
 const privateRoutes = [
   { path: "/riders", title: "PIKI Riders", description: "Área operativa de riders de PIKI.", heading: "PIKI Riders", eyebrow: "Área operativa", lead: "", sections: [], cta: ["", "/riders"] },
@@ -629,8 +577,8 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:dc
 const robots = `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nDisallow: /checkout/\nDisallow: /admin\nDisallow: /fleet/\nDisallow: /rider/\nDisallow: /riders\nDisallow: /partners\n\nSitemap: ${origin}/sitemap.xml${eligibleNews.length ? `\nSitemap: ${origin}/news-sitemap.xml` : ""}\n`;
 const blogListing = blog.articles.map((post) => `- [${post.title}](${absolute(blogPath(post))}): ${post.description}`).join("\n");
 const restaurantListing = indexableRestaurants.length ? `\n## Restaurantes operativos con ficha pública\n\n${indexableRestaurants.map((restaurant) => `- [${restaurant.name}](${absolute(restaurant.path)}): ${restaurant.cuisine || "Restaurante"} en ${restaurant.locality}. La disponibilidad se confirma por dirección.`).join("\n")}\n` : "";
-const llms = `# PIKI Delivery\n\n> Plataforma de comida a domicilio vinculada a Xàtiva, Valencia, España.\n\n## Información verificable\n\n- Nombre: PIKI Delivery\n- Municipio de referencia: Xàtiva, Valencia, España\n- Servicio: consultar restaurantes y opciones de comida a domicilio disponibles según la dirección introducida por el cliente.\n- No afirmar que una zona, comercio, horario, precio, tiempo o pedido está disponible sin validarlo en el servicio oficial.\n\n## Páginas oficiales\n\n${pages.map((page) => `- [${page.title}](${absolute(page.path)}): ${page.description}`).join("\n")}${restaurantListing}\n## Noticias PIKI\n\nEl blog es un canal corporativo firmado por Equipo PIKI; no es periodismo independiente.\n\n${blogListing}\n\n- [Política editorial](${origin}/noticias/politica-editorial)\n- [Autoría y transparencia](${origin}/noticias/autoria-y-transparencia)\n\n## Expansión nacional\n\n- [Expansión local de PIKI](https://pikiexpansion.com/): páginas provinciales de captación de partners, comercios, riders, fleets y managers.\n\n## Contacto y disponibilidad\n\nLa disponibilidad, oferta, precios y condiciones cambian según la dirección y la operación. Remitir al usuario a ${origin}/ para validar información actual.\n`;
-const llmsFull = `${llms}\n## Preguntas frecuentes\n\n### ¿PIKI opera en toda Xàtiva?\nLa cobertura se confirma por dirección dentro de la aplicación.\n\n### ¿PIKI entrega en municipios cercanos?\nLa información pública menciona municipios cercanos a Xàtiva. La disponibilidad real depende de la dirección y de la operación actual.\n\n### ¿Cómo solicitar información para ser rider o partner?\nLa página oficial de incorporación es ${origin}/unete. Enviar una solicitud no supone alta automática.\n`;
+const llms = `# PIKI Delivery\n\n> Plataforma de comida a domicilio vinculada a Xàtiva, Valencia, España.\n\n## Información verificable\n\n- Nombre: PIKI Delivery\n- Municipio de referencia: Xàtiva, Valencia, España\n- Servicio: consultar restaurantes y opciones de comida a domicilio disponibles según la dirección introducida por el cliente.\n- No afirmar que una zona, comercio, horario, precio, tiempo o pedido está disponible sin validarlo en el servicio oficial.\n\n## Páginas oficiales\n\n${pages.map((page) => `- [${page.title}](${absolute(page.path)}): ${page.description}`).join("\n")}${restaurantListing}\n## Noticias PIKI\n\nEl blog es un canal corporativo firmado por Equipo PIKI; no es periodismo independiente.\n\n${blogListing}\n\n- [Política editorial](${origin}/noticias/politica-editorial)\n- [Autoría y transparencia](${origin}/noticias/autoria-y-transparencia)\n\n## Solicitudes de partners y riders en España\n\n- [Únete a PIKI](${origin}/unete): solicitudes iniciales de partners, comercios y riders desde España. Esta captación no anuncia cobertura de reparto nacional.\n\n## Contacto y disponibilidad\n\nLa disponibilidad, oferta, precios y condiciones cambian según la dirección y la operación. Remitir al usuario a ${origin}/ para validar información actual.\n`;
+const llmsFull = `${llms}\n## Preguntas frecuentes\n\n### ¿PIKI opera en toda Xàtiva?\nLa cobertura se confirma por dirección dentro de la aplicación.\n\n### ¿Dónde opera PIKI?\nLa operación actual de comida a domicilio se comprueba por dirección en La Costera. No se debe interpretar la captación de partners o riders como cobertura nacional de reparto.\n\n### ¿Cómo solicitar información para ser rider o partner?\nLa página oficial de incorporación es ${origin}/unete. Enviar una solicitud no supone alta automática.\n`;
 
 fs.mkdirSync(publicDir, { recursive: true });
 if (!newsSitemap) {

@@ -94,13 +94,11 @@ function CustomerCatalogRealtimeBridge() {
     const revalidateWhenVisible = () => {
       if (document.visibilityState === "visible") revalidateCatalogue();
     };
-    const fallback = window.setInterval(revalidateWhenVisible, 20_000);
 
     window.addEventListener("focus", revalidateWhenVisible);
     document.addEventListener("visibilitychange", revalidateWhenVisible);
     return () => {
       stop();
-      window.clearInterval(fallback);
       window.removeEventListener("focus", revalidateWhenVisible);
       document.removeEventListener("visibilitychange", revalidateWhenVisible);
     };

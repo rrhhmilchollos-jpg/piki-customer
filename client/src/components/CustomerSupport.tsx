@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Loader2, MessageSquare, Phone, Send } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
+import { customerPollingInterval } from "@/lib/polling";
 
 type SupportCategory = "order" | "account" | "technical" | "billing" | "finance" | "other";
 type SupportPriority = "low" | "normal" | "high";
@@ -25,7 +26,7 @@ const categoryLabels: Record<SupportCategory, string> = {
 
 export default function CustomerSupport() {
   const utils = trpc.useUtils();
-  const { data: tickets = [], isLoading } = trpc.customer.support.list.useQuery(undefined, { refetchInterval: 30_000 });
+  const { data: tickets = [], isLoading } = trpc.customer.support.list.useQuery(undefined, { refetchInterval: customerPollingInterval(30_000), refetchIntervalInBackground: false, retry: false });
   const createTicket = trpc.customer.support.create.useMutation({
     onSuccess: () => {
       setSubject("");

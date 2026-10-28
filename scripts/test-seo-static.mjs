@@ -34,6 +34,9 @@ try {
   const rss = read("noticias/rss.xml");
   const restaurantDirectory = read("restaurantes-a-domicilio-xativa/index.html");
   const restaurant = read("restaurantes/casa-piki-xativa/index.html");
+  const home = read("index.html");
+  const join = read("unete/index.html");
+  const coverage = read("cobertura/index.html");
 
   assert.match(index, /Noticias, ideas y buen rollo/);
   assert.match(index, /piki-mascot\.png/);
@@ -48,6 +51,9 @@ try {
   assert.match(sitemap, /https:\/\/pikidelivery\.com\/noticias\/politica-editorial/);
   assert.match(sitemap, /https:\/\/pikidelivery\.com\/restaurantes\/casa-piki-xativa/);
   assert.doesNotMatch(sitemap, /proximamente-xativa/);
+  assert.doesNotMatch(sitemap, /comida-a-domicilio-canals/);
+  assert.doesNotMatch(sitemap, /comida-a-domicilio-alberic/);
+  assert.doesNotMatch(sitemap, /hazte-partner-onteniente/);
   assert.match(restaurantDirectory, /Restaurantes a domicilio en Xàtiva/);
   assert.match(restaurantDirectory, /Casa PIKI Xàtiva/);
   assert.match(restaurant, /<h1>Casa PIKI Xàtiva<\/h1>/);
@@ -59,6 +65,13 @@ try {
   assert.doesNotMatch(newsSitemap, /comprobar-cobertura-xativa/);
   assert.doesNotMatch(newsSitemap, /actualizacion-web-y-nativa/);
   assert.equal((newsSitemap.match(/<news:news>/g) || []).length, 1);
+  assert.match(home, /marketplace de comida a domicilio activo en La Costera/i);
+  assert.doesNotMatch(home, /"@type": "GeoCircle"/);
+  assert.doesNotMatch(home, /"name": "Canals"/);
+  assert.match(join, /<link rel="canonical" href="https:\/\/pikidelivery\.com\/unete" \/>/);
+  assert.match(join, /<h1>Solicitudes de partners y riders en España<\/h1>/);
+  assert.match(join, /La captación de solicitudes desde España no anuncia reparto nacional/);
+  assert.match(coverage, /operación actual en La Costera/);
 
   console.log("SEO static generator checks passed.");
 } finally {

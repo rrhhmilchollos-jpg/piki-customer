@@ -9,6 +9,7 @@ import CustomerNotificationCenter from "@/components/CustomerNotificationCenter"
 import { PikiSplash } from "@/components/PikiSplash";
 import PikiPlusPilot from "@/components/PikiPlusPilot";
 import { activePromotionCampaigns } from "@/lib/promotions";
+import { customerPollingInterval, isAbortError } from "@/lib/polling";
 import { useAuth } from "@/_core/hooks/useAuth";
 import QRCode from "qrcode";
 import type { MenuItem, ModifierSelection, Restaurant } from "../../../server/catalog";
@@ -316,9 +317,12 @@ export default function Home() {
   // Opening/closing transitions happen even without a catalogue mutation.
   // Revalidate with the server instead of calculating business hours locally.
   const { data: restaurants, isLoading } = trpc.catalog.list.useQuery(catalogInput, {
-    refetchInterval: 30_000,
+    // Canonical public availability stays on a 30-second foreground cadence.
+    // React Query coalesces this key with SSE invalidations.
+    refetchInterval: customerPollingInterval(30_000),
     refetchOnWindowFocus: true,
     refetchIntervalInBackground: false,
+    retry: false,
   });
   const orderedRestaurants = useMemo(() => {
     if (!restaurants) return restaurants;
@@ -349,8 +353,10 @@ export default function Home() {
     onError: (error) => toast.error("No se pudo guardar la dirección", { description: error.message || "Inténtalo de nuevo." }),
   });
   const trackingInput = useMemo(() => ({ id: tracking?.id ?? "" }), [tracking?.id]);
-  const { data: liveTracking } = trpc.order.get.useQuery(trackingInput, { enabled: Boolean(tracking) && isAuthenticated, refetchInterval: 3000, retry: false });
-  const customerTracking = trpc.order.customerTracking.useQuery(trackingInput, { enabled: Boolean(tracking) && isAuthenticated, refetchInterval: 5_000, retry: false });
+  // Delivery state, rider GPS and credentials are critical while an order is
+  // active, so they do not pause in a hidden tab; failures still back off.
+  const { data: liveTracking } = trpc.order.get.useQuery(trackingInput, { enabled: Boolean(tracking) && isAuthenticated, refetchInterval: customerPollingInterval(3_000, { pauseWhenHidden: false }), refetchIntervalInBackground: true, retry: false });
+  const customerTracking = trpc.order.customerTracking.useQuery(trackingInput, { enabled: Boolean(tracking) && isAuthenticated, refetchInterval: customerPollingInterval(5_000, { pauseWhenHidden: false }), refetchIntervalInBackground: true, retry: false });
   const trackingTotalCents = tracking?.totalCents ?? liveTracking?.totalCents;
   const menuSections = useMemo(() => {
     const sections = new Map<string, MenuItem[]>();
@@ -447,9 +453,18 @@ export default function Home() {
     if (query.length < 3 || !addressOpen) { setLocationSuggestions([]); return; }
     const controller = new AbortController(); const timer = window.setTimeout(async () => {
       setLocationsLoading(true);
-      try { const response = await fetch(`${API_URL}/api/v1/locations/search?q=${encodeURIComponent(query)}`, { signal: controller.signal }); const payload = await response.json(); setLocationSuggestions(payload.results || []); } catch {} finally { setLocationsLoading(false); }
+      try {
+        const response = await fetch(`${API_URL}/api/v1/locations/search?q=${encodeURIComponent(query)}`, { signal: controller.signal });
+        if (!response.ok) throw new Error("No se pudieron cargar las sugerencias de dirección.");
+        const payload = await response.json() as { results?: Array<{ label: string; latitude: number; longitude: number }> };
+        if (!controller.signal.aborted) setLocationSuggestions(Array.isArray(payload.results) ? payload.results : []);
+      } catch (error) {
+        if (!isAbortError(error) && !controller.signal.aborted) setLocationSuggestions([]);
+      } finally {
+        if (!controller.signal.aborted) setLocationsLoading(false);
+      }
     }, 300);
-    return () => { window.clearTimeout(timer); controller.abort(); };
+    return () => { window.clearTimeout(timer); controller.abort(); setLocationsLoading(false); };
   }, [addressDraft, addressOpen]);
 
   const useDeviceLocation = () => {
@@ -1109,7 +1124,7 @@ export default function Home() {
 
 function OrderChat({ orderId, isAuthenticated, onClose }: { orderId: string; isAuthenticated: boolean; onClose: () => void }) {
   const [body, setBody] = useState("");
-  const { data: messages = [], isLoading } = trpc.order.messages.useQuery({ id: orderId }, { enabled: isAuthenticated, refetchInterval: 4000, retry: false });
+  const { data: messages = [], isLoading } = trpc.order.messages.useQuery({ id: orderId }, { enabled: isAuthenticated, refetchInterval: customerPollingInterval(4_000, { pauseWhenHidden: false }), refetchIntervalInBackground: true, retry: false });
   const send = trpc.order.sendMessage.useMutation({ onSuccess: () => setBody("") });
   if (!isAuthenticated) return null;
   return <div className="fixed inset-0 z-[95] grid place-items-center bg-[#171715]/55 p-4 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label="Chat con el rider" className="flex max-h-[78vh] w-full max-w-md flex-col overflow-hidden rounded-[1.75rem] bg-[#FFFDF5] shadow-2xl"><div className="flex items-center justify-between border-b border-[#e2eadf] p-4"><div className="flex items-center gap-2"><MessageCircle className="h-4 w-4 text-[#315b3f]" /><div><p className="text-sm font-extrabold">Chat con tu rider</p><p className="text-xs text-[#6c786e]">Mensajes privados mientras el pedido está en reparto.</p></div></div><button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full border border-[#dce6d8] bg-white" aria-label="Cerrar chat"><X className="h-4 w-4" /></button></div><div className="p-4"><div className="mt-3 max-h-36 space-y-2 overflow-y-auto">{isLoading ? <p className="text-xs text-[#718076]">Cargando conversación…</p> : messages.length ? messages.map((message) => <div key={message.id} className={`rounded-xl px-3 py-2 text-xs ${message.senderRole === "customer" ? "ml-8 bg-[#fff4be]" : "mr-8 bg-[#f2f6ef]"}`}><p>{message.body}</p><span className="mt-1 block text-[10px] text-[#718076]">{new Date(message.createdAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</span></div>) : <p className="text-xs text-[#718076]">Todavía no hay mensajes.</p>}</div><form className="mt-3 flex gap-2" onSubmit={(event) => { event.preventDefault(); if (body.trim()) send.mutate({ id: orderId, body: body.trim() }); }}><input value={body} onChange={(event) => setBody(event.target.value)} maxLength={500} placeholder="Escribe un mensaje…" className="min-w-0 flex-1 rounded-xl border border-[#e2eadf] px-3 py-2 text-xs outline-none focus:border-[#315b3f]" disabled={send.isPending} /><button className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#171715] text-white disabled:opacity-50" disabled={!body.trim() || send.isPending} aria-label="Enviar mensaje"><MessageCircle className="h-4 w-4" /></button></form></div></section></div>;
@@ -1126,7 +1141,7 @@ function CustomerLiveTracking({ isAuthenticated, tracking, loading }: { isAuthen
 function DeliveryCredentials({ orderId, status }: { orderId: string; status?: string }) {
   const { isAuthenticated } = useAuth();
   const [qrDataUrl, setQrDataUrl] = useState("");
-  const { data } = trpc.order.deliveryCredentials.useQuery({ id: orderId }, { enabled: isAuthenticated && ["assigned", "picked_up", "delivering", "on_the_way"].includes(status || ""), refetchInterval: 5000, retry: false });
+  const { data } = trpc.order.deliveryCredentials.useQuery({ id: orderId }, { enabled: isAuthenticated && ["assigned", "picked_up", "delivering", "on_the_way"].includes(status || ""), refetchInterval: customerPollingInterval(5_000, { pauseWhenHidden: false }), refetchIntervalInBackground: true, retry: false });
   useEffect(() => { if (data?.qrToken) QRCode.toDataURL(data.qrToken, { margin: 1, width: 180 }).then(setQrDataUrl).catch(() => setQrDataUrl("")); }, [data?.qrToken]);
   if (!isAuthenticated || !data?.available || data.state === "confirmed") return null;
   return <div className="fixed inset-0 z-[85] pointer-events-none flex items-end justify-center p-4"><div className="pointer-events-auto w-full max-w-md rounded-[1.4rem] border border-[#d8e3d4] bg-[#FFFDF5] p-4 shadow-2xl"><div className="flex items-start gap-3"><div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#FFF4BE] text-[#171715]"><PackageCheck className="h-5 w-5" /></div><div className="min-w-0 flex-1"><p className="text-sm font-extrabold">Código de entrega seguro</p><p className="mt-1 text-xs leading-relaxed text-[#68746a]">Muéstraselo al rider al recibir el pedido. La entrega solo se cierra con este PIN o QR. Basta con el PIN o el QR; no hace falta usar ambos.</p></div></div><div className="mt-4 grid grid-cols-[1fr_116px] gap-3"><div className="rounded-2xl bg-[#143b2b] p-4 text-white"><p className="text-xs font-bold text-[#cfe2cf]">PIN</p><p className="mt-2 font-mono text-4xl font-black tracking-[.18em]">{data.pin}</p></div><div className="grid place-items-center rounded-2xl bg-white p-2 ring-1 ring-[#e2eadf]">{qrDataUrl ? <img src={qrDataUrl} alt="QR de confirmación de entrega" className="h-24 w-24" /> : <span className="text-xs font-bold text-[#718076]">QR</span>}</div></div></div></div>;

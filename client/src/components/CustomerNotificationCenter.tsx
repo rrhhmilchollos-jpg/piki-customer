@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, CheckCheck, X } from "lucide-react";
+import { isAbortError, isPageVisible, nextPollingDelay } from "@/lib/polling";
 
 type InboxItem = { id: string; title: string; body: string; url: string; readAt: string | null; createdAt: string };
 type InboxResponse = { notifications?: InboxItem[]; unreadCount?: number };
@@ -10,30 +11,78 @@ export default function CustomerNotificationCenter({ authenticated }: { authenti
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const requestRef = useRef<AbortController | null>(null);
+  const failureCountRef = useRef(0);
 
-  const load = useCallback(async () => {
-    if (!authenticated) return;
+  const load = useCallback(async (force = false) => {
+    if (!authenticated || (!force && !isPageVisible()) || requestRef.current) return;
+    const controller = new AbortController();
+    requestRef.current = controller;
     setLoading(true);
     try {
-      const response = await fetch("/api/v1/notifications?limit=20", { credentials: "include", cache: "no-store", headers: { "X-PIKI-Surface": "customer" } });
+      const response = await fetch("/api/v1/notifications?limit=20", {
+        credentials: "include",
+        cache: "no-store",
+        headers: { "X-PIKI-Surface": "customer" },
+        signal: controller.signal,
+      });
       if (!response.ok) throw new Error(response.status === 401 ? "Inicia sesión para consultar tus avisos." : "No se pudieron cargar tus avisos.");
       const payload = await response.json() as InboxResponse;
+      if (controller.signal.aborted) return;
       setItems(Array.isArray(payload.notifications) ? payload.notifications : []);
       setUnreadCount(Math.max(0, Number(payload.unreadCount || 0)));
+      failureCountRef.current = 0;
       setError("");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudieron cargar tus avisos.");
-    } finally { setLoading(false); }
+      if (!isAbortError(cause) && !controller.signal.aborted) {
+        failureCountRef.current += 1;
+        setError(cause instanceof Error ? cause.message : "No se pudieron cargar tus avisos.");
+      }
+    } finally {
+      if (requestRef.current === controller) requestRef.current = null;
+      setLoading(false);
+    }
   }, [authenticated]);
 
   useEffect(() => {
     if (!authenticated) return;
-    const initialLoad = window.setTimeout(() => void load(), 0);
-    const interval = window.setInterval(() => void load(), 30_000);
-    const refresh = () => void load();
+    let stopped = false;
+    let timer: number | undefined;
+    const cancelTimer = () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      timer = undefined;
+    };
+    const schedule = () => {
+      cancelTimer();
+      if (stopped || !isPageVisible()) return;
+      timer = window.setTimeout(() => {
+        void load().finally(schedule);
+      }, nextPollingDelay(30_000, failureCountRef.current));
+    };
+    const refresh = () => {
+      if (!isPageVisible()) return;
+      void load().finally(schedule);
+    };
+    const onVisibilityChange = () => {
+      if (isPageVisible()) refresh();
+      else {
+        cancelTimer();
+        requestRef.current?.abort();
+      }
+    };
+
+    refresh();
     window.addEventListener("piki:realtime", refresh);
     window.addEventListener("focus", refresh);
-    return () => { window.clearTimeout(initialLoad); window.clearInterval(interval); window.removeEventListener("piki:realtime", refresh); window.removeEventListener("focus", refresh); };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      stopped = true;
+      cancelTimer();
+      requestRef.current?.abort();
+      window.removeEventListener("piki:realtime", refresh);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [authenticated, load]);
 
   const markAllRead = async () => {
@@ -43,13 +92,20 @@ export default function CustomerNotificationCenter({ authenticated }: { authenti
       if (!response.ok) throw new Error("No se pudieron marcar como leídos.");
       const readAt = new Date().toISOString();
       setItems((current) => current.map((item) => item.readAt ? item : { ...item, readAt }));
-      setUnreadCount(0); setError("");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "No se pudieron marcar como leídos."); }
+      setUnreadCount(0);
+      setError("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudieron marcar como leídos.");
+    }
   };
 
   const openNotification = async (item: InboxItem) => {
     if (!item.readAt) {
-      try { await fetch(`/api/v1/notifications/${encodeURIComponent(item.id)}/read`, { method: "PATCH", credentials: "include", headers: { "X-PIKI-Surface": "customer" } }); } catch { /* Navigation remains available if read receipt cannot be saved. */ }
+      try {
+        await fetch(`/api/v1/notifications/${encodeURIComponent(item.id)}/read`, { method: "PATCH", credentials: "include", headers: { "X-PIKI-Surface": "customer" } });
+      } catch {
+        // Navigation remains available if the read receipt cannot be saved.
+      }
       setItems((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, readAt: new Date().toISOString() } : candidate));
       setUnreadCount((count) => Math.max(0, count - 1));
     }
@@ -59,7 +115,7 @@ export default function CustomerNotificationCenter({ authenticated }: { authenti
 
   if (!authenticated) return null;
   return <div className="relative inline-flex">
-    <button type="button" onClick={() => { setOpen((value) => !value); if (!open) void load(); }} aria-label={unreadCount ? `Notificaciones, ${unreadCount} sin leer` : "Notificaciones"} aria-expanded={open} aria-haspopup="dialog" className="relative grid h-10 w-10 place-items-center rounded-full border border-[#e5dbd0] bg-white text-[#304037] shadow-sm transition hover:border-[#bdc9b9]">
+    <button type="button" onClick={() => { setOpen((value) => !value); if (!open) void load(true); }} aria-label={unreadCount ? `Notificaciones, ${unreadCount} sin leer` : "Notificaciones"} aria-expanded={open} aria-haspopup="dialog" className="relative grid h-10 w-10 place-items-center rounded-full border border-[#e5dbd0] bg-white text-[#304037] shadow-sm transition hover:border-[#bdc9b9]">
       <Bell className="h-4 w-4" />{unreadCount > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border-2 border-[#FFFDF5] bg-[#315b3f] px-1 text-[10px] font-extrabold text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}
     </button>
     {open && <section role="dialog" aria-label="Centro de notificaciones" className="absolute right-0 top-[calc(100%+12px)] z-[80] flex max-h-[min(72vh,540px)] w-[min(370px,calc(100vw-28px))] flex-col overflow-hidden rounded-2xl border border-[#e2eadf] bg-white text-[#171715] shadow-[0_18px_55px_rgba(18,35,25,.2)]">

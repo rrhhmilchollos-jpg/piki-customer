@@ -80,7 +80,7 @@ import {
 import { confirmOperationalPickup, createCustomerSupportTicket, customerStatusFromOperational, fetchOperationalMessages, fetchOperationalTracking, listCustomerSupportTickets, sendOperationalMessage, syncOperationalOrder, writeCanonicalOrder } from "./operationalSync";
 import { syncCustomerRegistration } from "./customerApiBridge";
 import { sendPasswordResetEmail } from "./credentialEmail";
-import { storagePut } from "./storage";
+import { storageGetSignedUrl, storagePut } from "./storage";
 import { isFreshRiderLocation, mayShareRiderLocation } from "./deliveryTracking";
 import { createCheckoutSession, hasStripeConfiguration } from "./payments";
 import { sdk } from "./_core/sdk";
@@ -560,7 +560,14 @@ export const appRouter = router({
     }),
     documents: protectedProcedure.query(async ({ ctx }) => {
       assertRider(ctx.user.role);
-      return listRiderDocuments(ctx.user.openId);
+      const documents = await listRiderDocuments(ctx.user.openId);
+      // Rider files are deliberately excluded from the anonymous storage
+      // proxy. Their owner receives a short-lived signed URL only after the
+      // protected ownership check above.
+      return Promise.all(documents.map(async (document) => ({
+        ...document,
+        fileUrl: await storageGetSignedUrl(document.fileKey),
+      })));
     }),
     uploadDocument: protectedProcedure.input(z.object({ type: z.enum(["dni", "driver_license", "insurance"]), fileName: z.string().min(1).max(150), mimeType: z.literal("application/pdf"), dataUrl: z.string().min(32).max(8_000_000), expiresAt: z.coerce.date().optional() })).mutation(async ({ input, ctx }) => {
       assertRider(ctx.user.role);

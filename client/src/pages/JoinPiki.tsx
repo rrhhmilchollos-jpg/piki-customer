@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, Bike, CheckCircle2, Handshake, Loader2, MapPin, Store, Zap } from "lucide-react";
 import { Link } from "wouter";
 import { toast } from "sonner";
@@ -48,15 +48,23 @@ export default function JoinPiki() {
   const [partnerState, setPartnerState] = useState<LeadStatus>("idle");
   const [riderError, setRiderError] = useState("");
   const [partnerError, setPartnerError] = useState("");
+  const areasRequest = useRef<AbortController | null>(null);
 
   const loadRecruitmentAreas = useCallback(async () => {
+    areasRequest.current?.abort();
+    const controller = new AbortController();
+    areasRequest.current = controller;
     setAreasStatus("loading"); setAreasError("");
     try {
-      setAreas(await fetchRecruitmentAreas(fetch, API_URL));
+      setAreas(await fetchRecruitmentAreas(fetch, API_URL, controller.signal));
+      if (controller.signal.aborted) return;
       setAreasStatus("ready");
     } catch (error) {
+      if (controller.signal.aborted) return;
       setAreas(null); setAreasStatus("error");
       setAreasError(error instanceof Error ? error.message : "No hemos podido cargar las zonas de incorporación. Reinténtalo.");
+    } finally {
+      if (areasRequest.current === controller) areasRequest.current = null;
     }
   }, []);
 
@@ -67,7 +75,7 @@ export default function JoinPiki() {
       return () => cancelAnimationFrame(frame);
     }
   }, []);
-  useEffect(() => { void loadRecruitmentAreas(); }, [loadRecruitmentAreas]);
+  useEffect(() => { void loadRecruitmentAreas(); return () => areasRequest.current?.abort(); }, [loadRecruitmentAreas]);
 
   const riderSelection = getRecruitmentSelection(areas, "rider", rider.provinceCode, rider.localitySelectionKey);
   const partnerSelection = getRecruitmentSelection(areas, "partner", partner.provinceCode, partner.localitySelectionKey);
@@ -119,7 +127,7 @@ export default function JoinPiki() {
     <section className="mx-auto max-w-7xl px-5 pb-12 pt-14 sm:px-8 sm:pt-20">
       <div className="mb-10 overflow-hidden rounded-[1.75rem] border border-[#e7d92c] bg-[#ffd72e]"><img src="/piki-join-banner.png" alt="PIKI. Pide. Recibe. Disfruta." className="h-auto w-full object-cover" /></div>
       <div className="max-w-3xl"><p className="text-xs font-black uppercase tracking-[.2em] text-[#171715]">PIKI · Pide. Recibe. Disfruta.</p><h1 className="mt-4 font-display text-5xl font-semibold leading-[.98] tracking-[-.07em] sm:text-7xl">Únete al equipo PIKI.</h1><p className="mt-6 max-w-2xl text-lg leading-relaxed text-[#66736a]">Envía una solicitud inicial. Quedará registrada en el sistema central para que el equipo responsable la revise y, si procede, te pida el expediente completo. En este primer paso no te pediremos archivos ni documentación.</p></div>
-      <div className="mt-10 grid gap-4 sm:grid-cols-3"><Benefit icon={MapPin} title="Operación local" text="Elige una localidad disponible en la cobertura publicada." /><Benefit icon={Zap} title="Proceso por etapas" text="Primero revisamos el contacto; después solicitamos la información necesaria." /><Benefit icon={Handshake} title="Seguimiento" text="El equipo responsable te contactará con los siguientes pasos." /></div>
+      <div className="mt-10 grid gap-4 sm:grid-cols-3"><Benefit icon={MapPin} title="Solicitudes abiertas en España" text="Solo puedes enviar la solicitud a las localidades publicadas en este selector." /><Benefit icon={Zap} title="Cobertura activa Costera" text="Una solicitud no implica reparto activo: la cobertura real de pedidos se confirma por dirección y catálogo." /><Benefit icon={Handshake} title="Proceso por etapas" text="Primero revisamos el contacto; después solicitamos solo la información necesaria." /></div>
     </section>
     <section className="mx-auto grid max-w-7xl gap-8 px-5 pb-20 sm:px-8 lg:grid-cols-2">
       <FormShell id="riders" icon={Bike} eyebrow="Para repartidores" title="Solicita tu alta como rider" description="Comparte tus datos básicos y disponibilidad. Fleet te contactará para completar documentación y verificaciones." success={riderState === "success"}>
@@ -140,7 +148,7 @@ export default function JoinPiki() {
           <div className="grid gap-4 sm:grid-cols-2"><Field label="Email de contacto" type="email" value={partner.email} onChange={(value) => setPartner({ ...partner, email: value })} autoComplete="email" maxLength={320} required /><Field label="Teléfono" type="tel" value={partner.phone} onChange={(value) => setPartner({ ...partner, phone: value })} autoComplete="tel" maxLength={32} required /></div>
           <Field label="Dirección del establecimiento" value={partner.address} onChange={(value) => setPartner({ ...partner, address: value })} autoComplete="street-address" maxLength={1000} required />
           <RecruitmentAreaFields target="partner" idPrefix="partner" areas={areas} status={areasStatus} error={areasError} provinceCode={partner.provinceCode} localitySelectionKey={partner.localitySelectionKey} onRetry={loadRecruitmentAreas} onProvinceChange={(provinceCode) => setPartner((current) => ({ ...current, provinceCode, localitySelectionKey: "" }))} onLocalityChange={(localitySelectionKey) => setPartner((current) => ({ ...current, localitySelectionKey }))} />
-          <div className="rounded-xl bg-[#fff4be] p-4 text-sm leading-relaxed text-[#5d531f]"><strong>Condiciones informativas:</strong> la web anuncia 18% de comisión y 200 € de alta anual. El contrato definitivo debe detallar la base de cálculo, impuestos, liquidación y servicios incluidos antes de la firma.</div>
+          <div className="rounded-xl bg-[#fff4be] p-4 text-sm leading-relaxed text-[#5d531f]"><strong>Para nuevas solicitudes:</strong> comisión del 20% y alta de 150 € con PDA y marketing incluidos. Esta información no modifica contratos ni órdenes existentes; el contrato definitivo detallará base de cálculo, impuestos, liquidación y servicios antes de la firma.</div>
           <PrivacyConsent checked={partner.privacyNoticeAccepted} onChange={(checked) => setPartner({ ...partner, privacyNoticeAccepted: checked })} /><Honeypot />
           {partnerError && <p role="alert" className="rounded-xl bg-[#fff0e9] px-3 py-2 text-sm font-semibold text-[#a85135]">{partnerError}</p>}
           <button disabled={partnerState === "loading" || !partner.privacyNoticeAccepted || !partnerSelection} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#ffd72e] px-5 py-3.5 text-sm font-black text-[#171715] disabled:opacity-60">{partnerState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Store className="h-4 w-4" />} {partnerState === "loading" ? "Enviando…" : "Solicitar información para mi negocio"}</button>
@@ -158,16 +166,17 @@ function RecruitmentAreaFields({ target, idPrefix, areas, status, error, provinc
   const coverageMessage = selection ? recruitmentCoverageMessage(selection.locality) : null;
   const targetLabel = target === "rider" ? "riders" : "partners";
   return <fieldset className="grid gap-4" aria-describedby={`${idPrefix}-areas-status`}>
-    <legend className="text-sm font-bold">Zona de incorporación</legend>
+    <legend className="text-sm font-bold">Zona de incorporación para solicitudes abiertas</legend>
     <div className="grid gap-4 sm:grid-cols-2">
       <label className="grid gap-2 text-sm font-bold">Provincia<select id={`${idPrefix}-province`} value={provinceCode} onChange={(event) => onProvinceChange(event.target.value)} required disabled={unavailable} className="rounded-xl border border-[#e2d8cd] bg-white px-3 py-3 font-normal outline-none focus:border-[#dc5c35] disabled:bg-[#f4efe8]"><option value="">{status === "loading" ? "Cargando provincias…" : provinces.length ? "Selecciona una provincia" : "Sin provincias disponibles"}</option>{provinces.map((province) => <option key={province.code} value={province.code}>{province.name}</option>)}</select></label>
-      <label className="grid gap-2 text-sm font-bold">Localidad<select id={`${idPrefix}-locality`} value={localitySelectionKey} onChange={(event) => onLocalityChange(event.target.value)} required disabled={unavailable || !provinceCode || !localities.length} className="rounded-xl border border-[#e2d8cd] bg-white px-3 py-3 font-normal outline-none focus:border-[#dc5c35] disabled:bg-[#f4efe8]"><option value="">{!provinceCode ? "Selecciona primero una provincia" : !localities.length ? "Sin localidades disponibles" : "Selecciona una localidad"}</option>{localities.map((locality) => { const key = recruitmentLocalitySelectionKey(locality); return <option key={key} value={key}>{locality.name}{locality.priorityRecruitment ? " · 🔥 Reclutamiento prioritario" : ""}</option>; })}</select></label>
+      <label className="grid gap-2 text-sm font-bold">Localidad<select id={`${idPrefix}-locality`} value={localitySelectionKey} onChange={(event) => onLocalityChange(event.target.value)} required disabled={unavailable || !provinceCode || !localities.length} className="rounded-xl border border-[#e2d8cd] bg-white px-3 py-3 font-normal outline-none focus:border-[#dc5c35] disabled:bg-[#f4efe8]"><option value="">{!provinceCode ? "Selecciona primero una provincia" : !localities.length ? "Sin localidades disponibles" : "Selecciona una localidad"}</option>{localities.map((locality) => { const key = recruitmentLocalitySelectionKey(locality); return <option key={key} value={key}>{locality.name}{locality.priorityRecruitment ? " · 🔥 Campaña de incorporación" : ""}</option>; })}</select></label>
     </div>
     <div id={`${idPrefix}-areas-status`}>
       {status === "loading" && <p role="status" className="text-xs leading-relaxed text-[#68746a]">Cargando zonas de incorporación confirmadas por PIKI…</p>}
       {status === "error" && <div role="alert" className="rounded-xl bg-[#fff0e9] p-3 text-sm leading-relaxed text-[#8a4734]"><p>{error}</p><button type="button" onClick={onRetry} className="mt-2 rounded-lg border border-[#d7a18d] bg-white px-3 py-2 text-xs font-extrabold text-[#8a4734]">Reintentar</button></div>}
       {status === "ready" && !provinces.length && <p role="status" className="rounded-xl bg-[#fffaf0] p-3 text-sm leading-relaxed text-[#6b5c3f]">No hay zonas de incorporación disponibles para {targetLabel} en este momento. No mostraremos una selección ficticia.</p>}
-      {selection?.locality.priorityRecruitment && <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#a64a2d]"><span aria-hidden="true">🔥</span><span>Reclutamiento prioritario</span></p>}
+      {status === "ready" && <p className="text-xs leading-relaxed text-[#68746a]">Las solicitudes abiertas no equivalen a cobertura de reparto. La cobertura activa Costera se confirma por dirección y catálogo antes de pedir.</p>}
+      {selection?.locality.priorityRecruitment && <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#a64a2d]"><span aria-hidden="true">🔥</span><span>Campaña de incorporación prioritaria</span></p>}
       {coverageMessage && <p className="text-xs leading-relaxed text-[#68746a]">{coverageMessage}</p>}
     </div>
   </fieldset>;
