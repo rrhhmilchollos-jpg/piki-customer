@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 
-const API_URL = (import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL ?? "https://piki-api-37nr.onrender.com").replace(/\/$/, "");
 type Module = { id: number; title: string; body: string };
 type Question = { id: string; module: number; text: string; options: string[] };
 type Enrollment = { id: string; name: string; email: string; status: string; score: number | null; passed: boolean; modulesViewed: number[]; certificate?: { status: string; serial?: string | null; issuer?: string | null } };

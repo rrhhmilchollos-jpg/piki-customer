@@ -1,7 +1,7 @@
 import { buildOrderQuote } from "./catalog";
 import type { CheckoutLine } from "./catalog";
 
-const apiUrl = (process.env.PIKI_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "");
+const apiUrl = (process.env.PIKI_API_URL ?? "https://piki-api-37nr.onrender.com").replace(/\/$/, "");
 const syncSecret = () => process.env.PIKI_CUSTOMER_SYNC_SECRET || "";
 
 export type OperationalOrderInput = {

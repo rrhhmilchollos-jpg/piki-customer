@@ -128,6 +128,6 @@ describe("public recruitment areas", () => {
   });
 
   it("targets the central production API origin", () => {
-    expect(recruitmentAreasUrl()).toBe("https://api.pikidelivery.com/api/v1/public/recruitment/areas");
+    expect(recruitmentAreasUrl()).toBe("https://piki-api-37nr.onrender.com/api/v1/public/recruitment/areas");
   });
 });

@@ -13,7 +13,7 @@ import type {
 } from "./catalog";
 
 const DEFAULT_PUBLIC_CATALOG_URL =
-  "https://api.pikidelivery.com/api/v1/catalog/restaurants";
+  "https://piki-api-37nr.onrender.com/api/v1/catalog/restaurants";
 // Render/MongoDB is the catalogue source of truth. Do not keep a process-local
 // snapshot after a Partner publication or the PWA SSE invalidation.
 const CACHE_TTL_MS = 0;

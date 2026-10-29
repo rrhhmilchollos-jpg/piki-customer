@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 export const RESTAURANT_DIRECTORY_PATH = "/restaurantes-a-domicilio-xativa";
-const DEFAULT_PUBLIC_CATALOG_URL = "https://api.pikidelivery.com/api/v1/catalog/restaurants";
+const DEFAULT_PUBLIC_CATALOG_URL = "https://piki-api-37nr.onrender.com/api/v1/catalog/restaurants";
 
 function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);

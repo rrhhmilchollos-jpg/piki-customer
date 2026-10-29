@@ -14,7 +14,7 @@ const orderKey = [["order", "get"], { input: { id: "private-order" }, type: "que
 describe("public catalogue realtime contract", () => {
   it("uses same-origin on web and the production API on native Android", () => {
     expect(catalogEventsUrl(false)).toBe("/api/v1/catalog/events");
-    expect(catalogEventsUrl(true)).toBe("https://api.pikidelivery.com/api/v1/catalog/events");
+    expect(catalogEventsUrl(true)).toBe("https://piki-api-37nr.onrender.com/api/v1/catalog/events");
     expect(catalogEventsUrl(true, "https://api.example.test/")).toBe("https://api.example.test/api/v1/catalog/events");
   });
   it("accepts and sanitizes the documented public update payload", () => {

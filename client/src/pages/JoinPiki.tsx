@@ -13,7 +13,7 @@ import {
   type RecruitmentTarget,
 } from "@/lib/recruitmentAreas";
 
-const API_URL = (import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL ?? "https://piki-api-37nr.onrender.com").replace(/\/$/, "");
 const REQUEST_TIMEOUT_MS = 15_000;
 type Vehicle = "bike" | "electric_bike" | "electric_scooter" | "motorcycle" | "scooter" | "car";
 type LeadStatus = "idle" | "loading" | "success";
