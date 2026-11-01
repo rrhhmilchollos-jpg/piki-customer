@@ -41,11 +41,6 @@ jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      PIKI_SIGNING_STORE_FILE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && format('{0}/upload.jks', runner.temp) || '' }}
-      PIKI_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-      PIKI_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      PIKI_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -121,7 +116,13 @@ jobs:
           fi
           grep -E "versionCode|versionName" android/app/build.gradle
 
-      - run: ./android/gradlew -p android bundleRelease --no-daemon
+      - name: Build release bundle
+        env:
+          PIKI_SIGNING_STORE_FILE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && format('{0}/upload.jks', runner.temp) || '' }}
+          PIKI_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          PIKI_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          PIKI_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./android/gradlew -p android bundleRelease --no-daemon
 
       - name: Verify bundle
         run: |
