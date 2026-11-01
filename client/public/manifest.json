@@ -10,7 +10,7 @@
     "standalone"
   ],
   "background_color": "#FFD72E",
-  "theme_color": "#FFD72E",
+  "theme_color": "#B82934",
   "lang": "es",
   "categories": [
     "food",
@@ -19,13 +19,13 @@
   ],
   "icons": [
     {
-      "src": "/piki-delivery-192.png",
+      "src": "/piki-christmas-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/piki-delivery-512.png",
+      "src": "/piki-christmas-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
@@ -37,7 +37,7 @@
       "url": "/#restaurantes",
       "icons": [
         {
-          "src": "/piki-delivery-192.png",
+          "src": "/piki-christmas-192.png",
           "sizes": "192x192"
         }
       ]

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { resolveSeason } from "./components/SeasonBanner";
 
 type Props = { children: ReactNode };
 
@@ -8,6 +9,7 @@ export default function PikiSplash({ children }: Props) {
   // una pantalla de marca de 5 s se percibe como un fallo de carga y además
   // retrasa el acceso de candidatos al formulario.
   const [visible, setVisible] = useState(() => window.location.pathname !== "/unete");
+  const festive = resolveSeason() !== "none";
 
   useEffect(() => {
     const timer = window.setTimeout(() => setVisible(false), 5000);
@@ -18,8 +20,9 @@ export default function PikiSplash({ children }: Props) {
 
   return (
     <main
-      aria-label="Piki: Comida a domicilio"
+      aria-label={festive ? "PIKI celebra la Navidad" : "Piki: Comida a domicilio"}
       role="status"
+      className={festive ? "piki-splash piki-splash--christmas" : "piki-splash"}
       style={{
         alignItems: "center",
         background: "#ffd72e",
@@ -35,11 +38,13 @@ export default function PikiSplash({ children }: Props) {
       }}
     >
       <img
-        src="/piki-splash.webp"
-        alt="Piki: Comida a domicilio"
-        style={{ display: "block", height: "min(74dvh, 620px)", maxWidth: "92vw", objectFit: "contain", width: "min(92vw, 930px)" }}
+        src={festive ? "/season/christmas-bee-hero.png" : "/piki-splash.webp"}
+        alt={festive ? "La abeja PIKI en su moto con gorro de Papá Noel y mochila de reparto" : "Piki: Comida a domicilio"}
+        width={festive ? 640 : undefined}
+        height={festive ? 854 : undefined}
+        style={{ display: "block", height: festive ? "min(66dvh, 620px)" : "min(74dvh, 620px)", maxWidth: "92vw", objectFit: "contain", width: festive ? "min(76vw, 520px)" : "min(92vw, 930px)" }}
       />
-      <span style={{ color: "#172238", fontFamily: "Arial, sans-serif", fontSize: "clamp(18px, 3vw, 28px)", fontWeight: 800, letterSpacing: "0.12em", marginTop: "-2dvh", textTransform: "uppercase" }}>Piki: Comida a domicilio</span>
+      <span style={{ color: "#172238", fontFamily: "Arial, sans-serif", fontSize: "clamp(18px, 3vw, 28px)", fontWeight: 800, letterSpacing: "0.12em", marginTop: "-2dvh", textTransform: "uppercase" }}>{festive ? "Navidad con PIKI" : "Piki: Comida a domicilio"}</span>
     </main>
   );
 }

@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check, Sparkles } from "lucide-react";
+import { usePikiSeason } from "./SeasonBanner";
 
 const money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
 
@@ -30,6 +31,7 @@ export function PikiCheckoutCelebration({
   onViewOrder,
 }: PikiCheckoutCelebrationProps) {
   const reduceMotion = useReducedMotion();
+  const season = usePikiSeason();
   const total = typeof totalCents === "number" ? money.format(totalCents / 100) : null;
 
   return (
@@ -47,7 +49,7 @@ export function PikiCheckoutCelebration({
           transition={{ duration: reduceMotion ? 0.12 : 0.22 }}
         >
           <motion.div
-            className="relative w-full max-w-md overflow-hidden rounded-[2rem] bg-[#FFFDF5] p-6 shadow-2xl sm:p-8"
+            className={`relative w-full max-w-md overflow-hidden rounded-[2rem] bg-[#FFFDF5] p-6 shadow-2xl sm:p-8 ${season !== "none" ? "piki-checkout-celebration--season" : ""}`}
             initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 26, scale: 0.97 }}
             animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.98 }}
@@ -66,6 +68,7 @@ export function PikiCheckoutCelebration({
             </div>
 
             <div className="relative text-center">
+              {season !== "none" && <img className="piki-checkout-mascot" src="/season/christmas-bee-badge.png" alt="" aria-hidden="true" width={92} height={92} loading="lazy" decoding="async" />}
               <motion.div
                 className="mx-auto grid h-16 w-16 place-items-center rounded-[1.35rem] bg-[#FFD72E] text-[#171715] shadow-[0_12px_24px_rgba(255,215,46,.26)]"
                 initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.55, rotate: -8 }}
@@ -74,9 +77,9 @@ export function PikiCheckoutCelebration({
               >
                 <Check className="h-8 w-8" strokeWidth={3} />
               </motion.div>
-              <p className="mt-6 text-xs font-black uppercase tracking-[.16em] text-[#dc5c35]">LANZAMIENTO CONFIRMADO</p>
+              <p className="mt-6 text-xs font-black uppercase tracking-[.16em] text-[#dc5c35]">{season === "none" ? "Lanzamiento confirmado" : season === "three_kings" ? "Ruta de Reyes confirmada" : "Ruta navideña confirmada"}</p>
               <h2 id="piki-checkout-confirmation-title" className="mt-2 font-display text-4xl font-semibold leading-[.95] tracking-[-.06em]">¡Ya va volando!</h2>
-              <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-[#68746a]">Tu pedido está guardado y PIKI te avisará cuando esté a punto de aterrizar.</p>
+              <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-[#68746a]">{season === "none" ? "Tu pedido está guardado y PIKI te avisará cuando esté a punto de aterrizar." : "Tu pedido está guardado. Te avisaremos cuando el reparto avance y podrás ver su seguimiento."}</p>
             </div>
 
             <div className="relative mt-6 grid gap-2 rounded-2xl border border-[#e7dfd5] bg-white p-4 text-sm">

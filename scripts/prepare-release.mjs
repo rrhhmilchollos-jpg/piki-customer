@@ -26,6 +26,6 @@ const publicDir = path.join(root, "client/public");
 fs.writeFileSync(path.join(publicDir, "release.json"), `${JSON.stringify(release, null, 2)}\n`);
 fs.writeFileSync(path.join(root, "client/src", "release-meta.ts"), `export const PIKI_RELEASE = ${JSON.stringify(release, null, 2)} as const;\n`);
 const template = fs.readFileSync(path.join(publicDir, "sw.template.js"), "utf8");
-const appShell = ["/", "/riders", "/partners", "/admin", "/manifest.json", "/manifest-riders.json", "/manifest-partners.json", "/manifest-admin.json", "/piki-mascot-192.png", "/piki-mascot-512.png", "/piki-hero.webp"];
+const appShell = ["/", "/riders", "/partners", "/admin", "/manifest.json", "/manifest-riders.json", "/manifest-partners.json", "/manifest-admin.json", "/piki-mascot-192.png", "/piki-mascot-512.png", "/piki-hero.webp", "/piki-christmas-192.png", "/piki-christmas-512.png", "/piki-christmas-favicon.png", "/season/christmas-bee-hero.png", "/season/christmas-bee-badge.png", "/season/christmas-snow.png"];
 fs.writeFileSync(path.join(publicDir, "sw.js"), template.replaceAll("__BUILD_ID__", release.buildId).replaceAll("__CACHE_PREFIX__", "piki-customer").replace("__APP_SHELL__", JSON.stringify(appShell)));
 console.log(`Prepared ${surface} release ${release.version} (${release.buildId})`);

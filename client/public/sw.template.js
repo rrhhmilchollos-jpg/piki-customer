@@ -2,7 +2,7 @@ const BUILD_ID = "__BUILD_ID__";
 const CACHE_PREFIX = "__CACHE_PREFIX__-";
 const CACHE_NAME = `${CACHE_PREFIX}${BUILD_ID}`;
 const APP_SHELL = __APP_SHELL__;
-const CONTROL_PATHS = new Set(["/sw.js", "/release.json", "/manifest.json", "/manifest-riders.json", "/manifest-partners.json", "/manifest-admin.json", "/piki-mascot-192.png", "/piki-mascot-512.png"]);
+const CONTROL_PATHS = new Set(["/sw.js", "/release.json", "/manifest.json", "/manifest-riders.json", "/manifest-partners.json", "/manifest-admin.json", "/piki-mascot-192.png", "/piki-mascot-512.png", "/piki-christmas-192.png", "/piki-christmas-512.png", "/piki-christmas-favicon.png"]);
 
 function isControlRequest(request, url) {
   return CONTROL_PATHS.has(url.pathname)
@@ -117,8 +117,8 @@ self.addEventListener("push", (event) => {
   const path = typeof payload.url === "string" && payload.url.startsWith("/") ? payload.url : "/";
   event.waitUntil(self.registration.showNotification(title, {
     body,
-    icon: "/piki-delivery-192.png",
-    badge: "/piki-delivery-192.png",
+    icon: "/piki-christmas-192.png",
+    badge: "/piki-christmas-192.png",
     tag: typeof payload.tag === "string" ? payload.tag : "piki-notification",
     renotify: Boolean(payload.renotify),
     data: { path },

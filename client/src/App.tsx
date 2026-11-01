@@ -14,6 +14,7 @@ import { connectCustomerRealtime } from "./lib/realtime";
 import Home from "./pages/Home";
 import CookieConsent from "./components/CookieConsent";
 import { applyPikiLanguage, getPikiLanguage } from "./lib/localization";
+import { SeasonTheme, usePikiSeason } from "./components/SeasonBanner";
 
 const Partners = lazy(() => import("./pages/Partners"));
 const Riders = lazy(() => import("./pages/Riders"));
@@ -112,14 +113,18 @@ function CustomerCatalogRealtimeBridge() {
 }
 
 function RouteAppManifest() {
+  const season = usePikiSeason();
   useEffect(() => {
     const path = window.location.pathname;
     const manifest = path.startsWith("/partners") ? "/manifest-partners.json" : path.startsWith("/riders") ? "/manifest-riders.json" : path.startsWith("/admin") ? "/manifest-admin.json" : "/manifest.json";
     let link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     if (!link) { link = document.createElement("link"); link.rel = "manifest"; document.head.appendChild(link); }
     link.href = manifest;
-    document.documentElement.style.backgroundColor = "#FFD72E";
-  }, []);
+    const themeColor = season === "none" ? "#FFD72E" : season === "three_kings" ? "#176244" : "#B82934";
+    document.documentElement.style.backgroundColor = themeColor;
+    const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.content = themeColor;
+  }, [season]);
   return null;
 }
 
@@ -137,6 +142,7 @@ export default function App() {
       <ThemeProvider defaultTheme="light">
         <TooltipProvider>
           <Toaster position="top-center" richColors />
+          <SeasonTheme />
           <CustomerCatalogRealtimeBridge />
           <CustomerRealtimeBridge />
           <RouteAppManifest />

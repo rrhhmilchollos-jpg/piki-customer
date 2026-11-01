@@ -16,12 +16,14 @@ import {
   type WheelState,
 } from "@/lib/pikiClub";
 import { PikiWheel } from "@/components/PikiWheel";
+import { usePikiSeason } from "@/components/SeasonBanner";
 
 /**
  * PIKI Club hub: wallet with the 48-hour countdown, daily streak, loyalty
  * badges, the post-order wheel and the PIKI Pass with net savings.
  */
 export default function PikiClub() {
+  const season = usePikiSeason();
   const [wheel, setWheel] = useState<WheelState | null>(null);
   const [engagement, setEngagement] = useState<Engagement | null>(null);
   const [pass, setPass] = useState<PassPayload | null>(null);
@@ -98,7 +100,7 @@ export default function PikiClub() {
   const creditsExpiresAt = wheel?.creditsExpiresAt || null;
 
   return (
-    <main className="min-h-screen bg-[#fffdf5] pb-16">
+    <main className={`min-h-screen bg-[#fffdf5] pb-16 ${season !== "none" ? "piki-season-page piki-club-season" : ""}`}>
       <header className="sticky top-0 z-20 border-b border-[#efe6d8] bg-[#fffdf5]/95 px-5 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between">
           <Link href="/" className="flex items-center gap-2 text-sm font-extrabold text-[#16856f]"><ArrowLeft className="h-4 w-4" /> Volver a PIKI</Link>
@@ -107,7 +109,12 @@ export default function PikiClub() {
       </header>
 
       <div className="mx-auto max-w-3xl px-5">
-        <section className="mt-6 rounded-3xl bg-[#171715] p-6 text-white">
+        {season !== "none" && <section className="piki-club-season-greeting relative mt-6 overflow-hidden rounded-3xl border p-5 text-[#173526]">
+          <img src="/season/christmas-bee-badge.png" alt="" aria-hidden="true" width={92} height={92} loading="lazy" decoding="async" />
+          <div className="relative min-w-0 pr-16 sm:pr-24"><p className="text-[11px] font-black uppercase tracking-[.18em] text-[#a22d32]">{season === "three_kings" ? "Días de Reyes" : "Tiempo de Navidad"}</p><h1 className="mt-1 font-display text-2xl font-semibold tracking-[-.04em]">Celebra con sabor local</h1><p className="mt-1 max-w-lg text-sm leading-relaxed text-[#4d6153]">Tus premios, condiciones y comercios disponibles se muestran siempre antes de confirmar.</p></div>
+        </section>}
+        <section className={`piki-club-wallet relative mt-6 overflow-hidden rounded-3xl bg-[#171715] p-6 text-white ${season !== "none" ? "piki-club-wallet--season" : ""}`}>
+          {season !== "none" && <img className="piki-club-wallet-mascot" src="/season/christmas-bee-badge.png" alt="" aria-hidden="true" width={124} height={124} loading="lazy" decoding="async" />}
           <p className="text-[11px] font-black uppercase tracking-[.18em] text-[#FFD72E]">Tu monedero PIKI</p>
           <div className="mt-2 flex items-end gap-3">
             <p className="text-4xl font-black leading-none">{formatEuros(creditsCents)}</p>
