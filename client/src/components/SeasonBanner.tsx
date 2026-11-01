@@ -33,7 +33,23 @@ const THREE_KINGS: SeasonContent = {
 };
 
 /** Periodo navideño: del 1 de diciembre al 7 de enero; Reyes prevalece el 5 y 6. */
+export function forcedSeason(): PikiSeason | null {
+  try {
+    const fromEnv = (import.meta.env.VITE_PIKI_SEASON || "").trim().toLowerCase();
+    if (fromEnv === "christmas" || fromEnv === "three_kings" || fromEnv === "none") return fromEnv as PikiSeason;
+    const fromQuery = new URLSearchParams(window.location.search).get("season");
+    if (fromQuery === "christmas" || fromQuery === "three_kings" || fromQuery === "none") return fromQuery as PikiSeason;
+    const stored = (localStorage.getItem("piki-season-force") || "").trim().toLowerCase();
+    if (stored === "christmas" || stored === "three_kings" || stored === "none") return stored as PikiSeason;
+  } catch {
+    // Si el navegador bloquea el almacenamiento, el calendario sigue mandando.
+  }
+  return null;
+}
+
 export function resolveSeason(date: Date = new Date()): PikiSeason {
+  const forced = forcedSeason();
+  if (forced) return forced;
   const month = date.getMonth();
   const day = date.getDate();
 
