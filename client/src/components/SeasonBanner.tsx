@@ -53,6 +53,9 @@ export function resolveSeason(date: Date = new Date()): PikiSeason {
   const month = date.getMonth();
   const day = date.getDate();
 
+  // Campaña adelantada al 1 de noviembre para que la Navidad esté visible
+  // durante todo el periodo comercial, no solo en diciembre.
+  if (month === 10 && day >= 1) return "christmas";
   if (month === 11 && day >= 1) return "christmas";
   if (month === 0 && day <= 7) return day === 5 || day === 6 ? "three_kings" : "christmas";
   return "none";

@@ -1,4 +1,4 @@
-const BUILD_ID = "9e6f6894a78d";
+const BUILD_ID = "506cabc10e2c";
 const CACHE_PREFIX = "piki-customer-";
 const CACHE_NAME = `${CACHE_PREFIX}${BUILD_ID}`;
 const APP_SHELL = ["/","/riders","/partners","/admin","/manifest.json","/manifest-riders.json","/manifest-partners.json","/manifest-admin.json","/piki-mascot-192.png","/piki-mascot-512.png","/piki-hero.webp","/piki-christmas-192.png","/piki-christmas-512.png","/piki-christmas-favicon.png","/season/christmas-bee-hero.png","/season/christmas-bee-badge.png","/season/christmas-snow.png"];
