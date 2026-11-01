@@ -276,6 +276,11 @@
   ],
   "redirects": [
     {
+      "source": "/legal",
+      "destination": "/legal/politica-privacidad",
+      "permanent": false
+    },
+    {
       "source": "/piki-pass",
       "destination": "/piki-club",
       "permanent": false
