@@ -116,3 +116,5 @@ client/public/__manus__/version.json
 # Native signing artifacts and Firebase client configuration stay outside Git.
 android-twa/
 android/app/google-services.json
+.vercel
+.env*
