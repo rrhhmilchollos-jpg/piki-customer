@@ -271,7 +271,7 @@ export const appRouter = router({
   }),
   customer: router({
     profile: router({
-      get: protectedProcedure.query(({ ctx }) => publicAccount(ctx.user)),
+      get: protectedProcedure.query(async ({ ctx }) => publicAccount((await getUserByOpenId(ctx.user.openId)) || ctx.user)),
       update: protectedProcedure.input(z.object({ name: z.string().trim().min(2).max(160).optional(), email: email.optional(), phone: z.string().trim().max(32).nullable().optional(), address: z.string().trim().max(280).nullable().optional(), locality: z.string().trim().max(120).nullable().optional(), deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).nullable().optional() })).mutation(async ({ input, ctx }) => {
         if (input.email) {
           const duplicate = await getUserByEmail(input.email);
@@ -294,7 +294,7 @@ export const appRouter = router({
       }),
     }),
     deliveryAddress: router({
-      get: protectedProcedure.query(({ ctx }) => ({ saved: Boolean(ctx.user.address), address: ctx.user.address ?? null, deliveryLocation: ctx.user.deliveryLatitude && ctx.user.deliveryLongitude ? { latitude: Number(ctx.user.deliveryLatitude), longitude: Number(ctx.user.deliveryLongitude) } : null, updatedAt: ctx.user.updatedAt })),
+      get: protectedProcedure.query(async ({ ctx }) => { const user = (await getUserByOpenId(ctx.user.openId)) || ctx.user; return { saved: Boolean(user.address), address: user.address ?? null, deliveryLocation: user.deliveryLatitude && user.deliveryLongitude ? { latitude: Number(user.deliveryLatitude), longitude: Number(user.deliveryLongitude) } : null, updatedAt: user.updatedAt }; }),
       save: protectedProcedure.input(z.object({ address: z.string().trim().min(5).max(280), deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }) })).mutation(async ({ input, ctx }) => {
         const updated = await updateCustomerProfile({ userId: ctx.user.id, address: input.address, deliveryLatitude: input.deliveryLocation.latitude, deliveryLongitude: input.deliveryLocation.longitude, locality: input.address.split(",").at(-1)?.trim() || null });
         if (!updated) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "No se pudo guardar la dirección." });
