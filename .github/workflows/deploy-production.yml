@@ -36,6 +36,10 @@ env:
 
 jobs:
   deploy:
+    # Off until the operator sets the repository variable VERCEL_DEPLOY_ENABLED=true
+    # (Settings → Secrets and variables → Actions → Variables). Without this gate
+    # every push would end red only because the token is not configured yet.
+    if: ${{ vars.VERCEL_DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

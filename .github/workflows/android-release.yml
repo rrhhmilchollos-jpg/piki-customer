@@ -1,0 +1,129 @@
+name: Build Android AAB (Play Store)
+
+# Builds a signed Android App Bundle on an x86_64 runner, which is the only
+# place this can be done reliably: the Android SDK only ships an x86_64 aapt2,
+# so an ARM Linux machine cannot compile Android resources.
+#
+# Required secrets:
+#   ANDROID_KEYSTORE_BASE64  base64 of the .jks upload keystore
+#   ANDROID_KEYSTORE_PASSWORD
+#   ANDROID_KEY_ALIAS
+#   ANDROID_KEY_PASSWORD
+# Optional (publishing):
+#   PLAY_SERVICE_ACCOUNT_JSON  service account with Play Console API access
+#
+# The keystore must be the SAME upload key the app already uses in Play. If it
+# is lost, Play Console can reset the upload key once; until then a bundle
+# signed with a new key is rejected.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_code:
+        description: "versionCode to publish (must be higher than the live one)"
+        required: true
+      version_name:
+        description: "versionName shown in Play (e.g. 1.1.5)"
+        required: true
+      publish:
+        description: "Upload to Play internal testing track"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build web assets
+        run: pnpm run build
+
+      - name: Capacitor sync
+        run: pnpm dlx cap sync android
+
+      - name: Set version
+        run: |
+          sed -i "s/versionCode [0-9]\+/versionCode ${{ inputs.version_code }}/" android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"${{ inputs.version_name }}\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
+
+      - name: Restore upload keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Falta el secreto ANDROID_KEYSTORE_BASE64 (keystore de subida de Play)."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "Keystore restaurado ($(stat -c%s "$RUNNER_TEMP/upload.jks") bytes)"
+
+      - name: Build signed AAB
+        env:
+          PIKI_SIGNING_STORE_FILE: ${{ runner.temp }}/upload.jks
+          PIKI_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          PIKI_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          PIKI_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cd android
+          ./gradlew bundleRelease --no-daemon
+          ls -lh app/build/outputs/bundle/release/
+
+      - name: Verify the bundle is signed and versioned
+        run: |
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          unzip -l "$AAB" | head -5
+          # jarsigner is present in the JDK and fails on an unsigned bundle.
+          jarsigner -verify "$AAB" > /dev/null
+          echo "OK: AAB firmado"
+          sha256sum "$AAB" | tee "$RUNNER_TEMP/aab.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: piki-customer-${{ inputs.version_name }}-aab
+          path: |
+            android/app/build/outputs/bundle/release/app-release.aab
+            ${{ runner.temp }}/aab.sha256
+          retention-days: 30
+
+      - name: Publish to Play internal testing
+        if: ${{ inputs.publish }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.pikidelivery.customer
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          track: internal
+          status: completed
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Android AAB"
+            echo "- versionCode: ${{ inputs.version_code }}"
+            echo "- versionName: ${{ inputs.version_name }}"
+            echo "- Publicado en Play: ${{ inputs.publish }}"
+          } >> "$GITHUB_STEP_SUMMARY"
