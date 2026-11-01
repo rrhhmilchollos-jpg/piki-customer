@@ -70,6 +70,8 @@ export type Restaurant = {
   reviews?: number;
   promoted?: boolean;
   image?: string;
+  /** Public logo supplied by the canonical catalogue, when the partner has one. */
+  logoUrl?: string;
   accent?: string;
   address?: string;
   phone?: string;

@@ -12,10 +12,12 @@ import PikiPlusPilot from "@/components/PikiPlusPilot";
 import { PostOrderClub } from "@/components/PostOrderClub";
 import { CheckoutBreakdown } from "@/components/CheckoutBreakdown";
 import { WeatherBanner } from "@/components/WeatherBanner";
+import { LanguageSelector } from "@/components/LanguageSelector";
 import { activePromotionCampaigns } from "@/lib/promotions";
 import { customerPollingInterval, isAbortError } from "@/lib/polling";
 import { isRecentActiveCustomerOrder } from "@/lib/orderVisibility";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { displayShortOrderNumber } from "@shared/orderReference";
 import QRCode from "qrcode";
 import type { MenuItem, ModifierSelection, Restaurant } from "../../../server/catalog";
 import { getRestaurantUnavailableLabel, isRestaurantOrderable } from "@shared/catalogAvailability";
@@ -74,7 +76,7 @@ type CartLine = {
 };
 type CustomizingProduct = { restaurant: Restaurant; item: MenuItem };
 type TrackingStage = "confirmed" | "preparing" | "onway";
-type TrackingOrder = { id: string; restaurant: string; eta: string; stage: TrackingStage; paymentMethod?: "cash" | "stripe" | "bizum_manual"; totalCents?: number };
+type TrackingOrder = { id: string; shortOrderNumber?: string | null; restaurant: string; eta: string; stage: TrackingStage; paymentMethod?: "cash" | "stripe" | "bizum_manual"; totalCents?: number };
 
 const categories = [
   { label: "Todos", icon: Sparkles, hue: "bg-[#ffe9df] text-[#bd4f2e]" },
@@ -153,6 +155,27 @@ function restaurantUnavailableMessage(restaurant: Restaurant) {
   return getRestaurantUnavailableLabel(restaurant);
 }
 
+function publishedHoursLabel(restaurant: Restaurant): string | null {
+  const openingHours = restaurant.partnerProfile?.openingHours;
+  if (!openingHours) return null;
+
+  const dayAliases = [
+    ["domingo", "sunday"], ["lunes", "monday"], ["martes", "tuesday"],
+    ["miercoles", "wednesday"], ["jueves", "thursday"], ["viernes", "friday"],
+    ["sabado", "saturday"],
+  ];
+  const normalize = (value: string) => value.toLocaleLowerCase("es-ES").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const aliases = dayAliases[new Date().getDay()];
+  const day = Object.entries(openingHours).find(([key]) => aliases.includes(normalize(key)))?.[1];
+  if (!day) return null;
+  if (day.closed) return "Cerrado hoy";
+
+  const nestedSlots = [day.morning, day.afternoon, day.evening].filter((slot) => slot !== undefined);
+  const slots = nestedSlots.length ? nestedSlots : [day];
+  const ranges = slots.flatMap((slot) => !slot.closed && typeof slot.open === "string" && typeof slot.close === "string" ? [`${slot.open}–${slot.close}`] : []);
+  return ranges.length ? `Horario hoy · ${ranges.join(" · ")}` : null;
+}
+
 function getFreshPrecisePosition(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
     let attempts = 0;
@@ -220,10 +243,11 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
   const hasRating = typeof restaurant.rating === "number" && Number.isFinite(restaurant.rating);
   const hasFee = typeof restaurant.fee === "number" && Number.isFinite(restaurant.fee);
   const hasDeliveryDetails = Boolean(restaurant.eta) || hasFee;
+  const schedule = publishedHoursLabel(restaurant);
 
   const content = (
     <>
-      <div className="relative h-44 overflow-hidden bg-[#f1ebe2]">
+      <div className="relative h-40 overflow-hidden bg-[#f1ebe2] sm:h-44">
         {restaurant.image ? (
           <img src={restaurant.image} alt={`Productos de ${restaurant.name}`} className={`h-full w-full object-cover transition duration-500 ${orderable ? "group-hover:scale-105" : ""}`} />
         ) : (
@@ -240,10 +264,13 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
           <span className="absolute left-3 top-3 rounded-full bg-[#fff7ed] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#bd4f2e] shadow-sm">Favorito local</span>
         ) : null}
         {hasRating && (
-          <div className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#171715] shadow-sm"><Star className="h-3.5 w-3.5 fill-[#f5aa31] text-[#f5aa31]" /> {restaurant.rating!.toFixed(1)} {typeof restaurant.reviews === "number" && <span className="font-medium text-[#6a746b]">({restaurant.reviews})</span>}</div>
+          <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#171715] shadow-sm"><Star className="h-3.5 w-3.5 fill-[#f5aa31] text-[#f5aa31]" /> {restaurant.rating!.toFixed(1)} {typeof restaurant.reviews === "number" && <span className="font-medium text-[#6a746b]">({restaurant.reviews})</span>}</div>
         )}
+        <div className="absolute -bottom-6 left-4 grid h-12 w-12 place-items-center overflow-hidden rounded-2xl border-2 border-white bg-[#FFD72E] text-sm font-black text-[#171715] shadow-[0_6px_14px_rgba(23,23,21,.16)]">
+          {restaurant.logoUrl ? <img src={restaurant.logoUrl} alt={`Logo de ${restaurant.name}`} className="h-full w-full bg-white object-contain p-1" /> : <img src="/piki-mascot-192.png" alt="PIKI" className="h-9 w-9 object-contain" />}
+        </div>
       </div>
-      <div className="p-4">
+      <div className="p-4 pt-8">
         <div className="mb-2 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-base font-extrabold tracking-[-0.02em] text-[#171715]">{restaurant.name}</h3>
@@ -252,9 +279,10 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
           </div>
           {orderable ? <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#859087] transition-transform group-hover:translate-x-1" /> : <span className="mt-1 shrink-0 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#a15d43]">{localDirectory ? "Solicitar en PIKI" : unavailableMessage}</span>}
         </div>
+        {schedule && <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-[#57665c]"><Clock3 className="h-3.5 w-3.5 shrink-0 text-[#dc5c35]" /> <span className="truncate">{schedule}</span></p>}
         {hasDeliveryDetails && (
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#506056]">
-            {restaurant.eta && <span className="flex items-center gap-1"><Clock3 className="h-3.5 w-3.5" /> {restaurant.eta}</span>}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#efe8df] pt-3 text-xs font-semibold text-[#506056]">
+            {restaurant.eta && <span className="flex items-center gap-1"><Bike className="h-3.5 w-3.5 text-[#dc5c35]" /> {restaurant.eta}</span>}
             {restaurant.eta && hasFee && <span className="h-1 w-1 rounded-full bg-[#b7c0b8]" />}
             {restaurant.freeDeliveryEligible ? <span className="font-extrabold text-[#b56a1f]">Envío gratis · primeros {restaurant.freeDeliveryOrdersRemaining ?? 30}</span> : hasFee && <span>{restaurant.fee === 0 ? "Envío gratis" : `Envío ${money.format(restaurant.fee!)}`}</span>}
           </div>
@@ -290,7 +318,7 @@ export default function Home() {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [checkoutConfirmation, setCheckoutConfirmation] = useState<{ orderId: string; totalCents?: number } | null>(null);
+  const [checkoutConfirmation, setCheckoutConfirmation] = useState<{ orderId: string; shortOrderNumber?: string | null; totalCents?: number } | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "stripe" | "bizum_manual">("stripe");
   const [deliveryNote, setDeliveryNote] = useState("");
   const [addressOpen, setAddressOpen] = useState(false);
@@ -368,6 +396,7 @@ export default function Home() {
   const { data: liveTracking } = trpc.order.get.useQuery(trackingInput, { enabled: Boolean(tracking) && isAuthenticated, refetchInterval: customerPollingInterval(3_000, { pauseWhenHidden: false }), refetchIntervalInBackground: true, retry: false });
   const customerTracking = trpc.order.customerTracking.useQuery(trackingInput, { enabled: Boolean(tracking) && isAuthenticated, refetchInterval: customerPollingInterval(5_000, { pauseWhenHidden: false }), refetchIntervalInBackground: true, retry: false });
   const trackingTotalCents = tracking?.totalCents ?? liveTracking?.totalCents;
+  const visibleTrackingReference = displayShortOrderNumber(liveTracking?.shortOrderNumber ?? tracking?.shortOrderNumber);
   const [selectedTipCents, setSelectedTipCents] = useState<number | null>(null);
   const menuSections = useMemo(() => {
     const sections = new Map<string, MenuItem[]>();
@@ -533,10 +562,10 @@ export default function Home() {
 
   useEffect(() => {
     const openOrder = (event: Event) => {
-      const detail = (event as CustomEvent<{ id?: string; restaurant?: string; totalCents?: number; stage?: TrackingStage }>).detail;
+      const detail = (event as CustomEvent<{ id?: string; shortOrderNumber?: string | null; restaurant?: string; totalCents?: number; stage?: TrackingStage }>).detail;
       if (!detail?.id) return;
       setTrackingDismissedOrderId(null);
-      setTracking({ id: detail.id, restaurant: detail.restaurant || "Pedido PIKI", eta: "actualizando…", stage: detail.stage || "confirmed", totalCents: detail.totalCents });
+      setTracking({ id: detail.id, shortOrderNumber: detail.shortOrderNumber, restaurant: detail.restaurant || "Pedido PIKI", eta: "actualizando…", stage: detail.stage || "confirmed", totalCents: detail.totalCents });
     };
     window.addEventListener("piki:open-order", openOrder);
     return () => window.removeEventListener("piki:open-order", openOrder);
@@ -569,7 +598,7 @@ export default function Home() {
     if (!active) return;
     if (trackingDismissedOrderId === active.id) return;
     const stage: TrackingStage = ["preparing", "ready", "ready_for_pickup"].includes(active.status) ? "preparing" : ["assigned", "picked_up", "delivering", "on_the_way"].includes(active.status) ? "onway" : "confirmed";
-    setTracking({ id: active.id, restaurant: active.restaurant || "Pedido PIKI", eta: "actualizando…", stage, totalCents: Math.round((active.total || 0) * 100) });
+    setTracking({ id: active.id, shortOrderNumber: active.shortOrderNumber, restaurant: active.restaurant || "Pedido PIKI", eta: "actualizando…", stage, totalCents: Math.round((active.total || 0) * 100) });
   }, [recentActiveOrders, isAuthenticated, tracking, trackingDismissedOrderId]);
   useEffect(() => {
     if (!liveTracking?.status) return;
@@ -589,7 +618,7 @@ export default function Home() {
       // local record while the central tracking API was briefly unavailable.
       const rank: Record<TrackingStage, number> = { confirmed: 0, preparing: 1, onway: 2 };
       const stage = rank[serverStage] < rank[current.stage] ? current.stage : serverStage;
-      return { ...current, restaurant: liveTracking.restaurant, stage };
+      return { ...current, shortOrderNumber: liveTracking.shortOrderNumber ?? current.shortOrderNumber, restaurant: liveTracking.restaurant, stage };
     });
   }, [isAuthenticated, liveTracking]);
   const readyForPickup = liveTracking?.operationalStatus === "ready_for_pickup" || ["ready", "ready_for_pickup"].includes(liveTracking?.status || "");
@@ -667,19 +696,19 @@ export default function Home() {
     checkoutMutation.mutate(
       { restaurantId: cartRestaurant.id, address, deliveryLocation, deliveryNote: deliveryNote.trim(), origin: window.location.origin, items: cart.map((line) => ({ id: line.item.id, quantity: line.quantity, selections: line.selections })), total, paymentMethod },
       {
-        onSuccess: ({ checkoutUrl, orderId, totalCents }) => {
+        onSuccess: ({ checkoutUrl, orderId, shortOrderNumber, totalCents }) => {
           const confirmedTotal = Number.isFinite(totalCents) ? totalCents / 100 : total;
           setCheckoutOpen(false);
           if (paymentMethod === "cash" || paymentMethod === "bizum_manual" || !checkoutUrl) {
-            setTracking({ id: orderId, restaurant: cartRestaurant.name, eta: "actualizando…", stage: "confirmed", paymentMethod, totalCents: Number.isFinite(totalCents) ? totalCents : Math.round(total * 100) });
-            setCheckoutConfirmation({ orderId, totalCents: Number.isFinite(totalCents) ? totalCents : Math.round(total * 100) });
+            setTracking({ id: orderId, shortOrderNumber, restaurant: cartRestaurant.name, eta: "actualizando…", stage: "confirmed", paymentMethod, totalCents: Number.isFinite(totalCents) ? totalCents : Math.round(total * 100) });
+            setCheckoutConfirmation({ orderId, shortOrderNumber, totalCents: Number.isFinite(totalCents) ? totalCents : Math.round(total * 100) });
             setCart([]); setCartRestaurant(null); setDeliveryNote("");
             toast.success(paymentMethod === "bizum_manual" ? "Solicitud recibida" : "Pedido confirmado", { description: paymentMethod === "bizum_manual" ? "PIKI revisará la lista, confirmará el importe y te indicará cómo completar el Bizum antes de enviarlo a compra." : `Paga ${money.format(confirmedTotal)} en efectivo al Rider cuando te lo entregue.` });
             return;
           }
           const opened = window.open(checkoutUrl, "_blank", "noopener,noreferrer");
           if (!opened) window.location.assign(checkoutUrl);
-          toast.success("Abriendo pago seguro", { description: `Pedido ${orderId} reservado hasta que Stripe confirme el pago.` });
+          toast.success("Abriendo pago seguro", { description: "Tu pedido queda reservado hasta que Stripe confirme el pago." });
         },
         onError: (error) => toast.error("No se pudo iniciar el pago", { description: error.message || (paymentMethod === "cash" ? "No se pudo sincronizar el pedido. No se ha confirmado ni cobrado." : "Revisa la configuración de Stripe.") }),
       },
@@ -688,7 +717,7 @@ export default function Home() {
 
   return (
     <div className="piki-app min-h-screen overflow-x-hidden bg-[#FFFDF5] text-[#171715]"><PikiSplash service="delivery" />
-      {isAuthenticated && recentActiveOrders.some((order) => order.active) && !tracking && <button onClick={() => { const active = recentActiveOrders.find((order) => order.active); if (active) { const stage: TrackingStage = ["preparing", "ready", "ready_for_pickup"].includes(active.status) ? "preparing" : ["assigned", "picked_up", "delivering", "on_the_way"].includes(active.status) ? "onway" : "confirmed"; setTracking({ id: active.id, restaurant: active.restaurant || "Pedido PIKI", eta: "actualizando…", stage, totalCents: Math.round((active.total || 0) * 100) }); } }} className="fixed bottom-5 left-5 z-40 rounded-full bg-[#143b2b] px-4 py-3 text-sm font-extrabold text-white shadow-lg">Seguir pedido activo</button>}
+      {isAuthenticated && recentActiveOrders.some((order) => order.active) && !tracking && <button onClick={() => { const active = recentActiveOrders.find((order) => order.active); if (active) { const stage: TrackingStage = ["preparing", "ready", "ready_for_pickup"].includes(active.status) ? "preparing" : ["assigned", "picked_up", "delivering", "on_the_way"].includes(active.status) ? "onway" : "confirmed"; setTracking({ id: active.id, shortOrderNumber: active.shortOrderNumber, restaurant: active.restaurant || "Pedido PIKI", eta: "actualizando…", stage, totalCents: Math.round((active.total || 0) * 100) }); } }} className="fixed bottom-5 left-5 z-40 rounded-full bg-[#143b2b] px-4 py-3 text-sm font-extrabold text-white shadow-lg">Seguir pedido activo</button>}
       <header className="sticky top-0 z-30 border-b border-[#ece3d9]/80 bg-[#FFFDF5]/92 backdrop-blur-xl">
         <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <button className="flex items-center gap-2" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Inicio de PIKI">
@@ -702,6 +731,7 @@ export default function Home() {
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
             <button onClick={openAddressDialog} className="hidden max-w-[240px] items-center gap-2 rounded-full border border-[#e5dbd0] bg-white px-3 py-2 text-sm font-semibold text-[#304037] shadow-sm transition hover:border-[#bdc9b9] sm:flex"><MapPin className="h-4 w-4 shrink-0 text-[#FFD72E]" /><span className="truncate">{address}</span><ChevronDown className="h-3.5 w-3.5" /></button>
+            <LanguageSelector compact />
             <a href="/piki-club" className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD72E] px-3 py-2 text-sm font-extrabold text-[#171715] shadow-sm transition hover:bg-[#ffe46a]" aria-label="Abrir PIKI Club"><span aria-hidden>🎡</span><span className="hidden sm:inline">PIKI Club</span></a>
             {!isAuthenticated && <button onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="inline-flex items-center gap-2 rounded-full border border-[#e5dbd0] bg-white px-3 py-2 text-sm font-extrabold text-[#304037] shadow-sm transition hover:border-[#FFD72E] hover:bg-[#fff9dd]" aria-label="Iniciar sesión"><LogIn className="h-4 w-4" /><span className="hidden sm:inline">Iniciar sesión</span></button>}
             {isAuthenticated && <CustomerNotificationCenter authenticated />}
@@ -1142,14 +1172,14 @@ export default function Home() {
 
       <PikiCheckoutCelebration
         open={Boolean(checkoutConfirmation)}
-        orderId={checkoutConfirmation?.orderId ?? ""}
+        shortOrderNumber={checkoutConfirmation?.shortOrderNumber}
         totalCents={checkoutConfirmation?.totalCents}
         paymentLabel={paymentMethod === "stripe" ? "Pago online seguro" : paymentMethod === "bizum_manual" ? "Solicitud Bizum" : "Pago al recibir"}
         onContinue={() => setCheckoutConfirmation(null)}
         onViewOrder={() => setCheckoutConfirmation(null)}
       />
 
-      {tracking && <div className="fixed inset-0 z-[80] grid place-items-center bg-[#171715]/45 p-4 backdrop-blur-sm" data-piki-sensitive-activity="true"><div className="w-full max-w-md overflow-hidden rounded-[2rem] bg-[#FFFDF5] shadow-2xl"><div className="relative overflow-hidden bg-[#171715] p-6 text-white"><div className="absolute -right-12 -top-10 h-44 w-44 rounded-full border-[24px] border-white/10" /><button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); closeTracking(); }} className="absolute right-5 top-5 grid h-9 w-9 place-items-center rounded-full bg-white/15" aria-label="Cerrar seguimiento"><X className="h-4 w-4" /></button><p className="relative text-xs font-bold uppercase tracking-[.16em] text-[#cfe1c8]">Pedido {tracking.id}</p><h2 className="relative mt-2 font-display text-3xl font-semibold tracking-[-.05em]">{readyForPickup ? "¡Pedido listo!" : tracking.stage === "confirmed" ? "¡Lo tenemos!" : tracking.stage === "preparing" ? "Ya están cocinando" : "Va de camino"}</h2><p className="relative mt-2 text-sm text-[#e3efe0]">{tracking.restaurant} · {readyForPickup ? "rider avisado para recogerlo" : `llegada estimada ${tracking.eta}`}</p></div><div className="p-6"><div className="relative grid grid-cols-3 before:absolute before:left-[16.5%] before:right-[16.5%] before:top-5 before:h-0.5 before:bg-[#dfe6dc]">{([{ label: "Confirmado", icon: Check, state: "confirmed" }, { label: "En cocina", icon: Utensils, state: "preparing" }, { label: "En ruta", icon: Bike, state: "onway" }] as const).map(({ label, icon: Icon, state }, index) => { const active = ["confirmed", "preparing", "onway"].indexOf(tracking.stage) >= index; return <div key={state} className="relative z-10 flex flex-col items-center gap-2 text-center"><div className={`grid h-10 w-10 place-items-center rounded-full border-4 border-[#FFFDF5] ${active ? "bg-[#FFD72E] text-white" : "bg-[#dfe6dc] text-[#758275]"}`}><Icon className="h-4 w-4" /></div><span className={`text-xs font-bold ${active ? "text-[#263229]" : "text-[#879187]"}`}>{label}</span></div>; })}</div>{readyForPickup && <div className="mt-5 rounded-2xl border border-[#cfe3cd] bg-[#eef9ec] p-4"><p className="text-xs font-extrabold uppercase tracking-[.14em] text-[#35683b]">Listo para recoger</p><p className="mt-1 text-sm font-semibold text-[#314037]">El establecimiento ha terminado el pedido. Hemos avisado al rider para que vaya a recogerlo.</p></div>}{(tracking.paymentMethod === "cash" || liveTracking?.paymentMethod === "cash") && <div className="mt-5 rounded-2xl border border-[#eadfce] bg-[#fff8d9] p-4"><p className="text-xs font-extrabold uppercase tracking-[.14em] text-[#bd4f2e]">{liveTracking?.paymentState === "paid" ? "Efectivo cobrado al entregar" : "Contrarreembolso"}</p><p className="mt-1 text-sm font-semibold text-[#314037]">{liveTracking?.paymentState === "paid" ? `El Rider registró el cobro de ${trackingTotalCents == null ? "el importe del pedido" : money.format(trackingTotalCents / 100)}.` : `Pagarás ${trackingTotalCents == null ? "el importe del pedido" : money.format(trackingTotalCents / 100)} al Rider en efectivo cuando te entregue el pedido. No se ha cobrado online.`}</p></div>}<CustomerLiveTracking isAuthenticated={isAuthenticated} tracking={customerTracking.data} loading={customerTracking.isLoading} />
+      {tracking && <div className="fixed inset-0 z-[80] grid place-items-center bg-[#171715]/45 p-4 backdrop-blur-sm" data-piki-sensitive-activity="true"><div className="w-full max-w-md overflow-hidden rounded-[2rem] bg-[#FFFDF5] shadow-2xl"><div className="relative overflow-hidden bg-[#171715] p-6 text-white"><div className="absolute -right-12 -top-10 h-44 w-44 rounded-full border-[24px] border-white/10" /><button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); closeTracking(); }} className="absolute right-5 top-5 grid h-9 w-9 place-items-center rounded-full bg-white/15" aria-label="Cerrar seguimiento"><X className="h-4 w-4" /></button><p className="relative text-xs font-bold uppercase tracking-[.16em] text-[#cfe1c8]">{visibleTrackingReference ? `Pedido ${visibleTrackingReference}` : "Pedido en seguimiento"}</p><h2 className="relative mt-2 font-display text-3xl font-semibold tracking-[-.05em]">{readyForPickup ? "¡Pedido listo!" : tracking.stage === "confirmed" ? "¡Lo tenemos!" : tracking.stage === "preparing" ? "Ya están cocinando" : "Va de camino"}</h2><p className="relative mt-2 text-sm text-[#e3efe0]">{tracking.restaurant} · {readyForPickup ? "rider avisado para recogerlo" : `llegada estimada ${tracking.eta}`}</p></div><div className="p-6"><div className="relative grid grid-cols-3 before:absolute before:left-[16.5%] before:right-[16.5%] before:top-5 before:h-0.5 before:bg-[#dfe6dc]">{([{ label: "Confirmado", icon: Check, state: "confirmed" }, { label: "En cocina", icon: Utensils, state: "preparing" }, { label: "En ruta", icon: Bike, state: "onway" }] as const).map(({ label, icon: Icon, state }, index) => { const active = ["confirmed", "preparing", "onway"].indexOf(tracking.stage) >= index; return <div key={state} className="relative z-10 flex flex-col items-center gap-2 text-center"><div className={`grid h-10 w-10 place-items-center rounded-full border-4 border-[#FFFDF5] ${active ? "bg-[#FFD72E] text-white" : "bg-[#dfe6dc] text-[#758275]"}`}><Icon className="h-4 w-4" /></div><span className={`text-xs font-bold ${active ? "text-[#263229]" : "text-[#879187]"}`}>{label}</span></div>; })}</div>{readyForPickup && <div className="mt-5 rounded-2xl border border-[#cfe3cd] bg-[#eef9ec] p-4"><p className="text-xs font-extrabold uppercase tracking-[.14em] text-[#35683b]">Listo para recoger</p><p className="mt-1 text-sm font-semibold text-[#314037]">El establecimiento ha terminado el pedido. Hemos avisado al rider para que vaya a recogerlo.</p></div>}{(tracking.paymentMethod === "cash" || liveTracking?.paymentMethod === "cash") && <div className="mt-5 rounded-2xl border border-[#eadfce] bg-[#fff8d9] p-4"><p className="text-xs font-extrabold uppercase tracking-[.14em] text-[#bd4f2e]">{liveTracking?.paymentState === "paid" ? "Efectivo cobrado al entregar" : "Contrarreembolso"}</p><p className="mt-1 text-sm font-semibold text-[#314037]">{liveTracking?.paymentState === "paid" ? `El Rider registró el cobro de ${trackingTotalCents == null ? "el importe del pedido" : money.format(trackingTotalCents / 100)}.` : `Pagarás ${trackingTotalCents == null ? "el importe del pedido" : money.format(trackingTotalCents / 100)} al Rider en efectivo cuando te entregue el pedido. No se ha cobrado online.`}</p></div>}<CustomerLiveTracking isAuthenticated={isAuthenticated} tracking={customerTracking.data} loading={customerTracking.isLoading} />
               {liveTracking?.status === "delivered" && <section className="mt-5 rounded-2xl border border-[#f0df9f] bg-[#fff9dc] p-4"><p className="text-xs font-extrabold uppercase tracking-[.14em] text-[#8b7110]">Reconoce a tu Rider</p><h3 className="mt-1 text-lg font-extrabold text-[#314037]">¿Quieres dejarle una propina?</h3><p className="mt-1 text-xs leading-relaxed text-[#69756a]">El 100% va para el Rider. El pago se procesa de forma segura con Stripe y no se añade a la tarjeta del pedido.</p><div className="mt-3 grid grid-cols-4 gap-2">{[100, 200, 300, 500].map((tip) => <button key={tip} type="button" disabled={Boolean(liveTracking.tipCents) || tipCheckoutMutation.isPending} onClick={() => { setSelectedTipCents(tip); tipCheckoutMutation.mutate({ id: tracking.id, tipCents: tip }); }} className={`rounded-xl border px-2 py-2 text-sm font-extrabold ${selectedTipCents === tip ? "border-[#171715] bg-[#171715] text-white" : "border-[#e5dba8] bg-white text-[#314037]"}`}>{money.format(tip / 100)}</button>)}</div>{Boolean(liveTracking.tipCents) && <p className="mt-3 text-xs font-bold text-[#35683b]">Propina enviada · gracias por apoyar a tu Rider.</p>}</section>}{tracking?.id && <PostOrderClub orderId={String(tracking.id)} />}
               <button onClick={() => setChatOpen(true)} disabled={!isAuthenticated || !["picked_up", "delivering"].includes(liveTracking?.status || "")} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-[#d8e4d3] bg-white py-3 text-sm font-extrabold text-[#314037] disabled:cursor-not-allowed disabled:opacity-50"><MessageCircle className="h-4 w-4" /> Chat con tu rider</button>{chatOpen && <OrderChat orderId={tracking.id} isAuthenticated={isAuthenticated} onClose={() => setChatOpen(false)} />}<div className="mt-5 rounded-2xl bg-white p-4 shadow-[0_6px_18px_rgba(53,45,35,.06)]"><div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl bg-[#ffe8df] text-[#d45731]"><PackageCheck className="h-5 w-5" /></div><div><p className="text-sm font-extrabold">Sigue disfrutando del día</p><p className="mt-0.5 text-xs text-[#6c786e]">Te avisaremos cuando el repartidor esté cerca.</p></div></div></div><button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); closeTracking(); }} className="mt-5 w-full rounded-xl border border-[#ded5cb] bg-white py-3 text-sm font-extrabold text-[#314037]">Seguir explorando</button></div></div></div>}
       {tracking && <DeliveryCredentials orderId={tracking.id} status={liveTracking?.status} />}

@@ -237,6 +237,7 @@ export function mapPublicCatalogueRestaurant(
     booleanValue(value.cashPaymentsEnabled) ??
     (slug === "rooster-kebab-xativa" ? true : undefined);
   const partnerProfile = mapPartnerProfile(value.partnerProfile);
+  const logoUrl = stringValue(value.logoUrl ?? value.logo, 2_000);
 
   return {
     id,
@@ -284,6 +285,7 @@ export function mapPublicCatalogueRestaurant(
     ...(stringValue(value.image, 2_000)
       ? { image: stringValue(value.image, 2_000) }
       : {}),
+    ...(logoUrl ? { logoUrl } : {}),
     ...(stringValue(value.accent, 32)
       ? { accent: stringValue(value.accent, 32) }
       : {}),

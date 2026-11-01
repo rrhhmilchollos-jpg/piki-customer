@@ -81,8 +81,23 @@ describe("public catalogue availability adapter", () => {
     ]);
 
     expect(catalogue?.[0]).not.toHaveProperty("image");
+    expect(catalogue?.[0]).not.toHaveProperty("logoUrl");
     expect(catalogue?.[0]).not.toHaveProperty("rating");
     expect(catalogue?.[0]).not.toHaveProperty("eta");
+  });
+
+  it("preserves a logo only when the canonical API publishes one", () => {
+    const catalogue = mapPublicCataloguePayload([
+      {
+        id: "logo-published",
+        name: "Logo publicado",
+        logoUrl: "https://cdn.example.test/logo-published.webp",
+      },
+    ]);
+
+    expect(catalogue?.[0]?.logoUrl).toBe(
+      "https://cdn.example.test/logo-published.webp"
+    );
   });
 
   it("preserves the explicit cash-payment capability from the API", () => {

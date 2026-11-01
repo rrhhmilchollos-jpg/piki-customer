@@ -13,6 +13,7 @@ import { connectPublicCatalogRealtime, invalidateCatalogQueries } from "./lib/ca
 import { connectCustomerRealtime } from "./lib/realtime";
 import Home from "./pages/Home";
 import CookieConsent from "./components/CookieConsent";
+import { applyPikiLanguage, getPikiLanguage } from "./lib/localization";
 
 const Partners = lazy(() => import("./pages/Partners"));
 const Riders = lazy(() => import("./pages/Riders"));
@@ -127,6 +128,9 @@ export default function App() {
     const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     if (!manifest) return;
     manifest.href = window.location.pathname.startsWith("/partners") ? "/manifest-partners.json" : "/manifest.json";
+  }, []);
+  useEffect(() => {
+    applyPikiLanguage(getPikiLanguage());
   }, []);
   return (
     <ErrorBoundary>

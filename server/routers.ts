@@ -92,6 +92,7 @@ import { notifyPartnersOfNewOrder, notifyRidersOfReadyOrder, partnerPushConfigur
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { TRPCError } from "@trpc/server";
+import { shortOrderNumberFromServerId } from "@shared/orderReference";
 
 const modifierSelectionInput = z.object({
   groupId: z.string().min(1).max(80),
@@ -283,7 +284,7 @@ export const appRouter = router({
       }),
     }),
     orders: router({
-      list: protectedProcedure.query(async ({ ctx }) => (await listCustomerOrderRecords(ctx.user.openId)).map((order) => ({ id: order.publicCode, restaurant: order.restaurantName, status: order.status, total: order.totalCents / 100, createdAt: order.createdAt.getTime(), active: !["delivered", "cancelled"].includes(order.status), paymentState: order.paymentState }))),
+      list: protectedProcedure.query(async ({ ctx }) => (await listCustomerOrderRecords(ctx.user.openId)).map((order) => ({ id: order.publicCode, shortOrderNumber: shortOrderNumberFromServerId(order.id), restaurant: order.restaurantName, status: order.status, total: order.totalCents / 100, createdAt: order.createdAt.getTime(), active: !["delivered", "cancelled"].includes(order.status), paymentState: order.paymentState }))),
     }),
     support: router({
       list: protectedProcedure.query(async ({ ctx }) => listCustomerSupportTickets({ customerId: ctx.user.openId, customerEmail: ctx.user.email || "" })),
@@ -331,7 +332,7 @@ export const appRouter = router({
       if (stored) {
         void notifyPartnersOfNewOrder({ orderCode: stored.publicCode, restaurant: stored.restaurantName, address: stored.address, customerName: stored.customerName, totalCents: stored.totalCents });
       }
-      return { id: stored?.publicCode ?? code, restaurant: restaurant.name, eta: restaurant.eta, createdAt: stored?.createdAt?.getTime() ?? Date.now(), status: stored?.status ?? "placed", totalCents: quote.totalCents } as const;
+      return { id: stored?.publicCode ?? code, shortOrderNumber: shortOrderNumberFromServerId(stored?.id), restaurant: restaurant.name, eta: restaurant.eta, createdAt: stored?.createdAt?.getTime() ?? Date.now(), status: stored?.status ?? "placed", totalCents: quote.totalCents } as const;
     }),
     checkout: protectedProcedure.input(basketInput).mutation(async ({ input, ctx }) => {
       let checkoutOrigin: string;
@@ -377,7 +378,7 @@ export const appRouter = router({
       if (paymentMethod === "cash" || paymentMethod === "bizum_manual") {
         if (referralRewardApplied) await consumeReferralReward(ctx.user.openId);
         if (!input.scheduledFor) void notifyPartnersOfNewOrder({ orderCode: stored.publicCode, restaurant: stored.restaurantName, address: stored.address, customerName: stored.customerName, totalCents: stored.totalCents });
-        return { orderId: code, checkoutUrl: null, totalCents: quote.totalCents, paymentMethod: paymentMethod as "cash" | "bizum_manual", paymentState: paymentMethod === "cash" ? "pending_cash_collection" : "pending_bizum_confirmation", cashDueAtDelivery: false };
+        return { orderId: code, shortOrderNumber: shortOrderNumberFromServerId(stored.id), checkoutUrl: null, totalCents: quote.totalCents, paymentMethod: paymentMethod as "cash" | "bizum_manual", paymentState: paymentMethod === "cash" ? "pending_cash_collection" : "pending_bizum_confirmation", cashDueAtDelivery: false };
       }
       try {
         const session = await createCheckoutSession({
@@ -394,7 +395,7 @@ export const appRouter = router({
           stripePaymentIntentId: typeof session.payment_intent === "string" ? session.payment_intent : null,
         });
         if (referralRewardApplied) await consumeReferralReward(ctx.user.openId);
-        return { orderId: code, checkoutUrl: session.url, totalCents: quote.totalCents, paymentMethod: "stripe" as const, paymentState: "pending_payment" as const, cashDueAtDelivery: false };
+        return { orderId: code, shortOrderNumber: shortOrderNumberFromServerId(stored.id), checkoutUrl: session.url, totalCents: quote.totalCents, paymentMethod: "stripe" as const, paymentState: "pending_payment" as const, cashDueAtDelivery: false };
       } catch (error) {
         await updateOrderRecord(code, { paymentState: "failed", status: "cancelled" });
         throw new TRPCError({ code: "PRECONDITION_FAILED", message: error instanceof Error ? error.message : "No se pudo iniciar el pago seguro." });
@@ -419,7 +420,7 @@ export const appRouter = router({
       const live = await fetchOperationalTracking(row.publicCode);
       const localLiveStatus = customerStatusFromOperational(live?.status);
       if (localLiveStatus && localLiveStatus !== row.status) await updateOrderRecord(row.publicCode, { status: localLiveStatus as typeof row.status, riderName: live?.riderName ?? row.riderName, riderOpenId: live?.riderId ?? row.riderOpenId });
-      return { id: row.publicCode, status: localLiveStatus ?? row.status, operationalStatus: live?.status ?? null, paymentMethod: live?.paymentMethod ?? "cash", paymentState: live?.paymentState ?? row.paymentState, cashDueAtDelivery: live?.cashDueAtDelivery ?? (row.paymentState !== "paid"), tipCents: live?.tipCents ?? row.tipCents ?? 0, tipGivenAt: live?.tipGivenAt ?? null, totalCents: row.totalCents, restaurant: row.restaurantName, address: row.address, riderName: live?.riderName ?? row.riderName, riderPhotoUrl: live?.riderPhotoUrl ?? null, deliveryVerificationState: row.deliveryVerificationState, updatedAt: live?.updatedAt ?? row.updatedAt.getTime() };
+      return { id: row.publicCode, shortOrderNumber: shortOrderNumberFromServerId(row.id), status: localLiveStatus ?? row.status, operationalStatus: live?.status ?? null, paymentMethod: live?.paymentMethod ?? "cash", paymentState: live?.paymentState ?? row.paymentState, cashDueAtDelivery: live?.cashDueAtDelivery ?? (row.paymentState !== "paid"), tipCents: live?.tipCents ?? row.tipCents ?? 0, tipGivenAt: live?.tipGivenAt ?? null, totalCents: row.totalCents, restaurant: row.restaurantName, address: row.address, riderName: live?.riderName ?? row.riderName, riderPhotoUrl: live?.riderPhotoUrl ?? null, deliveryVerificationState: row.deliveryVerificationState, updatedAt: live?.updatedAt ?? row.updatedAt.getTime() };
     }),
     deliveryCredentials: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input, ctx }) => {
       const row = await getOrderRecord(input.id);

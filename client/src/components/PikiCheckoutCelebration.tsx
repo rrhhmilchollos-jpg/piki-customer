@@ -5,7 +5,7 @@ const money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR
 
 type PikiCheckoutCelebrationProps = {
   open: boolean;
-  orderId: string;
+  shortOrderNumber?: string | null;
   totalCents?: number;
   paymentLabel: string;
   onContinue: () => void;
@@ -23,7 +23,7 @@ const confetti = [
 
 export function PikiCheckoutCelebration({
   open,
-  orderId,
+  shortOrderNumber,
   totalCents,
   paymentLabel,
   onContinue,
@@ -80,7 +80,7 @@ export function PikiCheckoutCelebration({
             </div>
 
             <div className="relative mt-6 grid gap-2 rounded-2xl border border-[#e7dfd5] bg-white p-4 text-sm">
-              <div className="flex items-center justify-between gap-4"><span className="text-[#718076]">Pedido</span><strong className="font-mono text-xs">{orderId}</strong></div>
+              {shortOrderNumber && <div className="flex items-center justify-between gap-4"><span className="text-[#718076]">Pedido</span><strong className="font-mono text-sm">#{shortOrderNumber}</strong></div>}
               <div className="flex items-center justify-between gap-4"><span className="text-[#718076]">Pago</span><strong>{paymentLabel}</strong></div>
               {total && <div className="flex items-center justify-between gap-4"><span className="text-[#718076]">Total</span><strong>{total}</strong></div>}
             </div>
