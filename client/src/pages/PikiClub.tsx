@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, BadgeCheck, Check, Clock, Crown, Flame, Lock, Wallet } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Check, Clock, Crown, Flame, Gift, Lock, Share2, Ticket, Wallet } from "lucide-react";
 import { Link } from "wouter";
 import {
   BADGE_CATALOG,
@@ -8,6 +8,7 @@ import {
   fetchWheelState,
   formatEuros,
   openPassPortal,
+  registerShareVisit,
   remainingLabel,
   startPassCheckout,
   type Engagement,
@@ -27,6 +28,7 @@ export default function PikiClub() {
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
+  const [shareNotice, setShareNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const results = await Promise.allSettled([fetchWheelState(), fetchEngagement(), fetchPass()]);
@@ -36,6 +38,15 @@ export default function PikiClub() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get("invita");
+    if (!token) return;
+    registerShareVisit(token)
+      .then((result) => {
+        setShareNotice(result.completed ? "¡Enhorabuena! Un sobre ha llegado a su meta con tu visita." : `Visita registrada: ${result.invitesDone}/${result.invitesRequired}.`);
+      })
+      .catch(() => undefined);
+  }, []);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(timer);
@@ -64,6 +75,20 @@ export default function PikiClub() {
       setNotice("Todavía no hay una suscripción activa que gestionar.");
     } finally {
       setBusy(null);
+    }
+  };
+
+  const shareEnvelope = async (challenge: { shareUrl: string; prizeLabel: string; invitesRequired: number }) => {
+    const text = `Estoy a un paso de conseguir ${challenge.prizeLabel} en PIKI. Ábreme el enlace y me ayudas a conseguirlo.`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "PIKI · Sobre sorpresa", text, url: challenge.shareUrl });
+        return;
+      }
+      await navigator.clipboard.writeText(`${text} ${challenge.shareUrl}`);
+      setShareNotice("Enlace copiado. Pégalo en WhatsApp y pide a tus amigos que lo abran.");
+    } catch {
+      setShareNotice(`Copia este enlace y compártelo: ${challenge.shareUrl}`);
     }
   };
 
@@ -98,6 +123,54 @@ export default function PikiClub() {
         {wheel?.canSpin && wheel.order && (
           <section className="mt-6">
             <PikiWheel orderId={wheel.order.id} onFinished={() => void load()} />
+          </section>
+        )}
+
+        {(engagement?.challenges?.length || 0) > 0 && (
+          <section className="mt-6 rounded-3xl border border-[#d9c8ff] bg-[#f7f2ff] p-5">
+            <p className="flex items-center gap-2 text-[11px] font-black uppercase text-[#6b46c1]"><Gift className="h-4 w-4" /> Sobres sorpresa</p>
+            <p className="mt-1 text-xs leading-relaxed text-[#5c5470]">Los premios grandes no se regalan: se abren compartiendo PIKI con amigos. Cada amigo cuenta una sola vez y el sobre caduca en 7 días.</p>
+            <div className="mt-4 space-y-3">
+              {(engagement?.challenges || []).map((challenge) => {
+                const pct = Math.min(100, Math.round((challenge.invitesDone / Math.max(1, challenge.invitesRequired)) * 100));
+                return (
+                  <div key={challenge.id} className="rounded-2xl border border-[#e7dcff] bg-white p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-sm font-black text-[#2f2350]">{challenge.prizeLabel}</p>
+                      <span className="rounded-full bg-[#6b46c1] px-2.5 py-1 text-[11px] font-black text-white">{challenge.invitesDone}/{challenge.invitesRequired}</span>
+                    </div>
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#efe8ff]">
+                      <div className="h-full rounded-full bg-[#6b46c1] transition-all" style={{ width: `${pct}%` }} />
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-3">
+                      <p className="text-[11px] text-[#6a6280]">Caduca {remainingLabel(challenge.expiresAt, now)}</p>
+                      <button onClick={() => void shareEnvelope(challenge)} className="inline-flex items-center gap-1.5 rounded-xl bg-[#6b46c1] px-3 py-2 text-xs font-black text-white">
+                        <Share2 className="h-3.5 w-3.5" /> Compartir
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {shareNotice && <p className="mt-3 rounded-xl bg-white px-3 py-2 text-xs font-bold text-[#4b3a75]">{shareNotice}</p>}
+          </section>
+        )}
+
+        {(engagement?.coupons?.length || 0) > 0 && (
+          <section className="mt-6 rounded-3xl border border-[#cfe9d8] bg-[#f2fbf5] p-5">
+            <p className="flex items-center gap-2 text-[11px] font-black uppercase text-[#16856f]"><Ticket className="h-4 w-4" /> Cupones activos</p>
+            <div className="mt-3 space-y-2">
+              {(engagement?.coupons || []).map((coupon) => (
+                <div key={coupon.id} className="flex items-center justify-between gap-3 rounded-2xl border border-[#d7ecdd] bg-white px-4 py-3">
+                  <div>
+                    <p className="text-sm font-black text-[#1d3b2b]">{coupon.label}</p>
+                    <p className="text-[11px] text-[#5c6b60]">Máximo {formatEuros(Math.round(coupon.maxDiscount * 100))} · desde {formatEuros(Math.round(coupon.minSubtotal * 100))} · caduca {remainingLabel(coupon.expiresAt, now)}</p>
+                  </div>
+                  <span className="rounded-full bg-[#16856f] px-2.5 py-1 text-[11px] font-black text-white">−{coupon.percent}%</span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 text-[11px] text-[#5c6b60]">Se aplica solo el mejor cupón disponible en cada pedido.</p>
           </section>
         )}
 

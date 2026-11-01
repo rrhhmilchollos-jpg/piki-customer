@@ -7,7 +7,7 @@
  * the `X-PIKI-Session` header that the native shell stores in localStorage.
  */
 
-export type WheelPrizeKind = "free_order" | "credit" | "free_delivery" | "none";
+export type WheelPrizeKind = "free_order" | "credit" | "free_delivery" | "coupon" | "challenge" | "none";
 
 export type WheelState = {
   canSpin: boolean;
@@ -17,6 +17,8 @@ export type WheelState = {
   creditsExpiresAt: string | null;
 };
 
+export type Coupon = { id: string; label: string; percent: number; maxDiscount: number; minSubtotal: number; expiresAt: string };
+export type ShareChallenge = { id: string; token: string; prizeLabel: string; rewardCents: number; invitesRequired: number; invitesDone: number; expiresAt: string; shareUrl: string };
 export type SpinResult = {
   success: boolean;
   rewardType: WheelPrizeKind;
@@ -25,6 +27,8 @@ export type SpinResult = {
   message: string;
   newBalance: number;
   expiresInHours: number;
+  coupon?: Coupon | null;
+  challenge?: ShareChallenge | null;
 };
 
 export type Badge = { badgeSlug: string; awardedAt: string; sourceOrderId?: string | null };
@@ -34,6 +38,8 @@ export type Engagement = {
   badges: Badge[];
   pass: any;
   savings: { savedOnDeliveryCents: number; orders: number; savedOnDelivery: number };
+  coupons?: Coupon[];
+  challenges?: ShareChallenge[];
 };
 
 export type PassPayload = {
@@ -82,6 +88,22 @@ export function spinWheel(orderId: string) {
 
 export function fetchCredits() {
   return request<{ creditsCents: number; credits: number; expiresAt: string | null; expired: boolean }>("/api/v1/customer/credits");
+}
+
+export function fetchCoupons() {
+  return request<{ coupons: Coupon[] }>("/api/v1/customer/coupons");
+}
+
+export function fetchShareChallenges() {
+  return request<{ challenges: ShareChallenge[] }>("/api/v1/customer/share-challenges");
+}
+
+export function registerShareVisit(token: string) {
+  return request<{ counted: boolean; invitesDone: number; invitesRequired: number; completed: boolean; rewardCents: number }>(`/api/v1/share/${encodeURIComponent(token)}/visit`, { method: "POST", headers: { "Content-Type": "application/json" } });
+}
+
+export function claimShareChallenge(id: string) {
+  return request<{ claimed: boolean; rewardCents: number }>(`/api/v1/customer/share-challenges/${encodeURIComponent(id)}/claim`, { method: "POST", headers: { "Content-Type": "application/json" } });
 }
 
 export function fetchEngagement() {

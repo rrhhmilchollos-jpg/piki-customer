@@ -6,8 +6,9 @@ import { formatEuros, launchConfetti, spinWheel, type SpinResult, type WheelPriz
  * Post-order prize wheel.
  *
  * The server owns the outcome: the wheel only animates towards the prize the
- * API returned. That keeps the published probabilities (1 % / 60 % / 39 %)
- * out of the client bundle and prevents a manipulated client from choosing.
+ * API returned. The slices are decoration; the real odds live server-side, are
+ * weighted towards the cheap credit and gate the big prizes behind streaks and
+ * sharing, so the wheel can never cost more than the budget allows.
  */
 
 type Segment = { kind: WheelPrizeKind; label: string; start: number; end: number; fill: string; text: string };
@@ -15,15 +16,18 @@ type Segment = { kind: WheelPrizeKind; label: string; start: number; end: number
 // Decorative geometry: the 1 % prize gets a visible slice so the wheel can be
 // read, while the server still applies the real 1/60/39 distribution.
 const SEGMENTS: Segment[] = [
-  { kind: "free_order", label: "Pedido gratis", start: 0, end: 18, fill: "#FF8A3D", text: "#171715" },
-  { kind: "free_delivery", label: "Envío gratis", start: 18, end: 162, fill: "#16856f", text: "#ffffff" },
-  { kind: "credit", label: "1,50 €", start: 162, end: 360, fill: "#FFD72E", text: "#171715" },
+  { kind: "free_order", label: "Pedido gratis", start: 0, end: 16, fill: "#FF8A3D", text: "#171715" },
+  { kind: "challenge", label: "Sobre sorpresa", start: 16, end: 46, fill: "#8B5CF6", text: "#ffffff" },
+  { kind: "coupon", label: "Cupón 5 %", start: 46, end: 106, fill: "#22A06B", text: "#ffffff" },
+  { kind: "free_delivery", label: "Envío gratis", start: 106, end: 186, fill: "#16856f", text: "#ffffff" },
+  { kind: "coupon", label: "Cupón 5 %", start: 186, end: 236, fill: "#48B98A", text: "#171715" },
+  { kind: "credit", label: "1 €", start: 236, end: 360, fill: "#FFD72E", text: "#171715" },
 ];
 
 const CONIC = `conic-gradient(${SEGMENTS.map((segment) => `${segment.fill} ${segment.start}deg ${segment.end}deg`).join(", ")})`;
 
 function targetRotation(kind: WheelPrizeKind, current: number) {
-  const segment = SEGMENTS.find((entry) => entry.kind === kind) || SEGMENTS[2];
+  const segment = SEGMENTS.find((entry) => entry.kind === kind) || SEGMENTS[5];
   const span = segment.end - segment.start;
   const center = segment.start + span / 2;
   // Five full turns plus the offset that lands the pointer (top) on the slice.
@@ -103,7 +107,19 @@ export function PikiWheel({ orderId, onFinished, compact = false }: { orderId: s
         {result && (
           <div className="mt-4 rounded-2xl border border-[#cfe8dd] bg-white p-4 text-center">
             <p className="text-xs font-black uppercase text-[#16856f]">{result.rewardLabel}</p>
-            <p className="mt-1 text-2xl font-black">{formatEuros(result.amount * 100)}</p>
+            <p className="mt-1 text-2xl font-black">
+              {result.rewardType === "coupon"
+                ? `${result.coupon?.percent || 5}%`
+                : result.rewardType === "challenge"
+                  ? formatEuros(result.challenge?.rewardCents || 0)
+                  : formatEuros(result.amount * 100)}
+            </p>
+            {result.rewardType === "challenge" && result.challenge && (
+              <p className="mt-1 text-[11px] font-bold text-[#6b46c1]">Comparte con {result.challenge.invitesRequired} amigos para abrirlo · lo tienes en PIKI Club</p>
+            )}
+            {result.rewardType === "coupon" && result.coupon && (
+              <p className="mt-1 text-[11px] font-bold text-[#16856f]">Tope de {formatEuros(Math.round(result.coupon.maxDiscount * 100))} · ya está en tu PIKI Club</p>
+            )}
             <p className="mt-1 text-xs text-[#69766c]">{result.message}</p>
             <p className="mt-2 flex items-center justify-center gap-1 text-[11px] font-bold text-[#16856f]">
               <Ticket className="h-3.5 w-3.5" /> Saldo: {formatEuros(result.newBalance * 100)}
