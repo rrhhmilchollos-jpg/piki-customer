@@ -20,6 +20,7 @@ const Admin = lazy(() => import("./pages/Admin"));
 const JoinPiki = lazy(() => import("./pages/JoinPiki"));
 const LocalSeoPage = lazy(() => import("./pages/LocalSeoPage").then((module) => ({ default: module.LocalSeoPage })));
 const PrlCoursePage = lazy(() => import("./pages/PrlCoursePage"));
+const PikiClub = lazy(() => import("./pages/PikiClub"));
 const NoticiasIndex = lazy(() => import("./pages/Noticias").then((module) => ({ default: module.NoticiasIndex })));
 const NoticiasArticle = lazy(() => import("./pages/Noticias").then((module) => ({ default: module.NoticiasArticle })));
 const PoliticaEditorial = lazy(() => import("./pages/Noticias").then((module) => ({ default: module.PoliticaEditorial })));
@@ -34,6 +35,8 @@ function Router() {
         <Route path="/riders" component={Riders} />
         <Route path="/admin" component={Admin} />
         <Route path="/unete" component={JoinPiki} />
+        <Route path="/piki-club" component={PikiClub} />
+        <Route path="/piki-pass" component={PikiClub} />
         <Route path="/formacion-prl" component={PrlCoursePage} />
         <Route path="/comida-a-domicilio-xativa"><LocalSeoPage page="food" /></Route>
         <Route path="/pizza-a-domicilio-xativa"><LocalSeoPage page="pizza" /></Route>

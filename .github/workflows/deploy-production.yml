@@ -1,0 +1,128 @@
+name: Deploy Customer to Vercel Production
+
+# Deploys the Customer app to app.pikidelivery.com without relying on the
+# Vercel <-> GitHub OAuth handshake that currently fails with
+# "invalid OAuth callback". The workflow authenticates with a Vercel access
+# token stored as a repository secret, so the git integration is not needed.
+#
+# Manual runs accept a `ref` so a specific commit (for example 6456c34) can be
+# promoted deliberately instead of whatever is on main.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit SHA or branch to deploy (empty = current main)"
+        required: false
+        default: ""
+      skip_checks:
+        description: "Skip typecheck and tests (emergency hotfix only)"
+        required: false
+        default: "false"
+
+concurrency:
+  group: vercel-production-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  PRODUCTION_URL: https://app.pikidelivery.com
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check required secrets
+        run: |
+          missing=""
+          [ -z "${VERCEL_ORG_ID}" ] && missing="$missing VERCEL_ORG_ID"
+          [ -z "${VERCEL_PROJECT_ID}" ] && missing="$missing VERCEL_PROJECT_ID"
+          [ -z "${{ secrets.VERCEL_TOKEN }}" ] && missing="$missing VERCEL_TOKEN"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.ref }}
+          fetch-depth: 1
+
+      - name: Resolve commit
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        if: ${{ github.event.inputs.skip_checks != 'true' }}
+        run: pnpm run check
+
+      - name: Tests
+        if: ${{ github.event.inputs.skip_checks != 'true' }}
+        run: pnpm test
+
+      - name: Pull Vercel environment
+        run: pnpm dlx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build production bundle
+        run: pnpm dlx vercel@latest build --prod --token="$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+      - name: Deploy to production
+        id: deploy
+        run: |
+          url=$(pnpm dlx vercel@latest deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN")
+          echo "deployment_url=$url" >> "$GITHUB_OUTPUT"
+          echo "Desplegado: $url"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+      - name: Verify the published build matches the commit
+        run: |
+          expected="$(echo "${{ steps.commit.outputs.sha }}" | cut -c1-12)"
+          echo "Esperado buildId: $expected"
+          for attempt in 1 2 3 4 5 6; do
+            published=$(curl -fsS "$PRODUCTION_URL/release.json" | tr -d '\n' | sed -n 's/.*"buildId": *"\([^"]*\)".*/\1/p')
+            echo "Intento $attempt · publicado: ${published:-<vacío>}"
+            if [ "$published" = "$expected" ]; then
+              echo "OK: $PRODUCTION_URL sirve $published"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::El dominio de producción no sirve el commit esperado ($expected)."
+          exit 1
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Despliegue Customer"
+            echo "- Commit: \`${{ steps.commit.outputs.sha }}\`"
+            echo "- Deployment: ${{ steps.deploy.outputs.deployment_url }}"
+            echo "- Producción: $PRODUCTION_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
