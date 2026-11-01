@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
@@ -15,6 +16,7 @@ import Home from "./pages/Home";
 import CookieConsent from "./components/CookieConsent";
 import { applyPikiLanguage, getPikiLanguage } from "./lib/localization";
 import { SeasonTheme, usePikiSeason } from "./components/SeasonBanner";
+import SplashNavidad from "@/components/SplashNavidad";
 
 const Partners = lazy(() => import("./pages/Partners"));
 const Riders = lazy(() => import("./pages/Riders"));
@@ -129,6 +131,13 @@ function RouteAppManifest() {
 }
 
 export default function App() {
+  const [splashDone, setSplashDone] = useState(() => {
+    try {
+      return sessionStorage.getItem("piki-splash") === "done";
+    } catch {
+      return false;
+    }
+  });
   useEffect(() => {
     const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     if (!manifest) return;
@@ -143,6 +152,18 @@ export default function App() {
         <TooltipProvider>
           <Toaster position="top-center" richColors />
           <SeasonTheme />
+          {!splashDone && (
+            <SplashNavidad
+              onDone={() => {
+                try {
+                  sessionStorage.setItem("piki-splash", "done");
+                } catch {
+                  // Almacenamiento bloqueado: el splash se cierra igualmente.
+                }
+                setSplashDone(true);
+              }}
+            />
+          )}
           <CustomerCatalogRealtimeBridge />
           <CustomerRealtimeBridge />
           <RouteAppManifest />
