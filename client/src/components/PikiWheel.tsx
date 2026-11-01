@@ -21,7 +21,7 @@ const SEGMENTS: Segment[] = [
   { kind: "coupon", label: "Cupón 5 %", start: 46, end: 106, fill: "#22A06B", text: "#ffffff" },
   { kind: "free_delivery", label: "Envío gratis", start: 106, end: 186, fill: "#16856f", text: "#ffffff" },
   { kind: "coupon", label: "Cupón 5 %", start: 186, end: 236, fill: "#48B98A", text: "#171715" },
-  { kind: "credit", label: "1 €", start: 236, end: 360, fill: "#FFD72E", text: "#171715" },
+  { kind: "credit", label: "Crédito", start: 236, end: 360, fill: "#FFD72E", text: "#171715" },
 ];
 
 const CONIC = `conic-gradient(${SEGMENTS.map((segment) => `${segment.fill} ${segment.start}deg ${segment.end}deg`).join(", ")})`;
