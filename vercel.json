@@ -118,20 +118,20 @@
   ],
   "rewrites": [
     {
-      "source": "/piki-pass/",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/piki-pass",
-      "destination": "/index.html"
+      "source": "/piki-club",
+      "destination": "/piki-club/index.html"
     },
     {
       "source": "/piki-club/",
-      "destination": "/index.html"
+      "destination": "/piki-club/index.html"
     },
     {
-      "source": "/piki-club",
-      "destination": "/index.html"
+      "source": "/piki-pass",
+      "destination": "/piki-club/index.html"
+    },
+    {
+      "source": "/piki-pass/",
+      "destination": "/piki-club/index.html"
     },
     {
       "source": "/api/trpc/:path*",
