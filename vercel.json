@@ -126,14 +126,6 @@
       "destination": "/piki-club/index.html"
     },
     {
-      "source": "/piki-pass",
-      "destination": "/piki-club/index.html"
-    },
-    {
-      "source": "/piki-pass/",
-      "destination": "/piki-club/index.html"
-    },
-    {
       "source": "/api/trpc/:path*",
       "destination": "https://piki-api-37nr.onrender.com/api/trpc/:path*"
     },
@@ -280,6 +272,18 @@
     {
       "source": "/noticias/:slug/",
       "destination": "/noticias/:slug/index.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/piki-pass",
+      "destination": "/piki-club",
+      "permanent": false
+    },
+    {
+      "source": "/piki-pass/",
+      "destination": "/piki-club",
+      "permanent": false
     }
   ]
 }
