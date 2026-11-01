@@ -15,6 +15,7 @@ import { WeatherBanner } from "@/components/WeatherBanner";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { activePromotionCampaigns } from "@/lib/promotions";
 import { customerPollingInterval, isAbortError } from "@/lib/polling";
+import SeasonBanner from "@/components/SeasonBanner";
 import { isRecentActiveCustomerOrder } from "@/lib/orderVisibility";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { displayShortOrderNumber } from "@shared/orderReference";
@@ -742,7 +743,8 @@ export default function Home() {
         {menuOpen && <div className="border-t border-[#eee3d7] bg-white px-5 py-4 md:hidden"><div className="flex flex-col gap-3 text-sm font-bold"><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("explorar")?.scrollIntoView({ behavior: "smooth" }); }}>Explorar</button><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }}>Restaurantes</button><button className="text-left" onClick={openAddressDialog}>Cambiar dirección</button><a className="text-left text-[#16856f]" href="/piki-club">PIKI Club · Ruleta y rachas</a></div></div>}
       </header>
 
-      <main><div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8"><InstallAppBanner service="delivery" /><WeatherBanner /></div>
+      <main><div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8"><InstallAppBanner service="delivery" /><SeasonBanner />
+      <WeatherBanner /></div>
         <section className="piki-grid px-4 pb-8 pt-6 sm:px-6 lg:px-8 lg:pb-12 lg:pt-9">
           <div className="mx-auto grid max-w-7xl overflow-hidden rounded-[2rem] bg-[#FFD72E] shadow-[0_24px_60px_rgba(31,43,33,.18)] lg:grid-cols-[1.02fr_.98fr]">
             <div className="relative z-10 p-7 sm:p-10 lg:p-14">
