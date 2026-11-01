@@ -575,7 +575,11 @@ export default function Home() {
     if (!liveTracking?.status) return;
     const status = liveTracking.status;
     const serverStage: TrackingStage = ["placed", "accepted", "pending"].includes(status) ? "confirmed" : ["preparing", "ready", "ready_for_pickup"].includes(status) ? "preparing" : ["assigned", "picked_up", "delivering", "on_the_way"].includes(status) ? "onway" : "confirmed";
-    const becameAvailable = ["picked_up", "delivering"].includes(status) && !["picked_up", "delivering"].includes(previousDeliveryStatus.current || "");
+    // El API pasa de ready_for_pickup a on_the_way directamente, asi que sin
+    // "on_the_way" aqui el cliente nunca recibia el aviso de que el rider ya
+    // lleva su pedido en ruta.
+    const routeStatuses = ["picked_up", "on_the_way", "delivering"];
+    const becameAvailable = routeStatuses.includes(status) && !routeStatuses.includes(previousDeliveryStatus.current || "");
     if (becameAvailable && isAuthenticated) setChatOpen(true);
     if (["delivered", "cancelled"].includes(status)) closeTracking();
     previousDeliveryStatus.current = status;
