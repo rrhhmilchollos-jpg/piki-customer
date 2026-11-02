@@ -44,6 +44,10 @@ const CARD_ELEMENT_OPTIONS = {
   hidePostalCode: true,
 };
 
+/** Igual que en Home.tsx: la API vive en su propio host, no en el de la web. */
+const API_BASE = ((import.meta as { env?: Record<string, string> }).env?.VITE_API_URL
+  ?? "https://piki-api-37nr.onrender.com").replace(/\/$/, "");
+
 let stripePromise: Promise<Stripe | null> | null = null;
 function getStripe(publishableKey: string): Promise<Stripe | null> {
   if (!stripePromise) stripePromise = loadStripe(publishableKey);
@@ -186,7 +190,7 @@ export default function CodCardGuarantee(props: CodCardGuaranteeProps) {
   }
 
   const endpoint =
-    props.authorizeEndpoint ?? `/api/v1/orders/${encodeURIComponent(props.orderId)}/cod-authorization`;
+    props.authorizeEndpoint ?? `${API_BASE}/api/v1/orders/${encodeURIComponent(props.orderId)}/cod-authorization`;
 
   return (
     <Elements
