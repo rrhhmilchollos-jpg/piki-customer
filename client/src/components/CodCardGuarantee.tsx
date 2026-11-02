@@ -1,0 +1,196 @@
+/**
+ * Garantía de pago para pedidos a contra­rreembolso.
+ *
+ * El cliente paga en efectivo al recibir, pero antes dejamos retenido el importe
+ * total del pedido en su tarjeta. Si al entregar paga en efectivo, la retención
+ * se libera y no se le cobra nada. Si no paga, se captura.
+ *
+ * La tarjeta nunca pasa por nuestros servidores: Stripe Elements la convierte en
+ * un token y el 3DS lo resuelve el propio Stripe. Eso nos mantiene en el nivel
+ * de cumplimiento más bajo (SAQ A).
+ */
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { loadStripe, type Stripe } from "@stripe/stripe-js";
+import {
+  Elements,
+  CardElement,
+  useElements,
+  useStripe,
+} from "@stripe/react-stripe-js";
+
+export interface CodCardGuaranteeProps {
+  orderId: string;
+  totalCents: number;
+  /** Endpoint que crea la retención y devuelve el clientSecret. */
+  authorizeEndpoint?: string;
+  /** Cabeceras de autenticación del cliente (token de sesión, etc.). */
+  authHeaders?: Record<string, string>;
+  onAuthorized?: (paymentIntentId: string) => void;
+  onError?: (message: string) => void;
+}
+
+const CARD_ELEMENT_OPTIONS = {
+  style: {
+    base: {
+      fontSize: "16px",
+      color: "#111827",
+      fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+      "::placeholder": { color: "#9ca3af" },
+    },
+    invalid: { color: "#dc2626" },
+  },
+  hidePostalCode: true,
+};
+
+let stripePromise: Promise<Stripe | null> | null = null;
+function getStripe(publishableKey: string): Promise<Stripe | null> {
+  if (!stripePromise) stripePromise = loadStripe(publishableKey);
+  return stripePromise;
+}
+
+function formatEuros(cents: number): string {
+  return new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(
+    cents / 100,
+  );
+}
+
+function CardForm({
+  orderId,
+  totalCents,
+  authorizeEndpoint,
+  authHeaders,
+  onAuthorized,
+  onError,
+}: CodCardGuaranteeProps & { authorizeEndpoint: string }) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [submitting, setSubmitting] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+
+  const handleSubmit = useCallback(
+    async (event: React.FormEvent) => {
+      event.preventDefault();
+      if (!stripe || !elements || submitting) return;
+      const card = elements.getElement(CardElement);
+      if (!card) return;
+
+      setSubmitting(true);
+      setMessage(null);
+      try {
+        const response = await fetch(authorizeEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...(authHeaders ?? {}) },
+          body: JSON.stringify({ orderId }),
+        });
+        const payload = (await response.json()) as {
+          clientSecret?: string;
+          paymentIntentId?: string;
+          error?: string;
+        };
+        if (!response.ok || !payload.clientSecret) {
+          throw new Error(payload.error ?? "No se pudo preparar la garantía de pago");
+        }
+
+        const result = await stripe.confirmCardPayment(payload.clientSecret, {
+          payment_method: { card },
+        });
+
+        if (result.error) {
+          throw new Error(result.error.message ?? "La tarjeta no se ha podido verificar");
+        }
+
+        const intent = result.paymentIntent;
+        setDone(true);
+        setMessage(
+          intent?.status === "requires_capture"
+            ? `Listo. Hemos retenido ${formatEuros(totalCents)} en tu tarjeta; solo se cobrará si no pagas al recibir.`
+            : "Listo. Tu pedido está confirmado.",
+        );
+        if (payload.paymentIntentId) onAuthorized?.(payload.paymentIntentId);
+        else if (intent?.id) onAuthorized?.(intent.id);
+      } catch (error) {
+        const text = (error as Error).message;
+        setMessage(text);
+        onError?.(text);
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [
+      stripe,
+      elements,
+      submitting,
+      authorizeEndpoint,
+      authHeaders,
+      totalCents,
+      onAuthorized,
+      onError,
+    ],
+  );
+
+  return (
+    <form className="cod-guarantee" onSubmit={handleSubmit}>
+      <h3>Confirma tu tarjeta para pagar en efectivo</h3>
+      <p className="cod-guarantee__hint">
+        No te cobramos nada ahora. Retenemos {formatEuros(totalCents)} en tu tarjeta como
+        garantía y solo se cobrará si no pagas al recibir el pedido.
+      </p>
+
+      <label className="cod-guarantee__field">
+        <span>Número de tarjeta</span>
+        <div className="cod-guarantee__card">
+          <CardElement options={CARD_ELEMENT_OPTIONS} />
+        </div>
+      </label>
+
+      <button type="submit" className="cod-guarantee__submit" disabled={!stripe || submitting || done}>
+        {done ? "Garantía confirmada" : submitting ? "Verificando…" : "Confirmar garantía"}
+      </button>
+
+      {message && (
+        <p
+          className={`cod-guarantee__message ${done ? "is-ok" : "is-error"}`}
+          role="status"
+          aria-live="polite"
+        >
+          {message}
+        </p>
+      )}
+    </form>
+  );
+}
+
+export default function CodCardGuarantee(props: CodCardGuaranteeProps) {
+  const publishableKey = useMemo(
+    () => (import.meta as { env?: Record<string, string> }).env?.VITE_STRIPE_PUBLISHABLE_KEY ?? "",
+    [],
+  );
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    if (!publishableKey) return;
+    void getStripe(publishableKey).then(() => setReady(true));
+  }, [publishableKey]);
+
+  if (!publishableKey) {
+    return (
+      <div className="cod-guarantee cod-guarantee--error" role="alert">
+        Falta configurar la clave pública de Stripe (VITE_STRIPE_PUBLISHABLE_KEY).
+      </div>
+    );
+  }
+
+  const endpoint =
+    props.authorizeEndpoint ?? `/api/v1/orders/${encodeURIComponent(props.orderId)}/cod-authorization`;
+
+  return (
+    <Elements
+      stripe={getStripe(publishableKey)}
+      options={{ locale: "es" }}
+    >
+      <CardForm {...props} authorizeEndpoint={endpoint} />
+      {!ready && <p className="cod-guarantee__loading">Cargando formulario seguro…</p>}
+    </Elements>
+  );
+}
