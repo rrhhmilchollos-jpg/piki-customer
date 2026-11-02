@@ -865,6 +865,7 @@ export default function Home() {
               >
                 <X className="h-5 w-5" />
               </button>
+              </div>
               <button
                 onClick={() => setRestaurantInfoOpen(true)}
                 className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-[#171715] shadow-lg"
@@ -1056,6 +1057,11 @@ export default function Home() {
                   La cesta
                 </h2>
               </div>
+              <div className="flex items-center gap-3">
+                <div className="text-right">
+                  <p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#6b6b66]">Total</p>
+                  <p className="text-lg font-black leading-none text-[#171715]">{money.format(total)}</p>
+                </div>
               <button
                 onClick={() => setCartOpen(false)}
                 className="grid h-10 w-10 place-items-center rounded-full border border-[#e5dbd0] bg-white"
