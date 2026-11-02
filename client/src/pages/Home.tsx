@@ -789,7 +789,11 @@ export default function Home() {
       <AvailabilityBanner />
 
 	      <section id="explorar" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-          <SectionTitle eyebrow="Elige tu antojo" title="¿Qué te apetece hoy?" />
+          <details className="group mt-2 rounded-[1.7rem] border border-[#efe3d2] bg-[#fffdf6] p-5 sm:p-6">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+              <SectionTitle eyebrow="Elige tu antojo" title="¿Qué te apetece hoy?" />
+              <ChevronDown className="h-5 w-5 shrink-0 text-[#6b6b66] transition-transform group-open:rotate-180" />
+            </summary>
           <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0 lg:grid-cols-7">
             {categories.map(({ label, icon: Icon, hue }) => (
               <button key={label} onClick={() => setCategory(label)} className={`group flex min-w-[116px] flex-col items-start gap-3 rounded-2xl border p-4 text-left transition sm:min-w-0 ${category === label ? "border-[#171715] bg-[#FFF9DD] shadow-[0_8px_18px_rgba(49,91,63,.08)]" : "border-[#ede4da] bg-white hover:-translate-y-0.5 hover:border-[#cdddc7]"}`}>
@@ -798,7 +802,8 @@ export default function Home() {
               </button>
             ))}
           </div>
-          <details className="mt-7 overflow-hidden rounded-[1.7rem] border border-[#dfe8da] bg-[#f3f8ef] p-5 sm:p-7" open>
+          </details>
+          <details className="mt-4 overflow-hidden rounded-[1.7rem] border border-[#dfe8da] bg-[#f3f8ef] p-5 sm:p-7">
             <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
               <div className="flex items-center justify-between gap-4">
                 <div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#5b795f]">PIKI se expande</p><h3 className="mt-1 font-display text-2xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-3xl">Mucho más que restaurantes</h3></div>
@@ -817,7 +822,7 @@ export default function Home() {
         </section>
 
         <section aria-labelledby="cobertura-piki" className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
-          <details className="rounded-[1.8rem] border border-[#eadfce] bg-[#fff8d9] p-6 sm:p-8" open>
+          <details className="rounded-[1.8rem] border border-[#eadfce] bg-[#fff8d9] p-6 sm:p-8">
             <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden"><div className="flex items-center justify-between gap-4"><div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#bd4f2e]">PIKI cerca de ti</p><h2 id="cobertura-piki" className="mt-2 font-display text-3xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-4xl">Delivery en Xàtiva y alrededores</h2></div><ChevronDown className="h-5 w-5 shrink-0 text-[#bd4f2e] transition-transform [[open]>&]:rotate-180" /></div></summary>
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#526056] sm:text-base">Pide comida, productos y tus favoritos a negocios locales de Xàtiva, sus pedanías y las localidades cercanas. PIKI conecta restaurantes partners con clientes y riders de la zona.</p>
             <div className="mt-5 flex flex-wrap gap-2 text-xs font-bold text-[#3a473d]">
