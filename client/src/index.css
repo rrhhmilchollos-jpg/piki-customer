@@ -215,3 +215,19 @@ html[data-piki-season="christmas"] .piki-season-checkout-note, html[data-piki-se
 @media (prefers-reduced-motion: reduce) {
   .motion-safe\:animate-\[piki-bob_3s_ease-in-out_infinite\] { animation: none; }
 }
+
+/* Garantía de tarjeta para pedidos a contra­rreembolso */
+.cod-guarantee{display:flex;flex-direction:column;gap:.75rem;border:1px solid #e6e3d6;border-radius:1.25rem;background:#fffdf5;padding:1.15rem}
+.cod-guarantee h3{margin:0;font-size:1rem;font-weight:800;letter-spacing:-.01em;color:#1d231d}
+.cod-guarantee__hint{margin:0;font-size:.82rem;line-height:1.35;color:#5c665c}
+.cod-guarantee__field{display:flex;flex-direction:column;gap:.35rem;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:#7a857a}
+.cod-guarantee__card{border:1px solid #d8d6c8;border-radius:.85rem;background:#fff;padding:.85rem .9rem;min-height:2.9rem;display:flex;align-items:center}
+.cod-guarantee__submit{width:100%;border:0;border-radius:999px;background:#ffd72e;color:#111;font-size:.95rem;font-weight:800;padding:.9rem 1rem;cursor:pointer;transition:transform .12s ease,filter .12s ease}
+.cod-guarantee__submit:hover:not(:disabled){filter:brightness(.96);transform:translateY(-1px)}
+.cod-guarantee__submit:disabled{opacity:.65;cursor:progress}
+.cod-guarantee__submit:focus-visible{outline:3px solid #1d231d;outline-offset:2px}
+.cod-guarantee__message{margin:0;font-size:.82rem;font-weight:700;line-height:1.35}
+.cod-guarantee__message.is-ok{color:#2f6b38}
+.cod-guarantee__message.is-error{color:#b3261e}
+.cod-guarantee__loading{margin:0;font-size:.78rem;color:#7a857a}
+.cod-guarantee--error{border-color:#f0c4bf;background:#fdf1f0;color:#b3261e;font-size:.85rem;font-weight:700;padding:1rem;border-radius:1rem}
