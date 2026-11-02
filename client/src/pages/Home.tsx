@@ -8,7 +8,7 @@ import { MapView } from "@/components/Map";
 import CustomerNotificationCenter from "@/components/CustomerNotificationCenter";
 import { PikiSplash } from "@/components/PikiSplash";
 import { PikiCheckoutCelebration } from "@/components/PikiCheckoutCelebration";
-import PikiPlusPilot from "@/components/PikiPlusPilot";
+import AvailabilityBanner from "@/components/AvailabilityBanner";
 import { PostOrderClub } from "@/components/PostOrderClub";
 import { CheckoutBreakdown } from "@/components/CheckoutBreakdown";
 import { WeatherBanner } from "@/components/WeatherBanner";
@@ -786,7 +786,7 @@ export default function Home() {
             </div>
           </div>
         </section>}
-      <PikiPlusPilot />
+      <AvailabilityBanner />
 
 	      <section id="explorar" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <SectionTitle eyebrow="Elige tu antojo" title="¿Qué te apetece hoy?" />
