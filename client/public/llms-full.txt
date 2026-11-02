@@ -23,6 +23,7 @@
 ## Restaurantes operativos con ficha pública
 
 - [Alibaba Kebab Xàtiva](https://pikidelivery.com/restaurantes/alibaba-kebab-xativa): Kebab en Xàtiva. La disponibilidad se confirma por dirección.
+- [Eleven Burgers Xàtiva](https://pikidelivery.com/restaurantes/eleven-burgers-xativa): Hamburguesas en Xàtiva. La disponibilidad se confirma por dirección.
 - [Mr Rooster Xàtiva](https://pikidelivery.com/restaurantes/rooster-kebab-xativa): Kebab en Xàtiva. La disponibilidad se confirma por dirección.
 
 ## Noticias PIKI
