@@ -43,9 +43,9 @@ export default function AvailabilityBanner() {
 
   return (
     <div className="relative z-[70] w-full bg-[#0f5b3f] text-white">
-      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 sm:px-6">
-        <span aria-hidden className="text-lg leading-none">🎄</span>
-        <p className="min-w-0 flex-1 text-[12.5px] font-semibold leading-snug sm:text-[13px]">
+      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-4 sm:px-6">
+        <span aria-hidden className="text-2xl leading-none">🎄</span>
+        <p className="min-w-0 flex-1 text-[13.5px] font-semibold leading-relaxed sm:text-[15px]">
           <span className="font-black">PIKI ya está disponible en Xàtiva.</span>{" "}
           {android
             ? "Pide desde la app de Android o desde la web."
@@ -56,7 +56,7 @@ export default function AvailabilityBanner() {
           type="button"
           onClick={close}
           aria-label="Cerrar aviso"
-          className="shrink-0 rounded-full border border-white/30 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white/90"
+          className="shrink-0 rounded-full border border-white/30 px-3 py-1.5 text-[11.5px] font-bold uppercase tracking-wide text-white/90"
         >
           Cerrar
         </button>

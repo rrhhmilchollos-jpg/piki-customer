@@ -747,6 +747,7 @@ export default function Home() {
         </div>
         {menuOpen && <div className="border-t border-[#eee3d7] bg-white px-5 py-4 md:hidden"><div className="flex flex-col gap-3 text-sm font-bold"><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("explorar")?.scrollIntoView({ behavior: "smooth" }); }}>Explorar</button><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }}>Restaurantes</button><button className="text-left" onClick={openAddressDialog}>Cambiar dirección</button><a className="text-left text-[#16856f]" href="/piki-club">PIKI Club · Ruleta y rachas</a></div></div>}
       </header>
+      <AvailabilityBanner />
 
       <main><div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8"><InstallAppBanner service="delivery" /><SeasonBanner onExplore={() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })} />
       <WeatherBanner /></div>
@@ -770,7 +771,7 @@ export default function Home() {
             <div className="relative min-h-[320px] overflow-hidden bg-[#171715] lg:min-h-full"><div className={`absolute inset-0 ${season === "none" ? "" : "piki-season-hero-motion"}`}>{season !== "none" && <><span className="piki-season-wing piki-season-wing--left" aria-hidden="true" /><span className="piki-season-wing piki-season-wing--right" aria-hidden="true" /></>}<img src={season === "none" ? "/piki-hero.webp" : "/season/christmas-bee-hero.png"} alt={season === "none" ? "Piki: Comida a domicilio: avispa repartidora, comida y app" : "La abeja PIKI en moto con gorro de Papá Noel y mochila de reparto"} width={season === "none" ? undefined : 640} height={season === "none" ? undefined : 854} className={`absolute inset-0 z-[1] h-full w-full transition duration-700 hover:scale-[1.02] ${season === "none" ? "object-cover object-center" : "piki-season-hero-bee object-contain p-4 sm:p-6"}`} /></div><div className="absolute inset-0 bg-gradient-to-r from-[#FFD72E]/18 via-transparent to-[#171715]/15" /><div className="absolute bottom-5 right-5 rounded-2xl bg-[#FFFDF5]/95 p-3.5 shadow-xl backdrop-blur"><div className="flex items-center gap-2"><div className="grid h-9 w-9 place-items-center rounded-xl bg-[#FFD72E] text-[#171715]"><Bike className="h-5 w-5" /></div><div><p className="text-xs font-bold text-[#667267]">{season === "none" ? "Tiempo medio" : "Plan navideño"}</p><p className="text-sm font-extrabold text-[#171715]">{season === "none" ? "Menos de 30 min" : "Consulta tu zona"}</p></div></div></div></div>
           </div>
 	      </section>
-      {activePromotionCampaigns.length > 0 && <section aria-labelledby="promociones-piki" className="mx-auto max-w-7xl px-4 pb-4 sm:px-6 lg:px-8">
+      {!isAuthenticated && activePromotionCampaigns.length > 0 && <section aria-labelledby="promociones-piki" className="mx-auto max-w-7xl px-4 pb-4 sm:px-6 lg:px-8">
           <div className="overflow-hidden rounded-[1.8rem] border border-[#ead892] bg-[#fff8d9] p-6 shadow-[0_10px_24px_rgba(120,92,20,.08)] sm:p-8">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
               <div className="flex max-w-3xl items-start gap-4">
@@ -786,7 +787,6 @@ export default function Home() {
             </div>
           </div>
         </section>}
-      <AvailabilityBanner />
 
 	      <section id="explorar" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <details className="group mt-2 rounded-[1.7rem] border border-[#efe3d2] bg-[#fffdf6] p-5 sm:p-6">
