@@ -88,7 +88,7 @@ function CardForm({
         const response = await fetch(authorizeEndpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json", ...(authHeaders ?? {}) },
-          body: JSON.stringify({ orderId, orderCode: orderCode ?? undefined }),
+          body: JSON.stringify({ orderId, orderCode: orderCode ?? undefined, amountCents: totalCents }),
         });
         const payload = (await response.json()) as {
           clientSecret?: string;
@@ -125,6 +125,7 @@ function CardForm({
       }
     },
     [
+      totalCents,
       orderCode,
       stripe,
       elements,
