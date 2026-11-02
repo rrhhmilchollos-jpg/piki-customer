@@ -20,6 +20,8 @@ import {
 
 export interface CodCardGuaranteeProps {
   orderId: string;
+  /** Código visible del pedido (PIKI-XXXX); la API lo usa si el id no resuelve. */
+  orderCode?: string | null;
   totalCents: number;
   /** Endpoint que crea la retención y devuelve el clientSecret. */
   authorizeEndpoint?: string;
@@ -56,6 +58,7 @@ function formatEuros(cents: number): string {
 
 function CardForm({
   orderId,
+  orderCode,
   totalCents,
   authorizeEndpoint,
   authHeaders,
@@ -81,7 +84,7 @@ function CardForm({
         const response = await fetch(authorizeEndpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json", ...(authHeaders ?? {}) },
-          body: JSON.stringify({ orderId }),
+          body: JSON.stringify({ orderId, orderCode: orderCode ?? undefined }),
         });
         const payload = (await response.json()) as {
           clientSecret?: string;
@@ -118,6 +121,7 @@ function CardForm({
       }
     },
     [
+      orderCode,
       stripe,
       elements,
       submitting,
