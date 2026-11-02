@@ -108,6 +108,14 @@ function CardForm({
         }
 
         const intent = result.paymentIntent;
+        // Una garantía tiene que quedar en `requires_capture`. Cualquier otro
+        // estado final significa que el banco ha movido dinero: se avisa en vez
+        // de dar el pedido por bueno.
+        if (intent?.status === "succeeded") {
+          throw new Error(
+            `Se ha cobrado ${formatEuros(totalCents)} en lugar de retenerlo. Escríbenos y lo devolvemos hoy mismo.`,
+          );
+        }
         setDone(true);
         setMessage(
           intent?.status === "requires_capture"
@@ -144,6 +152,10 @@ function CardForm({
       <p className="cod-guarantee__hint">
         No te cobramos nada ahora. Retenemos {formatEuros(totalCents)} en tu tarjeta como
         garantía y solo se cobrará si no pagas al recibir el pedido.
+      </p>
+      <p className="cod-guarantee__hint cod-guarantee__hint--bank">
+        Tu banco lo mostrará como un pago pendiente por ese importe: es la retención,
+        no un cargo. Desaparece sola cuando pagas en efectivo al rider.
       </p>
 
       <label className="cod-guarantee__field">
