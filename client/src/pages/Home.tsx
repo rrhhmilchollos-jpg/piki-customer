@@ -768,7 +768,34 @@ export default function Home() {
                 <button onClick={openAddressDialog} className="mt-7 flex items-center gap-2 text-sm font-semibold text-[#29281e] transition hover:text-black"><MapPin className="h-4 w-4 text-[#171715]" /> Entregando en <span className="border-b border-dashed border-[#171715]/45">{address}</span></button>
               </div>
             </div>
-            <div className="relative min-h-[320px] overflow-hidden bg-[#171715] lg:min-h-full"><div className={`absolute inset-0 ${season === "none" ? "" : "piki-season-hero-motion"}`}>{season !== "none" && <><span className="piki-season-wing piki-season-wing--left" aria-hidden="true" /><span className="piki-season-wing piki-season-wing--right" aria-hidden="true" /></>}<img src={season === "none" ? "/piki-hero.webp" : "/season/christmas-bee-hero.png"} alt={season === "none" ? "Piki: Comida a domicilio: avispa repartidora, comida y app" : "La abeja PIKI en moto con gorro de Papá Noel y mochila de reparto"} width={season === "none" ? undefined : 640} height={season === "none" ? undefined : 854} className={`absolute inset-0 z-[1] h-full w-full transition duration-700 hover:scale-[1.02] ${season === "none" ? "object-cover object-center" : "piki-season-hero-bee object-contain p-4 sm:p-6"}`} /></div><div className="absolute inset-0 bg-gradient-to-r from-[#FFD72E]/18 via-transparent to-[#171715]/15" /><div className="absolute bottom-5 right-5 rounded-2xl bg-[#FFFDF5]/95 p-3.5 shadow-xl backdrop-blur"><div className="flex items-center gap-2"><div className="grid h-9 w-9 place-items-center rounded-xl bg-[#FFD72E] text-[#171715]"><Bike className="h-5 w-5" /></div><div><p className="text-xs font-bold text-[#667267]">{season === "none" ? "Tiempo medio" : "Plan navideño"}</p><p className="text-sm font-extrabold text-[#171715]">{season === "none" ? "Menos de 30 min" : "Consulta tu zona"}</p></div></div></div></div>
+            <div className="piki-hero-mascot-stage relative min-h-[320px] overflow-hidden bg-[#171715] lg:min-h-full">
+              <div className="piki-hero-motion-scene">
+                <div className="piki-hero-speed-lines" aria-hidden="true">
+                  <span className="piki-hero-speed-line piki-hero-speed-line--one" />
+                  <span className="piki-hero-speed-line piki-hero-speed-line--two" />
+                  <span className="piki-hero-speed-line piki-hero-speed-line--three" />
+                </div>
+                <div className="piki-hero-smoke" aria-hidden="true">
+                  <span className="piki-hero-smoke-puff piki-hero-smoke-puff--one" />
+                  <span className="piki-hero-smoke-puff piki-hero-smoke-puff--two" />
+                  <span className="piki-hero-smoke-puff piki-hero-smoke-puff--three" />
+                  <span className="piki-hero-smoke-puff piki-hero-smoke-puff--four" />
+                </div>
+                <div className="piki-hero-vehicle">
+                  {season !== "none" && <><span className="piki-season-wing piki-season-wing--left" aria-hidden="true" /><span className="piki-season-wing piki-season-wing--right" aria-hidden="true" /></>}
+                  <span className="piki-hero-wheel-aura" aria-hidden="true" />
+                  <img
+                    src={season === "none" ? "/piki-mascot.png" : "/season/christmas-bee-hero.png"}
+                    alt={season === "none" ? "La abeja PIKI montada en una scooter amarilla de reparto" : "La abeja PIKI en moto con gorro de Papá Noel y mochila de reparto"}
+                    width={season === "none" ? 1920 : 720}
+                    height={season === "none" ? 1920 : 960}
+                    className={`piki-hero-mascot-image absolute inset-0 z-[1] h-full w-full object-contain p-4 sm:p-6 ${season !== "none" ? "piki-season-hero-bee" : ""}`}
+                  />
+                </div>
+              </div>
+              <div className="absolute inset-0 bg-gradient-to-r from-[#FFD72E]/18 via-transparent to-[#171715]/15" />
+              <div className="absolute bottom-5 right-5 z-10 rounded-2xl bg-[#FFFDF5]/95 p-3.5 shadow-xl backdrop-blur"><div className="flex items-center gap-2"><div className="grid h-9 w-9 place-items-center rounded-xl bg-[#FFD72E] text-[#171715]"><Bike className="h-5 w-5" /></div><div><p className="text-xs font-bold text-[#667267]">{season === "none" ? "Tiempo medio" : "Plan navideño"}</p><p className="text-sm font-extrabold text-[#171715]">{season === "none" ? "Menos de 30 min" : "Consulta tu zona"}</p></div></div></div>
+            </div>
           </div>
 	      </section>
       {!isAuthenticated && activePromotionCampaigns.length > 0 && <section aria-labelledby="promociones-piki" className="mx-auto max-w-7xl px-4 pb-4 sm:px-6 lg:px-8">

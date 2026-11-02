@@ -130,6 +130,36 @@ html[data-piki-season="christmas"] body, html[data-piki-season="three_kings"] bo
 .piki-season-banner-mascot { position: absolute; right: -1rem; bottom: -2.6rem; width: 8rem; height: 8rem; object-fit: contain; opacity: .3; transform: rotate(-7deg); }
 .piki-season-hero { border: 2px solid rgba(184,41,52,.18); background: linear-gradient(120deg, #ffd72e 0%, #ffe77f 52%, #f4c92c 100%) !important; }
 .piki-season-hero-motion { transform-origin: 52% 78%; }
+/* Capas independientes de la mascota: el PNG no se recorta ni se rota. */
+.piki-hero-motion-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: auto;
+  height: min(100%, 42rem);
+  max-width: 100%;
+  aspect-ratio: 1;
+  margin: auto;
+}
+.piki-hero-vehicle { position: absolute; inset: 0; z-index: 2; transform-origin: 51% 72%; will-change: transform; }
+.piki-hero-mascot-image { filter: drop-shadow(0 1.25rem 1.35rem rgba(0,0,0,.24)); }
+.piki-hero-speed-lines, .piki-hero-smoke { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.piki-hero-speed-line { position: absolute; left: 2%; height: 2px; border-radius: 999px; background: rgba(255,244,190,.62); opacity: .22; will-change: transform, opacity; }
+.piki-hero-speed-line--one { top: 64%; width: 23%; animation: piki-hero-speed-line 1.45s ease-out infinite; }
+.piki-hero-speed-line--two { top: 70%; width: 17%; animation: piki-hero-speed-line 1.8s ease-out -.58s infinite; }
+.piki-hero-speed-line--three { top: 75%; width: 27%; animation: piki-hero-speed-line 1.6s ease-out -1.1s infinite; }
+.piki-hero-smoke-puff { position: absolute; left: 15%; top: 65%; width: 10%; aspect-ratio: 1; border-radius: 50%; background: rgba(255,250,227,.83); filter: blur(9px); opacity: .16; will-change: transform, opacity; }
+.piki-hero-smoke-puff--one { animation: piki-hero-smoke 2.8s ease-out infinite; }
+.piki-hero-smoke-puff--two { left: 18%; top: 68%; width: 7%; animation: piki-hero-smoke 2.8s ease-out -.72s infinite; }
+.piki-hero-smoke-puff--three { left: 11%; top: 69%; width: 8%; animation: piki-hero-smoke 2.8s ease-out -1.44s infinite; }
+.piki-hero-smoke-puff--four { left: 20%; top: 63%; width: 6%; animation: piki-hero-smoke 2.8s ease-out -2.12s infinite; }
+.piki-hero-wheel-aura { position: absolute; z-index: 3; left: 13%; top: 59%; width: 27%; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(from 18deg, transparent 0deg 21deg, rgba(255,244,162,.9) 21deg 42deg, transparent 42deg 96deg, rgba(255,255,255,.72) 96deg 117deg, transparent 117deg 185deg, rgba(255,244,162,.88) 185deg 213deg, transparent 213deg 278deg, rgba(255,255,255,.7) 278deg 300deg, transparent 300deg 360deg); -webkit-mask: radial-gradient(circle, transparent 0 53%, #000 56% 68%, transparent 71%); mask: radial-gradient(circle, transparent 0 53%, #000 56% 68%, transparent 71%); opacity: .56; transform-origin: center; will-change: transform; animation: piki-hero-wheel-spin .65s linear infinite; pointer-events: none; }
+@keyframes piki-hero-scooter-rattle { 0%,100% { transform: translate3d(0,0,0) rotate(-.22deg); } 30% { transform: translate3d(1px,-1px,0) rotate(.18deg); } 62% { transform: translate3d(-1px,1px,0) rotate(-.34deg); } 82% { transform: translate3d(2px,0,0) rotate(.12deg); } }
+@keyframes piki-hero-wheel-spin { to { transform: rotate(360deg); } }
+@keyframes piki-hero-smoke { 0% { transform: translate3d(0,0,0) scale(.55); opacity: 0; } 18% { opacity: .45; } 100% { transform: translate3d(-4.25rem,-3rem,0) scale(1.7); opacity: 0; } }
+@keyframes piki-hero-speed-line { 0% { transform: translate3d(2.25rem,0,0); opacity: 0; } 22% { opacity: .5; } 100% { transform: translate3d(-2rem,0,0); opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) { .piki-hero-vehicle { animation: piki-hero-scooter-rattle 1.25s ease-in-out infinite; } }
+@media (prefers-reduced-motion: reduce) { .piki-hero-vehicle, .piki-hero-wheel-aura, .piki-hero-smoke-puff, .piki-hero-speed-line { animation: none !important; } }
 .piki-season-hero-bee { filter: drop-shadow(0 1.25rem 1.35rem rgba(0,0,0,.24)); }
 .piki-season-wing { position: absolute; z-index: 0; display: block; width: 3.4rem; height: 1.55rem; border: 2px solid rgba(255,255,255,.76); background: rgba(255,255,255,.34); border-radius: 100% 20% 100% 20%; filter: blur(.1px); transform-origin: 10% 50%; }
 .piki-season-wing--left { top: 27%; left: 49%; transform: rotate(-31deg); }
