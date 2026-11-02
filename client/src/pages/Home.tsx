@@ -832,6 +832,25 @@ export default function Home() {
         </section>
 
         <section id="restaurantes" className="mx-auto max-w-7xl px-4 pb-28 pt-2 sm:px-6 lg:px-8">
+          <section aria-labelledby="mas-pedidos" className="mt-10">
+            <SectionTitle eyebrow="Los favoritos de Xàtiva" title="Los más pedidos" />
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {["Alibaba Kebab Xàtiva", "Mr Rooster Xàtiva", "Eleven Burgers Xàtiva", "Kings Tacos Xàtiva"].map((nombre) => (
+                <button
+                  key={nombre}
+                  type="button"
+                  onClick={() => { setSearch(nombre); setCategory("Todos"); document.getElementById("catalogo-piki")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
+                  className="group flex items-center justify-between gap-2 rounded-2xl border border-[#e9dfd5] bg-white px-4 py-3 text-left shadow-[0_8px_20px_rgba(54,42,31,.04)] transition hover:border-[#d9c9b6]"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-[13px] font-extrabold text-[#1d2a22]">{nombre}</span>
+                    <span className="text-[11px] font-semibold uppercase tracking-[.12em] text-[#9a8a76]">Pedir ahora</span>
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-[#c8b7a2] transition group-hover:translate-x-0.5" />
+                </button>
+              ))}
+            </div>
+          </section>
           <SectionTitle eyebrow="Ahora cerca de ti" title="Comercios que te lo acercan" action="Ver todos" />
           <div className="mb-7 flex flex-col gap-3 rounded-2xl border border-[#e9dfd5] bg-white p-3 shadow-[0_8px_20px_rgba(54,42,31,.04)] sm:flex-row sm:items-center">
             <div className="flex flex-1 items-center gap-3 rounded-xl bg-[#faf6f0] px-3.5 py-3"><Search className="h-5 w-5 text-[#718073]" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Busca un comercio, producto o categoría" className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-[#9aa49b]" aria-label="Buscar comercios" /></div>
