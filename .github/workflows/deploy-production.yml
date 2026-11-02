@@ -36,10 +36,10 @@ env:
 
 jobs:
   deploy:
-    # Off until the operator sets the repository variable VERCEL_DEPLOY_ENABLED=true
-    # (Settings → Secrets and variables → Actions → Variables). Without this gate
-    # every push would end red only because the token is not configured yet.
-    if: ${{ vars.VERCEL_DEPLOY_ENABLED == 'true' }}
+    # El despliegue corre siempre: el dominio público lo sirve Vercel y sin esto
+    # los arreglos se quedan en el repositorio. Si faltan secretos, el paso
+    # "Check required secrets" falla con el motivo exacto.
+    if: ${{ vars.VERCEL_DEPLOY_ENABLED != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
