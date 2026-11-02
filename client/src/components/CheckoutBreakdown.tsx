@@ -47,7 +47,7 @@ export function CheckoutBreakdown({ subtotalCents, deliveryFeeCents, serviceFeeC
         <span className="text-2xl font-black leading-none text-[#171715]">{euros.format(total / 100)}</span>
       </div>
       <p className="mt-2 text-[11px] font-bold leading-relaxed text-[#69766c]">
-        {deliveryFeeCents === 0 ? "Envío gratis incluido" : `Incluye ${euros.format(deliveryFeeCents / 100)} de envío`}
+        {deliveryFeeCents === 0 ? "Envío gratis incluido" : `Incluye ${euros.format(deliveryFeeCents / 100)} de envío`}{serviceFeeCents > 0 ? ` y ${euros.format(serviceFeeCents / 100)} de gestión` : ""}
         {discount > 0 ? ` · ${euros.format(discount / 100)} de crédito PIKI aplicado` : ""}
       </p>
       <p className="mt-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[#16856f]">

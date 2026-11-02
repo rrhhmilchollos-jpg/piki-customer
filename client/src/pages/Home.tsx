@@ -545,10 +545,13 @@ export default function Home() {
     ? Math.max(0, Math.min(1, cartRestaurant.commissionRateBps / 10_000))
     : 0.18;
   const partnerSubtotal = subtotal / (1 + partnerCommissionRate);
+  // Envío y gestión salen de la política de cobertura del servidor
+  // (Xàtiva: 2,99 € de envío y 0,79 € de gestión). El total de la cesta tiene
+  // que ser exactamente el que se cobra en el checkout.
   const deliveryFee = cart.length ? 2.99 : 0;
-  const serviceFee = 0;
+  const serviceFee = cart.length ? 0.79 : 0;
   const commission = subtotal - partnerSubtotal;
-  const total = subtotal + deliveryFee;
+  const total = subtotal + deliveryFee + serviceFee;
   const CASH_LIMIT_EUR = 48.99;
   const cashWithinLimit = total <= CASH_LIMIT_EUR;
   const cashPaymentAllowed = cartRestaurant?.cashPaymentsEnabled === true;
