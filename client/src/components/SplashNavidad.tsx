@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const MIN_VISIBLE_MS = 1200;
 
@@ -9,9 +9,16 @@ const MIN_VISIBLE_MS = 1200;
  * que se lean nítidos en cualquier pantalla: uno sobre el gorro de Papá Noel y
  * otro en el lateral de la mochila de reparto. Si mañana cambia la ilustración,
  * los rótulos siguen sirviendo.
+ *
+ * El temporizador se monta UNA sola vez. Antes dependía de `onDone`, que el
+ * padre pasa como función nueva en cada render: como la app se re-renderiza de
+ * forma continua (catálogo en vivo, sesión, carrito), el efecto se rehacía y el
+ * contador volvía a empezar, dejando la pantalla de carga eterna.
  */
 export default function SplashNavidad({ onDone }: { onDone?: () => void }) {
   const [hidden, setHidden] = useState(false);
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
 
   useEffect(() => {
     const reduce =
@@ -22,13 +29,23 @@ export default function SplashNavidad({ onDone }: { onDone?: () => void }) {
     const timer = window.setTimeout(
       () => {
         setHidden(true);
-        onDone?.();
+        onDoneRef.current?.();
       },
       reduce ? 400 : MIN_VISIBLE_MS,
     );
 
-    return () => window.clearTimeout(timer);
-  }, [onDone]);
+    // Red de seguridad: si por cualquier motivo el temporizador no dispara
+    // (pestaña en segundo plano, Suspense interrumpido), el splash se retira.
+    const failsafe = window.setTimeout(() => {
+      setHidden(true);
+      onDoneRef.current?.();
+    }, MIN_VISIBLE_MS + 2500);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(failsafe);
+    };
+  }, []);
 
   if (hidden) return null;
 
@@ -43,40 +60,28 @@ export default function SplashNavidad({ onDone }: { onDone?: () => void }) {
         {Array.from({ length: 18 }).map((_, index) => (
           <span
             key={index}
-            className="absolute block h-1.5 w-1.5 rounded-full bg-white/80"
+            className="piki-snow absolute block rounded-full bg-white/70"
             style={{
               left: `${(index * 37) % 100}%`,
-              animation: `piki-snow ${6 + (index % 5)}s linear ${index * 0.35}s infinite`,
+              animationDelay: `${(index % 6) * 0.6}s`,
+              width: `${6 + (index % 4) * 2}px`,
+              height: `${6 + (index % 4) * 2}px`,
             }}
           />
         ))}
       </div>
-
-      <div className="relative flex flex-col items-center px-6 text-center">
-        <div className="relative">
+      <div className="relative flex flex-col items-center gap-6 px-6 text-center">
+        <div className="relative w-[260px] max-w-[70vw] sm:w-[320px]">
           <img
             src="/season/christmas-bee-hero.png"
-            alt="Abeja PIKI con gorro de Papá Noel y mochila de reparto"
-            className="h-44 w-auto drop-shadow-[0_16px_28px_rgba(0,0,0,.18)] motion-safe:animate-[piki-bob_3s_ease-in-out_infinite]"
-            width={256}
-            height={256}
+            alt="La abeja PIKI en su moto con gorro de Papá Noel y mochila de reparto"
+            className="w-full drop-shadow-[0_18px_30px_rgba(0,0,0,0.18)]"
+            width={640}
+            height={640}
+            decoding="async"
           />
-
-          <span className="absolute left-1/2 top-0 -translate-x-1/2 -rotate-6 rounded-md bg-white px-2 py-0.5 text-[10px] font-extrabold tracking-[.18em] text-[#171715] shadow">
-            PIKI
-          </span>
-
-          <span className="absolute right-0 top-1/2 -translate-y-1/2 rotate-3 rounded-md bg-[#171715] px-2 py-0.5 text-[10px] font-extrabold tracking-[.18em] text-[#ffd72e] shadow">
-            PIKI
-          </span>
         </div>
-
-        <p className="mt-6 font-display text-2xl font-semibold text-[#171715]">Navidad con PIKI</p>
-        <p className="mt-1 text-sm font-semibold text-[#171715]/70">Preparando tu pedido…</p>
-
-        <div className="mt-5 h-1.5 w-40 overflow-hidden rounded-full bg-[#171715]/15">
-          <div className="h-full w-1/2 rounded-full bg-[#171715] motion-safe:animate-[piki-progress_1.2s_ease-in-out_infinite]" />
-        </div>
+        <p className="text-[13px] font-black uppercase tracking-[0.32em] text-[#1a1a1a]">Navidad con PIKI</p>
       </div>
     </div>
   );
