@@ -30,9 +30,17 @@ on:
         required: false
         default: ""
       publish:
-        description: "Upload to Play internal testing"
+        description: "Upload to Google Play"
         type: boolean
         default: false
+      track:
+        description: "Play track (internal, alpha, beta, production)"
+        required: false
+        default: "internal"
+      status:
+        description: "Release status (draft, completed, inProgress)"
+        required: false
+        default: "completed"
 
 permissions:
   contents: read
@@ -152,5 +160,5 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.pikidelivery.customer
           releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
-          track: internal
-          status: completed
+          track: ${{ inputs.track || 'internal' }}
+          status: ${{ inputs.status || 'completed' }}
