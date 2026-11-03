@@ -153,6 +153,27 @@ function CardForm({
 
   return (
     <form className="cod-guarantee" onSubmit={handleSubmit}>
+      <fieldset className="cod-method-selector" disabled={done || submitting}>
+        <legend>¿Cómo vas a pagar este pedido?</legend>
+        <button
+          type="button"
+          className={`cod-method-option ${method === "cash" ? "is-selected" : ""}`}
+          aria-pressed={method === "cash"}
+          onClick={() => setMethod("cash")}
+        >
+          <strong>Efectivo al recibir</strong>
+          <span>Pagas {formatEuros(totalCents)} al rider. La tarjeta solo queda como garantía y se libera al entregar.</span>
+        </button>
+        <button
+          type="button"
+          className={`cod-method-option ${method === "card" ? "is-selected" : ""}`}
+          aria-pressed={method === "card"}
+          onClick={() => setMethod("card")}
+        >
+          <strong>Tarjeta ahora</strong>
+          <span>Te cobramos {formatEuros(totalCents)} hoy. Al recibir el pedido no pagas nada más.</span>
+        </button>
+      </fieldset>
       <h3>Confirma tu tarjeta para pagar en efectivo</h3>
       <p className="cod-guarantee__hint">
         No te cobramos nada ahora. Retenemos {formatEuros(totalCents)} en tu tarjeta como
