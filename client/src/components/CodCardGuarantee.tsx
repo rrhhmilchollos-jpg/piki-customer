@@ -71,6 +71,7 @@ function CardForm({
 }: CodCardGuaranteeProps & { authorizeEndpoint: string }) {
   const stripe = useStripe();
   const elements = useElements();
+  const [method, setMethod] = useState<"cash" | "card">("cash");
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -88,7 +89,7 @@ function CardForm({
         const response = await fetch(authorizeEndpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json", ...(authHeaders ?? {}) },
-          body: JSON.stringify({ orderId, orderCode: orderCode ?? undefined, amountCents: totalCents }),
+          body: JSON.stringify({ orderId, orderCode: orderCode ?? undefined, amountCents: totalCents, paymentMethod: method }),
         });
         const payload = (await response.json()) as {
           clientSecret?: string;
@@ -108,19 +109,23 @@ function CardForm({
         }
 
         const intent = result.paymentIntent;
-        // Una garantía tiene que quedar en `requires_capture`. Cualquier otro
-        // estado final significa que el banco ha movido dinero: se avisa en vez
-        // de dar el pedido por bueno.
-        if (intent?.status === "succeeded") {
+        // Con tarjeta el cobro es el resultado esperado; con efectivo la tarjeta
+        // solo garantiza, así que un cobro sería un error y se avisa.
+        if (method === "cash" && intent?.status === "succeeded") {
           throw new Error(
             `Se ha cobrado ${formatEuros(totalCents)} en lugar de retenerlo. Escríbenos y lo devolvemos hoy mismo.`,
           );
         }
+        if (method === "card" && intent?.status !== "succeeded" && intent?.status !== "processing") {
+          throw new Error("El pago con tarjeta no se ha completado. Prueba con otra tarjeta o elige efectivo.");
+        }
         setDone(true);
         setMessage(
-          intent?.status === "requires_capture"
-            ? `Listo. Hemos retenido ${formatEuros(totalCents)} en tu tarjeta; solo se cobrará si no pagas al recibir.`
-            : "Listo. Tu pedido está confirmado.",
+          method === "card"
+            ? `Pagado. Te hemos cobrado ${formatEuros(totalCents)}; al recibir el pedido no tendrás que pagar nada.`
+            : intent?.status === "requires_capture"
+              ? `Listo. Hemos retenido ${formatEuros(totalCents)} en tu tarjeta; solo se cobrará si no pagas al recibir.`
+              : "Listo. Tu pedido está confirmado.",
         );
         if (payload.paymentIntentId) onAuthorized?.(payload.paymentIntentId);
         else if (intent?.id) onAuthorized?.(intent.id);
