@@ -153,7 +153,18 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-      - name: Publish to Play internal testing
+      - name: Play credentials preflight
+        if: ${{ inputs.publish }}
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$PLAY_JSON" ]; then
+            echo "::error::Falta el secreto PLAY_SERVICE_ACCOUNT_JSON. Crea una cuenta de servicio en Google Cloud con la Google Play Android Developer API habilitada, invítala en Play Console con permiso de lanzamientos y guarda el JSON como secreto del repositorio."
+            exit 1
+          fi
+          printf '%s' "$PLAY_JSON" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("Cuenta de servicio:", d.get("client_email")); assert d.get("type")=="service_account"'
+          echo "Credencial de Play en formato correcto"
+      - name: Publish to Play
         if: ${{ inputs.publish }}
         uses: r0adkll/upload-google-play@v1
         with:
