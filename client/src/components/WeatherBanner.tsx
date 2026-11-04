@@ -65,6 +65,11 @@ export function WeatherBanner() {
           {weather.label}{weather.temperatureC !== null ? ` · ${Math.round(weather.temperatureC)} °C` : ""}
         </p>
         <p className="mt-1 text-xs leading-relaxed text-[#3f4a42]">{weather.banner}</p>
+        {weather.source === "open-meteo" && (
+          <p className="mt-1 text-[10px] text-[#69766c]">
+            Datos meteorológicos: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Open-Meteo</a>
+          </p>
+        )}
       </div>
       <button
         type="button"

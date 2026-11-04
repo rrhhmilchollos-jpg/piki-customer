@@ -13,6 +13,7 @@ import AvailabilityBanner from "@/components/AvailabilityBanner";
 import { PostOrderClub } from "@/components/PostOrderClub";
 import { CheckoutBreakdown } from "@/components/CheckoutBreakdown";
 import { WeatherBanner } from "@/components/WeatherBanner";
+import { PikiPassBanner } from "@/components/PikiPassBanner";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { activePromotionCampaigns } from "@/lib/promotions";
 import { customerPollingInterval, isAbortError } from "@/lib/polling";
@@ -751,6 +752,7 @@ export default function Home() {
       <AvailabilityBanner />
 
       <main><div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8"><InstallAppBanner service="delivery" /><SeasonBanner onExplore={() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })} />
+      <PikiPassBanner isAuthenticated={isAuthenticated} />
       <WeatherBanner /></div>
         <section className="piki-grid px-4 pb-8 pt-6 sm:px-6 lg:px-8 lg:pb-12 lg:pt-9">
           <div className="piki-season-hero mx-auto grid max-w-7xl overflow-hidden rounded-[2rem] bg-[#FFD72E] shadow-[0_24px_60px_rgba(31,43,33,.18)] lg:grid-cols-[1.02fr_.98fr]">
