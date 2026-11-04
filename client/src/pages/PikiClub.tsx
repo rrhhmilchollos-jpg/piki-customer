@@ -206,10 +206,8 @@ export default function PikiClub() {
               <h2 className="mt-1 text-xl font-black">{pass?.active ? "Pass activo" : "Envíos gratis desde 10 €"}</h2>
               <p className="mt-1 max-w-md text-xs leading-relaxed text-[#5c574f]">
                 {pass?.active
-                  ? pass.trialEndsAt && new Date(pass.trialEndsAt).getTime() > now
-                    ? `Estás en los 30 días gratis. Después, ${formatEuros(pass.priceCents)}/mes.`
-                    : `Se renueva por ${formatEuros(pass.priceCents)}/mes. Cancela cuando quieras.`
-                  : `30 días gratis y después ${formatEuros(pass?.priceCents || 499)}/mes. Sin permanencia.`}
+                  ? `Se renueva por ${formatEuros(pass.priceCents)}/mes. Cancela cuando quieras.`
+                  : `${formatEuros(pass?.priceCents || 499)}/mes desde el primer día. Sin permanencia.`}
               </p>
             </div>
             {pass?.active ? <Check className="h-6 w-6 shrink-0 text-[#16856f]" /> : <Crown className="h-6 w-6 shrink-0 text-[#8b7110]" />}
@@ -223,7 +221,7 @@ export default function PikiClub() {
             ) : (
               <>
                 <button onClick={() => subscribe("subscription")} disabled={busy === "subscription"} className="rounded-xl bg-[#171715] px-4 py-2.5 text-xs font-black text-white disabled:opacity-60">
-                  {busy === "subscription" ? "Abriendo pago…" : "Empezar 30 días gratis"}
+                  {busy === "subscription" ? "Abriendo pago…" : "Activar PIKI Pass"}
                 </button>
                 <button onClick={() => subscribe("one_off")} disabled={busy === "one_off"} className="rounded-xl border border-[#171715] px-4 py-2.5 text-xs font-black disabled:opacity-60">
                   {busy === "one_off" ? "Abriendo pago…" : "Pagar 30 días sin suscripción"}

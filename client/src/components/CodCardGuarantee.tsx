@@ -17,6 +17,7 @@ import {
   useElements,
   useStripe,
 } from "@stripe/react-stripe-js";
+import { hasFirstAndLastName } from "@/lib/cardholderName";
 
 export interface CodCardGuaranteeProps {
   orderId: string;
@@ -58,10 +59,6 @@ function formatEuros(cents: number): string {
   return new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(
     cents / 100,
   );
-}
-
-export function hasFirstAndLastName(value: string): boolean {
-  return value.trim().split(/\s+/).filter(Boolean).length >= 2;
 }
 
 function CardForm({
