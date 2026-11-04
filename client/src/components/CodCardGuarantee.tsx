@@ -72,6 +72,7 @@ function CardForm({
   const stripe = useStripe();
   const elements = useElements();
   const [method, setMethod] = useState<"cash" | "card">("cash");
+  const [cardholderName, setCardholderName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -82,6 +83,12 @@ function CardForm({
       if (!stripe || !elements || submitting) return;
       const card = elements.getElement(CardElement);
       if (!card) return;
+
+      const normalizedCardholderName = cardholderName.trim();
+      if (!normalizedCardholderName) {
+        setMessage("Introduce el nombre real del titular de la tarjeta");
+        return;
+      }
 
       setSubmitting(true);
       setMessage(null);
@@ -101,7 +108,10 @@ function CardForm({
         }
 
         const result = await stripe.confirmCardPayment(payload.clientSecret, {
-          payment_method: { card },
+          payment_method: {
+            card,
+            billing_details: { name: normalizedCardholderName },
+          },
         });
 
         if (result.error) {
@@ -142,10 +152,10 @@ function CardForm({
       orderCode,
       stripe,
       elements,
+      cardholderName,
       submitting,
       authorizeEndpoint,
       authHeaders,
-      totalCents,
       onAuthorized,
       onError,
     ],
@@ -185,10 +195,24 @@ function CardForm({
       </p>
 
       <label className="cod-guarantee__field">
-        <span>Número de tarjeta</span>
+        <span>Datos de la tarjeta</span>
         <div className="cod-guarantee__card">
           <CardElement options={CARD_ELEMENT_OPTIONS} />
         </div>
+      </label>
+
+      <label className="cod-guarantee__field">
+        <span>Nombre real del titular</span>
+        <input
+          type="text"
+          value={cardholderName}
+          onChange={(event) => setCardholderName(event.target.value)}
+          placeholder="Tal como aparece en la tarjeta"
+          autoComplete="cc-name"
+          autoCapitalize="words"
+          required
+          aria-label="Nombre real del titular de la tarjeta"
+        />
       </label>
 
       <button type="submit" className="cod-guarantee__submit" disabled={!stripe || submitting || done}>

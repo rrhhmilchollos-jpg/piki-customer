@@ -222,6 +222,9 @@ html[data-piki-season="christmas"] .piki-season-checkout-note, html[data-piki-se
 .cod-guarantee__hint{margin:0;font-size:.82rem;line-height:1.35;color:#5c665c}
 .cod-guarantee__field{display:flex;flex-direction:column;gap:.35rem;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:#7a857a}
 .cod-guarantee__card{border:1px solid #d8d6c8;border-radius:.85rem;background:#fff;padding:.85rem .9rem;min-height:2.9rem;display:flex;align-items:center}
+.cod-guarantee__field input{border:1px solid #d8d6c8;border-radius:.85rem;background:#fff;color:#111827;font-size:1rem;font-weight:500;letter-spacing:normal;text-transform:none;padding:.85rem .9rem;min-height:2.9rem;outline:none}
+.cod-guarantee__field input::placeholder{color:#9ca3af}
+.cod-guarantee__field input:focus{border-color:#1d231d;box-shadow:0 0 0 3px rgb(29 35 29 / 12%)}
 .cod-guarantee__submit{width:100%;border:0;border-radius:999px;background:#ffd72e;color:#111;font-size:.95rem;font-weight:800;padding:.9rem 1rem;cursor:pointer;transition:transform .12s ease,filter .12s ease}
 .cod-guarantee__submit:hover:not(:disabled){filter:brightness(.96);transform:translateY(-1px)}
 .cod-guarantee__submit:disabled{opacity:.65;cursor:progress}
