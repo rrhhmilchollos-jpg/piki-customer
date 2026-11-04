@@ -13,6 +13,7 @@ export async function createCheckoutSession(input: {
   customerOpenId?: string | null;
   customerName?: string | null;
   customerEmail?: string | null;
+  preferredPaymentMethod?: "card" | "bizum";
 }) {
   if (!stripe) throw new Error("Stripe no está configurado todavía");
   const metadata = {
@@ -33,7 +34,7 @@ export async function createCheckoutSession(input: {
     mode: "payment",
     // Stripe handles Bizum's customer identification; PIKI never stores or
     // displays the merchant's phone number in the checkout form.
-    payment_method_types: ["card", "bizum"],
+    payment_method_types: input.preferredPaymentMethod === "bizum" ? ["bizum"] : ["card", "bizum"],
     line_items: lineItems,
     allow_promotion_codes: true,
     customer_email: input.customerEmail ?? undefined,

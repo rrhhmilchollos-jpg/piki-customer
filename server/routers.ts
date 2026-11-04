@@ -107,6 +107,7 @@ const basketInput = z.object({
   total: z.number().positive().optional(),
   customerName: z.string().max(160).optional(),
   paymentMethod: z.enum(["cash", "stripe", "bizum_manual"]).default("stripe"),
+  paymentPreference: z.enum(["card", "bizum"]).optional(),
   scheduledFor: z.string().datetime().optional(),
   origin: z.string().url().optional(),
   deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).optional(),
@@ -389,6 +390,7 @@ export const appRouter = router({
           customerOpenId: ctx.user?.openId,
           customerName: ctx.user?.name,
           customerEmail: ctx.user?.email,
+          preferredPaymentMethod: input.paymentPreference,
         });
         await updateOrderRecord(code, {
           stripeCheckoutSessionId: session.id,

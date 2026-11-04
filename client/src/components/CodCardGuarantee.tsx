@@ -60,6 +60,10 @@ function formatEuros(cents: number): string {
   );
 }
 
+export function hasFirstAndLastName(value: string): boolean {
+  return value.trim().split(/\s+/).filter(Boolean).length >= 2;
+}
+
 function CardForm({
   orderId,
   orderCode,
@@ -85,8 +89,8 @@ function CardForm({
       if (!card) return;
 
       const normalizedCardholderName = cardholderName.trim();
-      if (!normalizedCardholderName) {
-        setMessage("Introduce el nombre real del titular de la tarjeta");
+      if (!hasFirstAndLastName(normalizedCardholderName)) {
+        setMessage("Introduce al menos el nombre y el apellido del titular de la tarjeta");
         return;
       }
 
@@ -211,6 +215,8 @@ function CardForm({
           autoComplete="cc-name"
           autoCapitalize="words"
           required
+          minLength={5}
+          aria-invalid={Boolean(cardholderName) && !hasFirstAndLastName(cardholderName)}
           aria-label="Nombre real del titular de la tarjeta"
         />
       </label>
