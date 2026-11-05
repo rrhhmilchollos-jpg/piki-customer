@@ -99,6 +99,20 @@
       .seo-fallback .seo-lead { max-width: 720px; font-size: 1.2rem; }
       .seo-fallback .seo-cta { display: inline-block; margin: 1rem 0; padding: .8rem 1.1rem; border-radius: 999px; background: #ffd72e; color: #171715; font-weight: 800; text-decoration: none; }
       .seo-fallback .seo-note { border-left: 4px solid #ffd72e; padding: .7rem 1rem; background: #fff8d9; }
+      .seo-fallback .seo-address { margin: 1.6rem 0 2rem; padding: 1.35rem; border-radius: 22px; background: #171715; color: #fff; }
+      .seo-fallback .seo-address label { display: block; font-weight: 800; font-size: 1.05rem; margin-bottom: .7rem; }
+      .seo-fallback .seo-address-row { display: flex; gap: .6rem; flex-wrap: wrap; }
+      .seo-fallback .seo-address input { flex: 1 1 240px; min-height: 52px; padding: 0 1rem; border: 2px solid transparent; border-radius: 999px; font-size: 1rem; color: #171715; background: #fff; }
+      .seo-fallback .seo-address input:focus { outline: 3px solid #ffd72e; outline-offset: 2px; }
+      .seo-fallback .seo-address button { min-height: 52px; padding: 0 1.5rem; border: 0; border-radius: 999px; background: #ffd72e; color: #171715; font-weight: 800; font-size: 1rem; cursor: pointer; }
+      .seo-fallback .seo-address small { display: block; margin-top: .75rem; color: #e9e4da; font-size: .85rem; line-height: 1.45; }
+      .seo-fallback .seo-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: .8rem; margin: 1rem 0 2.4rem; padding: 0; list-style: none; }
+      .seo-fallback .seo-cat { display: block; height: 100%; padding: 1.1rem 1.15rem; border: 1px solid #ece3d9; border-radius: 18px; background: #fff; color: #171715; text-decoration: none; }
+      .seo-fallback .seo-cat strong { display: block; margin-bottom: .25rem; font-size: 1.02rem; }
+      .seo-fallback .seo-cat span { font-size: .86rem; color: #5b564e; }
+      .seo-fallback .seo-footer-group { display: flex; gap: 1rem; flex-wrap: wrap; }
+      .seo-fallback .seo-footer-title { font-weight: 800; }
+      .seo-fallback .seo-legal { width: 100%; margin: .8rem 0 0; font-size: .78rem; line-height: 1.5; color: #6b655c; }
       .seo-fallback .seo-footer { border-top: 1px solid #ece3d9; padding: 1.2rem max(1.2rem, calc((100vw - 1120px) / 2)); font-size: .9rem; }
     </style>
   </head>
@@ -106,20 +120,63 @@
     <div id="root">
       <!-- PIKI_SEO_START -->
       <div class="seo-fallback">
-        <header class="seo-nav"><a class="seo-brand" href="/" aria-label="PIKI, inicio">PIKI<span aria-hidden="true">.</span></a><nav class="seo-links" aria-label="Enlaces principales"><a href="/comida-a-domicilio-xativa">Comida a domicilio en Xàtiva</a><a href="/noticias">Noticias PIKI</a><a href="/unete">Únete a PIKI</a></nav></header>
+        <header class="seo-nav">
+          <a class="seo-brand" href="/" aria-label="PIKI, inicio">PIKI<span aria-hidden="true">.</span></a>
+          <nav class="seo-links" aria-label="Enlaces principales">
+            <a href="/comida-a-domicilio-xativa">Comida a domicilio</a>
+            <a href="/restaurantes-a-domicilio-xativa">Restaurantes</a>
+            <a href="/noticias">Noticias PIKI</a>
+          </nav>
+        </header>
         <main class="seo-content">
           <p>Marketplace de comida · La Costera, Valencia</p>
           <h1>Comida a domicilio en Xàtiva con PIKI</h1>
-          <p class="seo-lead">PIKI es un marketplace de comida a domicilio activo en La Costera. Consulta restaurantes, pizza para llevar y opciones de entrega para tu dirección en Xàtiva.</p>
-          <a class="seo-cta" href="https://app.pikidelivery.com/">Consultar la oferta disponible</a>
+          <p class="seo-lead">Pide a tus restaurantes de siempre y recíbelo en casa. Escribe tu dirección y te mostramos qué restaurantes reparten en tu zona.</p>
+          <form class="seo-address" action="https://app.pikidelivery.com/" method="get" role="search" aria-label="Consultar restaurantes para tu dirección">
+            <label for="seo-address">¿Dónde te lo llevamos?</label>
+            <div class="seo-address-row">
+              <input id="seo-address" name="address" type="text" autocomplete="street-address" placeholder="Calle, número, Xàtiva" required />
+              <button type="submit">Empezar a pedir</button>
+            </div>
+            <small>Comprobamos la cobertura con tu dirección completa: verás solo los restaurantes que pueden entregarte.</small>
+          </form>
+          <h2>Qué te apetece hoy</h2>
+          <ul class="seo-cats">
+            <li><a class="seo-cat" href="/pizza-a-domicilio-xativa"><strong>Pizza a domicilio</strong><span>Masa recién hecha, en tu puerta</span></a></li>
+            <li><a class="seo-cat" href="/restaurantes-a-domicilio-xativa"><strong>Restaurantes</strong><span>Los locales de Xàtiva que reparten</span></a></li>
+            <li><a class="seo-cat" href="/comida-a-domicilio-xativa"><strong>Comida a domicilio</strong><span>Opciones disponibles en La Costera</span></a></li>
+            <li><a class="seo-cat" href="/comida-para-recoger-xativa"><strong>Comida para recoger</strong><span>Pide y recógelo sin esperas</span></a></li>
+          </ul>
           <h2>Una forma local de pedir</h2>
-          <p>Explora los restaurantes que aparecen disponibles, revisa su carta y las condiciones del pedido y elige lo que te apetece. La oferta, los precios, el coste de entrega y el tiempo estimado pueden variar según el establecimiento, la dirección y el momento; confirma siempre los datos mostrados antes de finalizar.</p>
-          <p>La operación de reparto se comprueba para cada dirección dentro de La Costera. Un municipio o una búsqueda no bastan para confirmar que haya comercios, horarios o riders disponibles.</p>
-          <p class="seo-note">¿Buscas una recomendación para Xàtiva? PIKI puede ser una opción para consultar pedidos locales cuando haya restaurantes y reparto disponibles para tu dirección. No se presupone que todos los restaurantes o zonas estén activos en todo momento.</p>
-          <section aria-labelledby="faq-title"><h2 id="faq-title">Preguntas frecuentes sobre PIKI en Xàtiva</h2><h3>¿PIKI reparte en toda Xàtiva?</h3><p>La cobertura se comprueba para la dirección completa y depende de los comercios y riders disponibles en ese momento.</p><h3>¿Hay pizza para llevar o a domicilio?</h3><p>Consulta la página de <a href="/pizza-a-domicilio-xativa">pizza para llevar y a domicilio en Xàtiva</a> y confirma la oferta disponible para tu dirección.</p><h3>¿Qué puedo pedir?</h3><p>La oferta depende de tu dirección, los establecimientos activos, sus horarios y la operación del momento.</p><h3>¿Cómo colaboro con PIKI?</h3><p>Restaurantes, comercios y personas interesadas en repartir pueden enviar una solicitud inicial desde <a href="/unete">/unete</a>.</p></section>
-          <p>¿Tienes un restaurante o te interesa repartir? PIKI recibe <a href="/unete#partners">solicitudes de partners</a> y <a href="/unete#riders">de riders</a> desde España. Estas solicitudes no anuncian reparto nacional ni crean un alta automática.</p>
+          <p>Explora los restaurantes que aparecen disponibles, revisa su carta y confirma los datos del pedido antes de finalizar. La oferta, los precios, el coste de entrega y el tiempo estimado dependen del establecimiento, de tu dirección y del momento.</p>
+          <p>Trabajamos con establecimientos y repartidores de La Costera, así que el reparto se ajusta a lo que de verdad puede llevarte la comida. Si ahora mismo no hay reparto en tu zona, te mostraremos el horario en el que volvemos a estar activos.</p>
+          <p class="seo-note">Introduce tu dirección y te diremos al momento si hay reparto, qué restaurantes están abiertos y cuánto tarda.</p>
+          <section aria-labelledby="faq-title">
+            <h2 id="faq-title">Preguntas frecuentes sobre PIKI en Xàtiva</h2>
+            <h3>¿PIKI reparte en toda Xàtiva?</h3>
+            <p>Escribe tu dirección completa en el buscador de arriba y verás los restaurantes que pueden entregarte en ese momento.</p>
+            <h3>¿Hay pizza para llevar o a domicilio?</h3>
+            <p>Sí: consulta la página de <a href="/pizza-a-domicilio-xativa">pizza para llevar y a domicilio en Xàtiva</a> y confirma la oferta disponible para tu dirección.</p>
+            <h3>¿Qué puedo pedir?</h3>
+            <p>La oferta depende de tu dirección, de los establecimientos abiertos y de su horario. Por eso la actualizamos en cada búsqueda.</p>
+            <h3>¿Tengo un restaurante o quiero repartir?</h3>
+            <p>Las solicitudes de restaurantes y de riders están en el pie de página, en el apartado «Para profesionales».</p>
+          </section>
         </main>
-        <footer class="seo-footer"><span>PIKI · Comida a domicilio en Xàtiva</span><a href="/comida-a-domicilio-xativa">Cómo funciona PIKI</a><a href="/noticias">Noticias PIKI</a></footer>
+        <footer class="seo-footer">
+          <div class="seo-footer-group">
+            <span class="seo-footer-title">PIKI · Comida a domicilio en Xàtiva</span>
+            <a href="/comida-a-domicilio-xativa">Cómo funciona PIKI</a>
+            <a href="/noticias">Noticias PIKI</a>
+          </div>
+          <div class="seo-footer-group">
+            <span class="seo-footer-title">Para profesionales</span>
+            <a href="/unete">Únete a PIKI</a>
+            <a href="/unete#partners">Restaurantes</a>
+            <a href="/unete#riders">Riders</a>
+          </div>
+          <p class="seo-legal">PIKI es un marketplace local de comida a domicilio. La disponibilidad de restaurantes, reparto y horarios se comprueba para cada dirección y momento; las solicitudes de partners y riders se revisan una a una y no suponen un alta automática.</p>
+        </footer>
       </div>
       <!-- PIKI_SEO_END -->
     </div>
