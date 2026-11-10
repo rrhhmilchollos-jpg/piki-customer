@@ -33,7 +33,7 @@ export const promotionCampaigns: PromotionCampaign[] = [
     eyebrow: "Oferta de lanzamiento · 28 oct–4 nov",
     title: "Envío gratis durante una semana",
     description: "Del 28 de octubre al 4 de noviembre, disfruta de envío gratis en los partners participantes de tu zona.",
-    finePrint: "Después del 4 de noviembre se aplicará automáticamente la tarifa habitual de 2,99 €. Alibaba Kebab Xàtiva y Mr Rooster Kebab Xàtiva mantienen sus condiciones B2B Gold.",
+    finePrint: "Se aplicará automáticamente la tarifa estándar de 3,99 €. Las condiciones promocionales que correspondan se mostrarán en el checkout.",
     ctaLabel: "Ver comercios",
     startsAt: "2026-10-28T00:00:00+02:00",
     endsAt: "2026-11-04T00:00:00+01:00",

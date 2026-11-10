@@ -244,8 +244,7 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
   const clickable = orderable || localDirectory;
   const unavailableMessage = restaurantUnavailableMessage(restaurant);
   const hasRating = typeof restaurant.rating === "number" && Number.isFinite(restaurant.rating);
-  const hasFee = typeof restaurant.fee === "number" && Number.isFinite(restaurant.fee);
-  const hasDeliveryDetails = Boolean(restaurant.eta) || hasFee;
+  const hasDeliveryDetails = Boolean(restaurant.eta);
   const schedule = publishedHoursLabel(restaurant);
 
   const content = (
@@ -286,8 +285,6 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
         {hasDeliveryDetails && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#efe8df] pt-3 text-xs font-semibold text-[#506056]">
             {restaurant.eta && <span className="flex items-center gap-1"><Bike className="h-3.5 w-3.5 text-[#dc5c35]" /> {restaurant.eta}</span>}
-            {restaurant.eta && hasFee && <span className="h-1 w-1 rounded-full bg-[#b7c0b8]" />}
-            {restaurant.freeDeliveryEligible ? <span className="font-extrabold text-[#b56a1f]">Envío gratis · primeros {restaurant.freeDeliveryOrdersRemaining ?? 30}</span> : hasFee && <span>{restaurant.fee === 0 ? "Envío gratis" : `Envío ${money.format(restaurant.fee!)}`}</span>}
           </div>
         )}
       </div>
@@ -548,9 +545,9 @@ export default function Home() {
     : 0.18;
   const partnerSubtotal = subtotal / (1 + partnerCommissionRate);
   // Envío y gestión salen de la política de cobertura del servidor
-  // (Xàtiva: 2,99 € de envío y 0,79 € de gestión). El total de la cesta tiene
+  // (Xàtiva: 3,99 € de envío y 0,79 € de gestión). El total de la cesta tiene
   // que ser exactamente el que se cobra en el checkout.
-  const deliveryFee = cart.length ? 2.99 : 0;
+  const deliveryFee = cart.length ? 3.99 : 0;
   const serviceFee = cart.length ? 0.79 : 0;
   const commission = subtotal - partnerSubtotal;
   const total = subtotal + deliveryFee + serviceFee;
@@ -945,7 +942,7 @@ export default function Home() {
                       </span>
                     )}
                     {selectedRestaurant.eta && <span>{selectedRestaurant.eta}</span>}
-                    {typeof selectedRestaurant.fee === "number" && <span>{selectedRestaurant.fee === 0 ? "Envío gratis" : `Envío ${money.format(selectedRestaurant.fee)}`}</span>}
+                    {typeof selectedRestaurant.fee === "number" && <span>Envío {money.format(3.99)}</span>}
                   </div>
                 )}
               </div>

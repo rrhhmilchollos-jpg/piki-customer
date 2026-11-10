@@ -215,11 +215,10 @@ export function mapPublicCatalogueRestaurant(
   const name = stringValue(value.name, 160);
   if (!id || !name) return null;
 
-  const fee =
-    numberValue(value.fee) ??
-    (typeof value.deliveryFeeCents === "number"
-      ? value.deliveryFeeCents / 100
-      : undefined);
+  // La tarifa estándar de delivery es única para todos los partners.
+  // Las promociones se descuentan en checkout, no se expresan como una
+  // tarifa distinta por restaurante.
+  const fee = 3.99;
   const menuRows = Array.isArray(value.menu) ? value.menu : [];
   const menu = menuRows
     .map(mapMenuItem)

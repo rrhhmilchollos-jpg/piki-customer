@@ -181,7 +181,7 @@ export const restaurants: Restaurant[] = [
     category: "Mediterránea",
     tagline: "Producto local, fuego lento y mucho verde.",
     eta: "18–28 min",
-    fee: 2.99,
+    fee: 3.99,
     rating: 4.8,
     reviews: 182,
     promoted: true,
@@ -229,7 +229,7 @@ export const restaurants: Restaurant[] = [
     category: "Vegana",
     tagline: "Bowls que viajan bien y saben mejor.",
     eta: "22–32 min",
-    fee: 2.99,
+    fee: 3.99,
     rating: 4.9,
     reviews: 96,
     image: bowlImage,
@@ -277,7 +277,7 @@ export const restaurants: Restaurant[] = [
     category: "Pizza",
     tagline: "Masa de 48 horas, borde alto, sin prisa.",
     eta: "25–35 min",
-    fee: 2.99,
+    fee: 3.99,
     rating: 4.7,
     reviews: 241,
     promoted: true,
@@ -325,7 +325,7 @@ export const restaurants: Restaurant[] = [
     category: "Japonesa",
     tagline: "Sushi diario, cortes limpios, sabores honestos.",
     eta: "28–38 min",
-    fee: 2.99,
+    fee: 3.99,
     rating: 4.8,
     reviews: 129,
     image: bowlImage,
@@ -371,7 +371,7 @@ export const restaurants: Restaurant[] = [
     category: "Hamburguesas",
     tagline: "Smash burgers y patatas para compartir.",
     eta: "16–26 min",
-    fee: 2.99,
+    fee: 3.99,
     rating: 4.6,
     reviews: 314,
     image: heroImage,
@@ -417,7 +417,7 @@ export const restaurants: Restaurant[] = [
     category: "Desayuno",
     tagline: "Café de especialidad y bollería recién hecha.",
     eta: "14–24 min",
-    fee: 2.99,
+    fee: 3.99,
     rating: 4.9,
     reviews: 74,
     image: pizzaImage,
@@ -521,7 +521,7 @@ export const restaurants: Restaurant[] = [
     category: "Mascotas",
     tagline: "Lo que necesita tu perro, gato o pequeño compañero.",
     eta: "30–45 min",
-    fee: 2.99,
+    fee: 3.99,
     rating: 4.8,
     reviews: 36,
     image: bowlImage,
@@ -692,7 +692,9 @@ export function buildOrderQuote(
     0
   );
   const commissionCents = subtotalCents - partnerSubtotalCents;
-  const deliveryCents = restaurant.freeDeliveryEligible ? 0 : 299;
+  // Tarifa operativa única: las promociones o créditos se aplican aparte
+  // en el checkout; el precio estándar nunca depende del partner.
+  const deliveryCents = 399;
   const serviceCents = 0;
 
   return {

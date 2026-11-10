@@ -23,14 +23,14 @@ describe("buildOrderQuote", () => {
       }),
     ]);
     expect(quote.subtotalCents).toBe(4084);
-    expect(quote.totalCents).toBe(4383);
+    expect(quote.totalCents).toBe(4483);
   });
 
-  it("aplica el envío gratis de un partner Golden elegible", () => {
+  it("mantiene la tarifa estándar aunque el partner tenga una promoción de envío", () => {
     const catalogue = [{
       id: "golden",
       name: "Partner Golden",
-      fee: 2.99,
+      fee: 3.99,
       freeDeliveryEligible: true,
       freeDeliveryOrdersRemaining: 30,
       menu: [{ id: "menu-golden", name: "Plato Golden", description: "", price: 10 }],
@@ -38,8 +38,8 @@ describe("buildOrderQuote", () => {
 
     const { quote } = buildOrderQuote("golden", [{ id: "menu-golden", quantity: 1 }], catalogue);
 
-    expect(quote.deliveryCents).toBe(0);
-    expect(quote.totalCents).toBe(1180);
+    expect(quote.deliveryCents).toBe(399);
+    expect(quote.totalCents).toBe(1579);
   });
 
   it("rechaza precios y opciones que no pertenecen al producto", () => {
@@ -74,6 +74,6 @@ describe("buildOrderQuote", () => {
       "B2B y logística",
     ]));
     const { quote } = buildOrderQuote("piki-market-xativa", [{ id: "market-1", quantity: 1 }]);
-    expect(quote.totalCents).toBe(1238);
+    expect(quote.totalCents).toBe(1338);
   });
 });

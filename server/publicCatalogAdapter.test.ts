@@ -251,7 +251,7 @@ describe("public catalogue availability adapter", () => {
         availabilityStatus: "available",
         isActive: true,
         onboardingStatus: "approved",
-        fee: 2.99,
+        fee: 3.99,
         menu: [
           {
             id: "menu-10",
@@ -274,7 +274,7 @@ describe("public catalogue availability adapter", () => {
       catalogue ?? [],
     );
     expect(quote.subtotalCents).toBe(1323);
-    expect(quote.totalCents).toBe(1622);
+    expect(quote.totalCents).toBe(1722);
   });
 
   it("fails closed for a coming-soon restaurant even if a caller submits menu lines", () => {

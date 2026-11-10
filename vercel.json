@@ -276,6 +276,16 @@
   ],
   "redirects": [
     {
+      "source": "/partners/",
+      "destination": "https://partners.pikidelivery.com",
+      "permanent": true
+    },
+    {
+      "source": "/partners",
+      "destination": "https://partners.pikidelivery.com",
+      "permanent": true
+    },
+    {
       "source": "/legal",
       "destination": "/legal/politica-privacidad",
       "permanent": false
