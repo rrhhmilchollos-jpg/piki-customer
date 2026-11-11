@@ -32,6 +32,7 @@ import QRCode from "qrcode";
 import type { MenuItem, ModifierSelection, Restaurant } from "../../../server/catalog";
 import { getRestaurantUnavailableLabel, isRestaurantOrderable } from "@shared/catalogAvailability";
 import { catalogueBrowseFilter, catalogueFounderPriority, filterCatalogue, publishedCatalogueLocalities } from "@shared/catalogGeography";
+import { isCustomerVisibleRestaurant } from "@/lib/customerCatalogPolicy";
 import {
   ArrowLeft,
   Heart,
@@ -371,7 +372,7 @@ export default function Home() {
     retry: false,
   });
   const catalogueLocalities = useMemo(() => publishedCatalogueLocalities(publishedRestaurants ?? []), [publishedRestaurants]);
-  const restaurants = useMemo(() => catalogError ? [] : publishedRestaurants ? filterCatalogue(publishedRestaurants, catalogInput) : undefined, [publishedRestaurants, catalogInput, catalogError]);
+  const restaurants = useMemo(() => catalogError ? [] : publishedRestaurants ? filterCatalogue(publishedRestaurants.filter(isCustomerVisibleRestaurant), catalogInput) : undefined, [publishedRestaurants, catalogInput, catalogError]);
   const orderedRestaurants = useMemo(() => {
     if (!restaurants) return restaurants;
     return [...restaurants].sort((a, b) => {
