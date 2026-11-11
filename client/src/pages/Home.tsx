@@ -2,6 +2,7 @@ import { trpc } from "@/lib/trpc";
 import AccountHub from "@/components/AccountHub";
 import { ProductCustomizer } from "@/components/ProductCustomizer";
 import { ProductAllergens } from "@/components/ProductAllergens";
+import { KazokuComingSoon } from "@/components/KazokuComingSoon";
 import { RestaurantInfoModal } from "@/components/RestaurantInfoModal";
 import { getMenuItemUnitPrice, selectedOptionNames, selectionKey } from "@/lib/menu";
 import { InstallAppBanner } from "@/components/InstallAppBanner";
@@ -881,6 +882,7 @@ export default function Home() {
         </section>
 
         <section id="restaurantes" className="mx-auto max-w-7xl px-4 pb-28 pt-2 sm:px-6 lg:px-8">
+          <KazokuComingSoon />
           <section aria-labelledby="mas-pedidos" className="mt-10">
             <SectionTitle eyebrow="Fichas publicadas en esta localidad" title="Explora el catálogo" />
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
