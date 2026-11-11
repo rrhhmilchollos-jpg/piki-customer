@@ -5,6 +5,8 @@ import {
   type CatalogOnboardingStatus,
 } from "../shared/catalogAvailability";
 
+import type { MenuAllergens } from "../shared/menuAllergens";
+
 export { isRestaurantComingSoon, isRestaurantOrderable };
 
 export type MenuModifierOption = {
@@ -32,7 +34,8 @@ export type MenuItem = {
   requestOnly?: boolean;
   category?: string;
   image?: string;
-  allergens?: string[];
+  /** Null/omitted means unknown; an empty declaration is not an allergen-free claim. */
+  allergens?: MenuAllergens;
   vegetarian?: boolean;
   popular?: boolean;
   modifierGroups?: MenuModifierGroup[];

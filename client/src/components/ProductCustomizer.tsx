@@ -2,6 +2,7 @@ import { getMenuItemUnitPrice } from "@/lib/menu";
 import { Check, Minus, Plus, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
+import { ProductAllergens } from "./ProductAllergens";
 import type {
   MenuItem,
   MenuModifierGroup,
@@ -179,6 +180,7 @@ export function ProductCustomizer({
               <p className="text-sm leading-relaxed text-[#5e695f]">
                 {item.description || "Preparado al momento para tu pedido."}
               </p>
+              <ProductAllergens allergens={item.allergens} />
               <p className="mt-3 text-base font-extrabold text-[#171715]">
                 {money.format(item.price)}
                 <span className="ml-1.5 font-medium text-[#788278]">

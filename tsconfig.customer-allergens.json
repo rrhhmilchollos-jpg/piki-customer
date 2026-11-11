@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "shared/menuAllergens.test.ts",
+    "server/publicCatalogAllergens.test.ts",
+    "client/src/components/ProductAllergens.test.ts",
+    "client/src/lib/customerAllergens.wiring.test.ts"
+  ],
+  "exclude": ["node_modules", "build", "dist"],
+  "compilerOptions": {
+    "incremental": false
+  }
+}

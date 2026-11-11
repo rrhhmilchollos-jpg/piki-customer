@@ -4,6 +4,7 @@ import {
   type CatalogAvailabilityStatus,
   type CatalogOnboardingStatus,
 } from "../shared/catalogAvailability";
+import { normalizeMenuAllergens } from "../shared/menuAllergens";
 import type {
   MenuItem,
   MenuModifierGroup,
@@ -180,11 +181,7 @@ function mapMenuItem(value: unknown): MenuItem | null {
     stringValue(value.image, 2_000) ??
     stringValue(value.imageUrl, 2_000) ??
     stringValue(value.photoUrl, 2_000);
-  const allergens = Array.isArray(value.allergens)
-    ? value.allergens
-        .map(allergen => stringValue(allergen, 100))
-        .filter((allergen): allergen is string => Boolean(allergen))
-    : undefined;
+  const allergens = normalizeMenuAllergens(value.allergens);
   return {
     id,
     name,
@@ -193,7 +190,7 @@ function mapMenuItem(value: unknown): MenuItem | null {
     ...(booleanValue(value.requestOnly) ? { requestOnly: true } : {}),
     ...(category ? { category } : {}),
     ...(image ? { image } : {}),
-    ...(allergens?.length ? { allergens } : {}),
+    allergens,
     ...(booleanValue(value.vegetarian) !== undefined
       ? { vegetarian: booleanValue(value.vegetarian) }
       : {}),

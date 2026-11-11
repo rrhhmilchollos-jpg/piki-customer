@@ -22,6 +22,11 @@ public class MainActivity extends BridgeActivity {
         appUpdateManager = AppUpdateManagerFactory.create(this);
         checkForUpdate();
     }
+    @Override public void onPause() {
+        // Stop optional checkout media even when WebView visibility does not change.
+        if (getBridge() != null) getBridge().triggerWindowJSEvent("piki:checkout-background");
+        super.onPause();
+    }
     @Override public void onResume() { super.onResume(); if (appUpdateManager == null) return; appUpdateManager.getAppUpdateInfo().addOnSuccessListener(info -> { if (info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS) startImmediateUpdate(info); }); }
     private void checkForUpdate() { appUpdateManager.getAppUpdateInfo().addOnSuccessListener(info -> {
         if (info.updateAvailability() != UpdateAvailability.UPDATE_AVAILABLE) return;
