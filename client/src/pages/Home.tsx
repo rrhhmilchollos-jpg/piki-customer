@@ -912,7 +912,6 @@ export default function Home() {
                 {sortedSpanishMunicipalitiesOver30k.map((municipality) => <option key={municipality.code} value={municipality.name}>{municipality.name} · {municipality.province}</option>)}
               </select>
             </label>
-            <p className="mt-2 text-xs leading-relaxed text-[#68746a]">Explora municipios con más de 30.000 habitantes según el INE 2025. Cambiar la localidad no cambia tu dirección ni activa reparto; el catálogo PIKI puede no estar publicado todavía.</p>
           </div>
           <div className="mb-7 flex flex-col gap-3 rounded-2xl border border-[#e9dfd5] bg-white p-3 shadow-[0_8px_20px_rgba(54,42,31,.04)] sm:flex-row sm:items-center">
             <div className="flex flex-1 items-center gap-3 rounded-xl bg-[#faf6f0] px-3.5 py-3"><Search className="h-5 w-5 text-[#718073]" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Busca un comercio, producto o categoría" className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-[#9aa49b]" aria-label="Buscar comercios" /></div>
