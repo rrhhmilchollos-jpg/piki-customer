@@ -129,26 +129,34 @@ export default function UpdateGate() {
     window.location.reload();
   };
 
-  if (!needsUpdate) return null;
-
   return (
-    <div className="fixed inset-x-0 bottom-4 z-[130] flex justify-center px-4">
-      <div className="flex w-full max-w-md items-center gap-3 rounded-2xl border border-[#171715]/15 bg-white/95 p-3 shadow-[0_18px_40px_rgba(0,0,0,0.18)] backdrop-blur">
-        <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-black text-[#171715]">Hay una versión nueva de PIKI</p>
-          <p className="text-[12px] leading-snug text-[#6b6b66]">
-            {serverVersion ? `Versión ${serverVersion}. ` : ""}Actualiza para seguir con el pedido y los precios al día.
-          </p>
+    <>
+      {needsUpdate && (
+        <div className="fixed inset-x-0 bottom-4 z-[130] flex justify-center px-4">
+          <div className="flex w-full max-w-md items-center gap-3 rounded-2xl border border-[#171715]/15 bg-white/95 p-3 shadow-[0_18px_40px_rgba(0,0,0,0.18)] backdrop-blur">
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-black text-[#171715]">Hay una versión nueva de PIKI</p>
+              <p className="text-[12px] leading-snug text-[#6b6b66]">
+                {serverVersion ? `Versión ${serverVersion}. ` : ""}Actualiza para seguir con el pedido y los precios al día.
+              </p>
+            </div>
+            <button type="button" onClick={applyUpdate} disabled={applying} className="shrink-0 rounded-xl bg-[#ffd72e] px-4 py-2 text-[13px] font-black text-[#171715] disabled:opacity-60">
+              {applying ? "Actualizando…" : "Actualizar"}
+            </button>
+          </div>
         </div>
+      )}
+      {!needsUpdate && (
         <button
           type="button"
           onClick={applyUpdate}
           disabled={applying}
-          className="shrink-0 rounded-xl bg-[#ffd72e] px-4 py-2 text-[13px] font-black text-[#171715] disabled:opacity-60"
+          aria-label="Actualizar la web de PIKI"
+          className="fixed bottom-4 right-4 z-[130] rounded-full border border-[#171715]/10 bg-white/95 px-4 py-3 text-xs font-black text-[#171715] shadow-[0_12px_28px_rgba(0,0,0,0.16)] backdrop-blur transition hover:bg-[#ffd72e] disabled:opacity-60"
         >
-          {applying ? "Actualizando…" : "Actualizar"}
+          {applying ? "Actualizando…" : "Actualizar web"}
         </button>
-      </div>
-    </div>
+      )}
+    </>
   );
 }

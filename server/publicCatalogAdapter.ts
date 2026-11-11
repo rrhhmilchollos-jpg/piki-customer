@@ -19,6 +19,18 @@ const DEFAULT_PUBLIC_CATALOG_URL =
 // snapshot after a Partner publication or the PWA SSE invalidation.
 const CACHE_TTL_MS = 0;
 
+// Estos partners han sido retirados del frontend customer. Se mantienen sus
+// registros en la API para conservar trazabilidad, pero no deben publicarse en
+// ninguna lista ni ficha pública del cliente.
+const HIDDEN_CUSTOMER_PARTNER_SLUGS = new Set([
+  "la-papa-king-mudk72i5",
+  "nakama-sushi-xativa",
+]);
+const HIDDEN_CUSTOMER_PARTNER_NAMES = new Set([
+  "la papa king",
+  "nakama sushi xàtiva",
+]);
+
 type UnknownRecord = Record<string, unknown>;
 type CachedCatalogue = { expiresAt: number; restaurants: Restaurant[] };
 
@@ -52,6 +64,15 @@ function enumValue<T extends readonly string[]>(
     (allowed as readonly string[]).includes(value)
     ? (value as T[number])
     : undefined;
+}
+
+function isHiddenFromCustomerCatalogue(value: UnknownRecord): boolean {
+  const slug = stringValue(value.slug, 160)?.toLowerCase();
+  const name = stringValue(value.name, 160)?.toLocaleLowerCase("es-ES");
+  return Boolean(
+    (slug && HIDDEN_CUSTOMER_PARTNER_SLUGS.has(slug)) ||
+      (name && HIDDEN_CUSTOMER_PARTNER_NAMES.has(name)),
+  );
 }
 
 function mapOpeningHourSlot(value: unknown) {
@@ -326,6 +347,7 @@ export function mapPublicCataloguePayload(
         : null;
   if (!rows) return null;
   return rows
+    .filter((row): row is UnknownRecord => isRecord(row) && !isHiddenFromCustomerCatalogue(row))
     .map(mapPublicCatalogueRestaurant)
     .filter((restaurant): restaurant is Restaurant => restaurant !== null);
 }
