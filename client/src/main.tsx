@@ -20,7 +20,7 @@ const isPublicJoinRoute = window.location.pathname === "/unete";
 // Android WebViews use https://localhost, which does not receive the Vercel
 // rewrite for /api/trpc. The production API explicitly permits that origin.
 const trpcApiOrigin = Capacitor.isNativePlatform()
-  ? (import.meta.env.VITE_API_URL ?? "https://piki-api-37nr.onrender.com").replace(/\/$/, "")
+  ? (import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "")
   : "";
 const redirectToLoginIfUnauthorized = (error: unknown) => {
   if (!(error instanceof TRPCClientError) || typeof window === "undefined") return;

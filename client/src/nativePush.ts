@@ -11,7 +11,7 @@ import {
 import { PIKI_RELEASE } from "./release-meta";
 
 const apiOrigin = (
-  import.meta.env.VITE_API_URL ?? "https://piki-api-37nr.onrender.com"
+  import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com"
 ).replace(/\/$/, "");
 const networkTimeoutMs = 15_000;
 const nativePreflightTimeoutMs = 5_000;

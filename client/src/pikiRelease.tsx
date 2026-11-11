@@ -31,7 +31,7 @@ import { nativePushSupported, syncNativeCustomerPush } from "./nativePush";
 type GateState = "checking" | "ready" | "available" | "required" | "error";
 
 const apiOrigin = (
-  import.meta.env.VITE_API_URL ?? "https://piki-api-37nr.onrender.com"
+  import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com"
 ).replace(/\/$/, "");
 const apiHost = new URL(apiOrigin, window.location.origin).origin;
 const requestTimeoutMs = 15_000;

@@ -14,7 +14,7 @@ import type {
 } from "./catalog";
 
 const DEFAULT_PUBLIC_CATALOG_URL =
-  "https://piki-api-37nr.onrender.com/api/v1/catalog/restaurants";
+  "https://api.pikidelivery.com/api/v1/catalog/restaurants";
 // Render/MongoDB is the catalogue source of truth. Do not keep a process-local
 // snapshot after a Partner publication or the PWA SSE invalidation.
 const CACHE_TTL_MS = 0;
@@ -331,7 +331,7 @@ export function mapPublicCataloguePayload(
 }
 
 export async function fetchPublicCatalogue(): Promise<Restaurant[] | null> {
-  if (cachedCatalogue && cachedCatalogue.expiresAt > Date.now()) {
+  if (CACHE_TTL_MS > 0 && cachedCatalogue && cachedCatalogue.expiresAt > Date.now()) {
     return cachedCatalogue.restaurants;
   }
 
@@ -346,10 +346,12 @@ export async function fetchPublicCatalogue(): Promise<Restaurant[] | null> {
     if (!response.ok) return null;
     const mapped = mapPublicCataloguePayload(await response.json());
     if (mapped === null) return null;
-    cachedCatalogue = {
-      restaurants: mapped,
-      expiresAt: Date.now() + CACHE_TTL_MS,
-    };
+    if (CACHE_TTL_MS > 0) {
+      cachedCatalogue = {
+        restaurants: mapped,
+        expiresAt: Date.now() + CACHE_TTL_MS,
+      };
+    }
     return mapped;
   } catch {
     return null;

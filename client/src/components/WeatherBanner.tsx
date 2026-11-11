@@ -44,7 +44,7 @@ export function WeatherBanner({ location }: { location: WeatherLocation | null }
       return;
     }
     const controller = new AbortController();
-    const apiOrigin = Capacitor.isNativePlatform() ? (import.meta.env.VITE_API_URL ?? "https://piki-api-37nr.onrender.com").replace(/\/$/, "") : "";
+    const apiOrigin = Capacitor.isNativePlatform() ? (import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "") : "";
     fetch(`${apiOrigin}/api/v1/weather/current?lat=${latitude}&lon=${longitude}`, { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
       .then((payload) => { if (active && payload?.weather) setWeather(payload.weather as Weather); })

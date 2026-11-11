@@ -1,4 +1,4 @@
-export const DEFAULT_PUBLIC_API_ORIGIN = "https://piki-api-37nr.onrender.com";
+export const DEFAULT_PUBLIC_API_ORIGIN = "https://api.pikidelivery.com";
 const RECRUITMENT_AREAS_PATH = "/api/v1/public/recruitment/areas";
 
 export type RecruitmentTarget = "rider" | "partner";

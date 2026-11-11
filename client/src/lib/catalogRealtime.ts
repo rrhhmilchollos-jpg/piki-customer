@@ -5,7 +5,7 @@ const CATALOG_EVENTS_PATH = "/api/v1/catalog/events";
 const MAX_PUBLIC_FIELD_LENGTH = 200;
 const READY_FALLBACK_MS = 3_000;
 
-export function catalogEventsUrl(isNative: boolean, apiOrigin = "https://piki-api-37nr.onrender.com") {
+export function catalogEventsUrl(isNative: boolean, apiOrigin = "https://api.pikidelivery.com") {
   return `${isNative ? apiOrigin.replace(/\/$/, "") : ""}${CATALOG_EVENTS_PATH}`;
 }
 

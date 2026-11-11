@@ -127,7 +127,7 @@ const expandingPartners = [
 ] as const;
 
 const money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
-const API_URL = (import.meta.env.VITE_API_URL ?? "https://piki-api-37nr.onrender.com").replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "");
 const MAX_ACCEPTABLE_GPS_ACCURACY_METERS = 100;
 const GPS_RETRY_COUNT = 3;
 
