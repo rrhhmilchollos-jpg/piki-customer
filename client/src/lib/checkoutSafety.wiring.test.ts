@@ -1,0 +1,49 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+// No React mount, server imports, .env, HTTP requests or database are needed.
+const home = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
+const cod = readFileSync(new URL("../components/CodCardGuarantee.tsx", import.meta.url), "utf8");
+const breakdown = readFileSync(new URL("../components/CheckoutBreakdown.tsx", import.meta.url), "utf8");
+
+describe("customer checkout safety wiring (static regression)", () => {
+  it("checks the cash gate before invoking the checkout mutation", () => {
+    const submit = home.slice(home.indexOf("const submitOrder = () =>"), home.indexOf("  return (", home.indexOf("const submitOrder = () =>")));
+    expect(submit.indexOf("if (!isCustomerCheckoutMethodEnabled(paymentMethod))")).toBeGreaterThan(-1);
+    expect(submit.indexOf("if (!isCustomerCheckoutMethodEnabled(paymentMethod))")).toBeLessThan(submit.indexOf("checkoutMutation.mutate("));
+    expect(home).toContain('COD_UNAVAILABLE_MESSAGE, Banknote, isCustomerCheckoutMethodEnabled("cash")');
+    expect(home).toContain("checkoutMutation.isPending || !isCustomerCheckoutMethodEnabled(paymentMethod)");
+  });
+  it("does not celebrate or claim receipt of payment on a success URL", () => {
+    const start = home.indexOf('if (params.get("checkout") === "success"');
+    const end = home.indexOf('if (params.get("checkout") === "cancelled"', start);
+    const effect = home.slice(start, end);
+    expect(effect).toContain("checkoutPaymentMessage(undefined)");
+    expect(effect).not.toContain("toast.success");
+    expect(home).not.toContain('"Pago recibido"');
+    expect(home).not.toContain("PikiCheckoutCelebration");
+    expect(home).toContain("liveTracking?.id === checkoutReturnOrderId ? liveTracking.paymentState : undefined");
+  });
+  it("does not clear the basket or confirm a missing online payment URL", () => {
+    const branch = home.slice(home.indexOf('if (action === "blocked"'), home.indexOf("setCheckoutOpen(false);", home.indexOf('if (action === "blocked"')));
+    expect(branch).toContain('action === "missing_payment_url"');
+    expect(branch).toContain("return;");
+    expect(branch).not.toContain("setCart([])");
+    expect(home).toContain('paymentPreference: paymentMethod === "bizum" ? "bizum" : paymentMethod === "stripe" ? "card"');
+    expect(home).toContain('window.open(checkoutUrl, "_blank", "noopener,noreferrer")');
+    expect(home).toContain("window.location.assign(checkoutUrl)");
+  });
+  it("legacy COD notice never creates an intent or claims authorization", () => {
+    expect(cod).toContain("COD_UNAVAILABLE_MESSAGE");
+    expect(cod).not.toContain("fetch(");
+    expect(cod).not.toContain("loadStripe");
+    expect(cod).not.toContain("confirmCardPayment");
+    expect(cod).not.toContain("onAuthorized?.(");
+  });
+  it("labels legacy totals as estimates and does not apply uncorroborated credits", () => {
+    expect(home).toContain("Total estimado del pedido");
+    expect(home).toContain("estimated\n                      subtotalCents");
+    expect(breakdown).toContain("if (estimated) return;");
+    expect(breakdown).toContain("const discount = estimated ? 0");
+  });
+});
