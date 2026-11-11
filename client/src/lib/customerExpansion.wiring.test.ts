@@ -1,0 +1,49 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+describe("customer expansion wiring without a device or DB", () => {
+  it("requests published catalogue records and filters locally instead of leaking address drafts", () => {
+    const home = read("../pages/Home.tsx");
+    expect(home).toContain("trpc.catalog.list.useQuery({},");
+    expect(home).toContain("filterCatalogue(publishedRestaurants, catalogInput)");
+    expect(home).toContain("publishedCatalogueLocalities(publishedRestaurants ?? [])");
+    const input = home.slice(home.indexOf("const catalogInput ="), home.indexOf("// Opening/closing"));
+    expect(input).toContain("catalogueBrowseFilter(address, browseLocality)");
+    expect(input).not.toContain("addressPostalCode");
+    expect(input).not.toContain("addressLocality");
+    expect(home).not.toContain("founderRestaurantPriority");
+    expect(home).toContain("Explorar otra localidad no cambia tu dirección ni activa reparto");
+    expect(home).toContain("catalogError ? []");
+  });
+
+  it("fails closed rather than offering local fallback menus when the canonical catalogue fails", () => {
+    const source = read("../../../server/routers.ts");
+    const catalogSource = source.slice(source.indexOf("async function customerCatalogue()"), source.indexOf("function requestOrigin"));
+    expect(catalogSource).toContain("SERVICE_UNAVAILABLE");
+    expect(catalogSource).not.toContain("?? restaurants");
+    expect(source).toContain("filterCatalogue(catalogue, input)");
+  });
+
+  it("weather reuses the selected point and never prompts GPS on mount or assumes Xàtiva", () => {
+    const weather = read("../components/WeatherBanner.tsx");
+    expect(weather).not.toContain("navigator.geolocation");
+    expect(weather).not.toContain("DEFAULT_POINT");
+    expect(weather).toContain("location: WeatherLocation | null");
+    expect(weather).toContain("Capacitor.isNativePlatform()");
+    expect(read("../pages/Home.tsx")).toContain("<WeatherBanner location={deliveryLocation} />");
+  });
+
+  it("keeps location/notifications foreground permissions and does not request microphone for playback", () => {
+    const manifest = read("../../../android/app/src/main/AndroidManifest.xml");
+    expect(manifest).toContain("android.permission.ACCESS_COARSE_LOCATION");
+    expect(manifest).toContain("android.permission.ACCESS_FINE_LOCATION");
+    expect(manifest).toContain("android.permission.POST_NOTIFICATIONS");
+    expect(manifest).not.toContain("android.permission.ACCESS_BACKGROUND_LOCATION");
+    expect(manifest).not.toContain("android.permission.RECORD_AUDIO");
+    const splash = read("../components/PikiSplash.tsx");
+    const effect = splash.slice(splash.indexOf("useEffect(() =>"), splash.indexOf("if (!visible)"));
+    expect(effect).not.toContain("playWelcomeJingle()");
+    expect(splash).toContain("Activar sonido PIKI");
+  });
+});

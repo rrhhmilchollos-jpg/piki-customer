@@ -4,6 +4,7 @@ import { compare, hash } from "bcryptjs";
 import { createHash, createHmac, randomBytes, randomInt } from "crypto";
 import { buildOrderQuote, findRestaurant, restaurants } from "./catalog";
 import { fetchPublicCatalogue } from "./publicCatalogAdapter";
+import { filterCatalogue } from "../shared/catalogGeography";
 import { safeAppOrigin, trustedCheckoutOrigin } from "./originPolicy";
 import { isOrderTransitionAllowed, type OrderActor, type OrderState } from "./orderStatePolicy";
 import {
@@ -142,11 +143,13 @@ function publicCode() {
 }
 
 /**
- * The external catalogue is canonical when available. The local catalogue is
- * retained only as a controlled rollout fallback for legacy deployments.
+ * Public customer data must come from the canonical API, never local example menus.
+ * A failed request is not evidence of active partners, prices or city coverage.
  */
 async function customerCatalogue() {
-  return (await fetchPublicCatalogue()) ?? restaurants;
+  const catalogue = await fetchPublicCatalogue();
+  if (catalogue === null) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "No se pudo actualizar el catálogo público. Inténtalo de nuevo." });
+  return catalogue;
 }
 function requestOrigin(headers: Record<string, string | string[] | undefined>) {
   return safeAppOrigin(headers.origin);
@@ -306,15 +309,8 @@ export const appRouter = router({
   }),
   catalog: router({
     list: publicProcedure.input(z.object({ category: z.string().optional(), query: z.string().optional(), postalCode: z.string().regex(/^\d{5}$/).optional(), locality: z.string().trim().min(2).max(120).optional() })).query(async ({ input }) => {
-      const query = input.query?.trim().toLocaleLowerCase();
-      const locality = input.locality?.trim().toLocaleLowerCase();
       const catalogue = await customerCatalogue();
-      return catalogue.filter((restaurant) => (
-        (!input.category || restaurant.category === input.category) &&
-        (!query || `${restaurant.name} ${restaurant.cuisine ?? ""} ${restaurant.category ?? ""} ${restaurant.tagline ?? ""}`.toLocaleLowerCase().includes(query)) &&
-        (!input.postalCode || restaurant.postalCode === input.postalCode) &&
-        (!locality || input.postalCode || restaurant.locality?.toLocaleLowerCase() === locality)
-      ));
+      return filterCatalogue(catalogue, input);
     }),
     byId: publicProcedure.input(z.object({ id: z.string() })).query(async ({ input }) => findRestaurant(input.id, await customerCatalogue()) ?? null),
     quote: publicProcedure.input(basketInput).query(async ({ input }) => buildOrderQuote(input.restaurantId, input.items, await customerCatalogue()).quote),

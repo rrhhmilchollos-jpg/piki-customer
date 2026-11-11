@@ -203,4 +203,20 @@ describe("native customer push safety", () => {
 
     await rejectedActivation;
   });
+
+  it("does not request notification permission during a noninteractive sync", async () => {
+    mocks.PushNotifications.checkPermissions.mockResolvedValue({ receive: "prompt" });
+    const { nativePushMessages, syncNativeCustomerPush } = await loadNativePush();
+    await expect(syncNativeCustomerPush(false)).rejects.toThrow(nativePushMessages.permissionDenied);
+    expect(mocks.PushNotifications.requestPermissions).not.toHaveBeenCalled();
+    expect(mocks.PushNotifications.register).not.toHaveBeenCalled();
+  });
+
+  it("does not ask for permissions when the remote FCM service is disabled", async () => {
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ nativeFcmEnabled: false }) });
+    const { nativePushMessages, syncNativeCustomerPush } = await loadNativePush();
+    await expect(syncNativeCustomerPush(true)).rejects.toThrow(nativePushMessages.serviceNotConfigured);
+    expect(mocks.PushNotifications.checkPermissions).not.toHaveBeenCalled();
+    expect(mocks.PushNotifications.register).not.toHaveBeenCalled();
+  });
 });

@@ -45,4 +45,19 @@ describe("catalogue availability presentation", () => {
       isRestaurantOrderable({ canOrder: false, onboardingStatus: "approved" })
     ).toBe(false);
   });
+
+  it("never lets canOrder override a pending lifecycle or a closed business", () => {
+    expect(isRestaurantOrderable({ canOrder: true, availabilityStatus: "coming_soon" })).toBe(false);
+    expect(isRestaurantOrderable({ canOrder: true, isActive: false })).toBe(false);
+    expect(isRestaurantOrderable({ canOrder: true, onboardingStatus: "pending_review" })).toBe(false);
+    expect(isRestaurantOrderable({ orderable: true, onboardingStatus: "rejected" })).toBe(false);
+    expect(isRestaurantOrderable({ canOrder: true, isOpen: false })).toBe(false);
+    expect(isRestaurantOrderable({ canOrder: true, withinHours: false })).toBe(false);
+  });
+
+  it("blocks an explicitly empty menu instead of offering nonexistent products", () => {
+    expect(isRestaurantOrderable({ canOrder: true, menu: [] })).toBe(false);
+    expect(getRestaurantUnavailableLabel({ menu: [] })).toBe("Carta pendiente de publicación");
+    expect(getRestaurantUnavailableLabel({ availabilityStatus: "coming_soon", menu: [] })).toBe("Disponible muy pronto");
+  });
 });

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { CloudRain, Wind, X } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
 
 /**
  * Weather banner. It only appears when the server says that the weather is
@@ -17,12 +18,14 @@ type Weather = {
   source: string;
 };
 
-const DEFAULT_POINT = { lat: 38.9908, lon: -0.5185 };
 const DISMISS_KEY = "piki-weather-banner-dismissed";
+type WeatherLocation = { latitude: number; longitude: number };
 
-export function WeatherBanner() {
+export function WeatherBanner({ location }: { location: WeatherLocation | null }) {
   const [weather, setWeather] = useState<Weather | null>(null);
   const [dismissed, setDismissed] = useState(false);
+  const latitude = location?.latitude;
+  const longitude = location?.longitude;
 
   useEffect(() => {
     try {
@@ -35,23 +38,19 @@ export function WeatherBanner() {
 
   useEffect(() => {
     let active = true;
-    const load = (lat: number, lon: number) => {
-      fetch(`/api/v1/weather/current?lat=${lat}&lon=${lon}`)
-        .then((response) => (response.ok ? response.json() : null))
-        .then((payload) => { if (active && payload?.weather) setWeather(payload.weather as Weather); })
-        .catch(() => undefined);
-    };
-    if (typeof navigator !== "undefined" && navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => load(position.coords.latitude, position.coords.longitude),
-        () => load(DEFAULT_POINT.lat, DEFAULT_POINT.lon),
-        { timeout: 4_000, maximumAge: 600_000 },
-      );
-    } else {
-      load(DEFAULT_POINT.lat, DEFAULT_POINT.lon);
+    setWeather(null);
+    // Reuse the selected delivery point; weather never initiates a location permission prompt.
+    if (latitude === undefined || longitude === undefined || !Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+      return;
     }
-    return () => { active = false; };
-  }, []);
+    const controller = new AbortController();
+    const apiOrigin = Capacitor.isNativePlatform() ? (import.meta.env.VITE_API_URL ?? "https://piki-api-37nr.onrender.com").replace(/\/$/, "") : "";
+    fetch(`${apiOrigin}/api/v1/weather/current?lat=${latitude}&lon=${longitude}`, { signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload) => { if (active && payload?.weather) setWeather(payload.weather as Weather); })
+      .catch(() => undefined);
+    return () => { active = false; controller.abort(); };
+  }, [latitude, longitude]);
 
   if (!weather?.banner || dismissed) return null;
   const Icon = weather.condition === "storm" || weather.condition === "rain" ? CloudRain : Wind;

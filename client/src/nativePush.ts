@@ -24,7 +24,7 @@ export const nativePushMessages = {
   preflightUnavailable:
     "No se pudo comprobar de forma segura la configuración de avisos de esta versión. Actualiza la aplicación o inténtalo de nuevo.",
   serviceNotConfigured: "Los avisos nativos todavía no están configurados.",
-  permissionDenied: "No se concedió permiso para mostrar avisos.",
+  permissionDenied: "No se concedió permiso para mostrar avisos. Puedes habilitarlos en los ajustes del sistema, dentro de las notificaciones de PIKI.",
   tokenTimeout:
     "La obtención del token FCM ha tardado demasiado. Inténtalo de nuevo.",
   configurationTimeout:

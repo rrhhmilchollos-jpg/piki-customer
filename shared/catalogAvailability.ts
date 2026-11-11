@@ -31,6 +31,8 @@ export type CatalogAvailability = {
   canOrder?: boolean;
   /** Kept only while older API records still publish the prior field name. */
   orderable?: boolean;
+  /** When a public record supplies an empty menu, it cannot offer menu/cart actions. */
+  menu?: readonly unknown[];
 };
 
 /** A coming-soon record is intentionally visible but must never be actionable. */
@@ -48,17 +50,20 @@ export function isRestaurantComingSoon(
 export function isRestaurantOrderable(
   restaurant: CatalogAvailability
 ): boolean {
+  // Lifecycle vetoes always win, including during inconsistent API rollouts.
+  if (
+    restaurant.availabilityStatus === "coming_soon" ||
+    restaurant.availabilityStatus === "unavailable" ||
+    restaurant.isActive === false ||
+    restaurant.isOpen === false ||
+    restaurant.withinHours === false ||
+    restaurant.onboardingStatus === "pending_review" ||
+    restaurant.onboardingStatus === "rejected" ||
+    restaurant.menu?.length === 0
+  ) return false;
   if (typeof restaurant.canOrder === "boolean") return restaurant.canOrder;
   if (typeof restaurant.orderable === "boolean") return restaurant.orderable;
-  if (restaurant.isOpen === false || restaurant.withinHours === false)
-    return false;
-  return (
-    restaurant.availabilityStatus !== "coming_soon" &&
-    restaurant.availabilityStatus !== "unavailable" &&
-    restaurant.isActive !== false &&
-    restaurant.onboardingStatus !== "pending_review" &&
-    restaurant.onboardingStatus !== "rejected"
-  );
+  return true;
 }
 
 type CatalogAvailabilityDisplay = CatalogAvailability & {
@@ -131,5 +136,6 @@ export function getRestaurantUnavailableLabel(
   ) {
     return "Cerrado ahora";
   }
+  if (restaurant.menu?.length === 0) return "Carta pendiente de publicación";
   return "No disponible ahora";
 }

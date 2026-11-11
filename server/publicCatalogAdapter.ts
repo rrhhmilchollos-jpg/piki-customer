@@ -160,6 +160,7 @@ function mapModifierGroup(value: unknown): MenuModifierGroup | null {
 
 function mapMenuItem(value: unknown): MenuItem | null {
   if (!isRecord(value)) return null;
+  if (booleanValue(value.available) === false) return null;
   const id = stringValue(value.id, 80);
   const name = stringValue(value.name, 160);
   const price = numberValue(value.price);

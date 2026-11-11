@@ -10,7 +10,8 @@ const config = {
 
 export function PikiSplash({ service }: { service: Service }) {
   const [visible, setVisible] = useState(true);
-  const [soundBlocked, setSoundBlocked] = useState(false);
+  // Playback needs a user gesture in many WebViews, not RECORD_AUDIO permission.
+  const [soundBlocked, setSoundBlocked] = useState(service === "delivery");
   const item = config[service];
   const playWelcomeJingle = useCallback(() => {
     if (service !== "delivery") return;
@@ -34,9 +35,8 @@ export function PikiSplash({ service }: { service: Service }) {
     // Mantener la identidad PIKI visible el tiempo suficiente para que el usuario
     // reconozca la aplicación antes de entrar al contenido.
     const timeout = window.setTimeout(() => setVisible(false), 4000);
-    playWelcomeJingle();
     return () => window.clearTimeout(timeout);
-  }, [playWelcomeJingle]);
+  }, []);
 
   if (!visible) return null;
   return <div className="piki-splash fixed inset-0 z-[100] grid place-items-center bg-[#fffdf9] p-6" role="status" aria-label={`Abriendo ${item.title}`}>

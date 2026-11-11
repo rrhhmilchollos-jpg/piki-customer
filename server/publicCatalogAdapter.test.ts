@@ -318,4 +318,21 @@ describe("public catalogue availability adapter", () => {
       }),
     ]));
   });
+
+  it("omits paused menu products and never invents replacements", () => {
+    const catalogue = mapPublicCataloguePayload({ restaurants: [{
+      id: "fixture-paused", name: "Fixture sintético", menu: [
+        { id: "active", name: "Producto de prueba", price: 1, available: true },
+        { id: "paused", name: "Producto pausado", price: 1, available: false },
+      ],
+    }] });
+    expect(catalogue?.[0].menu.map((item) => item.id)).toEqual(["active"]);
+  });
+
+  it("maps every product in a 100-row synthetic menu without a city-specific menu limit", () => {
+    const menu = Array.from({ length: 100 }, (_, index) => ({ id: `fixture-${index}`, name: `Prueba ${index}`, price: 1 }));
+    const catalogue = mapPublicCataloguePayload({ restaurants: [{ id: "fixture-menu", name: "Fixture sintético", menu }] });
+    expect(catalogue?.[0].menu).toHaveLength(100);
+    expect(catalogue?.[0].menu.at(-1)?.id).toBe("fixture-99");
+  });
 });
