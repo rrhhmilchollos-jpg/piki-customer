@@ -127,19 +127,15 @@
     },
     {
       "source": "/api/trpc/:path*",
-      "destination": "https://piki-api-37nr.onrender.com/api/trpc/:path*"
+      "destination": "https://api.pikidelivery.com/api/trpc/:path*"
     },
     {
       "source": "/api/v1/catalog/events",
-      "destination": "https://piki-api-37nr.onrender.com/api/v1/catalog/events"
+      "destination": "https://api.pikidelivery.com/api/v1/catalog/events"
     },
     {
       "source": "/api/v1/:path*",
-      "destination": "https://piki-api-37nr.onrender.com/api/v1/:path*"
-    },
-    {
-      "source": "/partners",
-      "destination": "/partners/index.html"
+      "destination": "https://api.pikidelivery.com/api/v1/:path*"
     },
     {
       "source": "/riders",
@@ -277,12 +273,12 @@
   "redirects": [
     {
       "source": "/partners/",
-      "destination": "https://pikidelivery.com",
+      "destination": "https://partner.pikidelivery.com",
       "permanent": true
     },
     {
       "source": "/partners",
-      "destination": "https://pikidelivery.com",
+      "destination": "https://partner.pikidelivery.com",
       "permanent": true
     },
     {
