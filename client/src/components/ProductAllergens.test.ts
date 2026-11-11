@@ -63,7 +63,7 @@ describe("ProductCustomizer · SSR with portal placement stub only", () => {
     expect(html).toContain('role="dialog"');
     expect(html).toContain("Falta 1 selección");
     expect(html).toContain("Completa las opciones obligatorias para continuar.");
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*><span>Añadir 1 al carrito/);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*><span[^>]*>Añadir 1 al carrito/);
     expect(html).toContain(`+${money.format(2.15)}`);
     expect(html).toContain(money.format(7.5));
     expect(html).not.toMatch(/sin alérgenos|Puede contener trazas/i);

@@ -13,7 +13,8 @@ describe("customer expansion wiring without a device or DB", () => {
     expect(input).not.toContain("addressPostalCode");
     expect(input).not.toContain("addressLocality");
     expect(home).not.toContain("founderRestaurantPriority");
-    expect(home).toContain("Explorar otra localidad no cambia tu dirección ni activa reparto");
+    expect(home).toContain("sortedSpanishMunicipalitiesOver30k.map((municipality)");
+    expect(home).toContain("Cambiar la localidad no cambia tu dirección ni activa reparto");
     expect(home).toContain("catalogError ? []");
   });
 
