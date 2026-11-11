@@ -24,7 +24,6 @@ import { activePromotionCampaigns } from "@/lib/promotions";
 import { customerPollingInterval, isAbortError } from "@/lib/polling";
 import SeasonBanner, { usePikiSeason } from "@/components/SeasonBanner";
 import { isRecentActiveCustomerOrder } from "@/lib/orderVisibility";
-import { sortedSpanishMunicipalitiesOver30k } from "@/lib/spanishMunicipalitiesOver30k";
 import { COD_UNAVAILABLE_MESSAGE, checkoutPaymentMessage, checkoutResponseAction, hasVerifiedPayment, isCustomerCheckoutMethodEnabled } from "@/lib/checkoutSafety";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { displayShortOrderNumber } from "@shared/orderReference";
@@ -362,7 +361,8 @@ export default function Home() {
   }, [category, search, address, browseLocality]);
   // Opening/closing transitions happen even without a catalogue mutation.
   // Revalidate with the server instead of calculating business hours locally.
-  // Fetch only API-published records. Localities in this response are browse options, not coverage.
+  // Fetch only API-published records. Localities become browse options only
+  // when the canonical API confirms at least one active, orderable partner.
   const { data: publishedRestaurants, isLoading, isError: catalogError, refetch: refetchCatalogue } = trpc.catalog.list.useQuery({}, {
     // Canonical public availability stays on a 30-second foreground cadence.
     // React Query coalesces this key with SSE invalidations.
@@ -371,7 +371,9 @@ export default function Home() {
     refetchIntervalInBackground: false,
     retry: false,
   });
-  const catalogueLocalities = useMemo(() => publishedCatalogueLocalities(publishedRestaurants ?? []), [publishedRestaurants]);
+  const catalogueLocalities = useMemo(() => publishedCatalogueLocalities(
+    (publishedRestaurants ?? []).filter((restaurant) => isCustomerVisibleRestaurant(restaurant) && isRestaurantOrderable(restaurant)),
+  ), [publishedRestaurants]);
   const restaurants = useMemo(() => catalogError ? [] : publishedRestaurants ? filterCatalogue(publishedRestaurants.filter(isCustomerVisibleRestaurant), catalogInput) : undefined, [publishedRestaurants, catalogInput, catalogError]);
   const orderedRestaurants = useMemo(() => {
     if (!restaurants) return restaurants;
@@ -909,7 +911,7 @@ export default function Home() {
             <label className="flex flex-wrap items-center gap-3 text-sm font-bold">Explorar localidad
               <select aria-label="Explorar localidad" value={browseLocality ?? ""} onChange={(event) => { setBrowseLocality(event.target.value || null); setSearch(""); setCategory("Todos"); setSelectedRestaurant(null); setCustomizing(null); }} className="rounded-xl border border-[#e9dfd5] bg-white px-3 py-2">
                 <option value="">Según dirección elegida</option>
-                {sortedSpanishMunicipalitiesOver30k.map((municipality) => <option key={municipality.code} value={municipality.name}>{municipality.name} · {municipality.province}</option>)}
+                {catalogueLocalities.map((locality) => <option key={locality} value={locality}>{locality}</option>)}
               </select>
             </label>
           </div>
