@@ -46,6 +46,10 @@ try {
   assert.match(article, /"BlogPosting"/);
   assert.match(article, /"author":\{"@type":"Organization","name":"Equipo PIKI"\}/);
   assert.match(article, /2026-10-09T00:00:00\+00:00/);
+  assert.match(article, /Descubre el secreto mejor guardado de PIKI/);
+  assert.match(article, /2026-11-12T00:00:00\+00:00/);
+  assert.match(article, /href="\/unete#partners"/);
+  assert.match(article, /no crea un contrato ni activa pedidos o reparto/);
   assert.match(guide, /Cómo comprobar la cobertura de PIKI en Xàtiva/);
   assert.match(sitemap, /https:\/\/pikidelivery\.com\/noticias\/comprobar-cobertura-xativa/);
   assert.match(sitemap, /https:\/\/pikidelivery\.com\/noticias\/politica-editorial/);

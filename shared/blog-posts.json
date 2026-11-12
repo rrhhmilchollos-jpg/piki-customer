@@ -50,47 +50,47 @@
     },
     {
       "slug": "solicitudes-riders-partners-unete",
-      "title": "PIKI centraliza las solicitudes de riders y partners en /unete",
-      "description": "Actualización corporativa de PIKI sobre el punto oficial para enviar solicitudes iniciales de riders, restaurantes y comercios.",
-      "summary": "El formulario de /unete reúne solicitudes iniciales; enviarlo no garantiza un alta, una colaboración ni una activación automática.",
+      "title": "Descubre el secreto mejor guardado de PIKI",
+      "description": "Conoce PIKI, una alternativa a Glovo y otras plataformas de delivery. Solicita información para tu negocio o para repartir en tu localidad.",
+      "summary": "Tu negocio merece conocer otra opción. Descubre nuestra propuesta de delivery local y hablemos de cómo colaborar: cada incorporación se revisa por separado.",
       "type": "Actualidad de PIKI",
       "author": "Equipo PIKI",
       "datePublished": "2026-10-09",
-      "dateModified": "2026-10-09",
+      "dateModified": "2026-11-12",
       "newsEligible": true,
       "sections": [
         {
-          "heading": "Un punto oficial para solicitudes iniciales",
+          "heading": "El secreto empieza con tu negocio",
           "paragraphs": [
-            "PIKI publica /unete como página oficial para que personas interesadas en repartir y establecimientos interesados en conocer el proceso puedan enviar sus datos iniciales.",
-            "Esta comunicación es información corporativa de PIKI, no una oferta de empleo ni una promesa de colaboración para quien complete el formulario."
+            "Queremos que PIKI sea una opción que merezca la pena conocer frente a Glovo y otras empresas de delivery. Nuestra propuesta empieza cerca de ti: restaurantes, comercios y personas interesadas en repartir en su localidad.",
+            "Cuéntanos cómo es tu negocio y qué necesitas. Hablemos de la carta, la operativa y las condiciones que podrían encajar contigo, sin promesas de firma inmediata ni compromisos automáticos."
           ]
         },
         {
-          "heading": "Para riders",
+          "heading": "Restaurantes y comercios: conoce PIKI",
           "paragraphs": [
-            "La solicitud de rider recoge datos básicos, municipio, vehículo y disponibilidad. El equipo responsable puede revisar el contacto y solicitar información adicional si procede.",
-            "Enviar una solicitud no garantiza alta, asignación de pedidos, volumen de trabajo ni una fecha de activación."
+            "Envía los datos de contacto y del establecimiento desde el formulario oficial de partners. Nuestro equipo revisará la solicitud para valorar una posible colaboración y explicar las condiciones aplicables a tu local.",
+            "La recepción de una solicitud no crea un contrato ni activa pedidos o reparto. La incorporación del comercio, su carta, la documentación y la cobertura operativa se validan por separado."
           ]
         },
         {
-          "heading": "Para restaurantes y comercios",
+          "heading": "¿Quieres repartir en tu localidad?",
           "paragraphs": [
-            "La solicitud de partner permite facilitar los datos de contacto y del establecimiento para una revisión inicial. No equivale a la incorporación del comercio a la plataforma.",
-            "No se anuncian mediante esta actualización tarifas, comisiones, precios, número de partners ni aperturas de zonas. Cualquier condición aplicable se tratará de forma directa si el proceso avanza."
+            "El formulario de riders recoge municipio, vehículo y disponibilidad para una revisión inicial. Si el proceso avanza, el equipo responsable podrá solicitar la documentación y la información adicional necesarias.",
+            "Enviar una solicitud no garantiza alta, asignación de pedidos, volumen de trabajo ni una fecha de activación. Esta publicación es información corporativa de PIKI, no una oferta de empleo individual."
           ]
         }
       ],
       "callsToAction": [
         {
-          "label": "Enviar solicitud de rider",
-          "href": "/unete#riders",
-          "description": "Accede al formulario inicial para personas interesadas en repartir."
+          "label": "Quiero conocer PIKI para mi negocio",
+          "href": "/unete#partners",
+          "description": "Cuéntanos cómo es tu restaurante o comercio y solicita información."
         },
         {
-          "label": "Solicitar información para un negocio",
-          "href": "/unete#partners",
-          "description": "Accede al formulario inicial para restaurantes y comercios."
+          "label": "Quiero repartir con PIKI",
+          "href": "/unete#riders",
+          "description": "Accede al formulario inicial para personas interesadas en repartir."
         }
       ]
     },

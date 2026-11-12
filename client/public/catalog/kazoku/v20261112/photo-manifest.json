@@ -1,0 +1,5699 @@
+{
+  "sourcePdfPath": "/home/ubuntu/upload/pasted_file_law1NW_MenuKazoku.pdf",
+  "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+  "coordinateOrigin": "top-left",
+  "pdfUnit": "point (1/72 inch)",
+  "images": [
+    {
+      "sourceCode": "01",
+      "sourcePage": 1,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-01.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        157,
+        75,
+        281,
+        199
+      ],
+      "renderRectPixels": [
+        314,
+        150,
+        562,
+        398
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 4,
+      "nativeImageDimensions": [
+        743,
+        1149
+      ],
+      "nativeImageRectPixels": [
+        179.7724,
+        102.3456,
+        348.9837,
+        271.557
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "8589e12562432c8a1fb8b135e46af3c71d4e124f1e50eade8a49a905c1245dda",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "01",
+          "sourcePage": 1
+        }
+      ]
+    },
+    {
+      "sourceCode": "02",
+      "sourcePage": 1,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-02.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        374,
+        76,
+        496,
+        199
+      ],
+      "renderRectPixels": [
+        748,
+        152,
+        992,
+        398
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 4,
+      "nativeImageDimensions": [
+        743,
+        1149
+      ],
+      "nativeImageRectPixels": [
+        475.8922,
+        103.7102,
+        642.3743,
+        271.557
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "faf8d82b4f61698e6f16e7f28750514859d479ff62f223c60b975db04fe38ba3",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "02",
+          "sourcePage": 1
+        }
+      ]
+    },
+    {
+      "sourceCode": "03",
+      "sourcePage": 1,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-03.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        154,
+        241,
+        280,
+        366
+      ],
+      "renderRectPixels": [
+        308,
+        482,
+        560,
+        732
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 4,
+      "nativeImageDimensions": [
+        743,
+        1149
+      ],
+      "nativeImageRectPixels": [
+        175.6786,
+        328.8705,
+        347.6191,
+        499.4466
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "4a885efbc62a284fe040848751a97c8a24a095f331ba55a0521495b2381e6f41",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "03",
+          "sourcePage": 1
+        }
+      ]
+    },
+    {
+      "sourceCode": "04",
+      "sourcePage": 1,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-04.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        372,
+        241,
+        498,
+        366
+      ],
+      "renderRectPixels": [
+        744,
+        482,
+        996,
+        732
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 4,
+      "nativeImageDimensions": [
+        743,
+        1149
+      ],
+      "nativeImageRectPixels": [
+        473.163,
+        328.8705,
+        645.1035,
+        499.4466
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "ce790a9bba29bbd8a7865165ab9cb77de6e1874770f7315d2e3c4cdfff6a0c83",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "04",
+          "sourcePage": 1
+        }
+      ]
+    },
+    {
+      "sourceCode": "05",
+      "sourcePage": 1,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-05.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        153,
+        406,
+        277,
+        530
+      ],
+      "renderRectPixels": [
+        306,
+        812,
+        554,
+        1060
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 4,
+      "nativeImageDimensions": [
+        743,
+        1149
+      ],
+      "nativeImageRectPixels": [
+        174.314,
+        554.0309,
+        343.5253,
+        723.2423
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "b7b88fd4b93aec6e7f4bb39dd7b0141cc2dabf361e86c62e9c402ca4fb9ea3f6",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "05",
+          "sourcePage": 1
+        }
+      ]
+    },
+    {
+      "sourceCode": "06",
+      "sourcePage": 1,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-06.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        371,
+        407,
+        495,
+        531
+      ],
+      "renderRectPixels": [
+        742,
+        814,
+        990,
+        1062
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 4,
+      "nativeImageDimensions": [
+        743,
+        1149
+      ],
+      "nativeImageRectPixels": [
+        471.7984,
+        555.3955,
+        641.0097,
+        724.6069
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "9e408e918e7efbccbd0b03c0fb6e77d71f84798ec9b3902b7c83117337131c6d",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "06",
+          "sourcePage": 1
+        }
+      ]
+    },
+    {
+      "sourceCode": "07",
+      "sourcePage": 1,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-07.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        149,
+        574,
+        278,
+        702
+      ],
+      "renderRectPixels": [
+        298,
+        1148,
+        556,
+        1404
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 4,
+      "nativeImageDimensions": [
+        743,
+        1149
+      ],
+      "nativeImageRectPixels": [
+        168.8556,
+        783.285,
+        344.8899,
+        957.9549
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "5abbff3920b0871ba6fa1afe4bdfabecb3f740e2aaed40b6d3465201dead90fd",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "07",
+          "sourcePage": 1
+        }
+      ]
+    },
+    {
+      "sourceCode": "08",
+      "sourcePage": 1,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-08.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        368,
+        575,
+        496,
+        703
+      ],
+      "renderRectPixels": [
+        736,
+        1150,
+        992,
+        1406
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 4,
+      "nativeImageDimensions": [
+        743,
+        1149
+      ],
+      "nativeImageRectPixels": [
+        467.7046,
+        784.6496,
+        642.3743,
+        959.3195
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "27938112af23fba843ef6cf952d24b73d12d9bf97f0ca5c2187fa4b101ec9a81",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "08",
+          "sourcePage": 1
+        }
+      ]
+    },
+    {
+      "sourceCode": "10",
+      "sourcePage": 2,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-10.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        140,
+        83,
+        270,
+        213
+      ],
+      "renderRectPixels": [
+        280,
+        166,
+        540,
+        426
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 7,
+      "nativeImageDimensions": [
+        767,
+        1165
+      ],
+      "nativeImageRectPixels": [
+        165.5813,
+        114.8397,
+        345.4506,
+        294.709
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "d764316865141f00901d2c1829269f744c9383d8bc8da89997899c9dead46e67",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "10",
+          "sourcePage": 2
+        }
+      ]
+    },
+    {
+      "sourceCode": "11",
+      "sourcePage": 2,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-11.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        380,
+        77,
+        488,
+        185
+      ],
+      "renderRectPixels": [
+        760,
+        154,
+        976,
+        370
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 7,
+      "nativeImageDimensions": [
+        767,
+        1165
+      ],
+      "nativeImageRectPixels": [
+        497.6477,
+        106.538,
+        647.0776,
+        255.9679
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "6f44a23bc1e92d512536fa77c30f9347968c953f0a2fc092a5f2261e7ed092b2",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "11",
+          "sourcePage": 2
+        }
+      ]
+    },
+    {
+      "sourceCode": "12",
+      "sourcePage": 2,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-12.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        152,
+        260,
+        256,
+        364
+      ],
+      "renderRectPixels": [
+        304,
+        520,
+        512,
+        728
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 7,
+      "nativeImageDimensions": [
+        767,
+        1165
+      ],
+      "nativeImageRectPixels": [
+        182.1846,
+        359.7387,
+        326.0801,
+        503.6342
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "f686d70d7cbfcab301d25acbb6039e841df20c95b5212f4f35fe615c72ae4d0c",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "12",
+          "sourcePage": 2
+        }
+      ]
+    },
+    {
+      "sourceCode": "13",
+      "sourcePage": 2,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-13.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        378,
+        260,
+        484,
+        365
+      ],
+      "renderRectPixels": [
+        756,
+        520,
+        968,
+        730
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 7,
+      "nativeImageDimensions": [
+        767,
+        1165
+      ],
+      "nativeImageRectPixels": [
+        494.8805,
+        359.7387,
+        641.5431,
+        505.0178
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "6f56e12e512ee23f8aa32f5ffaf8f7df6c5fcf85814b072ba744a8dcf9c60543",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "13",
+          "sourcePage": 2
+        }
+      ]
+    },
+    {
+      "sourceCode": "14",
+      "sourcePage": 2,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-14.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        150,
+        437,
+        256,
+        543
+      ],
+      "renderRectPixels": [
+        300,
+        874,
+        512,
+        1086
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 7,
+      "nativeImageDimensions": [
+        767,
+        1165
+      ],
+      "nativeImageRectPixels": [
+        179.4174,
+        604.6378,
+        326.0801,
+        751.3005
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "35796a6c0acec8e248b8137137f250c6ff53193e009a6dc1295f646c8003e03c",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "14",
+          "sourcePage": 2
+        }
+      ]
+    },
+    {
+      "sourceCode": "15",
+      "sourcePage": 2,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-15.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        374,
+        437,
+        482,
+        545
+      ],
+      "renderRectPixels": [
+        748,
+        874,
+        964,
+        1090
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 7,
+      "nativeImageDimensions": [
+        767,
+        1165
+      ],
+      "nativeImageRectPixels": [
+        489.346,
+        604.6378,
+        638.7759,
+        754.0677
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "8f2ac891b5231a7daa1d72de0068c2cc0e0f3431487d10b8d0b5741a18298770",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "15",
+          "sourcePage": 2
+        }
+      ]
+    },
+    {
+      "sourceCode": "16",
+      "sourcePage": 2,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-16.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        148,
+        612,
+        252,
+        716
+      ],
+      "renderRectPixels": [
+        296,
+        1224,
+        504,
+        1432
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 7,
+      "nativeImageDimensions": [
+        767,
+        1165
+      ],
+      "nativeImageRectPixels": [
+        176.6502,
+        846.7696,
+        320.5456,
+        990.6651
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "e9c6a0b107f60c75a7be454e4e9211351654bee4b85130019274b80c2481c52d",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "16",
+          "sourcePage": 2
+        }
+      ]
+    },
+    {
+      "sourceCode": "17",
+      "sourcePage": 2,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-17.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        374,
+        618,
+        478,
+        722
+      ],
+      "renderRectPixels": [
+        748,
+        1236,
+        956,
+        1444
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 7,
+      "nativeImageDimensions": [
+        767,
+        1165
+      ],
+      "nativeImageRectPixels": [
+        489.346,
+        855.0713,
+        633.2415,
+        998.9667
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "c2ac73aeaf7bdef26a635e625c528dad4c9f3a01ac238e474c4c02b7cc3d2506",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "17",
+          "sourcePage": 2
+        },
+        {
+          "sourceCode": "47",
+          "sourcePage": 4,
+          "photoRectPdfPoints": [
+            358,
+            604,
+            494,
+            739
+          ],
+          "samePrintedPhoto": true,
+          "exportedPhoto": false
+        }
+      ]
+    },
+    {
+      "sourceCode": "18",
+      "sourcePage": 3,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-18.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        68,
+        64,
+        192,
+        188
+      ],
+      "renderRectPixels": [
+        136,
+        128,
+        384,
+        376
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 10,
+      "nativeImageDimensions": [
+        767,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        71.4126,
+        87.0309,
+        240.0348,
+        255.6532
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "07327edb0e3c3051da2ffd402de9862aa0bdf6cc63d51f032bb05a9568b425ef",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "18",
+          "sourcePage": 3
+        }
+      ]
+    },
+    {
+      "sourceCode": "19",
+      "sourcePage": 3,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-19.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        241,
+        65,
+        366,
+        190
+      ],
+      "renderRectPixels": [
+        482,
+        130,
+        732,
+        380
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 10,
+      "nativeImageDimensions": [
+        767,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        306.6678,
+        88.3907,
+        476.6499,
+        258.3729
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "4b7ccacbb40a1bd251ac440b79035011063d45e16900e2c46a9f61514837c8bf",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "19",
+          "sourcePage": 3
+        }
+      ]
+    },
+    {
+      "sourceCode": "20",
+      "sourcePage": 3,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-20.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        416,
+        65,
+        540,
+        190
+      ],
+      "renderRectPixels": [
+        832,
+        130,
+        1080,
+        380
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 10,
+      "nativeImageDimensions": [
+        767,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        544.6427,
+        88.3907,
+        713.2649,
+        258.3729
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "a49e40202681dfe9a7c72b5438381bf50c2108d21640af7b87f58d156c465aca",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "20",
+          "sourcePage": 3
+        }
+      ]
+    },
+    {
+      "sourceCode": "21",
+      "sourcePage": 3,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-21.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        68,
+        234,
+        193,
+        359
+      ],
+      "renderRectPixels": [
+        136,
+        468,
+        386,
+        718
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 10,
+      "nativeImageDimensions": [
+        767,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        71.4126,
+        318.2067,
+        241.3947,
+        488.1888
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "e520c60e26bc7133873f86d088d98e09d6e587d99430b53243d678847d8704b5",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "21",
+          "sourcePage": 3
+        }
+      ]
+    },
+    {
+      "sourceCode": "22",
+      "sourcePage": 3,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-22.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        241,
+        236,
+        365,
+        360
+      ],
+      "renderRectPixels": [
+        482,
+        472,
+        730,
+        720
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 10,
+      "nativeImageDimensions": [
+        767,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        306.6678,
+        320.9264,
+        475.29,
+        489.5487
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "96533dd7119e0d01e0cc0c34d8996f6c32a6697927c0488bc757d8795af7c58c",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "22",
+          "sourcePage": 3
+        }
+      ]
+    },
+    {
+      "sourceCode": "26",
+      "sourcePage": 3,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-26.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        72,
+        415,
+        196,
+        539
+      ],
+      "renderRectPixels": [
+        144,
+        830,
+        392,
+        1078
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 10,
+      "nativeImageDimensions": [
+        767,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        76.852,
+        564.3409,
+        245.4742,
+        732.9632
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "167ae33bdca543270c6637afcc09a9c021591b7ecec720735a05cb5ae7bea8c7",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "26",
+          "sourcePage": 3
+        }
+      ]
+    },
+    {
+      "sourceCode": "27",
+      "sourcePage": 3,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-27.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        242,
+        414,
+        366,
+        538
+      ],
+      "renderRectPixels": [
+        484,
+        828,
+        732,
+        1076
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 10,
+      "nativeImageDimensions": [
+        767,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        308.0276,
+        562.981,
+        476.6499,
+        731.6033
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "224a5a91b097887d75014cc95ca7990ec390a40deeefabefe48b3ab43d15cf57",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "27",
+          "sourcePage": 3
+        }
+      ]
+    },
+    {
+      "sourceCode": "28",
+      "sourcePage": 3,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-28.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        417,
+        414,
+        542,
+        539
+      ],
+      "renderRectPixels": [
+        834,
+        828,
+        1084,
+        1078
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 10,
+      "nativeImageDimensions": [
+        767,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        546.0026,
+        562.981,
+        715.9846,
+        732.9632
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "ef0bc2a8787651cdc169bc1e722a5a5c78ea50f9835920d8f9e7809821719b42",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "28",
+          "sourcePage": 3
+        }
+      ]
+    },
+    {
+      "sourceCode": "29",
+      "sourcePage": 3,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-29.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        73,
+        576,
+        200,
+        703
+      ],
+      "renderRectPixels": [
+        146,
+        1152,
+        400,
+        1406
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 10,
+      "nativeImageDimensions": [
+        767,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        78.2119,
+        783.2779,
+        250.9137,
+        955.9798
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "5a331afd7a7949df15863378c1943e990ae626791df75d83aad5a936591e5d67",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "29",
+          "sourcePage": 3
+        }
+      ]
+    },
+    {
+      "sourceCode": "30",
+      "sourcePage": 3,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-30.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        246,
+        575,
+        373,
+        702
+      ],
+      "renderRectPixels": [
+        492,
+        1150,
+        746,
+        1404
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 10,
+      "nativeImageDimensions": [
+        767,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        313.4671,
+        781.9181,
+        486.1689,
+        954.62
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "1702804ef845a4f16f3a2e0c8085edf5f4cf281c45b178d236a8cdc02d94b3a3",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "30",
+          "sourcePage": 3
+        }
+      ]
+    },
+    {
+      "sourceCode": "31",
+      "sourcePage": 3,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-31.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        415,
+        575,
+        544,
+        704
+      ],
+      "renderRectPixels": [
+        830,
+        1150,
+        1088,
+        1408
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 10,
+      "nativeImageDimensions": [
+        767,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        543.2828,
+        781.9181,
+        718.7043,
+        957.3397
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "27eab3c848063cc165154f1ba90b015aa86440477d3647a7150b5dac487d427f",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "31",
+          "sourcePage": 3
+        }
+      ]
+    },
+    {
+      "sourceCode": "35",
+      "sourcePage": 4,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-35.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        139,
+        76,
+        265,
+        202
+      ],
+      "renderRectPixels": [
+        278,
+        152,
+        530,
+        404
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 13,
+      "nativeImageDimensions": [
+        763,
+        1181
+      ],
+      "nativeImageRectPixels": [
+        159.1858,
+        106.5986,
+        335.915,
+        283.3278
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "753c5397c9aafcb076bc6a37ff3d01a8f572d3fc80ce3985e77e5457310f29bd",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "35",
+          "sourcePage": 4
+        }
+      ]
+    },
+    {
+      "sourceCode": "36",
+      "sourcePage": 4,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-36.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        358,
+        73,
+        486,
+        201
+      ],
+      "renderRectPixels": [
+        716,
+        146,
+        972,
+        402
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 13,
+      "nativeImageDimensions": [
+        763,
+        1181
+      ],
+      "nativeImageRectPixels": [
+        466.3579,
+        102.3907,
+        645.8922,
+        281.9252
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "ca4b94cbfa39afc6c0286b91096b6de10e15decf32b23d13eef4c4cbb4fcf5d0",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "36",
+          "sourcePage": 4
+        }
+      ]
+    },
+    {
+      "sourceCode": "37",
+      "sourcePage": 4,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-37.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        150,
+        250,
+        252,
+        352
+      ],
+      "renderRectPixels": [
+        300,
+        500,
+        504,
+        704
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 13,
+      "nativeImageDimensions": [
+        763,
+        1181
+      ],
+      "nativeImageRectPixels": [
+        174.6146,
+        350.6532,
+        317.681,
+        493.7197
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "3186898de28a7383040baec8fb97f67e66cf64b097f22f55a5689d4ca55cddd4",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "37",
+          "sourcePage": 4
+        }
+      ]
+    },
+    {
+      "sourceCode": "38",
+      "sourcePage": 4,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-38.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        356,
+        246,
+        485,
+        376
+      ],
+      "renderRectPixels": [
+        712,
+        492,
+        970,
+        752
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 13,
+      "nativeImageDimensions": [
+        763,
+        1181
+      ],
+      "nativeImageRectPixels": [
+        463.5527,
+        345.0428,
+        644.4896,
+        527.3824
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "dadd72086c28fbd8a4b094e4405024596feb24c3445d94f74111eb5d8e0b567d",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "38",
+          "sourcePage": 4
+        }
+      ]
+    },
+    {
+      "sourceCode": "39",
+      "sourcePage": 4,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-39.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        149,
+        425,
+        252,
+        528
+      ],
+      "renderRectPixels": [
+        298,
+        850,
+        504,
+        1056
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 13,
+      "nativeImageDimensions": [
+        763,
+        1181
+      ],
+      "nativeImageRectPixels": [
+        173.2119,
+        596.1105,
+        317.681,
+        740.5796
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "915e5ed2a9d355927317c203b58783cfa12f196912762492dfb5a80717ccd7a1",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "39",
+          "sourcePage": 4
+        }
+      ]
+    },
+    {
+      "sourceCode": "40",
+      "sourcePage": 4,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-40.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        368,
+        425,
+        472,
+        528
+      ],
+      "renderRectPixels": [
+        736,
+        850,
+        944,
+        1056
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 13,
+      "nativeImageDimensions": [
+        763,
+        1181
+      ],
+      "nativeImageRectPixels": [
+        480.384,
+        596.1105,
+        626.2557,
+        740.5796
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "17a4c03965e39c881a48654c539146a99f6ddf36c2438967eece89dfb4c39027",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "40",
+          "sourcePage": 4
+        }
+      ]
+    },
+    {
+      "sourceCode": "41",
+      "sourcePage": 4,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-41.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        146,
+        600,
+        252,
+        706
+      ],
+      "renderRectPixels": [
+        292,
+        1200,
+        504,
+        1412
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 13,
+      "nativeImageDimensions": [
+        763,
+        1181
+      ],
+      "nativeImageRectPixels": [
+        169.0041,
+        841.5677,
+        317.681,
+        990.2447
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "408cac7b2ac42ca4af04d6affffcda6a721b7b38a9faae3fd341d5cbcece1e38",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "41",
+          "sourcePage": 4
+        }
+      ]
+    },
+    {
+      "sourceCode": "42",
+      "sourcePage": 5,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-42.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        144,
+        61,
+        274,
+        190
+      ],
+      "renderRectPixels": [
+        288,
+        122,
+        548,
+        380
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 16,
+      "nativeImageDimensions": [
+        767,
+        1153
+      ],
+      "nativeImageRectPixels": [
+        173.3035,
+        83.5309,
+        351.3202,
+        260.1781
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "7027e26e4e74f0829d80156cfbb51596075e9d6a750e140fcfc678d02d75ffba",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "42",
+          "sourcePage": 5
+        }
+      ]
+    },
+    {
+      "sourceCode": "43",
+      "sourcePage": 5,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-43.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        368,
+        60,
+        498,
+        190
+      ],
+      "renderRectPixels": [
+        736,
+        120,
+        996,
+        380
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 16,
+      "nativeImageDimensions": [
+        767,
+        1153
+      ],
+      "nativeImageRectPixels": [
+        480.0399,
+        82.1615,
+        658.0566,
+        260.1781
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "ab577cff90e1536b019f3d9e18530ec94e9860cfbfb840ccee4e9061043d6f8a",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "43",
+          "sourcePage": 5
+        }
+      ]
+    },
+    {
+      "sourceCode": "51",
+      "sourcePage": 5,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-51.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        152,
+        406,
+        278,
+        532
+      ],
+      "renderRectPixels": [
+        304,
+        812,
+        556,
+        1064
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 16,
+      "nativeImageDimensions": [
+        767,
+        1153
+      ],
+      "nativeImageRectPixels": [
+        184.2584,
+        555.9596,
+        356.7976,
+        728.4988
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "ddf51821df35a445ba1eb2b3630f10fc2d6bf0bb679f27b556b11314ea2c4560",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "51",
+          "sourcePage": 5
+        }
+      ]
+    },
+    {
+      "sourceCode": "52",
+      "sourcePage": 5,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-52.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        376,
+        406,
+        502,
+        532
+      ],
+      "renderRectPixels": [
+        752,
+        812,
+        1004,
+        1064
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 16,
+      "nativeImageDimensions": [
+        767,
+        1153
+      ],
+      "nativeImageRectPixels": [
+        490.9948,
+        555.9596,
+        663.5341,
+        728.4988
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "8f8e8a357ecdcec2789f38da5c1e36c610ab6e62824873141f6865ed02b8e0d5",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "52",
+          "sourcePage": 5
+        }
+      ]
+    },
+    {
+      "sourceCode": "55",
+      "sourcePage": 6,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-55.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        148,
+        65,
+        272,
+        189
+      ],
+      "renderRectPixels": [
+        296,
+        130,
+        544,
+        378
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 19,
+      "nativeImageDimensions": [
+        767,
+        1149
+      ],
+      "nativeImageRectPixels": [
+        179.4912,
+        88.6995,
+        348.7026,
+        257.9109
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "dcaf296d4d8c640075ef516e807642d91cf994074b2407760e260336e55360c3",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "55",
+          "sourcePage": 6
+        }
+      ]
+    },
+    {
+      "sourceCode": "56",
+      "sourcePage": 6,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-56.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        364,
+        58,
+        489,
+        183
+      ],
+      "renderRectPixels": [
+        728,
+        116,
+        978,
+        366
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 19,
+      "nativeImageDimensions": [
+        767,
+        1149
+      ],
+      "nativeImageRectPixels": [
+        474.2466,
+        79.1473,
+        644.8227,
+        249.7233
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "783d6b3b7b75a8d4cc0a99b63f7da20c5b8a5635601e0c13e88774c94fa45e70",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "56",
+          "sourcePage": 6
+        }
+      ]
+    },
+    {
+      "sourceCode": "57",
+      "sourcePage": 6,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-57.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        146,
+        228,
+        271,
+        353
+      ],
+      "renderRectPixels": [
+        292,
+        456,
+        542,
+        706
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 19,
+      "nativeImageDimensions": [
+        767,
+        1149
+      ],
+      "nativeImageRectPixels": [
+        176.762,
+        311.1306,
+        347.338,
+        481.7067
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "86831abc4ca27b5ba570b8365f352e15845ce5d07ada0e633992ce9941dbbbb9",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "57",
+          "sourcePage": 6
+        }
+      ]
+    },
+    {
+      "sourceCode": "58",
+      "sourcePage": 6,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-58.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        362,
+        223,
+        490,
+        351
+      ],
+      "renderRectPixels": [
+        724,
+        446,
+        980,
+        702
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 19,
+      "nativeImageDimensions": [
+        767,
+        1149
+      ],
+      "nativeImageRectPixels": [
+        471.5174,
+        304.3076,
+        646.1873,
+        478.9774
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "0ee94849e188ee1896a8bdc12e50a156c96d56be6c49580a5f1287561c5107be",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "58",
+          "sourcePage": 6
+        }
+      ]
+    },
+    {
+      "sourceCode": "59",
+      "sourcePage": 6,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-59.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        145,
+        396,
+        271,
+        522
+      ],
+      "renderRectPixels": [
+        290,
+        792,
+        542,
+        1044
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 19,
+      "nativeImageDimensions": [
+        767,
+        1149
+      ],
+      "nativeImageRectPixels": [
+        175.3974,
+        540.3848,
+        347.338,
+        712.3254
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "d68cc3ca5e9c34e85c15f81561dc86cead1033a5ee0d8076c6d207f7fb4af313",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "59",
+          "sourcePage": 6
+        }
+      ]
+    },
+    {
+      "sourceCode": "60",
+      "sourcePage": 6,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-60.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        360,
+        394,
+        490,
+        524
+      ],
+      "renderRectPixels": [
+        720,
+        788,
+        980,
+        1048
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 19,
+      "nativeImageDimensions": [
+        767,
+        1149
+      ],
+      "nativeImageRectPixels": [
+        468.7882,
+        537.6556,
+        646.1873,
+        715.0546
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "ab7050ea00761eb15607b7491d2470922e864e940575d33d567a879c115e0179",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "60",
+          "sourcePage": 6
+        }
+      ]
+    },
+    {
+      "sourceCode": "61",
+      "sourcePage": 6,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-61.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        72,
+        568,
+        200,
+        696
+      ],
+      "renderRectPixels": [
+        144,
+        1136,
+        400,
+        1392
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 19,
+      "nativeImageDimensions": [
+        767,
+        1149
+      ],
+      "nativeImageRectPixels": [
+        75.7809,
+        775.0974,
+        250.4508,
+        949.7672
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "e398cee67c97fcc43860d5a0688f05cee19603c254133d4a624fa604a6a4057f",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "61",
+          "sourcePage": 6
+        }
+      ]
+    },
+    {
+      "sourceCode": "62",
+      "sourcePage": 6,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-62.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        236,
+        566,
+        368,
+        698
+      ],
+      "renderRectPixels": [
+        472,
+        1132,
+        736,
+        1396
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 19,
+      "nativeImageDimensions": [
+        767,
+        1149
+      ],
+      "nativeImageRectPixels": [
+        299.5767,
+        772.3682,
+        479.705,
+        952.4964
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "48fbd74a9e6b4ae39f1e52e75d1066c51845192fee19207707a1d9b99b862e59",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "62",
+          "sourcePage": 6
+        }
+      ]
+    },
+    {
+      "sourceCode": "63",
+      "sourcePage": 6,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-63.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        412,
+        565,
+        547,
+        700
+      ],
+      "renderRectPixels": [
+        824,
+        1130,
+        1094,
+        1400
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 19,
+      "nativeImageDimensions": [
+        767,
+        1149
+      ],
+      "nativeImageRectPixels": [
+        539.7478,
+        771.0036,
+        723.9699,
+        955.2257
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "ec344925ee56ecd69647c86acfed01192e9c3b6f29f45ee6a0d5e3532b0cdd99",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "63",
+          "sourcePage": 6
+        }
+      ]
+    },
+    {
+      "sourceCode": "70",
+      "sourcePage": 7,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-70.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        64,
+        204,
+        274,
+        414
+      ],
+      "renderRectPixels": [
+        128,
+        408,
+        548,
+        828
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 22,
+      "nativeImageDimensions": [
+        743,
+        1141
+      ],
+      "nativeImageRectPixels": [
+        55.0825,
+        276.4418,
+        339.6551,
+        561.0143
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "6088f46653b7d22bcd97020ad2851b1a996415169adabeb3498d57b1223e8aa9",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "70",
+          "sourcePage": 7
+        }
+      ]
+    },
+    {
+      "sourceCode": "71",
+      "sourcePage": 7,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-71.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        350,
+        204,
+        559,
+        414
+      ],
+      "renderRectPixels": [
+        700,
+        408,
+        1118,
+        828
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 22,
+      "nativeImageDimensions": [
+        743,
+        1141
+      ],
+      "nativeImageRectPixels": [
+        442.6432,
+        276.4418,
+        725.8607,
+        561.0143
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "383444bf3a70e125f1dce045be1d0e87cb83470011ffddecadd96f3bf27328d0",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "71",
+          "sourcePage": 7
+        }
+      ]
+    },
+    {
+      "sourceCode": "72",
+      "sourcePage": 7,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-72.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        64,
+        487,
+        276,
+        698
+      ],
+      "renderRectPixels": [
+        128,
+        974,
+        552,
+        1396
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 22,
+      "nativeImageDimensions": [
+        743,
+        1141
+      ],
+      "nativeImageRectPixels": [
+        55.0825,
+        659.9371,
+        342.3653,
+        945.8646
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "e467d970cc2850ea143778cbbd9c6a0442097213aae960aaef1520dc3ca1550e",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "72",
+          "sourcePage": 7
+        }
+      ]
+    },
+    {
+      "sourceCode": "73",
+      "sourcePage": 7,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-73.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        349,
+        486,
+        559,
+        696
+      ],
+      "renderRectPixels": [
+        698,
+        972,
+        1118,
+        1392
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 22,
+      "nativeImageDimensions": [
+        743,
+        1141
+      ],
+      "nativeImageRectPixels": [
+        441.2881,
+        658.5819,
+        725.8607,
+        943.1544
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "6921f9d3e16cc6a508ad8e27bb4f2f9da2f8bb297ba5416d7d859bfb09519160",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "73",
+          "sourcePage": 7
+        }
+      ]
+    },
+    {
+      "sourceCode": "74",
+      "sourcePage": 8,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-74.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        141,
+        27,
+        264,
+        150
+      ],
+      "renderRectPixels": [
+        282,
+        54,
+        528,
+        300
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 25,
+      "nativeImageDimensions": [
+        747,
+        1141
+      ],
+      "nativeImageRectPixels": [
+        161.4258,
+        36.5879,
+        328.1039,
+        203.266
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "28a0eedb0e6c0cdbc7a1f0428e4bb5c143711b64e7d5e29cfd25893e7df570d4",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "74",
+          "sourcePage": 8
+        }
+      ]
+    },
+    {
+      "sourceCode": "75",
+      "sourcePage": 8,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-75.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        356,
+        23,
+        481,
+        148
+      ],
+      "renderRectPixels": [
+        712,
+        46,
+        962,
+        296
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 25,
+      "nativeImageDimensions": [
+        747,
+        1141
+      ],
+      "nativeImageRectPixels": [
+        452.7738,
+        31.1675,
+        622.1622,
+        200.5558
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "51aabdfb96c831602a7e00412553b55a7b65823b83676fabe5ca6ab1cf67c39b",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "75",
+          "sourcePage": 8
+        }
+      ]
+    },
+    {
+      "sourceCode": "76",
+      "sourcePage": 8,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-76.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        136,
+        191,
+        262,
+        317
+      ],
+      "renderRectPixels": [
+        272,
+        382,
+        524,
+        634
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 25,
+      "nativeImageDimensions": [
+        747,
+        1141
+      ],
+      "nativeImageRectPixels": [
+        154.6502,
+        258.8254,
+        325.3937,
+        429.5689
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "811472c68745f8564c5698d6f9b20635f51468b764dbbcd17303f6275da6fb91",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "76",
+          "sourcePage": 8
+        }
+      ]
+    },
+    {
+      "sourceCode": "77",
+      "sourcePage": 8,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-77.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        352,
+        190,
+        478,
+        317
+      ],
+      "renderRectPixels": [
+        704,
+        380,
+        956,
+        634
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 25,
+      "nativeImageDimensions": [
+        747,
+        1141
+      ],
+      "nativeImageRectPixels": [
+        447.3534,
+        257.4703,
+        618.0968,
+        429.5689
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "e405019db20ea5ea55c41024809296ef28909c216c00e4e0514fe5ca65e831ce",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "77",
+          "sourcePage": 8
+        }
+      ]
+    },
+    {
+      "sourceCode": "78",
+      "sourcePage": 8,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-78.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        134,
+        350,
+        258,
+        474
+      ],
+      "renderRectPixels": [
+        268,
+        700,
+        516,
+        948
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 25,
+      "nativeImageDimensions": [
+        747,
+        1141
+      ],
+      "nativeImageRectPixels": [
+        151.94,
+        474.2874,
+        319.9733,
+        642.3207
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "ecda99ffffd2219282fa119393b3667cef483fe837251e30fc21a3c1216f117f",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "78",
+          "sourcePage": 8
+        }
+      ]
+    },
+    {
+      "sourceCode": "79",
+      "sourcePage": 8,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-79.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        352,
+        354,
+        472,
+        474
+      ],
+      "renderRectPixels": [
+        704,
+        708,
+        944,
+        948
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 25,
+      "nativeImageDimensions": [
+        747,
+        1141
+      ],
+      "nativeImageRectPixels": [
+        447.3534,
+        479.7078,
+        609.9662,
+        642.3207
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "8aa7203b9aab0c186d654929ab7ac40bf203a10e228b5cdfb9096edcf72b04bc",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "79",
+          "sourcePage": 8
+        }
+      ]
+    },
+    {
+      "sourceCode": "80",
+      "sourcePage": 8,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-80.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        128,
+        574,
+        256,
+        701
+      ],
+      "renderRectPixels": [
+        256,
+        1148,
+        512,
+        1402
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 25,
+      "nativeImageDimensions": [
+        747,
+        1141
+      ],
+      "nativeImageRectPixels": [
+        143.8094,
+        777.8314,
+        317.2631,
+        949.9299
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "f703987d624f057198e345fe0797887021d5f0658f6f24ea3f08821eab73fc5c",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "80",
+          "sourcePage": 8
+        }
+      ]
+    },
+    {
+      "sourceCode": "81",
+      "sourcePage": 8,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-81.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        350,
+        576,
+        478,
+        705
+      ],
+      "renderRectPixels": [
+        700,
+        1152,
+        956,
+        1410
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 25,
+      "nativeImageDimensions": [
+        747,
+        1141
+      ],
+      "nativeImageRectPixels": [
+        444.6431,
+        780.5416,
+        618.0968,
+        955.3504
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "75bf64cd5d6bf1985b4ef85e86541ca30bf0f4469ecd5c66884909e758403cf4",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "81",
+          "sourcePage": 8
+        }
+      ]
+    },
+    {
+      "sourceCode": "90",
+      "sourcePage": 9,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-90.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        170,
+        69,
+        274,
+        172
+      ],
+      "renderRectPixels": [
+        340,
+        138,
+        548,
+        344
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 28,
+      "nativeImageDimensions": [
+        735,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        194.1181,
+        93.8302,
+        335.5432,
+        233.8955
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "15aa098e885754bd0582c7143a586c78a1d394ce7282fd8e2b00b1ab0b82a689",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "90",
+          "sourcePage": 9
+        }
+      ]
+    },
+    {
+      "sourceCode": "91",
+      "sourcePage": 9,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-91.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        394,
+        69,
+        496,
+        172
+      ],
+      "renderRectPixels": [
+        788,
+        138,
+        992,
+        344
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 28,
+      "nativeImageDimensions": [
+        735,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        498.7261,
+        93.8302,
+        637.4315,
+        233.8955
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "ad179f9b2bfa0a1000055bb5f3af2ec1b50f55058530c828f8cd2c5f28b1e0a3",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "91",
+          "sourcePage": 9
+        }
+      ]
+    },
+    {
+      "sourceCode": "92",
+      "sourcePage": 9,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-92.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        170,
+        241,
+        274,
+        345
+      ],
+      "renderRectPixels": [
+        340,
+        482,
+        548,
+        690
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 28,
+      "nativeImageDimensions": [
+        735,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        194.1181,
+        327.7257,
+        335.5432,
+        469.1508
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "f9965db554406afb52fbd8d2718f61208402b79ba5155179c4cea012afaf8abe",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "92",
+          "sourcePage": 9
+        }
+      ]
+    },
+    {
+      "sourceCode": "93",
+      "sourcePage": 9,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-93.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        393,
+        242,
+        497,
+        346
+      ],
+      "renderRectPixels": [
+        786,
+        484,
+        994,
+        692
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 28,
+      "nativeImageDimensions": [
+        735,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        497.3662,
+        329.0855,
+        638.7914,
+        470.5107
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "394d29520d84ed66f5c970a10e829d50a21b5a980222c9d125ae4d86e8e6cc36",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "93",
+          "sourcePage": 9
+        }
+      ]
+    },
+    {
+      "sourceCode": "94",
+      "sourcePage": 9,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-94.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        170,
+        417,
+        274,
+        522
+      ],
+      "renderRectPixels": [
+        340,
+        834,
+        548,
+        1044
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 28,
+      "nativeImageDimensions": [
+        735,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        194.1181,
+        567.0606,
+        335.5432,
+        709.8456
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "0aa8d8f90b19084b807e6b3b5a98c4e1d7284c2cac2dc14c7357a6461e9261a1",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "94",
+          "sourcePage": 9
+        }
+      ]
+    },
+    {
+      "sourceCode": "95",
+      "sourcePage": 9,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-95.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        392,
+        416,
+        498,
+        521
+      ],
+      "renderRectPixels": [
+        784,
+        832,
+        996,
+        1042
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 28,
+      "nativeImageDimensions": [
+        735,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        496.0064,
+        565.7007,
+        640.1512,
+        708.4857
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "bc1d5db8b8301453b830bdd54617f1b58cbea21b79e3e80e610d1d4bf8a741c7",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "95",
+          "sourcePage": 9
+        }
+      ]
+    },
+    {
+      "sourceCode": "96",
+      "sourcePage": 9,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-96.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        170,
+        595,
+        274,
+        700
+      ],
+      "renderRectPixels": [
+        340,
+        1190,
+        548,
+        1400
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 28,
+      "nativeImageDimensions": [
+        735,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        194.1181,
+        809.1152,
+        335.5432,
+        951.9002
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "4747d2a15fc4bcbe6a6baa63a2f55ce0d28254e035283f424211653d5cf80e91",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "96",
+          "sourcePage": 9
+        }
+      ]
+    },
+    {
+      "sourceCode": "100",
+      "sourcePage": 10,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-100.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        138,
+        73,
+        240,
+        175
+      ],
+      "renderRectPixels": [
+        276,
+        146,
+        480,
+        350
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 31,
+      "nativeImageDimensions": [
+        751,
+        1137
+      ],
+      "nativeImageRectPixels": [
+        160.1181,
+        98.576,
+        297.8543,
+        236.3124
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "28e5bd4d6ddcaa7c58fc50227c09719551115e096afb8a18b778c622c65466a0",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "100",
+          "sourcePage": 10
+        }
+      ]
+    },
+    {
+      "sourceCode": "101",
+      "sourcePage": 10,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-101.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        137,
+        245,
+        239,
+        347
+      ],
+      "renderRectPixels": [
+        274,
+        490,
+        478,
+        694
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 31,
+      "nativeImageDimensions": [
+        751,
+        1137
+      ],
+      "nativeImageRectPixels": [
+        158.7677,
+        330.8373,
+        296.504,
+        468.5736
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "1aa1600de0b9a537270f1b621e11379e026f15ff675f4b20cb0296a72f41289b",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "101",
+          "sourcePage": 10
+        }
+      ]
+    },
+    {
+      "sourceCode": "102",
+      "sourcePage": 10,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-102.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        355,
+        244,
+        458,
+        347
+      ],
+      "renderRectPixels": [
+        710,
+        488,
+        916,
+        694
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 31,
+      "nativeImageDimensions": [
+        751,
+        1137
+      ],
+      "nativeImageRectPixels": [
+        453.1452,
+        329.4869,
+        592.2317,
+        468.5736
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "40170546590682cfd0181652b1064a412555368a95024e61f19a39b463d31fd5",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "102",
+          "sourcePage": 10
+        }
+      ]
+    },
+    {
+      "sourceCode": "103",
+      "sourcePage": 10,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-103.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        134,
+        421,
+        236,
+        523
+      ],
+      "renderRectPixels": [
+        268,
+        842,
+        472,
+        1046
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 31,
+      "nativeImageDimensions": [
+        751,
+        1137
+      ],
+      "nativeImageRectPixels": [
+        154.7167,
+        568.5,
+        292.4529,
+        706.2363
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "38274fe531ec47f7d50e73690059ad056e8b2d28dde3bf0e5b8a3c27714b66d9",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "103",
+          "sourcePage": 10
+        }
+      ]
+    },
+    {
+      "sourceCode": "104",
+      "sourcePage": 10,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-104.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        354,
+        421,
+        456,
+        524
+      ],
+      "renderRectPixels": [
+        708,
+        842,
+        912,
+        1048
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 31,
+      "nativeImageDimensions": [
+        751,
+        1137
+      ],
+      "nativeImageRectPixels": [
+        451.7948,
+        568.5,
+        589.531,
+        707.5867
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "e18fb6ffb6735220d88573635594d04c17d06a7bf1c76e42705bb408ced87395",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "104",
+          "sourcePage": 10
+        }
+      ]
+    },
+    {
+      "sourceCode": "105",
+      "sourcePage": 10,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-105.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        130,
+        597,
+        236,
+        703
+      ],
+      "renderRectPixels": [
+        260,
+        1194,
+        472,
+        1406
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 31,
+      "nativeImageDimensions": [
+        751,
+        1137
+      ],
+      "nativeImageRectPixels": [
+        149.3152,
+        806.1627,
+        292.4529,
+        949.3005
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "0237a32d707a324de29142f701a3b3458adef927e812f9a4a3697c85b09d72a0",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "105",
+          "sourcePage": 10
+        }
+      ]
+    },
+    {
+      "sourceCode": "106",
+      "sourcePage": 10,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-106.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        352,
+        598,
+        459,
+        705
+      ],
+      "renderRectPixels": [
+        704,
+        1196,
+        918,
+        1410
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 31,
+      "nativeImageDimensions": [
+        751,
+        1137
+      ],
+      "nativeImageRectPixels": [
+        449.0941,
+        807.5131,
+        593.5821,
+        952.0012
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "2444b6f6b90ddc3fab062fd211ac70503c4b76d2f6e8f59e54016f4c6cc781b5",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "106",
+          "sourcePage": 10
+        }
+      ]
+    },
+    {
+      "sourceCode": "107",
+      "sourcePage": 11,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-107.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        138,
+        61,
+        260,
+        183
+      ],
+      "renderRectPixels": [
+        276,
+        122,
+        520,
+        366
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 34,
+      "nativeImageDimensions": [
+        747,
+        1133
+      ],
+      "nativeImageRectPixels": [
+        158.876,
+        82.0819,
+        323.04,
+        246.2458
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "3395771bbdcd259610d0ba111a8187ec5c77118ca2e2eb4c32c5e0e11613a016",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "107",
+          "sourcePage": 11
+        }
+      ]
+    },
+    {
+      "sourceCode": "108",
+      "sourcePage": 11,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-108.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        353,
+        61,
+        475,
+        183
+      ],
+      "renderRectPixels": [
+        706,
+        122,
+        950,
+        366
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 34,
+      "nativeImageDimensions": [
+        747,
+        1133
+      ],
+      "nativeImageRectPixels": [
+        448.1814,
+        82.0819,
+        612.3454,
+        246.2458
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "3802457be1c6e4247cffdacdbb9dd68cb2bc0c3917dbf4fb7497ebd8194fd8f0",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "108",
+          "sourcePage": 11
+        }
+      ]
+    },
+    {
+      "sourceCode": "109",
+      "sourcePage": 11,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-109.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        138,
+        222,
+        264,
+        348
+      ],
+      "renderRectPixels": [
+        276,
+        444,
+        528,
+        696
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 34,
+      "nativeImageDimensions": [
+        747,
+        1133
+      ],
+      "nativeImageRectPixels": [
+        158.876,
+        298.7245,
+        328.4224,
+        468.2708
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "8903e7978f26d67c7df857c2b1441a5325845ba8475a4ea184d9770f83aee286",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "109",
+          "sourcePage": 11
+        }
+      ]
+    },
+    {
+      "sourceCode": "110",
+      "sourcePage": 11,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-110.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        356,
+        221,
+        482,
+        348
+      ],
+      "renderRectPixels": [
+        712,
+        442,
+        964,
+        696
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 34,
+      "nativeImageDimensions": [
+        747,
+        1133
+      ],
+      "nativeImageRectPixels": [
+        452.2182,
+        297.3789,
+        621.7646,
+        468.2708
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "2cd58424a71495ad6665795c6075b2921deab8134f64a04abb1832acc0c704be",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "110",
+          "sourcePage": 11
+        }
+      ]
+    },
+    {
+      "sourceCode": "111",
+      "sourcePage": 11,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-111.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        362,
+        390,
+        484,
+        512
+      ],
+      "renderRectPixels": [
+        724,
+        780,
+        968,
+        1024
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 34,
+      "nativeImageDimensions": [
+        747,
+        1133
+      ],
+      "nativeImageRectPixels": [
+        460.2919,
+        524.7862,
+        624.4559,
+        688.9501
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "809cf4d86a5639171c019c36efbd4650ba8a18b8e6646ff1ae21779de66f2d75",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "111",
+          "sourcePage": 11
+        }
+      ]
+    },
+    {
+      "sourceCode": "112",
+      "sourcePage": 11,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-112.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        143,
+        556,
+        274,
+        688
+      ],
+      "renderRectPixels": [
+        286,
+        1112,
+        548,
+        1376
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 34,
+      "nativeImageDimensions": [
+        747,
+        1133
+      ],
+      "nativeImageRectPixels": [
+        165.6041,
+        748.1568,
+        341.8785,
+        925.7767
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "4fdf573cfd7c2bac609d098b8e563f3b58fd6fc085d14eea1d5057219d996bf1",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "112",
+          "sourcePage": 11
+        }
+      ]
+    },
+    {
+      "sourceCode": "113",
+      "sourcePage": 11,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-113.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        363,
+        554,
+        492,
+        684
+      ],
+      "renderRectPixels": [
+        726,
+        1108,
+        984,
+        1368
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 34,
+      "nativeImageDimensions": [
+        747,
+        1133
+      ],
+      "nativeImageRectPixels": [
+        461.6375,
+        745.4656,
+        635.2207,
+        920.3943
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "1b025f00facdb8e01fbf6d776f6cc5b106b23ff82d4bdc37f199f8706de6d078",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "113",
+          "sourcePage": 11
+        }
+      ]
+    },
+    {
+      "sourceCode": "114",
+      "sourcePage": 12,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-114.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        162,
+        41,
+        256,
+        136
+      ],
+      "renderRectPixels": [
+        324,
+        82,
+        512,
+        272
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 37,
+      "nativeImageDimensions": [
+        747,
+        1173
+      ],
+      "nativeImageRectPixels": [
+        184.7333,
+        57.1176,
+        315.6858,
+        189.4632
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "4fde54656a6a0b52fc62939b1d7d5f5d7bf582ac5c4bb9c27ae91b0c09390056",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "114",
+          "sourcePage": 12
+        }
+      ]
+    },
+    {
+      "sourceCode": "115",
+      "sourcePage": 12,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-115.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        376,
+        38,
+        474,
+        136
+      ],
+      "renderRectPixels": [
+        752,
+        76,
+        948,
+        272
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 37,
+      "nativeImageDimensions": [
+        747,
+        1173
+      ],
+      "nativeImageRectPixels": [
+        482.8591,
+        52.9382,
+        619.3839,
+        189.4632
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "c3353d2187f92aebdb839c9396a10bb0d1c0b9d8b27590fd755e27d963f733f7",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "115",
+          "sourcePage": 12
+        }
+      ]
+    },
+    {
+      "sourceCode": "116",
+      "sourcePage": 12,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-116.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        156,
+        208,
+        254,
+        306
+      ],
+      "renderRectPixels": [
+        312,
+        416,
+        508,
+        612
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 37,
+      "nativeImageDimensions": [
+        747,
+        1173
+      ],
+      "nativeImageRectPixels": [
+        176.3747,
+        289.7672,
+        312.8995,
+        426.2922
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "37f32be6f2adc5da0776b6fa3554687180a6368cce4e5182cf7ebda83c18120c",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "116",
+          "sourcePage": 12
+        }
+      ]
+    },
+    {
+      "sourceCode": "117",
+      "sourcePage": 12,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-117.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        366,
+        207,
+        466,
+        307
+      ],
+      "renderRectPixels": [
+        732,
+        414,
+        932,
+        614
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 37,
+      "nativeImageDimensions": [
+        747,
+        1173
+      ],
+      "nativeImageRectPixels": [
+        468.928,
+        288.3741,
+        608.239,
+        427.6853
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "c6fccbe4a57b97153c6b1fb7eb99df3ae25190fa28f163fd21da54ac7bed9ea2",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "117",
+          "sourcePage": 12
+        }
+      ]
+    },
+    {
+      "sourceCode": "120",
+      "sourcePage": 12,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-120.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        152,
+        432,
+        252,
+        532
+      ],
+      "renderRectPixels": [
+        304,
+        864,
+        504,
+        1064
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 37,
+      "nativeImageDimensions": [
+        747,
+        1173
+      ],
+      "nativeImageRectPixels": [
+        170.8022,
+        601.8242,
+        310.1133,
+        741.1354
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "8f24f97aca41296cd4ea5d0c7d34ffcd87b0ee2e0d613eb15946e0ebe6c38dc2",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "120",
+          "sourcePage": 12
+        }
+      ]
+    },
+    {
+      "sourceCode": "121",
+      "sourcePage": 12,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-121.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        366,
+        437,
+        466,
+        537
+      ],
+      "renderRectPixels": [
+        732,
+        874,
+        932,
+        1074
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 37,
+      "nativeImageDimensions": [
+        747,
+        1173
+      ],
+      "nativeImageRectPixels": [
+        468.928,
+        608.7898,
+        608.239,
+        748.101
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "131a9c62a2273ecda8b54d4cd64d38121f2cb6f7d268de191bf380ce1e0ebb8e",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "121",
+          "sourcePage": 12
+        }
+      ]
+    },
+    {
+      "sourceCode": "122",
+      "sourcePage": 12,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-122.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        145,
+        604,
+        251,
+        710
+      ],
+      "renderRectPixels": [
+        290,
+        1208,
+        502,
+        1420
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 37,
+      "nativeImageDimensions": [
+        747,
+        1173
+      ],
+      "nativeImageRectPixels": [
+        161.0504,
+        841.4394,
+        308.7202,
+        989.1093
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "7e3eee077ad34a668463965e461ac533c2c268c84749135ebc34c4a174551598",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "122",
+          "sourcePage": 12
+        }
+      ]
+    },
+    {
+      "sourceCode": "130",
+      "sourcePage": 13,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-130.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        146,
+        65,
+        272,
+        191
+      ],
+      "renderRectPixels": [
+        292,
+        130,
+        544,
+        382
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 40,
+      "nativeImageDimensions": [
+        755,
+        1113
+      ],
+      "nativeImageRectPixels": [
+        177.2393,
+        85.9204,
+        343.7927,
+        252.4739
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "f821866cfe49e6d0417f4761517b22104676193a496ef65c68974ae0f3f956b5",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "130",
+          "sourcePage": 13
+        }
+      ]
+    },
+    {
+      "sourceCode": "131",
+      "sourcePage": 13,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-131.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        372,
+        67,
+        496,
+        192
+      ],
+      "renderRectPixels": [
+        744,
+        134,
+        992,
+        384
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 40,
+      "nativeImageDimensions": [
+        755,
+        1113
+      ],
+      "nativeImageRectPixels": [
+        475.978,
+        88.5641,
+        639.8877,
+        253.7957
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": false,
+      "preserveAspectRatio": true,
+      "photoSha256": "8332b8094da1caf8fbe92b1abe31113b1b5dfd1fe33a5ce5b64c7b7be8d01581",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "131",
+          "sourcePage": 13
+        }
+      ]
+    },
+    {
+      "sourceCode": "132",
+      "sourcePage": 13,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-132.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        158,
+        239,
+        266,
+        347
+      ],
+      "renderRectPixels": [
+        316,
+        478,
+        532,
+        694
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 40,
+      "nativeImageDimensions": [
+        755,
+        1113
+      ],
+      "nativeImageRectPixels": [
+        193.1015,
+        315.9228,
+        335.8616,
+        458.6829
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "465dfef2ca71665e66fada8bf597e1f6702199005a3a0c556fcecce09eb0c70e",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "132",
+          "sourcePage": 13
+        }
+      ]
+    },
+    {
+      "sourceCode": "133",
+      "sourcePage": 13,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-133.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        386,
+        240,
+        494,
+        347
+      ],
+      "renderRectPixels": [
+        772,
+        480,
+        988,
+        694
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 40,
+      "nativeImageDimensions": [
+        755,
+        1113
+      ],
+      "nativeImageRectPixels": [
+        494.4839,
+        317.2447,
+        637.244,
+        458.6829
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "795cd5f42ae0d4e299715938867c81e0228a09f92f0714c248f274a3cac5962f",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "133",
+          "sourcePage": 13
+        }
+      ]
+    },
+    {
+      "sourceCode": "134",
+      "sourcePage": 13,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-134.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        162,
+        417,
+        268,
+        524
+      ],
+      "renderRectPixels": [
+        324,
+        834,
+        536,
+        1048
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 40,
+      "nativeImageDimensions": [
+        755,
+        1113
+      ],
+      "nativeImageRectPixels": [
+        198.3889,
+        551.2126,
+        338.5053,
+        692.6508
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "c3af3cda70018e08a5bab1f513815488f9b81ecd4dacd21bdfb34c5938a66256",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "134",
+          "sourcePage": 13
+        }
+      ]
+    },
+    {
+      "sourceCode": "135",
+      "sourcePage": 13,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-135.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        390,
+        416,
+        497,
+        523
+      ],
+      "renderRectPixels": [
+        780,
+        832,
+        994,
+        1046
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 40,
+      "nativeImageDimensions": [
+        755,
+        1113
+      ],
+      "nativeImageRectPixels": [
+        499.7713,
+        549.8907,
+        641.2096,
+        691.329
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "39c70730e752a8c679a44f2b8a7aadd87f7b016de9ada74981a9c0d176d585fa",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "135",
+          "sourcePage": 13
+        }
+      ]
+    },
+    {
+      "sourceCode": "136",
+      "sourcePage": 13,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-136.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        162,
+        596,
+        272,
+        705
+      ],
+      "renderRectPixels": [
+        324,
+        1192,
+        544,
+        1410
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 40,
+      "nativeImageDimensions": [
+        755,
+        1113
+      ],
+      "nativeImageRectPixels": [
+        198.3889,
+        787.8242,
+        343.7927,
+        931.9062
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "bb7ff6014c0bf72c41363e57cfae62d59d0f392f43f2f90d5f49cc13df56cdf9",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "136",
+          "sourcePage": 13
+        }
+      ]
+    },
+    {
+      "sourceCode": "137",
+      "sourcePage": 13,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-137.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        394,
+        597,
+        502,
+        706
+      ],
+      "renderRectPixels": [
+        788,
+        1194,
+        1004,
+        1412
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 40,
+      "nativeImageDimensions": [
+        755,
+        1113
+      ],
+      "nativeImageRectPixels": [
+        505.0588,
+        789.1461,
+        647.8188,
+        933.228
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "493c833915ecf9ee83e56542f6202506a8f87f8f22353f309f139b2641783a13",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "137",
+          "sourcePage": 13
+        }
+      ]
+    },
+    {
+      "sourceCode": "138",
+      "sourcePage": 14,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-138.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        154,
+        71,
+        248,
+        165
+      ],
+      "renderRectPixels": [
+        308,
+        142,
+        496,
+        330
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 43,
+      "nativeImageDimensions": [
+        763,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        186.3605,
+        96.5499,
+        314.1872,
+        224.3765
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "af04e7a5fca0f8452de4f89c0045364e25680e0da47541b70e78a71f6103c4c7",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "138",
+          "sourcePage": 14
+        }
+      ]
+    },
+    {
+      "sourceCode": "139",
+      "sourcePage": 14,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-139.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        378,
+        65,
+        474,
+        161
+      ],
+      "renderRectPixels": [
+        756,
+        130,
+        948,
+        322
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 43,
+      "nativeImageDimensions": [
+        763,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        490.9687,
+        88.3907,
+        621.5151,
+        218.9371
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "b7ba474bf175569a9d72973f9f1012b0bcbcbe9a0ade2121bc8ea6369dfa0adf",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "139",
+          "sourcePage": 14
+        }
+      ]
+    },
+    {
+      "sourceCode": "140",
+      "sourcePage": 14,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-140.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        148,
+        239,
+        246,
+        337
+      ],
+      "renderRectPixels": [
+        296,
+        478,
+        492,
+        674
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 43,
+      "nativeImageDimensions": [
+        763,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        178.2014,
+        325.0059,
+        311.4675,
+        458.272
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "e23c780eb0547e9ab5697fd9639f4c4e418c18a4bd1bdc795371acc4196279f6",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "140",
+          "sourcePage": 14
+        }
+      ]
+    },
+    {
+      "sourceCode": "141",
+      "sourcePage": 14,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-141.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        376,
+        232,
+        480,
+        336
+      ],
+      "renderRectPixels": [
+        752,
+        464,
+        960,
+        672
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 43,
+      "nativeImageDimensions": [
+        763,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        488.249,
+        315.4869,
+        629.6742,
+        456.9121
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "97181b12181b006443ca2a888bf1a8f6c2e70663aa4c283cda7b42336607b694",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "141",
+          "sourcePage": 14
+        }
+      ]
+    },
+    {
+      "sourceCode": "145",
+      "sourcePage": 14,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-145.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        130,
+        590,
+        242,
+        701
+      ],
+      "renderRectPixels": [
+        260,
+        1180,
+        484,
+        1402
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 43,
+      "nativeImageDimensions": [
+        763,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        153.7239,
+        802.3159,
+        306.028,
+        953.2601
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "dd9deea12fd9540b94315f1bfa2b36b81bc6119dc922e58359a14d2d126d115c",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "145",
+          "sourcePage": 14
+        }
+      ]
+    },
+    {
+      "sourceCode": "146",
+      "sourcePage": 14,
+      "photoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-146.jpg",
+      "sourcePdfSha256": "8b56667e378f6b60cb4c36ef7087aefb805887d89dad6e9a214d39a89422bbcd",
+      "pageRectPdfPoints": [
+        0,
+        0,
+        595,
+        842
+      ],
+      "photoRectPdfPoints": [
+        367,
+        599,
+        477,
+        709
+      ],
+      "renderRectPixels": [
+        734,
+        1198,
+        954,
+        1418
+      ],
+      "renderScale": 2,
+      "nativeImageXref": 43,
+      "nativeImageDimensions": [
+        763,
+        1145
+      ],
+      "nativeImageRectPixels": [
+        476.0103,
+        814.5546,
+        625.5947,
+        964.139
+      ],
+      "cropMask": "ellipse inscribed in photoRect; outside set white",
+      "outputDimensions": [
+        256,
+        256
+      ],
+      "jpegQuality": 98,
+      "jpegSubsampling": 0,
+      "textOverlapCropApplied": true,
+      "preserveAspectRatio": true,
+      "photoSha256": "84d15d7006f5aa57f908afdac71df640889daec11c18f077c21a4e4f8578bef4",
+      "sharedRestaurantNames": [
+        "Kazoku Xàtiva",
+        "Kazoku Algemesí"
+      ],
+      "sourceOccurrences": [
+        {
+          "sourceCode": "146",
+          "sourcePage": 14
+        }
+      ]
+    }
+  ],
+  "dedupNotes": [
+    {
+      "keptSourceCode": "17",
+      "keptSourcePage": 2,
+      "aliasSourceCodes": [
+        "47"
+      ],
+      "duplicateOccurrences": [
+        {
+          "sourceCode": "47",
+          "sourcePage": 4,
+          "category": "Fideo y arroz",
+          "name": "Wonton frito (6u)",
+          "portion": "6u",
+          "basePriceCents": 350
+        }
+      ],
+      "reason": "Mismo nombre, porción 6u, precio 3,50 € y misma fotografía reconocible. No son dos SKU.",
+      "differences": "Código impreso y categoría de aparición difieren; no hay diferencia visible de precio ni porción.",
+      "sharedPhotoPath": "/home/ubuntu/piki-audit/kazoku-menu/photos/kazoku-17.jpg"
+    }
+  ],
+  "allPhotosSharedAcrossBothRestaurants": true
+}
