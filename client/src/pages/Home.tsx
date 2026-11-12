@@ -2,10 +2,10 @@ import { trpc } from "@/lib/trpc";
 import AccountHub from "@/components/AccountHub";
 import { ProductCustomizer } from "@/components/ProductCustomizer";
 import { ProductAllergens } from "@/components/ProductAllergens";
-import { KazokuComingSoon, AnnouncementDetail } from "@/components/KazokuComingSoon";
+import { KazokuComingSoon, AnnouncementDetail, InformationalCatalogueLinks } from "@/components/KazokuComingSoon";
 import { MunicipalityCombobox } from "@/components/MunicipalityCombobox";
 import { belongsToMunicipality, expansionLocality, loadOfficialMunicipalities, resolveMunicipality, restaurantMunicipality, structuredMunicipality, usableDeliverySuggestion, type LocationSuggestion, type Municipality } from "@/lib/municipalities";
-import { kazokuAnnouncements, visibleAnnouncements, type CustomerAnnouncement } from "@/lib/customerAnnouncements";
+import { loadPartnerInformation, partnerCatalogueLocalities, visibleAnnouncements } from "@/lib/customerAnnouncements";
 import { addBasketItem, basketQuoteInput, basketSubtotalCents, changeBasketQuantity, emptyBasket, reconcileBasket, selectionsAreValid, type CustomerBasket } from "@/lib/customerBasket";
 import { checkoutMatchesQuote, quoteReadyForCheckout, validCanonicalQuote } from "@shared/customerQuote";
 import { useCustomerOrderQuote } from "@/hooks/useCustomerOrderQuote";
@@ -23,7 +23,7 @@ import { CheckoutBreakdown } from "@/components/CheckoutBreakdown";
 import { WeatherBanner } from "@/components/WeatherBanner";
 import { CheckoutSoundControl } from "@/components/CheckoutSoundControl";
 import { useCheckoutJingle } from "@/hooks/useCheckoutJingle";
-import { useIsMutating } from "@tanstack/react-query";
+import { useIsMutating, useQuery } from "@tanstack/react-query";
 import { getMutationKey } from "@trpc/react-query";
 import { PikiPassBanner } from "@/components/PikiPassBanner";
 import { LanguageSelector } from "@/components/LanguageSelector";
@@ -342,7 +342,7 @@ export default function Home() {
   const [trackingDismissedOrderId, setTrackingDismissedOrderId] = useState<string | null>(null);
   const [customizing, setCustomizing] = useState<CustomizingProduct | null>(null);
   const [browseMunicipality, setBrowseMunicipality] = useState<Municipality | null>(null);
-  const [selectedAnnouncement, setSelectedAnnouncement] = useState<CustomerAnnouncement | null>(null);
+  const [selectedAnnouncementSlug, setSelectedAnnouncementSlug] = useState<string | null>(null);
   const browseLocality = browseMunicipality?.name ?? null;
   const currentMunicipality = useMemo(() => {
     const raw = browseMunicipality || deliveryMunicipality;
@@ -358,8 +358,7 @@ export default function Home() {
       if (resolved) setBrowseMunicipality(resolved);
       else setLocalityContextError(`No se pudo identificar un municipio único para «${context.value}». Selecciona municipio, provincia o código INE.`);
     });
-    const announcement = kazokuAnnouncements.find(a => a.slug === params.get("announcement"));
-    if (announcement) setSelectedAnnouncement(announcement);
+    setSelectedAnnouncementSlug(params.get("announcement"));
     return () => { active = false; };
   }, []);
   useEffect(() => {
@@ -392,9 +391,18 @@ export default function Home() {
     refetchIntervalInBackground: false,
     retry: false,
   });
-  const catalogueLocalities = useMemo(() => publishedCatalogueLocalities(
-    (publishedRestaurants ?? []).filter(isCustomerVisibleRestaurant),
-  ), [publishedRestaurants]);
+  const partnerInformationQuery = useQuery({
+    queryKey: ["public-partner-information", API_URL],
+    queryFn: ({ signal }) => loadPartnerInformation(API_URL, signal),
+    refetchInterval: customerPollingInterval(30_000), refetchOnWindowFocus: true,
+    refetchIntervalInBackground: false, retry: false,
+  });
+  const partnerInformation = partnerInformationQuery.isError ? [] : partnerInformationQuery.data || [];
+  const currentInformation = visibleAnnouncements(publishedRestaurants || [], null, "", undefined, partnerInformation);
+  const selectedAnnouncement = currentInformation.find(a => a.slug === selectedAnnouncementSlug);
+  const catalogueLocalities = useMemo(() => partnerCatalogueLocalities(
+    publishedCatalogueLocalities((publishedRestaurants ?? []).filter(isCustomerVisibleRestaurant)), currentInformation,
+  ), [publishedRestaurants, currentInformation]);
   useEffect(() => {
     if (!publishedRestaurants?.length) return;
     let active = true;
@@ -406,8 +414,8 @@ export default function Home() {
   const municipalityOptions = useMemo(() => [...(publishedRestaurants || []).filter(isCustomerVisibleRestaurant).map(r => {
     const place = restaurantMunicipality(r);
     return place ? resolveMunicipality(officialMunicipalities, place.code || place.name, r.provinceCode || r.postalCode?.slice(0, 2) || place.province) || place : null;
-  }).filter((p): p is Municipality => p !== null), ...kazokuAnnouncements.map(a => a.municipality)], [publishedRestaurants, officialMunicipalities]);
-  const announcements = visibleAnnouncements(publishedRestaurants || [], currentMunicipality || (catalogInput.locality ? { name: catalogInput.locality } : null), search, category);
+  }).filter((p): p is Municipality => p !== null), ...partnerInformation.map(a => resolveMunicipality(officialMunicipalities, a.municipality.name, a.municipality.province) || a.municipality)], [publishedRestaurants, officialMunicipalities, partnerInformation]);
+  const announcements = localityContextError ? [] : visibleAnnouncements(publishedRestaurants || [], currentMunicipality, search, category, partnerInformation);
   const restaurants = useMemo(() => catalogError || localityContextError ? [] : publishedRestaurants ? filterCatalogue(publishedRestaurants.filter(isCustomerVisibleRestaurant), currentMunicipality ? { ...catalogInput, locality: undefined, postalCode: undefined } : catalogInput).filter(r => !currentMunicipality || belongsToMunicipality(r, currentMunicipality, officialMunicipalities)) : undefined, [publishedRestaurants, catalogInput, catalogError, currentMunicipality, officialMunicipalities, localityContextError]);
   const orderedRestaurants = useMemo(() => {
     if (!restaurants) return restaurants;
@@ -888,7 +896,9 @@ export default function Home() {
         </section>
 
         <section id="restaurantes" className="mx-auto max-w-7xl px-4 pb-28 pt-2 sm:px-6 lg:px-8">
-          <KazokuComingSoon announcements={announcements} onOpen={setSelectedAnnouncement} />
+          {partnerInformationQuery.isLoading && <p role="status" className="mb-4 text-sm">Cargando información y carta de Kazoku…</p>}
+          {partnerInformationQuery.isError && <div role="alert" className="mb-4 rounded-2xl border border-[#e9dfd5] bg-white p-4 text-sm"><p>No se pudo consultar la información y carta de Kazoku. Los pedidos no están habilitados desde esta ficha.</p><button type="button" className="mt-2 font-bold underline" onClick={() => void partnerInformationQuery.refetch()}>Reintentar información</button></div>}
+          <KazokuComingSoon announcements={announcements} onOpen={announcement => setSelectedAnnouncementSlug(announcement.slug)} />
           <section aria-labelledby="mas-pedidos" className="mt-10">
             <SectionTitle eyebrow="Fichas publicadas en esta localidad" title="Explora el catálogo" />
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -906,11 +916,12 @@ export default function Home() {
                   <ArrowRight className="h-4 w-4 shrink-0 text-[#c8b7a2] transition group-hover:translate-x-0.5" />
                 </button>
               ))}
+              <InformationalCatalogueLinks announcements={announcements} onOpen={announcement => setSelectedAnnouncementSlug(announcement.slug)} />
             </div>
           </section>
           <SectionTitle eyebrow="Ahora cerca de ti" title="Comercios que te lo acercan" action="Ver todos" />
           <div className="mb-4 rounded-2xl border border-[#e9dfd5] bg-[#fff8d9] p-4">
-            <MunicipalityCombobox value={browseMunicipality} published={municipalityOptions} apiUrl={API_URL} onChange={(value) => { setBrowseMunicipality(value); setLocalityContextError(""); setSearch(""); setCategory("Todos"); setSelectedRestaurant(null); setCustomizing(null); setSelectedAnnouncement(null); }} />
+            <MunicipalityCombobox value={browseMunicipality} published={municipalityOptions} apiUrl={API_URL} onChange={(value) => { setBrowseMunicipality(value); setLocalityContextError(""); setSearch(""); setCategory("Todos"); setSelectedRestaurant(null); setCustomizing(null); setSelectedAnnouncementSlug(null); }} />
             {localityContextError && <p role="alert" className="mt-3 text-sm">{localityContextError}</p>}
           </div>
           <div className="mb-7 flex flex-col gap-3 rounded-2xl border border-[#e9dfd5] bg-white p-3 shadow-[0_8px_20px_rgba(54,42,31,.04)] sm:flex-row sm:items-center">
@@ -925,7 +936,7 @@ export default function Home() {
           ) : (
             <div className="piki-season-empty rounded-[1.6rem] border border-dashed border-[#d9d0c5] bg-[#fffcf8] px-6 py-16 text-center">
               <Search className="mx-auto h-8 w-8 text-[#a3afa2]" />
-              <h3 className="mt-4 text-lg font-extrabold">{catalogInput.query || catalogInput.category ? "Sin resultados para estos filtros" : "Sin fichas publicadas para esta localidad"}</h3>
+              <h3 className="mt-4 text-lg font-extrabold">{announcements.length ? "Sólo fichas informativas para estos filtros" : catalogInput.query || catalogInput.category ? "Sin resultados para estos filtros" : "Sin fichas publicadas para esta localidad"}</h3>
               <p className="mt-1 text-sm text-[#68746a]">Prueba otros filtros o explora otra localidad publicada. No podemos confirmar reparto ni menús que la API no ofrece.</p>
               <button onClick={() => { setSearch(""); setCategory("Todos"); }} className="mt-5 rounded-full bg-[#171715] px-4 py-2 text-sm font-bold text-white">Quitar filtros</button>
             </div>
@@ -935,7 +946,7 @@ export default function Home() {
 
       <div className="fixed bottom-0 left-0 right-0 z-20 border-t border-[#e8ded4] bg-[#FFFDF5]/95 px-4 py-3 backdrop-blur lg:hidden"><div className="flex gap-2 rounded-xl bg-[#171715] p-1.5 text-white shadow-lg"><button onClick={() => setCartOpen(true)} className="flex min-w-0 flex-1 items-center justify-between rounded-lg px-3 py-2.5 text-left transition hover:bg-white/10"><span className="flex min-w-0 items-center gap-2 text-sm font-bold"><ShoppingBag className="h-4 w-4 shrink-0" /><span className="truncate">{cartCount ? `${cartCount} en tu cesta` : "Tu cesta está vacía"}</span></span><span className="ml-2 shrink-0 text-sm font-extrabold">{cartCount ? (quoteReady ? money.format(total) : "Pendiente de cotización") : "Ver cesta"}</span></button>{!isAuthenticated && <button onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#FFD72E] px-3 py-2.5 text-sm font-extrabold text-[#171715] transition hover:bg-[#ffe46a]" aria-label="Iniciar sesión"><LogIn className="h-4 w-4" /><span className="hidden xs:inline">Acceder</span></button>}</div></div>
 
-      {selectedAnnouncement && <AnnouncementDetail announcement={selectedAnnouncement} onClose={() => setSelectedAnnouncement(null)} />}
+      {selectedAnnouncement && <AnnouncementDetail announcement={selectedAnnouncement} onClose={() => setSelectedAnnouncementSlug(null)} />}
       {selectedRestaurant && isCustomerVisibleRestaurant(selectedRestaurant) && !isRestaurantOrderable(selectedRestaurant) && <RestaurantInfoModal restaurant={selectedRestaurant} onClose={() => { setSelectedRestaurant(null); setRestaurantInfoOpen(false); }} />}
       {selectedRestaurant && isCustomerVisibleRestaurant(selectedRestaurant) && isRestaurantOrderable(selectedRestaurant) && (
         <div

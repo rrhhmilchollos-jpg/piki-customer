@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { addBasketItem, basketQuoteInput, basketSubtotalCents, changeBasketQuantity, emptyBasket, reconcileBasket, selectionsAreValid } from './customerBasket';
 import { belongsToMunicipality, expansionLocality, loadOfficialMunicipalities, mergeMunicipalities, queryMunicipalities, resolveMunicipality, searchMunicipalities, structuredMunicipality, usableDeliverySuggestion } from './municipalities';
-import { kazokuAnnouncements, visibleAnnouncements } from './customerAnnouncements';
+import { visibleAnnouncements } from './customerAnnouncements';
 import { quoteReadyForCheckout, validCanonicalQuote } from '../../../shared/customerQuote';
 import { isRestaurantOrderable } from '../../../shared/catalogAvailability';
 import { customerChatAvailable } from '../../../shared/customerChat';
@@ -157,14 +157,14 @@ describe('national municipalities, structured geocoder and honest announcements'
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
     expect((await queryMunicipalities('https://api.example.test', 'algemesi'))[0].code).toBe('46029');
   });
-  it('uses existing Kazoku announcement slugs without restaurant IDs/menu/founder claims and deduplicates API records', () => {
-    expect(kazokuAnnouncements).toHaveLength(2);
-    for (const a of kazokuAnnouncements) { expect(a).not.toHaveProperty('id'); expect(a).not.toHaveProperty('menu'); expect(a).not.toHaveProperty('goldFounder'); }
-    expect(visibleAnnouncements([], { name: 'Algemesi' }, 'kazoku')[0].slug).toBe('kazoku-algemesi');
-    expect(visibleAnnouncements([{ ...b, name: 'Kazoku', slug: 'kazoku-algemesi', availabilityStatus: 'coming_soon' }], null)).toHaveLength(2);
-    expect(visibleAnnouncements([{ ...b, name: 'Kazoku', slug: 'kazoku-algemesi' }], null)).toHaveLength(1);
+  it('has no static Kazoku fallback and never merges pending information into the purchasing catalogue', () => {
+    expect(visibleAnnouncements([], null)).toEqual([]);
+    expect(visibleAnnouncements([], { name: 'Algemesi' }, 'kazoku')).toEqual([]);
+    expect(visibleAnnouncements([{ ...b, name: 'Kazoku', slug: 'kazoku-algemesi', availabilityStatus: 'coming_soon' }], null)).toEqual([]);
     expect(visibleAnnouncements([], { code: '28079', name: 'Madrid' })).toHaveLength(0);
     expect(mapPublicCataloguePayload([{ ...b, availabilityStatus: 'coming_soon' }])).toEqual([]);
+    expect(mapPublicCataloguePayload([{ ...b, onboardingStatus: 'pending_review', canOrder: false }])).toEqual([]);
+    expect(read('./customerAnnouncements.ts')).not.toContain('export const kazokuAnnouncements');
   });
 });
 
