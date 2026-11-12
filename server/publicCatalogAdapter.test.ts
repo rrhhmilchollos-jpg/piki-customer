@@ -65,7 +65,8 @@ describe("public catalogue availability adapter", () => {
       goldenFounderLabel: "Golden Fundador",
       freeDeliveryEligible: true,
       freeDeliveryOrdersRemaining: 30,
-      commissionRateBps: 2300,
+      commissionRateBps: 0,
+      priceIncludesCommission: true,
     }));
   });
 

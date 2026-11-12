@@ -1,0 +1,8 @@
+fix/golive-catalog-safety-20261111
+diff-check exit: 0
+051b9185559f701d39b12662831394e54d2c4647b1e54a8b6d948f1d13b8c7d9  package.json
+0ab17641cafbd28b7a42e54705b211f5b0d9f0cddb4ec32c5aecf5b142ff5ec0  pnpm-lock.yaml
+d92f701a959f08bcce744b1c830943a09c73116e0242ebd1fe4f3affbea2270d  pnpm-workspace.yaml
+8dbaa19b6da5d962a7768e07360117018e196ebfdf933932867ff508e6560094  client/src/pages/JoinPiki.tsx
+b477bf16677413c7603249083edc557cb168f899bd569254a08ba036ffc79ba5  client/src/lib/recruitmentAreas.ts
+no compile artifacts exit: 0

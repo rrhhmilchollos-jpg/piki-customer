@@ -25,6 +25,7 @@ function source(fields: Record<string, unknown>) {
     id: "fixture", name: "Restaurante sintético", locality: "Xàtiva", postalCode: "46800",
     category: "Hamburguesas", availabilityStatus: "available", isActive: true,
     onboardingStatus: "approved", isOpen: true, withinHours: true, canOrder: true,
+    fee: 3.99, // Explicit fixture metadata; the adapter must never invent it.
     menu: [{ id: "dish", name: "Plato sintético", description: "Pollo, yogur y sésamo: no son una declaración de alérgenos.", price: 7.5, modifierGroups, ...fields }],
   };
 }

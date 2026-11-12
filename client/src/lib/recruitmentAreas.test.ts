@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   availableRecruitmentLocalities,
   availableRecruitmentProvinces,
+  fetchRecruitmentAreas,
+  filterRecruitmentLocalities,
   getRecruitmentSelection,
   mapRecruitmentAreasPayload,
   recruitmentLocalitySelectionKey,
@@ -129,5 +131,62 @@ describe("public recruitment areas", () => {
 
   it("targets the central production API origin", () => {
     expect(recruitmentAreasUrl()).toBe("https://api.pikidelivery.com/api/v1/public/recruitment/areas");
+  });
+});
+
+const nationalPayload = { provinces: [{ code: "28", name: "Madrid", localities: [{ code: "28079", name: "Madrid", provinceCode: "28", zoneSlug: null, acceptingRiders: true, acceptingPartners: true, priorityRecruitment: false, coverage: "not_operational", coverageCheck: "not_operational", intakeMode: "national_interest", aliases: [] }] }] };
+
+describe("national recruitment is not coverage", () => {
+  it("permits the canonical municipality for contact intake without sending a zone", () => {
+    const areas = mapRecruitmentAreasPayload(nationalPayload);
+    const locality = areas!.provinces[0].localities[0];
+    expect(locality.zoneSlug).toBeNull();
+    const selection = getRecruitmentSelection(areas, "rider", "28", recruitmentLocalitySelectionKey(locality));
+    expect(selection?.locality.code).toBe("28079");
+    expect(recruitmentCoverageMessage(locality)).toContain("Solicitud de interés");
+    expect(availableRecruitmentProvinces(areas!, "partner").map((province) => province.code)).toEqual(["28"]);
+  });
+  it("rejects national entries claiming a fictional zone, active coverage or mismatched code", () => {
+    for (const change of [{ zoneSlug: "fake" }, { coverage: "full" }, { priorityRecruitment: true }, { code: "46029" }]) {
+      const payload = structuredClone(nationalPayload);
+      Object.assign(payload.provinces[0].localities[0], change);
+      expect(mapRecruitmentAreasPayload(payload)?.provinces[0].localities).toEqual([]);
+    }
+  });
+  it("does not resolve a national municipality under another province or target", () => {
+    const areas = mapRecruitmentAreasPayload(nationalPayload);
+    expect(getRecruitmentSelection(areas, "partner", "46", '["28079",null]')).toBeNull();
+    expect(getRecruitmentSelection(areas, "rider", "28", '["28079","invented"]')).toBeNull();
+  });
+});
+
+describe("recruitment loading and search", () => {
+  it("searches name and official code together without losing the selected municipality", () => {
+    const areas = mapRecruitmentAreasPayload(nationalPayload)!;
+    expect(filterRecruitmentLocalities(areas.provinces[0].localities, "madrid 28079").map((locality) => locality.code)).toEqual(["28079"]);
+    expect(filterRecruitmentLocalities(areas.provinces[0].localities, "Algemesí")).toEqual([]);
+  });
+  it("aborts a stalled response after fifteen seconds and exposes a retryable error", async () => {
+    vi.useFakeTimers();
+    try {
+      const request = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise<never>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+      }));
+      const promise = fetchRecruitmentAreas(request, "https://api.example.invalid");
+      const assertion = expect(promise).rejects.toThrow("Comprueba tu conexión");
+      await vi.advanceTimersByTimeAsync(15_000);
+      await assertion;
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+  it("propagates caller cancellation instead of applying an old response", async () => {
+    const caller = new AbortController();
+    const request = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise<never>((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+    }));
+    const promise = fetchRecruitmentAreas(request, "https://api.example.invalid", caller.signal);
+    const assertion = expect(promise).rejects.toThrow("Comprueba tu conexión");
+    caller.abort();
+    await assertion;
   });
 });
