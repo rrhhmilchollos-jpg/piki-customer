@@ -116,16 +116,6 @@ const categories = [
   { label: "Desayuno", icon: Coffee, hue: "bg-[#f6ead4] text-[#9a692b]" },
 ];
 
-const expandingPartners = [
-  ["Leroy Merlin", "Hogar y reforma"],
-  ["Decathlon", "Deporte"],
-  ["Sprinter", "Deporte"],
-  ["Supermercados", "Compra diaria"],
-  ["Farmacias", "Parafarmacia"],
-  ["Tiendas de animales", "Mascotas"],
-  ["B2B y logística", "Suministros profesionales"],
-] as const;
-
 const money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
 const API_URL = (import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "");
 const MAX_ACCEPTABLE_GPS_ACCURACY_METERS = 100;
@@ -819,11 +809,6 @@ export default function Home() {
                 <div className="brand-spark mb-5 rounded-full px-3 py-1.5 text-xs font-bold text-[#171715]"><Sparkles className="h-3.5 w-3.5 text-[#dc5c35]" /> {season === "none" ? "PIKI: pide, recibe, disfruta." : season === "three_kings" ? "La ruta más mágica de PIKI" : "Navidad sobre ruedas con PIKI"}</div>
                 <h1 className="font-display text-[2.8rem] font-semibold leading-[.95] tracking-[-0.065em] text-[#171715] sm:text-6xl lg:text-7xl">El mejor bocado<br /><span className="text-[#dc5c35]">a tu mesa.</span></h1>
                 <p className="mt-6 max-w-md text-base leading-relaxed text-[#2c2b20] sm:text-lg">Descubre los comercios publicados por PIKI. La disponibilidad del pedido y del reparto debe confirmarse para tu dirección.</p>
-                <div className="mt-5 max-w-lg rounded-2xl border border-[#171715]/15 bg-[#fff8c9]/80 p-4 shadow-[0_8px_18px_rgba(31,31,20,.08)]">
-                  <p className="text-xs font-black uppercase tracking-[0.16em] text-[#b84e2d]">Disponible muy pronto en más zonas</p>
-                  <p className="mt-1 text-sm font-extrabold leading-relaxed text-[#29281e]">Regístrate para ser de los primeros en enterarte, recibir ofertas de lanzamiento y descubrir los nuevos comercios de Xàtiva y alrededores.</p>
-                  <button onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="mt-3 inline-flex items-center gap-2 rounded-full bg-[#171715] px-4 py-2.5 text-xs font-extrabold text-[#FFD72E] transition hover:bg-black active:scale-[.98]">Quiero enterarme primero <ArrowRight className="h-3.5 w-3.5" /></button>
-                </div>
                 <button onClick={() => document.getElementById("explorar")?.scrollIntoView({ behavior: "smooth" })} className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#171715] px-5 py-3 text-sm font-extrabold text-[#FFD72E] shadow-[0_10px_20px_rgba(31,31,20,.2)] transition hover:-translate-y-0.5 hover:bg-black active:scale-[.98]">¡Quiero mi bocado! <ArrowRight className="h-4 w-4" /></button>
                 <button onClick={openAddressDialog} className="mt-7 flex items-center gap-2 text-sm font-semibold text-[#29281e] transition hover:text-black"><MapPin className="h-4 w-4 text-[#171715]" /> Dirección elegida <span className="border-b border-dashed border-[#171715]/45">{address}</span></button>
               </div>
@@ -890,22 +875,6 @@ export default function Home() {
             ))}
           </div>
           </details>
-          <details className="mt-4 overflow-hidden rounded-[1.7rem] border border-[#dfe8da] bg-[#f3f8ef] p-5 sm:p-7">
-            <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-              <div className="flex items-center justify-between gap-4">
-                <div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#5b795f]">PIKI se expande</p><h3 className="mt-1 font-display text-2xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-3xl">Mucho más que restaurantes</h3></div>
-                <ChevronDown className="h-5 w-5 shrink-0 text-[#5b795f] transition-transform [[open]>&]:rotate-180" />
-              </div>
-            </summary>
-            <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="max-w-xl">
-                <p className="mt-2 text-sm leading-relaxed text-[#5f7062]">Ya puedes explorar alimentación, parafarmacia, hogar, mascotas, deporte y suministros B2B. Las marcas externas se activarán por zona cuando su catálogo y operación estén conectados.</p>
-              </div>
-              <div className="flex max-w-2xl flex-wrap gap-2">
-                {expandingPartners.map(([name, label]) => <button key={name} onClick={() => { const match = categories.find((categoryItem) => categoryItem.label === label); if (match) setCategory(match.label); else if (name === "Leroy Merlin") setCategory("Ferretería y hogar"); }} className="rounded-full border border-[#d7e3d2] bg-white px-3.5 py-2 text-xs font-extrabold text-[#3c5942] transition hover:-translate-y-0.5 hover:border-[#a9c19f]">{name}<span className="ml-1.5 font-medium text-[#829286]">· {label}</span></button>)}
-              </div>
-            </div>
-          </details>
         </section>
 
         <section aria-labelledby="cobertura-piki" className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
@@ -967,8 +936,8 @@ export default function Home() {
       <div className="fixed bottom-0 left-0 right-0 z-20 border-t border-[#e8ded4] bg-[#FFFDF5]/95 px-4 py-3 backdrop-blur lg:hidden"><div className="flex gap-2 rounded-xl bg-[#171715] p-1.5 text-white shadow-lg"><button onClick={() => setCartOpen(true)} className="flex min-w-0 flex-1 items-center justify-between rounded-lg px-3 py-2.5 text-left transition hover:bg-white/10"><span className="flex min-w-0 items-center gap-2 text-sm font-bold"><ShoppingBag className="h-4 w-4 shrink-0" /><span className="truncate">{cartCount ? `${cartCount} en tu cesta` : "Tu cesta está vacía"}</span></span><span className="ml-2 shrink-0 text-sm font-extrabold">{cartCount ? (quoteReady ? money.format(total) : "Pendiente de cotización") : "Ver cesta"}</span></button>{!isAuthenticated && <button onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#FFD72E] px-3 py-2.5 text-sm font-extrabold text-[#171715] transition hover:bg-[#ffe46a]" aria-label="Iniciar sesión"><LogIn className="h-4 w-4" /><span className="hidden xs:inline">Acceder</span></button>}</div></div>
 
       {selectedAnnouncement && <AnnouncementDetail announcement={selectedAnnouncement} onClose={() => setSelectedAnnouncement(null)} />}
-      {selectedRestaurant && !isRestaurantOrderable(selectedRestaurant) && <RestaurantInfoModal restaurant={selectedRestaurant} onClose={() => { setSelectedRestaurant(null); setRestaurantInfoOpen(false); }} />}
-      {selectedRestaurant && isRestaurantOrderable(selectedRestaurant) && (
+      {selectedRestaurant && isCustomerVisibleRestaurant(selectedRestaurant) && !isRestaurantOrderable(selectedRestaurant) && <RestaurantInfoModal restaurant={selectedRestaurant} onClose={() => { setSelectedRestaurant(null); setRestaurantInfoOpen(false); }} />}
+      {selectedRestaurant && isCustomerVisibleRestaurant(selectedRestaurant) && isRestaurantOrderable(selectedRestaurant) && (
         <div
           className="fixed inset-0 z-40 flex items-center justify-center bg-[#171715]/45 p-0 backdrop-blur-sm sm:p-4"
           onMouseDown={() => setSelectedRestaurant(null)}

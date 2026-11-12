@@ -48,7 +48,7 @@ describe("token aggregate search, validated API -> combobox and official fallbac
     expect((await queryMunicipalities("https://api.example.test", "xativa valencia"))[0].code).toBe("46145");
   });
 });
-const rows = (available: boolean[], minimum = 2, maximum = 3) => [{ id: "r", name: "R", canOrder: true, menu: [{ id: "p", name: "P", description: "", price: 10, modifiers: [{ id: "g", name: "Required", required: true, minSelections: minimum, maxSelections: maximum, optionItems: available.map((active, i) => ({ id: `o-${i}`, name: `O ${i}`, price: 0, available: active })) }] }] }];
+const rows = (available: boolean[], minimum = 2, maximum = 3) => [{ id: "r", name: "R", isActive: true, onboardingStatus: "approved", availabilityStatus: "available", canOrder: true, menu: [{ id: "p", name: "P", description: "", price: 10, modifiers: [{ id: "g", name: "Required", required: true, minSelections: minimum, maxSelections: maximum, optionItems: available.map((active, i) => ({ id: `o-${i}`, name: `O ${i}`, price: 0, available: active })) }] }] }];
 
 describe("API menu contract: pause does not lower contractual limits", () => {
   it.each([[true, true, true], [true, true, false], [true, false, false], [false, false, false]])("API helper and Customer preserve min2/max3 with active=%j", (...active) => {
@@ -59,11 +59,12 @@ describe("API menu contract: pause does not lower contractual limits", () => {
     expect(rawItem.modifiers[0].optionItems.map(option => option.available)).toEqual(active);
     expect(JSON.stringify(rows(active))).toBe(before);
     expect(apiGroups[0].minSelections).toBe(2); expect(apiGroups[0].maxSelections).toBe(3);
-    const restaurant = mapPublicCataloguePayload(payload)![0]; const item = restaurant.menu[0];
+    const catalogue = mapPublicCataloguePayload(payload)!;
     if (active.filter(Boolean).length < 2) {
-      expect(item).toBeUndefined(); expect(() => apiMenu.quoteMenuItem(rawItem, [], false)).toThrow();
-      expect(addBasketItem(emptyBasket, restaurant, rawItem as any, [])).toBe(emptyBasket);
+      expect(catalogue).toEqual([]); expect(() => apiMenu.quoteMenuItem(rawItem, [], false)).toThrow();
+      expect(addBasketItem(emptyBasket, { ...payload[0], menu: [] } as any, rawItem as any, [])).toBe(emptyBasket);
     } else {
+      const item = catalogue[0].menu[0];
       expect(item.modifierGroups?.[0].minSelections).toBe(2); expect(item.modifierGroups?.[0].maxSelections).toBe(3);
       const selections = [{ groupId: "g", optionIds: ["o-0", "o-1"] }];
       expect(selectionsAreValid(item, selections)).toBe(true); expect(apiMenu.quoteMenuItem(rawItem, selections, false).unitPriceCents).toBe(1000);
@@ -72,7 +73,7 @@ describe("API menu contract: pause does not lower contractual limits", () => {
   it("pause total/partial/reactivation preserves input/history and invalidates rather than removes basket", () => {
     const input = rows([true, true, true]); const snapshot = JSON.stringify(input);
     const original = mapPublicCataloguePayload(input)![0]; const basket = addBasketItem(emptyBasket, original, original.menu[0], [{ groupId: "g", optionIds: ["o-0", "o-1"] }]);
-    const paused = mapPublicCataloguePayload(rows([true, false, false]))![0]; const invalid = reconcileBasket(basket, [paused]);
+    const paused = mapPublicCataloguePayload(rows([true, false, false]))!; const invalid = reconcileBasket(basket, paused);
     expect(invalid.invalidReason).toBeTruthy(); expect(invalid.lines).toHaveLength(1);
     const restored = reconcileBasket(invalid, [mapPublicCataloguePayload(rows([true, true, true]))![0]]);
     expect(restored.invalidReason).toBeUndefined(); expect(restored.lines[0].item.modifierGroups?.[0].minSelections).toBe(2); expect(restored.lines[0].item.modifierGroups?.[0].maxSelections).toBe(3);
@@ -80,17 +81,17 @@ describe("API menu contract: pause does not lower contractual limits", () => {
   });
   it("required legacy min omitted/zero remains required; API absent/vetoed product cannot be selected", () => {
     const raw: any = rows([false], 0, 1); delete raw[0].menu[0].modifiers[0].minSelections;
-    expect(mapPublicCataloguePayload(raw)![0].menu).toEqual([]);
+    expect(mapPublicCataloguePayload(raw)).toEqual([]);
     expect(apiMenu.modifierGroupsForItem(raw[0].menu[0])[0].minSelections).toBe(1);
     const item: MenuItem = { id: "p", name: "P", description: "", price: 10, modifierGroups: [{ id: "g", name: "G", required: true, options: [] }] };
     expect(selectionsAreValid(item, [])).toBe(false); expect(selectionMinimum(item.modifierGroups![0])).toBe(1); expect(isMenuItemOrderable(undefined)).toBe(false);
     expect(selectionsAreValid({ ...item, orderable: false, modifierGroups: [] }, [])).toBe(false);
-    expect(mapPublicCataloguePayload([{ id: "r", name: "R", menu: [{ ...item, orderable: false }] }])![0].menu).toEqual([]);
+    expect(mapPublicCataloguePayload([{ ...rows([true])[0], menu: [{ ...item, orderable: false }] }])).toEqual([]);
   });
   it("does not clamp max or raise invalid max below min; paused optional options stay unselectable", () => {
     const item: MenuItem = { id: "p", name: "P", description: "", price: 10, modifierGroups: [{ id: "g", name: "G", minSelections: 2, maxSelections: 3, options: [{ id: "a", name: "A", price: 0 }, { id: "b", name: "B", price: 0 }] }] };
     expect(selectionMaximum(item.modifierGroups![0])).toBe(3); expect(isMenuItemOrderable(item)).toBe(true);
     item.modifierGroups![0].maxSelections = 1; expect(isMenuItemOrderable(item)).toBe(false);
-    expect(mapPublicCataloguePayload(rows([true, true], 2, 1))![0].menu).toEqual([]);
+    expect(mapPublicCataloguePayload(rows([true, true], 2, 1))).toEqual([]);
   });
 });

@@ -77,7 +77,8 @@ function mapIndexableRestaurant(value) {
   const name = stringValue(value.name, 160);
   const locality = stringValue(value.locality, 120);
   const address = stringValue(value.address, 280);
-  const isOrderable = value.orderable === true || (value.isActive === true && value.availabilityStatus === "available");
+  const menu = mapMenu(value.menu);
+  const isPartner = value.listingType === undefined || value.listingType === "official_partner" || value.listingType === "restaurant";
 
   // Solo se crean URLs de negocio para locales realmente operativos, con ficha
   // pública suficiente para que su página sea útil y no un resultado vacío.
@@ -89,7 +90,12 @@ function mapIndexableRestaurant(value) {
     || normalise(address) === normalise(locality)
     || value.isActive !== true
     || value.availabilityStatus !== "available"
-    || !isOrderable
+    || value.onboardingStatus !== "approved"
+    || !isPartner || value.fulfillmentMode === "assisted_purchase"
+    || value.internalDemo === true || ["kfc-xativa-test", "partner-test"].includes(slug)
+    || value.canOrder === false || value.orderable === false
+    || value.isOpen === false || value.withinHours === false
+    || !menu.length
   ) {
     return null;
   }
@@ -105,7 +111,7 @@ function mapIndexableRestaurant(value) {
     phone: stringValue(value.phone, 40),
     image: safeHttpUrl(value.image),
     coordinates: mapCoordinates(value.location),
-    menu: mapMenu(value.menu),
+    menu,
   };
 }
 

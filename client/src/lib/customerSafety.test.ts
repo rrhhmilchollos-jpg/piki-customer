@@ -161,9 +161,10 @@ describe('national municipalities, structured geocoder and honest announcements'
     expect(kazokuAnnouncements).toHaveLength(2);
     for (const a of kazokuAnnouncements) { expect(a).not.toHaveProperty('id'); expect(a).not.toHaveProperty('menu'); expect(a).not.toHaveProperty('goldFounder'); }
     expect(visibleAnnouncements([], { name: 'Algemesi' }, 'kazoku')[0].slug).toBe('kazoku-algemesi');
-    expect(visibleAnnouncements([{ ...b, name: 'Kazoku', slug: 'kazoku-algemesi', availabilityStatus: 'coming_soon' }], null)).toHaveLength(1);
+    expect(visibleAnnouncements([{ ...b, name: 'Kazoku', slug: 'kazoku-algemesi', availabilityStatus: 'coming_soon' }], null)).toHaveLength(2);
+    expect(visibleAnnouncements([{ ...b, name: 'Kazoku', slug: 'kazoku-algemesi' }], null)).toHaveLength(1);
     expect(visibleAnnouncements([], { code: '28079', name: 'Madrid' })).toHaveLength(0);
-    expect(mapPublicCataloguePayload([{ ...b, availabilityStatus: 'coming_soon' }])![0].menu).toEqual([]);
+    expect(mapPublicCataloguePayload([{ ...b, availabilityStatus: 'coming_soon' }])).toEqual([]);
   });
 });
 

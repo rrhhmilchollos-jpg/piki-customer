@@ -12,6 +12,8 @@
       "image": "https://pikidelivery.com/piki-hero.webp",
       "location": { "coordinates": [-0.51860, 38.99080] },
       "isActive": true,
+      "onboardingStatus": "approved",
+      "listingType": "official_partner",
       "availabilityStatus": "available",
       "orderable": true,
       "menu": [

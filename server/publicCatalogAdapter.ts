@@ -5,6 +5,7 @@ import {
   type CatalogOnboardingStatus,
 } from "../shared/catalogAvailability";
 import { normalizeMenuAllergens } from "../shared/menuAllergens";
+import { isPublishedCustomerPartner } from "../shared/customerPartnerPublication";
 import type {
   MenuItem,
   MenuModifierGroup,
@@ -353,9 +354,9 @@ export function mapPublicCataloguePayload(
         : null;
   if (!rows) return null;
   return rows
-    .filter((row): row is UnknownRecord => isRecord(row) && !isHiddenFromCustomerCatalogue(row))
+    .filter((row): row is UnknownRecord => isRecord(row) && !isHiddenFromCustomerCatalogue(row) && isPublishedCustomerPartner(row))
     .map(mapPublicCatalogueRestaurant)
-    .filter((restaurant): restaurant is Restaurant => restaurant !== null);
+    .filter((restaurant): restaurant is Restaurant => restaurant !== null && isPublishedCustomerPartner(restaurant));
 }
 
 export async function fetchPublicCatalogue(): Promise<Restaurant[] | null> {

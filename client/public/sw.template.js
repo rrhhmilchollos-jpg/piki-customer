@@ -86,18 +86,18 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin || isControlRequest(request, url)) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(fetch(new Request(request, { cache: "no-store" })).catch(async () => (await caches.match("/")) || Response.error()));
+    event.respondWith(fetch(new Request(request, { cache: "no-store" })).catch(async () => (await caches.match("/", { cacheName: CACHE_NAME })) || Response.error()));
     return;
   }
 
   event.respondWith((async () => {
-    const cached = await caches.match(request);
+    const cached = await caches.match(request, { cacheName: CACHE_NAME });
     if (cached) return cached;
     let response;
     try {
       response = await fetch(request);
     } catch (error) {
-      const fallback = await caches.match("/");
+      const fallback = await caches.match("/", { cacheName: CACHE_NAME });
       if (fallback && request.mode === "navigate") return fallback;
       throw error;
     }
