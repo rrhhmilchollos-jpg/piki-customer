@@ -7,8 +7,8 @@ import { findRestaurant } from "../../../server/catalog";
 import { isRestaurantOrderable } from "../../../shared/catalogAvailability";
 import { mapPublicCataloguePayload } from "../../../server/publicCatalogAdapter";
 import { isCustomerVisibleRestaurant } from "./customerCatalogPolicy";
-import { visibleAnnouncements, kazokuAnnouncements } from "./customerAnnouncements";
-import { AnnouncementDetail, KazokuComingSoon } from "../components/KazokuComingSoon";
+import { visibleAnnouncements, parsePartnerInformation } from "./customerAnnouncements";
+import { InformationalMenu, KazokuComingSoon } from "../components/KazokuComingSoon";
 const fixture: Restaurant = {
   id: "synthetic-partner", name: "Partner sintético", slug: "synthetic-partner", listingType: "official_partner",
   isActive: true, onboardingStatus: "approved", availabilityStatus: "available", canOrder: true,
@@ -40,26 +40,31 @@ describe("public partner publication across Customer lists and details", () => {
     }
   });
 });
-describe("neutral owner-confirmed Kazoku information, never a checkout target", () => {
-  it("shows both declared partners even when only one pending row exists; directories never become announcements", () => {
+const information = parsePartnerInformation({ partners: [
+  { id: "6af3dac6508226eb18543af6", slug: "kazoku-xativa", locality: "Xàtiva" },
+  { id: "6af5b418579fe6af2a8bb834", slug: "kazoku-algemesi", locality: "Algemesí" },
+].map(identity => ({ ...identity, name: "Kazoku", province: "Valencia", postalCode: null, address: null, phone: null, category: "Japonesa", cuisine: "Japonesa", listingType: "official_partner", informational: true, canOrder: false, orderable: false, menuStatus: "pending_validation", message: "Pedidos todavía no habilitados. Carta informativa pendiente de validación.", deliveryFeeCents: 399, openingHours: null, menuRevision: 1, sourceItemCount: 1, omittedItemIds: [], menu: [{ id: "synthetic-dish", name: "Plato sintético", description: null, category: "Entrantes", price: 5.9, allergens: null, informationPending: false, available: false, orderable: false }] })) });
+describe("real API Kazoku information, never a checkout target", () => {
+  it("shows only API informational partners; no static fallback or duplicate normal lane", () => {
     const pending = { ...fixture, slug: "kazoku-xativa", name: "Kazoku", locality: "Xàtiva", isActive: false, menu: [] };
-    expect(visibleAnnouncements([pending], null)).toHaveLength(2);
-    expect(visibleAnnouncements([{ ...fixture, listingType: "local_directory" }], null)).toEqual(kazokuAnnouncements);
-    expect(visibleAnnouncements([{ ...fixture, slug: "kazoku-xativa", locality: "Xàtiva" }], null).map(a => a.slug)).toEqual(["kazoku-algemesi"]);
-    for (const announcement of kazokuAnnouncements) {
-      expect(announcement).not.toHaveProperty("id");
-      expect(announcement).not.toHaveProperty("menu");
-      expect(isRestaurantOrderable({ availabilityStatus: "coming_soon", isActive: false, menu: [] })).toBe(false);
+    expect(visibleAnnouncements([pending], null)).toEqual([]);
+    expect(visibleAnnouncements([pending], null, "", "Todos", information)).toHaveLength(2);
+    expect(visibleAnnouncements([{ ...fixture, listingType: "local_directory" }], null, "", "Todos", information)).toEqual(information);
+    expect(visibleAnnouncements([{ ...fixture, slug: "kazoku-xativa", locality: "Xàtiva" }], null, "", "Todos", information).map(a => a.slug)).toEqual(["kazoku-algemesi"]);
+    for (const announcement of information) {
+      expect(announcement.canOrder).toBe(false);
+      expect(announcement.menu.every(item => item.available === false && item.orderable === false)).toBe(true);
+      expect(isRestaurantOrderable(announcement)).toBe(false);
     }
   });
   it("renders neutral labels and an information-only button without soon, activation or request promises", () => {
     const onOpen = vi.fn();
-    const element = KazokuComingSoon({ announcements: kazokuAnnouncements, onOpen });
+    const element = KazokuComingSoon({ announcements: information, onOpen });
     const html = renderToStaticMarkup(element);
     expect(html).toContain("Partner PIKI · Xàtiva");
     expect(html).toContain("Partner PIKI · Algemesí");
     expect(html).toContain("Pedidos todavía no habilitados");
-    expect(html).toContain("Carta pendiente de publicación");
+    expect(html).toContain("Consultar carta · sólo lectura");
     expect(html).not.toMatch(/Próximamente|muy pronto|próxima apertura|Ya disponible|Solicitar PIKI/i);
     const visit = (node: ReactNode): void => {
       if (Array.isArray(node)) { node.forEach(visit); return; }
@@ -68,11 +73,11 @@ describe("neutral owner-confirmed Kazoku information, never a checkout target", 
       visit(node.props.children);
     };
     visit(element);
-    expect(onOpen.mock.calls.map(([a]) => a.slug)).toEqual(kazokuAnnouncements.map(a => a.slug));
-    for (const announcement of kazokuAnnouncements) {
-      const detail = renderToStaticMarkup(createElement(AnnouncementDetail, { announcement, onClose: vi.fn() }));
+    expect(onOpen.mock.calls.map(([a]) => a.slug)).toEqual(information.map(a => a.slug));
+    for (const announcement of information) {
+      const detail = renderToStaticMarkup(createElement(InformationalMenu, { announcement }));
       expect(detail).toContain("Pedidos todavía no habilitados");
-      expect(detail).toContain("Volver al catálogo");
+      expect(detail).toContain("Plato sintético");
       expect(detail).not.toMatch(/Solicitar PIKI|Próximamente|muy pronto|Ya disponible|Añadir|href=/i);
     }
   });
