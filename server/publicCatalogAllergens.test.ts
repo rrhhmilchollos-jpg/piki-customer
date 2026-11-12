@@ -20,6 +20,17 @@ const modifierGroups = [
     { id: "sauce", name: "Salsa", price: 0.35 },
   ] },
 ];
+// The adapter canonicalises an omitted optional minimum to zero. Keep the
+// legacy input above unchanged and compare the full DTO, including exact prices.
+const expectedModifierGroups = [
+  { id: "size", name: "Tamaño", minSelections: 1, maxSelections: 1, options: [
+    { id: "small", name: "Pequeño", price: 0 },
+    { id: "large", name: "Grande", price: 2.15 },
+  ] },
+  { id: "extra", name: "Extras", minSelections: 0, maxSelections: 1, options: [
+    { id: "sauce", name: "Salsa", price: 0.35 },
+  ] },
+];
 function source(fields: Record<string, unknown>) {
   return {
     id: "fixture", name: "Restaurante sintético", locality: "Xàtiva", postalCode: "46800",
@@ -52,12 +63,13 @@ describe("public catalogue · unknown allergen preservation", () => {
     expect(mapPublicCataloguePayload([source({ allergens: ["Gluten", null] })])![0].menu[0].allergens).toBeNull();
   });
 
-  it.each(states)("keeps exact variant/modifier amounts and quote criteria for $label", ({ fields }) => {
+  it.each(states)("keeps exact variant/modifier amounts and quote criteria for $label", ({ fields, expected }) => {
     const catalogue = mapPublicCataloguePayload([source(fields)])!;
     const restaurant = catalogue[0];
     const item = restaurant.menu[0];
     expect(item.price).toBe(7.5);
-    expect(item.modifierGroups).toEqual(modifierGroups);
+    expect(item.modifierGroups).toEqual(expectedModifierGroups);
+    expect(item.allergens).toEqual(expected);
     expect(isRestaurantOrderable(restaurant)).toBe(true);
     expect(filterCatalogue(catalogue, { locality: "Xàtiva", postalCode: "46800", category: "Hamburguesas" })).toEqual(catalogue);
     expect(filterCatalogue(catalogue, { locality: "Alzira" })).toEqual([]);
