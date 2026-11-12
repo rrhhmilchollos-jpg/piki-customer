@@ -86,7 +86,9 @@ describe("public catalogue · unknown allergen preservation", () => {
     expect(quote.totalCents).toBe(2399);
     expect(() => buildOrderQuote("fixture", [{ id: "dish", quantity: 1, selections: [{ groupId: "size", optionIds: ["small", "large"] }] }], catalogue)).toThrow("Puedes elegir hasta 1");
     for (const veto of [{ canOrder: false }, { isOpen: false }, { isActive: false }, { availabilityStatus: "coming_soon" }, { onboardingStatus: "pending_review" }]) {
-      expect(isRestaurantOrderable(mapPublicCataloguePayload([{ ...source(fields), ...veto }])![0])).toBe(false);
+      const mapped = mapPublicCataloguePayload([{ ...source(fields), ...veto }])!;
+      if ("isActive" in veto || "availabilityStatus" in veto || "onboardingStatus" in veto) expect(mapped).toEqual([]);
+      else expect(isRestaurantOrderable(mapped[0])).toBe(false);
     }
   });
 
@@ -98,8 +100,8 @@ describe("public catalogue · unknown allergen preservation", () => {
   it.each(states)("keeps paused products excluded and never supplies fallback products for $label", ({ fields }) => {
     const restaurant = source(fields);
     const paused = { ...restaurant.menu[0], available: false };
-    expect(mapPublicCataloguePayload([{ ...restaurant, menu: [paused] }])![0].menu).toEqual([]);
-    expect(mapPublicCataloguePayload([{ ...restaurant, menu: [] }])![0].menu).toEqual([]);
+    expect(mapPublicCataloguePayload([{ ...restaurant, menu: [paused] }])).toEqual([]);
+    expect(mapPublicCataloguePayload([{ ...restaurant, menu: [] }])).toEqual([]);
     expect(mapPublicCataloguePayload({})).toBeNull();
   });
 });

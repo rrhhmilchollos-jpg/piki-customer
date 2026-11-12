@@ -35,13 +35,11 @@ describe("published multi-locality catalogue browsing", () => {
     expect(catalogueBrowseFilter("Calle de prueba, Xàtiva", null)).toEqual({ locality: "Xàtiva" });
   });
 
-  it("retains a synthetic pending founder from the API but never creates its menu or coverage", () => {
+  it("excludes a synthetic pending founder from partner lists without creating menu or coverage", () => {
     const mapped = mapPublicCataloguePayload({ restaurants: [catalogue[1]] }) ?? [];
-    expect(filterCatalogue(mapped, { locality: "Algemesi" })).toHaveLength(1);
-    expect(mapped[0].goldenFounder).toBe(true);
-    expect(mapped[0].menu).toEqual([]);
-    expect(mapped[0]).not.toHaveProperty("eta");
-    expect(isRestaurantOrderable(mapped[0])).toBe(false);
+    expect(mapped).toEqual([]);
+    expect(filterCatalogue(mapped, { locality: "Algemesi" })).toEqual([]);
+    expect(isRestaurantOrderable(catalogue[1])).toBe(false);
   });
 
   it("grants founder placement only from API flags, not a name or municipality", () => {

@@ -18,6 +18,17 @@ try {
   copy(path.join(projectRoot, "client", "index.html"), path.join(fixture, "dist", "public", "index.html"));
   copy(path.join(projectRoot, "scripts", "seo-restaurants.mjs"), path.join(fixture, "scripts", "seo-restaurants.mjs"));
   copy(path.join(projectRoot, "scripts", "fixtures", "seo-catalog.json"), path.join(fixture, "scripts", "fixtures", "seo-catalog.json"));
+  const catalogFile = path.join(fixture, "scripts", "fixtures", "seo-catalog.json");
+  const catalog = JSON.parse(fs.readFileSync(catalogFile, "utf8"));
+  const valid = catalog.restaurants[0];
+  const excluded = [
+    { listingType: "local_directory" }, { listingType: null }, { listingType: "unknown" },
+    { isActive: false }, { onboardingStatus: "pending_review" }, { onboardingStatus: "draft" },
+    { onboardingStatus: "suspended" }, { onboardingStatus: undefined }, { availabilityStatus: "coming_soon" },
+    { menu: [] }, { internalDemo: true }, { fulfillmentMode: "assisted_purchase" }, { canOrder: false },
+  ].map((fields, index) => ({ ...valid, slug: `excluded-${index}-xativa`, name: `Excluded ${index}`, ...fields }));
+  catalog.restaurants.push(...excluded, { ...valid, slug: "legacy-xativa", name: "Legacy operativo", listingType: "restaurant" });
+  fs.writeFileSync(catalogFile, JSON.stringify(catalog));
 
   execFileSync(process.execPath, [path.join(projectRoot, "scripts", "generate-seo-static.mjs")], {
     cwd: fixture,
@@ -63,6 +74,14 @@ try {
   assert.match(restaurant, /<h1>Casa PIKI Xàtiva<\/h1>/);
   assert.match(restaurant, /"@type":"Restaurant"/);
   assert.match(restaurant, /Carrer de la Plaça, 12/);
+  assert.match(sitemap, /restaurantes\/legacy-xativa/);
+  assert.match(restaurantDirectory, /Legacy operativo/);
+  for (const row of excluded) {
+    assert.doesNotMatch(sitemap, new RegExp(row.slug));
+    assert.doesNotMatch(restaurantDirectory, new RegExp(row.name));
+    assert.doesNotMatch(home, new RegExp(row.name));
+    assert.equal(fs.existsSync(path.join(fixture, "dist", "public", "restaurantes", row.slug)), false);
+  }
   assert.match(rss, /<title>Noticias PIKI<\/title>/);
   assert.match(rss, /Equipo PIKI/);
   assert.match(newsSitemap, /solicitudes-riders-partners-unete/);
