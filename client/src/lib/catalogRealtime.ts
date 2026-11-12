@@ -166,7 +166,7 @@ export function matchesCatalogUpdateQuery(
   payload?: Pick<CatalogUpdatePayload, "restaurantId" | "slug">,
 ): boolean {
   const procedure = catalogProcedure(queryKey);
-  if (!procedure?.startsWith("catalog.")) return false;
+  if (!procedure?.startsWith("catalog.") && procedure !== "order.quote") return false;
 
   const restaurantId = payload?.restaurantId;
   const slug = payload?.slug;

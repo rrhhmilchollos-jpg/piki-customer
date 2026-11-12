@@ -13,6 +13,7 @@ export type MenuModifierOption = {
   id: string;
   name: string;
   price: number;
+  available?: boolean;
   description?: string;
 };
 
@@ -20,6 +21,7 @@ export type MenuModifierGroup = {
   id: string;
   name: string;
   description?: string;
+  required?: boolean;
   minSelections?: number;
   maxSelections?: number;
   options: MenuModifierOption[];
@@ -30,6 +32,8 @@ export type MenuItem = {
   name: string;
   description: string;
   price: number;
+  available?: boolean;
+  orderable?: boolean;
   /** Producto de una ficha local: se solicita a PIKI y no promete precio fijo. */
   requestOnly?: boolean;
   category?: string;
@@ -57,10 +61,15 @@ export type OpeningHoursDay = OpeningHourSlot & {
 export type Restaurant = {
   id: string;
   name: string;
+  slug?: string;
+  localityCode?: string;
+  provinceCode?: string;
+  province?: string;
+  priceIncludesCommission?: boolean;
   postalCode?: string;
   locality?: string;
   /** Public listing mode: transactional partner or local directory listing. */
-  listingType?: "official_partner" | "local_directory";
+  listingType?: string | null;
   fulfillmentMode?: "partner_delivery" | "assisted_purchase";
   /** Reserved for the two founding Gold partners of PIKI. */
   goldFounder?: boolean;
@@ -609,7 +618,7 @@ function resolveSelections(
 
     for (const optionId of optionIds) {
       const option = group.options.find(candidate => candidate.id === optionId);
-      if (!option) throw new Error("Opción no válida para este producto");
+      if (!option || option.available === false) throw new Error("Opción no válida para este producto");
       resolved.push({
         groupId: group.id,
         groupName: group.name,
@@ -624,7 +633,7 @@ function resolveSelections(
     const selectedCount = resolved.filter(
       selection => selection.groupId === group.id
     ).length;
-    const minimum = group.minSelections ?? 0;
+    const minimum = Math.max(group.minSelections ?? 0, group.required ? 1 : 0);
     const maximum = group.maxSelections ?? group.options.length;
     if (selectedCount < minimum)
       throw new Error(
@@ -665,7 +674,7 @@ export function buildOrderQuote(
     )
       throw new Error("Cantidad no válida");
     const item = restaurant.menu.find(menuItem => menuItem.id === line.id);
-    if (!item) throw new Error("Producto no válido para este restaurante");
+    if (!item || item.available === false || item.orderable === false) throw new Error("Producto no válido para este restaurante");
 
     const selections = resolveSelections(item, line.selections);
     const partnerUnitCents =

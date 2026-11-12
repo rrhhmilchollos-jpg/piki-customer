@@ -1,49 +1,13 @@
-import { Clock3, MapPin, Sparkles } from "lucide-react";
+import { Clock3, MapPin, Sparkles, X } from "lucide-react";
+import type { CustomerAnnouncement } from "../lib/customerAnnouncements";
 
-const kazokuLocations = ["Xàtiva", "Algemesí"] as const;
-
-export function KazokuComingSoon() {
-  return (
-    <section aria-labelledby="kazoku-coming-soon-title" className="mb-12">
-      <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-1 text-xs font-bold uppercase tracking-[0.18em] text-[#dc5c35]">Nuevos partners PIKI</p>
-          <h2 id="kazoku-coming-soon-title" className="font-display text-3xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-4xl">
-            Kazoku llega a nuevas localidades
-          </h2>
-        </div>
-        <p className="max-w-xl text-sm leading-relaxed text-[#667267]">
-          Estamos preparando estas fichas. La carta y los pedidos estarán disponibles cuando termine la puesta en marcha de cada sede.
-        </p>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        {kazokuLocations.map((locality) => (
-          <article key={locality} className="relative overflow-hidden rounded-[1.6rem] border border-[#e8dfd2] bg-[#fffdf5] shadow-[0_12px_28px_rgba(35,31,22,.07)]">
-            <div className="absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[#FFD72E]/55 blur-2xl" aria-hidden="true" />
-            <div className="relative flex min-h-40 items-start justify-between gap-4 bg-[#171715] p-5 text-white sm:p-6">
-              <div>
-                <p className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD72E] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#171715]">
-                  <Sparkles className="h-3 w-3" aria-hidden="true" /> Nuevo partner
-                </p>
-                <h3 className="mt-4 font-display text-3xl font-semibold tracking-[-0.04em]">Kazoku</h3>
-                <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-white/85">
-                  <MapPin className="h-4 w-4 text-[#FFD72E]" aria-hidden="true" /> {locality}
-                </p>
-              </div>
-              <span className="shrink-0 rounded-full border border-[#FFD72E]/55 bg-[#FFD72E]/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#FFE88A]">
-                Próximamente
-              </span>
-            </div>
-            <div className="flex items-start gap-3 p-5 sm:p-6">
-              <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-[#b95231]" aria-hidden="true" />
-              <p className="text-sm leading-relaxed text-[#536055]">
-                Ficha informativa. Aún no se muestran productos ni se admiten pedidos o pagos.
-              </p>
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
+export function KazokuComingSoon({ announcements, onOpen }: { announcements: readonly CustomerAnnouncement[]; onOpen: (announcement: CustomerAnnouncement) => void }) {
+  if (!announcements.length) return null;
+  return <section aria-labelledby="kazoku-coming-soon-title" className="mb-12">
+    <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between"><div><p className="mb-1 text-xs font-bold uppercase tracking-[0.18em] text-[#dc5c35]">Anuncios PIKI</p><h2 id="kazoku-coming-soon-title" className="font-display text-3xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-4xl">Kazoku llega a nuevas localidades</h2></div><p className="max-w-xl text-sm leading-relaxed text-[#667267]">Información de próxima apertura. No confirma alta comercial, carta ni cobertura de reparto.</p></div>
+    <div className="grid gap-4 sm:grid-cols-2">{announcements.map(announcement => <article key={announcement.slug} className="relative overflow-hidden rounded-[1.6rem] border border-[#e8dfd2] bg-[#fffdf5] shadow-[0_12px_28px_rgba(35,31,22,.07)]"><button type="button" onClick={() => onOpen(announcement)} className="block w-full text-left" aria-label={`Ver anuncio ${announcement.name} ${announcement.municipality.name}`}><div className="absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[#FFD72E]/55 blur-2xl" aria-hidden="true" /><div className="relative flex min-h-40 items-start justify-between gap-4 bg-[#171715] p-5 text-white sm:p-6"><div><p className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD72E] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#171715]"><Sparkles className="h-3 w-3" aria-hidden="true" /> Anuncio informativo</p><h3 className="mt-4 font-display text-3xl font-semibold tracking-[-0.04em]">{announcement.name}</h3><p className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-white/85"><MapPin className="h-4 w-4 text-[#FFD72E]" aria-hidden="true" /> {announcement.municipality.name}</p></div><span className="shrink-0 rounded-full border border-[#FFD72E]/55 bg-[#FFD72E]/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#FFE88A]">Próximamente</span></div><div className="flex items-start gap-3 p-5 sm:p-6"><Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-[#b95231]" aria-hidden="true" /><p className="text-sm leading-relaxed text-[#536055]">{announcement.message} Ver información.</p></div></button></article>)}</div>
+  </section>;
+}
+export function AnnouncementDetail({ announcement, onClose }: { announcement: CustomerAnnouncement; onClose: () => void }) {
+  return <div className="fixed inset-0 z-50 grid place-items-center bg-[#171715]/45 p-4 backdrop-blur-sm" onMouseDown={onClose}><section role="dialog" aria-modal="true" aria-labelledby="announcement-title" onMouseDown={event => event.stopPropagation()} className="w-full max-w-lg rounded-[2rem] bg-[#FFFDF5] p-6 shadow-2xl"><button onClick={onClose} aria-label="Cerrar anuncio" className="float-right rounded-full border p-2"><X className="h-5 w-5" /></button><p className="text-xs font-bold uppercase text-[#dc5c35]">Anuncio · Próximamente</p><h2 id="announcement-title" className="mt-3 font-display text-3xl font-semibold">{announcement.name} · {announcement.municipality.name}</h2><p className="mt-4 text-sm">{announcement.message}</p><p className="mt-3 text-sm text-[#68746a]">La puesta en marcha requiere una ficha y carta publicadas por PIKI. Este anuncio no confirma un partner activo o fundador, horarios, precios ni cobertura.</p><button onClick={onClose} className="mt-6 w-full rounded-xl bg-[#171715] py-3 text-sm font-bold text-white">Volver al catálogo</button></section></div>;
 }

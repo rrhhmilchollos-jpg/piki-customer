@@ -35,11 +35,13 @@ export function filterCatalogue<T extends Restaurant>(catalogue: readonly T[], i
 }
 
 /** Draft address fields never enter a catalogue query. An explicit browse selection is separate. */
-export function catalogueBrowseFilter(address: string, browseLocality: string | null): CatalogueFilter {
+export function catalogueBrowseFilter(address: string, browseLocality: string | null, structured?: { name: string } | null): CatalogueFilter {
   if (browseLocality !== null) return { locality: browseLocality };
+  if (structured?.name) return { locality: structured.name };
   const postalCode = address.match(/\b\d{5}\b/)?.[0];
   const locality = address.replace(/\b\d{5}\b/g, "").split(",").at(-1)?.trim().replace(/\s*·.*$/, "");
   // A geocoder label may end in province/country; when present, CP is safer than guessing a municipality.
+  if (["espana", "spain"].includes(normalizeCatalogueText(locality))) return postalCode ? { postalCode } : {};
   return postalCode ? { postalCode } : { locality: locality && locality.length >= 2 ? locality : undefined };
 }
 

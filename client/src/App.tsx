@@ -17,7 +17,6 @@ import CookieConsent from "./components/CookieConsent";
 import { applyPikiLanguage, getPikiLanguage } from "./lib/localization";
 import { SeasonTheme, usePikiSeason } from "./components/SeasonBanner";
 import SplashNavidad from "@/components/SplashNavidad";
-import UpdateGate from "@/components/UpdateGate";
 
 const Partners = lazy(() => import("./pages/Partners"));
 const Riders = lazy(() => import("./pages/Riders"));
@@ -165,7 +164,6 @@ export default function App() {
               }}
             />
           )}
-          <UpdateGate />
           <CustomerCatalogRealtimeBridge />
           <CustomerRealtimeBridge />
           <RouteAppManifest />

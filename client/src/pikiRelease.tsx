@@ -462,6 +462,7 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
     if (navigationStartedRef.current) return true;
     if (!canApplyPwaUpdate(isSafeToReload())) {
       setDeferredUpdate(true);
+      setUpdating(false);
       setDetail("Termina el formulario o la acción en curso antes de cargar la nueva versión PWA.");
       return false;
     }
@@ -549,6 +550,8 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
       setUpdateProgress(40); setDetail("Actualización 40% · descargando los recursos de la aplicación…");
       const waiting = await waitForPikiWaitingWorker(registration, 10_000);
       if (!waiting) throw new Error("La nueva versión no pudo instalarse por completo. Comprueba la conexión y vuelve a pulsar Actualizar PWA.");
+      // The user may have started checkout while the worker was downloading.
+      if (!canApplyPwaUpdate(isSafeToReload())) { setDeferredUpdate(true); setUpdating(false); setDetail("Actualización descargada. Termina la cesta o el checkout antes de activarla."); return; }
       activationRequestedRef.current = true;
       const previous = navigator.serviceWorker.controller;
       const changed = waitForPikiControllerChange(navigator.serviceWorker, previous, 10_000);

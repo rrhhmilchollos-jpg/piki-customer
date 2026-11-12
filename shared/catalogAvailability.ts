@@ -33,6 +33,8 @@ export type CatalogAvailability = {
   orderable?: boolean;
   /** When a public record supplies an empty menu, it cannot offer menu/cart actions. */
   menu?: readonly unknown[];
+  listingType?: string | null;
+  fulfillmentMode?: string;
 };
 
 /** A coming-soon record is intentionally visible but must never be actionable. */
@@ -52,6 +54,8 @@ export function isRestaurantOrderable(
 ): boolean {
   // Lifecycle vetoes always win, including during inconsistent API rollouts.
   if (
+    (restaurant.listingType !== undefined && restaurant.listingType !== "official_partner") ||
+    restaurant.fulfillmentMode === "assisted_purchase" ||
     restaurant.availabilityStatus === "coming_soon" ||
     restaurant.availabilityStatus === "unavailable" ||
     restaurant.isActive === false ||
