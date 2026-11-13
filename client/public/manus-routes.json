@@ -50,6 +50,10 @@
       "path": "/comida-a-domicilio-alberic",
       "title": "Comida a domicilio en Alberic | PIKI"
     },
+    {
+      "path": "/comida-a-domicilio-algemesi",
+      "title": "Comida a domicilio en Algemesí | PIKI"
+    },
     { "path": "/noticias", "title": "Noticias PIKI" },
     {
       "path": "/noticias/politica-editorial",

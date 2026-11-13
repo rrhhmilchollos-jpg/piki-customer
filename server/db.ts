@@ -85,12 +85,16 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     values.lastSignedIn = user.lastSignedIn;
     updateSet.lastSignedIn = user.lastSignedIn;
   }
-  if (user.role !== undefined) {
-    values.role = user.role;
-    updateSet.role = user.role;
-  } else if (user.openId === ENV.ownerOpenId) {
+  const isConfiguredOwner = Boolean(
+    (user.email && user.email.trim().toLowerCase() === ENV.ownerEmail)
+      || (user.openId === ENV.ownerOpenId && ENV.ownerOpenId),
+  );
+  if (isConfiguredOwner) {
     values.role = "admin";
     updateSet.role = "admin";
+  } else if (user.role !== undefined) {
+    values.role = user.role;
+    updateSet.role = user.role;
   }
   if (!values.lastSignedIn) values.lastSignedIn = new Date();
   if (!Object.keys(updateSet).length) updateSet.lastSignedIn = new Date();

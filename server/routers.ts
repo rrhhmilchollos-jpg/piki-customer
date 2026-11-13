@@ -247,8 +247,11 @@ export const appRouter = router({
       return { user: { id: user.id, name: user.name, email: user.email, role: user.role, referralCode: user.referralCode } };
     }),
     login: publicProcedure.input(z.object({ email, password })).mutation(async ({ input, ctx }) => {
-      const user = await getUserByEmail(input.email);
+      let user = await getUserByEmail(input.email);
       if (!user?.passwordHash || !(await compare(input.password, user.passwordHash))) throw new TRPCError({ code: "UNAUTHORIZED", message: "Email o contraseña incorrectos." });
+      if (ENV.ownerEmail && input.email.trim().toLowerCase() === ENV.ownerEmail && user.role !== "admin") {
+        user = await updateUserRole(user.openId, "admin") ?? user;
+      }
       await updateLastSignedIn(user.id);
       await setCredentialSession(ctx, user);
       return { user: { id: user.id, name: user.name, email: user.email, role: user.role } };

@@ -55,6 +55,7 @@ function Router() {
         <Route path="/cobertura"><LocalSeoPage page="coverage" /></Route>
         <Route path="/comida-a-domicilio-canals"><LocalSeoPage page="canals" /></Route>
         <Route path="/comida-a-domicilio-alberic"><LocalSeoPage page="alberic" /></Route>
+        <Route path="/comida-a-domicilio-algemesi"><LocalSeoPage page="algemesi" /></Route>
         <Route path="/noticias" component={NoticiasIndex} />
         <Route path="/noticias/politica-editorial" component={PoliticaEditorial} />
         <Route path="/noticias/autoria-y-transparencia" component={AutoriaYTransparencia} />

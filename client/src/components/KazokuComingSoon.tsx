@@ -1,4 +1,5 @@
 import { Clock3, MapPin, Sparkles } from "lucide-react";
+import { Link } from "wouter";
 
 const kazokuLocations = ["Xàtiva", "Algemesí"] as const;
 
@@ -37,9 +38,10 @@ export function KazokuComingSoon() {
             </div>
             <div className="flex items-start gap-3 p-5 sm:p-6">
               <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-[#b95231]" aria-hidden="true" />
-              <p className="text-sm leading-relaxed text-[#536055]">
-                Ficha informativa. Aún no se muestran productos ni se admiten pedidos o pagos.
-              </p>
+              <div>
+                <p className="text-sm leading-relaxed text-[#536055]">Ficha informativa. Aún no se muestran productos ni se admiten pedidos o pagos.</p>
+                {locality === "Algemesí" && <Link href="/comida-a-domicilio-algemesi" className="mt-3 inline-flex text-sm font-extrabold text-[#171715] underline decoration-[#FFD72E] decoration-2 underline-offset-4">Conocer la llegada a Algemesí</Link>}
+              </div>
             </div>
           </article>
         ))}
