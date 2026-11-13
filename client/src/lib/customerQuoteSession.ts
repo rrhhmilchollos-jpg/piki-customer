@@ -41,7 +41,8 @@ export function createCustomerQuoteSession(client: QueryClient, meKey: QueryKey,
     if (event.action.type === "pending") { verified = false; invalidate(); }
     if (event.action.type === "success" || event.action.type === "error") {
       checkCredentials();
-      void client.invalidateQueries({ queryKey: meKey, exact: true });
+      // Auth verifies /me once after persisting the new token. Quote observers
+      // must not race that verification with the previous credentials.
       emit();
     }
   });

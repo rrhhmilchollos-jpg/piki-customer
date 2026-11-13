@@ -9,7 +9,7 @@ import type { basketQuoteInput } from "../lib/customerBasket";
 export function useCustomerOrderQuote(input: ReturnType<typeof basketQuoteInput>, basketValid: boolean) {
   const client = useQueryClient();
   const utils = trpc.useUtils();
-  const session = customerQuoteSession(client, getQueryKey(trpc.auth.me));
+  const session = customerQuoteSession(client, getQueryKey(trpc.auth.me, undefined, "query"));
   const scope = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
   const isCurrent = () => session.current(scope);
   const query = useQuery({

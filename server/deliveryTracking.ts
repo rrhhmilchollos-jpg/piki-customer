@@ -6,7 +6,7 @@ export type TrackableOrder = {
 
 export function mayShareRiderLocation(order: TrackableOrder | null, customerOpenId: string) {
   if (!order || order.customerOpenId !== customerOpenId || !order.riderOpenId) return false;
-  return ["assigned", "picked_up", "delivering"].includes(order.status);
+  return ["picked_up", "delivering"].includes(order.status);
 }
 
 export function isFreshRiderLocation(createdAt: Date, now = Date.now()) {

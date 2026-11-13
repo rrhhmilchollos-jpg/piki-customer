@@ -42,6 +42,7 @@ export async function getDb() {
       }
       if (!_customerProfileReady) {
         for (const statement of [
+          "ALTER TABLE `users` ADD COLUMN `photoUrl` mediumtext NULL",
           "ALTER TABLE `users` ADD COLUMN `phone` varchar(32) NULL",
           "ALTER TABLE `users` ADD COLUMN `address` text NULL",
           "ALTER TABLE `users` ADD COLUMN `locality` varchar(120) NULL",
@@ -190,11 +191,12 @@ export async function updateLastSignedIn(userId: number) {
   await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.id, userId));
 }
 
-export async function updateCustomerProfile(input: { userId: number; name?: string; email?: string | null; phone?: string | null; address?: string | null; locality?: string | null; deliveryLatitude?: number | null; deliveryLongitude?: number | null }) {
+export async function updateCustomerProfile(input: { userId: number; name?: string; photoUrl?: string | null; email?: string | null; phone?: string | null; address?: string | null; locality?: string | null; deliveryLatitude?: number | null; deliveryLongitude?: number | null }) {
   const db = await getDb();
   if (!db) return null;
   await db.update(users).set({
     ...(input.name === undefined ? {} : { name: input.name }),
+    ...(input.photoUrl === undefined ? {} : { photoUrl: input.photoUrl }),
     ...(input.email === undefined ? {} : { email: input.email?.trim().toLowerCase() || null }),
     ...(input.phone === undefined ? {} : { phone: input.phone }),
     ...(input.address === undefined ? {} : { address: input.address }),

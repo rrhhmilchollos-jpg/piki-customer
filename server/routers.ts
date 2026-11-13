@@ -1,3 +1,5 @@
+import { isProfilePhotoDataUrl } from "../shared/profilePhoto";
+import { publicTrackingIdentity } from "./customerTrackingIdentity";
 import { z } from "zod";
 import { customerQuoteExpectationSchema } from "../shared/customerQuoteInput";
 import { nanoid } from "nanoid";
@@ -211,9 +213,9 @@ async function dispatchReadyOrderPush(order: { publicCode: string; restaurantNam
   const candidates = (await listRiderProfiles()).filter((rider) => rider.status === "active" && rider.documentsStatus === "verified" && rider.availability === "available");
   return notifyRidersOfReadyOrder({ orderId: order.publicCode, restaurant: order.restaurantName, address: order.address, riderOpenIds: candidates.map((rider) => rider.riderOpenId) });
 }
-function publicAccount(user: { id: number; name: string | null; email: string | null; phone?: string | null; address?: string | null; locality?: string | null; deliveryLatitude?: string | null; deliveryLongitude?: string | null; referralCode?: string | null; referralSharedAt?: Date | null; referralRewardAvailable?: number; role: string; createdAt: Date; lastSignedIn: Date } | null) {
+function publicAccount(user: { id: number; name: string | null; photoUrl?: string | null; email: string | null; phone?: string | null; address?: string | null; locality?: string | null; deliveryLatitude?: string | null; deliveryLongitude?: string | null; referralCode?: string | null; referralSharedAt?: Date | null; referralRewardAvailable?: number; role: string; createdAt: Date; lastSignedIn: Date } | null) {
   if (!user) return null;
-  return { id: user.id, name: user.name, email: user.email, phone: user.phone ?? null, address: user.address ?? null, locality: user.locality ?? null, deliveryLocation: user.deliveryLatitude && user.deliveryLongitude ? { latitude: Number(user.deliveryLatitude), longitude: Number(user.deliveryLongitude) } : null, referralCode: user.referralCode ?? null, referralSharedAt: user.referralSharedAt ?? null, referralRewardAvailable: Number(user.referralRewardAvailable || 0) === 1, role: user.role, createdAt: user.createdAt, lastSignedIn: user.lastSignedIn };
+  return { id: user.id, name: user.name, photoUrl: user.photoUrl ?? null, email: user.email, phone: user.phone ?? null, address: user.address ?? null, locality: user.locality ?? null, deliveryLocation: user.deliveryLatitude && user.deliveryLongitude ? { latitude: Number(user.deliveryLatitude), longitude: Number(user.deliveryLongitude) } : null, referralCode: user.referralCode ?? null, referralSharedAt: user.referralSharedAt ?? null, referralRewardAvailable: Number(user.referralRewardAvailable || 0) === 1, role: user.role, createdAt: user.createdAt, lastSignedIn: user.lastSignedIn };
 }
 async function setCredentialSession(ctx: { res: any; req: any }, user: { openId: string; name: string | null }) {
   const sessionToken = await sdk.createSessionToken(user.openId, { name: user.name || "Manduca" , expiresInMs: ONE_YEAR_MS });
@@ -281,12 +283,12 @@ export const appRouter = router({
   customer: router({
     profile: router({
       get: protectedProcedure.query(async ({ ctx }) => publicAccount((await getUserByOpenId(ctx.user.openId)) || ctx.user)),
-      update: protectedProcedure.input(z.object({ name: z.string().trim().min(2).max(160).optional(), email: email.optional(), phone: z.string().trim().max(32).nullable().optional(), address: z.string().trim().max(280).nullable().optional(), locality: z.string().trim().max(120).nullable().optional(), deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).nullable().optional() })).mutation(async ({ input, ctx }) => {
+      update: protectedProcedure.input(z.object({ name: z.string().trim().min(2).max(160).optional(), photoUrl: z.string().refine(isProfilePhotoDataUrl, "Foto raster no válida o demasiado grande").nullable().optional(), email: email.optional(), phone: z.string().trim().max(32).nullable().optional(), address: z.string().trim().max(280).nullable().optional(), locality: z.string().trim().max(120).nullable().optional(), deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).nullable().optional() })).mutation(async ({ input, ctx }) => {
         if (input.email) {
           const duplicate = await getUserByEmail(input.email);
           if (duplicate && duplicate.id !== ctx.user.id) throw new TRPCError({ code: "CONFLICT", message: "Ese correo ya está asociado a otra cuenta." });
         }
-        const updated = await updateCustomerProfile({ userId: ctx.user.id, name: input.name, email: input.email, phone: input.phone, address: input.address, locality: input.locality, deliveryLatitude: input.deliveryLocation?.latitude ?? (input.deliveryLocation === null ? null : undefined), deliveryLongitude: input.deliveryLocation?.longitude ?? (input.deliveryLocation === null ? null : undefined) });
+        const updated = await updateCustomerProfile({ userId: ctx.user.id, name: input.name, photoUrl: input.photoUrl, email: input.email, phone: input.phone, address: input.address, locality: input.locality, deliveryLatitude: input.deliveryLocation?.latitude ?? (input.deliveryLocation === null ? null : undefined), deliveryLongitude: input.deliveryLocation?.longitude ?? (input.deliveryLocation === null ? null : undefined) });
         if (!updated) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "No se pudo guardar el perfil." });
         return publicAccount(updated);
       }),
@@ -432,10 +434,12 @@ export const appRouter = router({
       if (row.customerOpenId !== ctx.user.openId) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Solo la cuenta que realizó el pedido puede ver su seguimiento." });
       }
-      const live = await fetchOperationalTracking(row.publicCode);
+      const live = await fetchOperationalTracking(row.publicCode, row.customerOpenId);
       const localLiveStatus = customerStatusFromOperational(live?.status);
-      if (localLiveStatus && localLiveStatus !== row.status) await updateOrderRecord(row.publicCode, { status: localLiveStatus as typeof row.status, riderName: live?.riderName ?? row.riderName, riderOpenId: live?.riderId ?? row.riderOpenId });
-      return { id: row.publicCode, shortOrderNumber: shortOrderNumberFromServerId(row.id), status: localLiveStatus ?? row.status, operationalStatus: live?.status ?? null, paymentMethod: live?.paymentMethod ?? "cash", paymentState: live?.paymentState ?? row.paymentState, cashDueAtDelivery: live?.cashDueAtDelivery ?? (row.paymentState !== "paid"), tipCents: live?.tipCents ?? row.tipCents ?? 0, tipGivenAt: live?.tipGivenAt ?? null, totalCents: row.totalCents, restaurant: row.restaurantName, address: row.address, riderName: live?.riderName ?? row.riderName, riderPhotoUrl: live?.riderPhotoUrl ?? null, deliveryVerificationState: row.deliveryVerificationState, updatedAt: live?.updatedAt ?? row.updatedAt.getTime() };
+      if (live && (localLiveStatus !== row.status || live.riderId !== row.riderOpenId || live.riderName !== row.riderName)) await updateOrderRecord(row.publicCode, { status: (localLiveStatus ?? row.status) as typeof row.status, riderName: live?.riderName ?? null, riderOpenId: live?.riderId ?? null });
+      const localRider = !live && row.riderOpenId ? await getUserByOpenId(row.riderOpenId) : null;
+      const identity = publicTrackingIdentity(row, live, localRider?.photoUrl ?? null);
+      return { ...identity, id: row.publicCode, shortOrderNumber: shortOrderNumberFromServerId(row.id), status: localLiveStatus ?? row.status, operationalStatus: live?.status ?? null, paymentMethod: live?.paymentMethod ?? "cash", paymentState: live?.paymentState ?? row.paymentState, cashDueAtDelivery: live?.cashDueAtDelivery ?? (row.paymentState !== "paid"), tipCents: live?.tipCents ?? row.tipCents ?? 0, tipGivenAt: live?.tipGivenAt ?? null, totalCents: row.totalCents, restaurant: row.restaurantName, address: row.address, deliveryVerificationState: row.deliveryVerificationState, updatedAt: live?.updatedAt ?? row.updatedAt.getTime() };
     }),
     deliveryCredentials: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input, ctx }) => {
       const row = await getOrderRecord(input.id);
@@ -446,47 +450,40 @@ export const appRouter = router({
     customerTracking: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input, ctx }) => {
       const order = await getOrderRecord(input.id);
       if (!order || order.customerOpenId !== ctx.user.openId) throw new TRPCError({ code: "FORBIDDEN", message: "Solo la cuenta que realizó el pedido puede ver su seguimiento." });
-      const live = await fetchOperationalTracking(order.publicCode);
+      const live = await fetchOperationalTracking(order.publicCode, order.customerOpenId);
       const localLiveStatus = customerStatusFromOperational(live?.status);
-      if (localLiveStatus && localLiveStatus !== order.status) await updateOrderRecord(order.publicCode, { status: localLiveStatus as typeof order.status, riderName: live?.riderName ?? order.riderName, riderOpenId: live?.riderId ?? order.riderOpenId });
-      if (live) return { available: live.locationAvailable, riderName: live.riderName || "Tu rider", riderPhotoUrl: live.riderPhotoUrl, vehicle: live.vehicle, phase: live.status === "picked_up" || live.status === "on_the_way" ? "going_to_customer" : "going_to_restaurant", etaMinutes: null, latitude: live.latitude ?? undefined, longitude: live.longitude ?? undefined, accuracyMeters: null, updatedAt: live.updatedAt ?? undefined };
-      if (!mayShareRiderLocation(order, ctx.user.openId)) return { available: false as const, reason: "not_in_delivery" as const };
+      if (live && (localLiveStatus !== order.status || live.riderId !== order.riderOpenId || live.riderName !== order.riderName)) await updateOrderRecord(order.publicCode, { status: (localLiveStatus ?? order.status) as typeof order.status, riderName: live.riderName ?? null, riderOpenId: live.riderId ?? null });
+      const localRider = !live && order.riderOpenId ? await getUserByOpenId(order.riderOpenId) : null;
+      const identity = publicTrackingIdentity(order, live, localRider?.photoUrl ?? null);
+      if (live) return { ...identity, available: Boolean(identity.riderId && live.locationAvailable), vehicle: live.vehicle, phase: live.status === "picked_up" || live.status === "on_the_way" ? "going_to_customer" : "going_to_restaurant", etaMinutes: null, latitude: identity.riderId ? live.latitude ?? undefined : undefined, longitude: identity.riderId ? live.longitude ?? undefined : undefined, accuracyMeters: null, updatedAt: live.updatedAt ?? undefined };
+      if (!mayShareRiderLocation(order, ctx.user.openId)) return { ...identity, available: false as const, reason: "not_in_delivery" as const };
       const location = await getLatestRiderLocation(order.riderOpenId!);
-      if (!location || !isFreshRiderLocation(location.createdAt)) return { available: false as const, reason: "location_unavailable" as const };
+      if (!location || !isFreshRiderLocation(location.createdAt)) return { ...identity, available: false as const, reason: "location_unavailable" as const };
       const rider = await getRiderProfile(order.riderOpenId!);
       const phase = order.status === "assigned" ? "going_to_restaurant" : order.status === "picked_up" ? "going_to_customer" : "waiting_for_food";
       const etaMinutes = Math.max(1, Math.round((Date.now() - order.createdAt.getTime()) / 60000) + (phase === "going_to_customer" ? 8 : 15));
-      return {
-        available: true as const,
-        riderName: order.riderName || "Tu rider",
-        vehicle: rider?.vehicle || "bike",
-        phase,
-        etaMinutes,
-        latitude: location.latitudeE6 / 1_000_000,
-        longitude: location.longitudeE6 / 1_000_000,
-        accuracyMeters: location.accuracyMeters,
-        updatedAt: location.createdAt.getTime(),
-      };
+      return { ...identity, available: true as const, vehicle: rider?.vehicle || null, phase, etaMinutes, latitude: location.latitudeE6 / 1_000_000, longitude: location.longitudeE6 / 1_000_000, accuracyMeters: location.accuracyMeters, updatedAt: location.createdAt.getTime() };
     }),
     messages: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input, ctx }) => {
       const order = await getOrderRecord(input.id);
       const isParticipant = Boolean(order && (order.customerOpenId === ctx.user.openId || order.riderOpenId === ctx.user.openId));
-      const live = order ? await fetchOperationalTracking(order.publicCode) : null;
-      const effectiveStatus = live?.status === "on_the_way" ? "delivering" : live?.status ?? order?.status;
-      if (!isParticipant || !["assigned", "picked_up", "delivering"].includes(effectiveStatus || "")) throw new TRPCError({ code: "FORBIDDEN", message: "El chat solo está disponible durante una entrega activa." });
-      if (order!.customerOpenId === ctx.user.openId) {
-        const liveMessages = await fetchOperationalMessages(order!.publicCode, ctx.user.openId);
+      if (!order || !isParticipant) throw new TRPCError({ code: "FORBIDDEN", message: "No formas parte de este pedido." });
+      const live = order.customerOpenId ? await fetchOperationalTracking(order.publicCode, order.customerOpenId) : null;
+      const effectiveStatus = live?.status === "on_the_way" ? "delivering" : live?.status ?? order.status;
+      if (!["assigned", "picked_up", "delivering"].includes(effectiveStatus || "")) throw new TRPCError({ code: "FORBIDDEN", message: "El chat solo está disponible durante una entrega activa." });
+      if (order.customerOpenId === ctx.user.openId) {
+        const liveMessages = await fetchOperationalMessages(order.publicCode, order.customerOpenId);
         if (liveMessages) return liveMessages;
       }
-      return listOrderMessages(order!.publicCode);
+      return listOrderMessages(order.publicCode);
     }),
     sendMessage: protectedProcedure.input(z.object({ id: z.string().min(1), body: z.string().trim().min(1).max(500) })).mutation(async ({ input, ctx }) => {
       const order = await getOrderRecord(input.id);
-      const live = order ? await fetchOperationalTracking(order.publicCode) : null;
-      const effectiveStatus = live?.status === "on_the_way" ? "delivering" : live?.status ?? order?.status;
-      if (!order || !["assigned", "picked_up", "delivering"].includes(effectiveStatus || "")) throw new TRPCError({ code: "FORBIDDEN", message: "El chat se cierra al finalizar la entrega." });
-      const senderRole = order.customerOpenId === ctx.user.openId ? "customer" : order.riderOpenId === ctx.user.openId ? "rider" : null;
-      if (!senderRole) throw new TRPCError({ code: "FORBIDDEN", message: "No formas parte de este pedido." });
+      const senderRole = order?.customerOpenId === ctx.user.openId ? "customer" : order?.riderOpenId === ctx.user.openId ? "rider" : null;
+      if (!order || !senderRole) throw new TRPCError({ code: "FORBIDDEN", message: "No formas parte de este pedido." });
+      const live = order.customerOpenId ? await fetchOperationalTracking(order.publicCode, order.customerOpenId) : null;
+      const effectiveStatus = live?.status === "on_the_way" ? "delivering" : live?.status ?? order.status;
+      if (!["assigned", "picked_up", "delivering"].includes(effectiveStatus || "")) throw new TRPCError({ code: "FORBIDDEN", message: "El chat se cierra al finalizar la entrega." });
       if (senderRole === "customer") {
         const liveMessage = await sendOperationalMessage(order.publicCode, ctx.user.openId, input.body);
         if (liveMessage) return liveMessage;
