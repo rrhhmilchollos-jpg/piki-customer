@@ -1,0 +1,48 @@
+export type CustomerQuoteExpectation = {
+  subtotalCents: number;
+  deliveryFeeCents: number;
+  serviceFeeCents: number;
+  creditAppliedCents: number;
+  totalCents: number;
+  quoteToken: string;
+};
+export type CanonicalOrderQuote = {
+  subtotalCents: number;
+  deliveryFeeCents: number | null;
+  serviceFeeCents: number | null;
+  creditAppliedCents: number;
+  totalCents: number | null;
+  needsAddress: boolean;
+  expectation: CustomerQuoteExpectation | null;
+  // The API contract is EUR (Stripe eur); omission retains that legacy contract.
+  currency?: "EUR" | "eur";
+};
+export type CheckoutReadyQuote = CanonicalOrderQuote & Omit<CustomerQuoteExpectation, "quoteToken"> & {
+  expectation: CustomerQuoteExpectation;
+};
+const cents = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+const amountKeys = ["subtotalCents", "deliveryFeeCents", "serviceFeeCents", "creditAppliedCents", "totalCents"] as const;
+const coherentCurrency = (value: { currency?: unknown }) => value.currency === undefined || value.currency === "EUR" || value.currency === "eur";
+export function validCanonicalQuote(value: unknown, subtotalCents: number): value is CheckoutReadyQuote {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const q = value as CanonicalOrderQuote;
+  if (q.needsAddress !== false || !cents(subtotalCents) || q.subtotalCents !== subtotalCents || !coherentCurrency(q) || !amountKeys.every(key => cents(q[key]))) return false;
+  const gross = q.subtotalCents + q.deliveryFeeCents! + q.serviceFeeCents!;
+  if (!cents(gross) || q.creditAppliedCents > gross || q.totalCents !== gross - q.creditAppliedCents) return false;
+  const expected = q.expectation;
+  return Boolean(expected && typeof expected === "object" && !Array.isArray(expected) &&
+    Object.keys(expected).length === 6 && typeof expected.quoteToken === "string" && /^[a-f0-9]{64}$/.test(expected.quoteToken) &&
+    amountKeys.every(key => cents(expected[key]) && expected[key] === q[key]));
+}
+export function quoteReadyForCheckout(input: { quote: unknown; subtotalCents: number; hasDeliveryLocation: boolean; basketValid: boolean; fetching: boolean; error: boolean; dataUpdatedAt: number; catalogUpdatedAt: number; now: number }): boolean {
+  return input.basketValid && input.hasDeliveryLocation && !input.fetching && !input.error && input.dataUpdatedAt > 0 && input.dataUpdatedAt >= input.catalogUpdatedAt && input.now >= input.dataUpdatedAt && input.now - input.dataUpdatedAt < 30_000 &&
+    validCanonicalQuote(input.quote, input.subtotalCents);
+}
+/** Match the quote captured at submission, not a subsequent cache refresh. Never accept a lesser net/credit. */
+export function checkoutMatchesQuote(response: unknown, quote: unknown): boolean {
+  if (!response || typeof response !== "object" || !quote || typeof quote !== "object") return false;
+  const q = quote as CanonicalOrderQuote;
+  const r = response as { totalCents?: unknown; creditAppliedCents?: unknown; currency?: unknown };
+  return validCanonicalQuote(q, q.subtotalCents) && coherentCurrency(r) && cents(r.totalCents) && cents(r.creditAppliedCents) &&
+    r.totalCents === q.totalCents && r.creditAppliedCents === q.creditAppliedCents;
+}

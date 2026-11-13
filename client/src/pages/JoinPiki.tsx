@@ -6,12 +6,14 @@ import {
   availableRecruitmentLocalities,
   availableRecruitmentProvinces,
   fetchRecruitmentAreas,
+  filterRecruitmentLocalities,
   getRecruitmentSelection,
   recruitmentLocalitySelectionKey,
   recruitmentCoverageMessage,
   type RecruitmentAreas,
   type RecruitmentTarget,
 } from "@/lib/recruitmentAreas";
+import { parsePublicLeadReceipt } from "@/lib/publicLeadReceipt";
 
 const API_URL = (import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "");
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -29,9 +31,8 @@ async function submitLead(path: string, body: Record<string, unknown>): Promise<
   const timeout = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
     const response = await fetch(`${API_URL}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: controller.signal });
-    const payload = await response.json().catch(() => ({})) as LeadResponse;
-    if (!response.ok) throw new Error(payload.message || payload.error || "No se pudo enviar la solicitud.");
-    return payload;
+    const payload: unknown = await response.json().catch(() => null);
+    return parsePublicLeadReceipt(payload, response.ok);
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw new Error("La solicitud ha tardado demasiado. Comprueba tu conexión e inténtalo de nuevo.");
     throw error;
@@ -56,8 +57,9 @@ export default function JoinPiki() {
     areasRequest.current = controller;
     setAreasStatus("loading"); setAreasError("");
     try {
-      setAreas(await fetchRecruitmentAreas(fetch, API_URL, controller.signal));
+      const confirmedAreas = await fetchRecruitmentAreas(fetch, API_URL, controller.signal);
       if (controller.signal.aborted) return;
+      setAreas(confirmedAreas);
       setAreasStatus("ready");
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -90,7 +92,7 @@ export default function JoinPiki() {
     try {
       const payload = await submitLead("/api/v1/public/rider-leads", {
         name: rider.name, email: rider.email, phone: rider.phone, vehicle: rider.vehicle, availability: rider.availability, privacyNoticeAccepted: rider.privacyNoticeAccepted,
-        city: riderSelection.locality.name, provinceCode: riderSelection.province.code, localityCode: riderSelection.locality.code, requestedZoneSlug: riderSelection.locality.zoneSlug, website: "",
+        city: riderSelection.locality.name, provinceCode: riderSelection.province.code, localityCode: riderSelection.locality.code, requestedZoneSlug: riderSelection.locality.zoneSlug || undefined, website: "",
       });
       setRiderState("success");
       setRider({ name: "", email: "", phone: "", provinceCode: "", localitySelectionKey: "", vehicle: "electric_bike", availability: "Tardes y fines de semana", privacyNoticeAccepted: false });
@@ -111,7 +113,7 @@ export default function JoinPiki() {
     try {
       const payload = await submitLead("/api/v1/public/partner-leads", {
         name: partner.name, email: partner.email, phone: partner.phone, address: partner.address, privacyNoticeAccepted: partner.privacyNoticeAccepted,
-        city: partnerSelection.locality.name, provinceCode: partnerSelection.province.code, localityCode: partnerSelection.locality.code, requestedZoneSlug: partnerSelection.locality.zoneSlug, website: "",
+        city: partnerSelection.locality.name, provinceCode: partnerSelection.province.code, localityCode: partnerSelection.locality.code, requestedZoneSlug: partnerSelection.locality.zoneSlug || undefined, website: "",
       });
       setPartnerState("success");
       setPartner({ name: "", email: "", phone: "", address: "", provinceCode: "", localitySelectionKey: "", privacyNoticeAccepted: false });
@@ -127,16 +129,17 @@ export default function JoinPiki() {
     <section className="mx-auto max-w-7xl px-5 pb-12 pt-14 sm:px-8 sm:pt-20">
       <div className="mb-10 overflow-hidden rounded-[1.75rem] border border-[#e7d92c] bg-[#ffd72e]"><img src="/piki-join-banner.png" alt="PIKI. Pide. Recibe. Disfruta." className="h-auto w-full object-cover" /></div>
       <div className="max-w-3xl"><p className="text-xs font-black uppercase tracking-[.2em] text-[#171715]">PIKI · Pide. Recibe. Disfruta.</p><h1 className="mt-4 font-display text-5xl font-semibold leading-[.98] tracking-[-.07em] sm:text-7xl">Únete al equipo PIKI.</h1><p className="mt-6 max-w-2xl text-lg leading-relaxed text-[#66736a]">Envía una solicitud inicial. Quedará registrada en el sistema central para que el equipo responsable la revise y, si procede, te pida el expediente completo. En este primer paso no te pediremos archivos ni documentación.</p></div>
-      <div className="mt-10 grid gap-4 sm:grid-cols-3"><Benefit icon={MapPin} title="Solicitudes abiertas en España" text="Solo puedes enviar la solicitud a las localidades publicadas en este selector." /><Benefit icon={Zap} title="Cobertura activa Costera" text="Una solicitud no implica reparto activo: la cobertura real de pedidos se confirma por dirección y catálogo." /><Benefit icon={Handshake} title="Proceso por etapas" text="Primero revisamos el contacto; después solicitamos solo la información necesaria." /></div>
+      <div className="mt-8 flex flex-wrap gap-3"><a href="#partners" className="rounded-xl bg-[#ffd72e] px-6 py-3 font-extrabold">Tengo un negocio <ArrowRight className="ml-2 inline h-4 w-4" /></a><a href="#riders" className="rounded-xl bg-[#171715] px-6 py-3 font-extrabold text-white">Quiero repartir <Bike className="ml-2 inline h-4 w-4" /></a></div>
+      <div className="mt-10 grid gap-4 sm:grid-cols-3"><Benefit icon={MapPin} title="Solicitudes abiertas en España" text="Selecciona tu provincia y localidad para solicitar información. La revisión no garantiza aceptación ni activación." /><Benefit icon={Zap} title="Reparto por zona" text="Una solicitud no implica reparto activo: la cobertura real de pedidos se confirma por dirección y catálogo." /><Benefit icon={Handshake} title="Proceso por etapas" text="Primero revisamos el contacto; después solicitamos solo la información necesaria." /></div>
     </section>
     <section className="mx-auto grid max-w-7xl gap-8 px-5 pb-20 sm:px-8 lg:grid-cols-2">
       <FormShell id="riders" icon={Bike} eyebrow="Para repartidores" title="Solicita tu alta como rider" description="Comparte tus datos básicos y disponibilidad. Fleet te contactará para completar documentación y verificaciones." success={riderState === "success"}>
         <form onSubmit={submitRider} className="space-y-4">
           <Field label="Nombre y apellidos" value={rider.name} onChange={(value) => setRider({ ...rider, name: value })} autoComplete="name" maxLength={160} required />
-          <div className="grid gap-4 sm:grid-cols-2"><Field label="Email" type="email" value={rider.email} onChange={(value) => setRider({ ...rider, email: value })} autoComplete="email" maxLength={320} required /><Field label="Teléfono" type="tel" value={rider.phone} onChange={(value) => setRider({ ...rider, phone: value })} autoComplete="tel" maxLength={32} required /></div>
+          <div className="grid gap-4 sm:grid-cols-2"><Field label="Email" type="email" value={rider.email} onChange={(value) => setRider({ ...rider, email: value })} autoComplete="email" maxLength={254} required /><Field label="Teléfono" type="tel" value={rider.phone} onChange={(value) => setRider({ ...rider, phone: value })} autoComplete="tel" maxLength={32} required /></div>
           <RecruitmentAreaFields target="rider" idPrefix="rider" areas={areas} status={areasStatus} error={areasError} provinceCode={rider.provinceCode} localitySelectionKey={rider.localitySelectionKey} onRetry={loadRecruitmentAreas} onProvinceChange={(provinceCode) => setRider((current) => ({ ...current, provinceCode, localitySelectionKey: "" }))} onLocalityChange={(localitySelectionKey) => setRider((current) => ({ ...current, localitySelectionKey }))} />
           <label className="grid gap-2 text-sm font-bold">Vehículo<select value={rider.vehicle} onChange={(event) => setRider({ ...rider, vehicle: event.target.value as Vehicle })} className="rounded-xl border border-[#e2d8cd] bg-white px-3 py-3 font-normal outline-none focus:border-[#dc5c35]">{Object.entries(vehicles).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-          <Field label="Disponibilidad habitual" value={rider.availability} onChange={(value) => setRider({ ...rider, availability: value })} maxLength={240} required />
+          <Field label="Disponibilidad habitual" value={rider.availability} onChange={(value) => setRider({ ...rider, availability: value })} maxLength={160} required />
           <PrivacyConsent checked={rider.privacyNoticeAccepted} onChange={(checked) => setRider({ ...rider, privacyNoticeAccepted: checked })} /><Honeypot />
           {riderError && <p role="alert" className="rounded-xl bg-[#fff0e9] px-3 py-2 text-sm font-semibold text-[#a85135]">{riderError}</p>}
           <button disabled={riderState === "loading" || !rider.privacyNoticeAccepted || !riderSelection} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#171715] px-5 py-3.5 text-sm font-black text-white disabled:opacity-60">{riderState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bike className="h-4 w-4" />} {riderState === "loading" ? "Enviando…" : "Enviar solicitud de rider"}</button>
@@ -145,10 +148,10 @@ export default function JoinPiki() {
       <FormShell id="partners" icon={Store} eyebrow="Para restaurantes y comercios" title="Hazte partner de PIKI" description="Déjanos los datos de contacto del negocio. El equipo comercial revisará la solicitud y te pedirá la información fiscal y documental necesaria." success={partnerState === "success"}>
         <form onSubmit={submitPartner} className="space-y-4">
           <Field label="Nombre del establecimiento" value={partner.name} onChange={(value) => setPartner({ ...partner, name: value })} autoComplete="organization" maxLength={160} required />
-          <div className="grid gap-4 sm:grid-cols-2"><Field label="Email de contacto" type="email" value={partner.email} onChange={(value) => setPartner({ ...partner, email: value })} autoComplete="email" maxLength={320} required /><Field label="Teléfono" type="tel" value={partner.phone} onChange={(value) => setPartner({ ...partner, phone: value })} autoComplete="tel" maxLength={32} required /></div>
-          <Field label="Dirección del establecimiento" value={partner.address} onChange={(value) => setPartner({ ...partner, address: value })} autoComplete="street-address" maxLength={1000} required />
+          <div className="grid gap-4 sm:grid-cols-2"><Field label="Email de contacto" type="email" value={partner.email} onChange={(value) => setPartner({ ...partner, email: value })} autoComplete="email" maxLength={254} required /><Field label="Teléfono" type="tel" value={partner.phone} onChange={(value) => setPartner({ ...partner, phone: value })} autoComplete="tel" maxLength={32} required /></div>
+          <Field label="Dirección del establecimiento" value={partner.address} onChange={(value) => setPartner({ ...partner, address: value })} autoComplete="street-address" maxLength={280} required />
           <RecruitmentAreaFields target="partner" idPrefix="partner" areas={areas} status={areasStatus} error={areasError} provinceCode={partner.provinceCode} localitySelectionKey={partner.localitySelectionKey} onRetry={loadRecruitmentAreas} onProvinceChange={(provinceCode) => setPartner((current) => ({ ...current, provinceCode, localitySelectionKey: "" }))} onLocalityChange={(localitySelectionKey) => setPartner((current) => ({ ...current, localitySelectionKey }))} />
-          <div className="rounded-xl bg-[#fff4be] p-4 text-sm leading-relaxed text-[#5d531f]"><strong>Para nuevas solicitudes:</strong> comisión del 20% y alta de 150 € con PDA y marketing incluidos. Esta información no modifica contratos ni órdenes existentes; el contrato definitivo detallará base de cálculo, impuestos, liquidación y servicios antes de la firma.</div>
+          <div className="rounded-xl bg-[#fff4be] p-4 text-sm leading-relaxed text-[#5d531f]"><strong>Para nuevas solicitudes:</strong> comisión del 25% y alta de 200 € con PDA y marketing incluidos. Esta información no modifica contratos ni órdenes existentes; el contrato definitivo detallará base de cálculo, impuestos, liquidación y servicios antes de la firma.</div>
           <PrivacyConsent checked={partner.privacyNoticeAccepted} onChange={(checked) => setPartner({ ...partner, privacyNoticeAccepted: checked })} /><Honeypot />
           {partnerError && <p role="alert" className="rounded-xl bg-[#fff0e9] px-3 py-2 text-sm font-semibold text-[#a85135]">{partnerError}</p>}
           <button disabled={partnerState === "loading" || !partner.privacyNoticeAccepted || !partnerSelection} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#ffd72e] px-5 py-3.5 text-sm font-black text-[#171715] disabled:opacity-60">{partnerState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Store className="h-4 w-4" />} {partnerState === "loading" ? "Enviando…" : "Solicitar información para mi negocio"}</button>
@@ -159,20 +162,25 @@ export default function JoinPiki() {
 }
 
 function RecruitmentAreaFields({ target, idPrefix, areas, status, error, provinceCode, localitySelectionKey, onRetry, onProvinceChange, onLocalityChange }: { target: RecruitmentTarget; idPrefix: string; areas: RecruitmentAreas | null; status: AreasStatus; error: string; provinceCode: string; localitySelectionKey: string; onRetry: () => void; onProvinceChange: (provinceCode: string) => void; onLocalityChange: (localitySelectionKey: string) => void }) {
+  const [localityQuery, setLocalityQuery] = useState("");
+  useEffect(() => { setLocalityQuery(""); }, [provinceCode]);
   const provinces = areas ? availableRecruitmentProvinces(areas, target) : [];
   const localities = areas ? availableRecruitmentLocalities(areas, target, provinceCode) : [];
   const selection = getRecruitmentSelection(areas, target, provinceCode, localitySelectionKey);
+  const filtered = filterRecruitmentLocalities(localities, localityQuery);
+  const visibleLocalities = selection && !filtered.includes(selection.locality) ? [...filtered, selection.locality] : filtered;
   const unavailable = status !== "ready";
   const coverageMessage = selection ? recruitmentCoverageMessage(selection.locality) : null;
   const targetLabel = target === "rider" ? "riders" : "partners";
   return <fieldset className="grid gap-4" aria-describedby={`${idPrefix}-areas-status`}>
-    <legend className="text-sm font-bold">Zona de incorporación para solicitudes abiertas</legend>
+    <legend className="text-sm font-bold">Provincia y localidad de tu solicitud</legend>
+    <label className="grid gap-2 text-sm font-bold">Buscar localidad<input id={`${idPrefix}-locality-search`} type="search" value={localityQuery} onChange={(event) => setLocalityQuery(event.target.value)} placeholder="Nombre, variante oficial o código municipal" maxLength={120} disabled={unavailable || !provinceCode} className="rounded-xl border border-[#e2d8cd] bg-white px-3 py-3 font-normal outline-none focus:border-[#dc5c35] disabled:bg-[#f4efe8]" /></label>
     <div className="grid gap-4 sm:grid-cols-2">
       <label className="grid gap-2 text-sm font-bold">Provincia<select id={`${idPrefix}-province`} value={provinceCode} onChange={(event) => onProvinceChange(event.target.value)} required disabled={unavailable} className="rounded-xl border border-[#e2d8cd] bg-white px-3 py-3 font-normal outline-none focus:border-[#dc5c35] disabled:bg-[#f4efe8]"><option value="">{status === "loading" ? "Cargando provincias…" : provinces.length ? "Selecciona una provincia" : "Sin provincias disponibles"}</option>{provinces.map((province) => <option key={province.code} value={province.code}>{province.name}</option>)}</select></label>
-      <label className="grid gap-2 text-sm font-bold">Localidad<select id={`${idPrefix}-locality`} value={localitySelectionKey} onChange={(event) => onLocalityChange(event.target.value)} required disabled={unavailable || !provinceCode || !localities.length} className="rounded-xl border border-[#e2d8cd] bg-white px-3 py-3 font-normal outline-none focus:border-[#dc5c35] disabled:bg-[#f4efe8]"><option value="">{!provinceCode ? "Selecciona primero una provincia" : !localities.length ? "Sin localidades disponibles" : "Selecciona una localidad"}</option>{localities.map((locality) => { const key = recruitmentLocalitySelectionKey(locality); return <option key={key} value={key}>{locality.name}{locality.priorityRecruitment ? " · 🔥 Campaña de incorporación" : ""}</option>; })}</select></label>
+      <label className="grid gap-2 text-sm font-bold">Localidad<select id={`${idPrefix}-locality`} value={localitySelectionKey} onChange={(event) => onLocalityChange(event.target.value)} required disabled={unavailable || !provinceCode || !visibleLocalities.length} className="rounded-xl border border-[#e2d8cd] bg-white px-3 py-3 font-normal outline-none focus:border-[#dc5c35] disabled:bg-[#f4efe8]"><option value="">{!provinceCode ? "Selecciona primero una provincia" : !visibleLocalities.length ? "Sin coincidencias" : "Selecciona una localidad"}</option>{visibleLocalities.map((locality) => { const key = recruitmentLocalitySelectionKey(locality); return <option key={key} value={key}>{locality.name}{locality.intakeMode === "national_interest" ? " · Solicitud de interés" : ""}</option>; })}</select></label>
     </div>
     <div id={`${idPrefix}-areas-status`}>
-      {status === "loading" && <p role="status" className="text-xs leading-relaxed text-[#68746a]">Cargando zonas de incorporación confirmadas por PIKI…</p>}
+      {status === "loading" && <p role="status" className="text-xs leading-relaxed text-[#68746a]">Cargando localidades de incorporación confirmadas por PIKI…</p>}
       {status === "error" && <div role="alert" className="rounded-xl bg-[#fff0e9] p-3 text-sm leading-relaxed text-[#8a4734]"><p>{error}</p><button type="button" onClick={onRetry} className="mt-2 rounded-lg border border-[#d7a18d] bg-white px-3 py-2 text-xs font-extrabold text-[#8a4734]">Reintentar</button></div>}
       {status === "ready" && !provinces.length && <p role="status" className="rounded-xl bg-[#fffaf0] p-3 text-sm leading-relaxed text-[#6b5c3f]">No hay zonas de incorporación disponibles para {targetLabel} en este momento. No mostraremos una selección ficticia.</p>}
       {status === "ready" && <p className="text-xs leading-relaxed text-[#68746a]">Las solicitudes abiertas no equivalen a cobertura de reparto. La cobertura activa Costera se confirma por dirección y catálogo antes de pedir.</p>}

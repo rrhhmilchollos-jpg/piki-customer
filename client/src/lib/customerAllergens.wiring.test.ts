@@ -17,7 +17,10 @@ describe("Customer product allergen wiring · offline", () => {
     expect(source).toContain("<ProductAllergens allergens={item.allergens} />");
     expect(source.indexOf("<ProductAllergens")).toBeLessThan(source.indexOf("{groups.map(group =>"));
     expect(source).toContain("const unitPrice = getMenuItemUnitPrice(item, selections);");
+    expect(source).toContain("const isValid = selectionsAreValid(item, selections);");
     expect(source).toContain("disabled={!isValid}");
-    expect(source).toContain("onClick={() => onAdd(selections, quantity)}");
+    // The click must revalidate as well as disable the button; expecting the old
+    // unguarded handler would reject the intentional catalogue-safety protection.
+    expect(source).toContain("onClick={() => { if (selectionsAreValid(item, selections)) onAdd(selections, quantity); }}");
   });
 });

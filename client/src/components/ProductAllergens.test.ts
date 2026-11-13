@@ -79,4 +79,17 @@ describe("ProductCustomizer · SSR with portal placement stub only", () => {
     expect(html).toContain("Leche · Sésamo");
     expect(html).not.toContain(PENDING_ALLERGEN_INFORMATION);
   });
+  it("preserves contractual max3/min2 on partial pause without auto-selecting requirements", () => {
+    const html = render({ ...base, modifierGroups: [{ id: "g", name: "G", required: true, minSelections: 2, maxSelections: 3, options: [{ id: "a", name: "A", price: 0 }, { id: "b", name: "B", price: 0 }] }] });
+    expect(html).toContain("Faltan 2 selecciones");
+    expect(html).not.toContain('aria-pressed="true"');
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*><span[^>]*>Añadir 1 al carrito/);
+  });
+  it("does not make a legacy required empty group optional or enable an API-vetoed product", () => {
+    const required = render({ ...base, modifierGroups: [{ id: "g", name: "G", required: true, options: [] }] });
+    expect(required).toContain("Falta 1 selección"); expect(required).not.toContain("Sin extras");
+    expect(required).toMatch(/<button[^>]*disabled=""[^>]*><span[^>]*>Añadir 1 al carrito/);
+    const vetoed = render({ ...base, orderable: false });
+    expect(vetoed).toMatch(/<button[^>]*disabled=""[^>]*><span[^>]*>Añadir 1 al carrito/);
+  });
 });

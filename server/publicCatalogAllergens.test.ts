@@ -20,11 +20,23 @@ const modifierGroups = [
     { id: "sauce", name: "Salsa", price: 0.35 },
   ] },
 ];
+// The adapter canonicalises an omitted optional minimum to zero. Keep the
+// legacy input above unchanged and compare the full DTO, including exact prices.
+const expectedModifierGroups = [
+  { id: "size", name: "Tamaño", minSelections: 1, maxSelections: 1, options: [
+    { id: "small", name: "Pequeño", price: 0 },
+    { id: "large", name: "Grande", price: 2.15 },
+  ] },
+  { id: "extra", name: "Extras", minSelections: 0, maxSelections: 1, options: [
+    { id: "sauce", name: "Salsa", price: 0.35 },
+  ] },
+];
 function source(fields: Record<string, unknown>) {
   return {
     id: "fixture", name: "Restaurante sintético", locality: "Xàtiva", postalCode: "46800",
     category: "Hamburguesas", availabilityStatus: "available", isActive: true,
     onboardingStatus: "approved", isOpen: true, withinHours: true, canOrder: true,
+    fee: 3.99, // Explicit fixture metadata; the adapter must never invent it.
     menu: [{ id: "dish", name: "Plato sintético", description: "Pollo, yogur y sésamo: no son una declaración de alérgenos.", price: 7.5, modifierGroups, ...fields }],
   };
 }
@@ -51,12 +63,13 @@ describe("public catalogue · unknown allergen preservation", () => {
     expect(mapPublicCataloguePayload([source({ allergens: ["Gluten", null] })])![0].menu[0].allergens).toBeNull();
   });
 
-  it.each(states)("keeps exact variant/modifier amounts and quote criteria for $label", ({ fields }) => {
+  it.each(states)("keeps exact variant/modifier amounts and quote criteria for $label", ({ fields, expected }) => {
     const catalogue = mapPublicCataloguePayload([source(fields)])!;
     const restaurant = catalogue[0];
     const item = restaurant.menu[0];
     expect(item.price).toBe(7.5);
-    expect(item.modifierGroups).toEqual(modifierGroups);
+    expect(item.modifierGroups).toEqual(expectedModifierGroups);
+    expect(item.allergens).toEqual(expected);
     expect(isRestaurantOrderable(restaurant)).toBe(true);
     expect(filterCatalogue(catalogue, { locality: "Xàtiva", postalCode: "46800", category: "Hamburguesas" })).toEqual(catalogue);
     expect(filterCatalogue(catalogue, { locality: "Alzira" })).toEqual([]);
@@ -73,7 +86,9 @@ describe("public catalogue · unknown allergen preservation", () => {
     expect(quote.totalCents).toBe(2399);
     expect(() => buildOrderQuote("fixture", [{ id: "dish", quantity: 1, selections: [{ groupId: "size", optionIds: ["small", "large"] }] }], catalogue)).toThrow("Puedes elegir hasta 1");
     for (const veto of [{ canOrder: false }, { isOpen: false }, { isActive: false }, { availabilityStatus: "coming_soon" }, { onboardingStatus: "pending_review" }]) {
-      expect(isRestaurantOrderable(mapPublicCataloguePayload([{ ...source(fields), ...veto }])![0])).toBe(false);
+      const mapped = mapPublicCataloguePayload([{ ...source(fields), ...veto }])!;
+      if ("isActive" in veto || "availabilityStatus" in veto || "onboardingStatus" in veto) expect(mapped).toEqual([]);
+      else expect(isRestaurantOrderable(mapped[0])).toBe(false);
     }
   });
 
@@ -85,8 +100,8 @@ describe("public catalogue · unknown allergen preservation", () => {
   it.each(states)("keeps paused products excluded and never supplies fallback products for $label", ({ fields }) => {
     const restaurant = source(fields);
     const paused = { ...restaurant.menu[0], available: false };
-    expect(mapPublicCataloguePayload([{ ...restaurant, menu: [paused] }])![0].menu).toEqual([]);
-    expect(mapPublicCataloguePayload([{ ...restaurant, menu: [] }])![0].menu).toEqual([]);
+    expect(mapPublicCataloguePayload([{ ...restaurant, menu: [paused] }])).toEqual([]);
+    expect(mapPublicCataloguePayload([{ ...restaurant, menu: [] }])).toEqual([]);
     expect(mapPublicCataloguePayload({})).toBeNull();
   });
 });

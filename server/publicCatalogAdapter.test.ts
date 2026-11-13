@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { buildOrderQuote } from "./catalog";
-import { mapPublicCataloguePayload } from "./publicCatalogAdapter";
+import { mapPublicCataloguePayload as mapPayload, mapPublicCatalogueRestaurant } from "./publicCatalogAdapter";
+
+// Complete operational fixtures for DTO-specific tests. Explicit lifecycle/menu
+// overrides below always win; production mapping never supplies these fields.
+function mapPublicCataloguePayload(payload: any) {
+  const row = (value: any) => ({ isActive: true, onboardingStatus: "approved", availabilityStatus: "available", menu: [{ id: "fixture-dish", name: "Plato sintético", price: 1 }], ...value });
+  return mapPayload(Array.isArray(payload) ? payload.map(row) : { ...payload, restaurants: payload.restaurants?.map(row) });
+}
 
 describe("public catalogue availability adapter", () => {
-  it("maps canonical lifecycle fields and preserves a visible coming-soon restaurant", () => {
+  it("excludes a coming-soon restaurant from public partner lists", () => {
     const catalogue = mapPublicCataloguePayload({
       restaurants: [
         {
@@ -17,16 +24,7 @@ describe("public catalogue availability adapter", () => {
       ],
     });
 
-    expect(catalogue).toEqual([
-      expect.objectContaining({
-        id: "kings-tacos-xativa",
-        name: "Kings Tacos",
-        availabilityStatus: "coming_soon",
-        isActive: false,
-        onboardingStatus: "pending_review",
-        menu: [],
-      }),
-    ]);
+    expect(catalogue).toEqual([]);
   });
 
   it("preserves partner opening hours and canonical operational availability from the API", () => {
@@ -65,12 +63,13 @@ describe("public catalogue availability adapter", () => {
       goldenFounderLabel: "Golden Fundador",
       freeDeliveryEligible: true,
       freeDeliveryOrdersRemaining: 30,
-      commissionRateBps: 2300,
+      commissionRateBps: 0,
+      priceIncludesCommission: true,
     }));
   });
 
   it("does not fabricate optional visual data absent from the API response", () => {
-    const catalogue = mapPublicCataloguePayload([
+    const catalogue = [mapPublicCatalogueRestaurant(
       {
         id: "soon",
         name: "Próximo",
@@ -78,7 +77,7 @@ describe("public catalogue availability adapter", () => {
         isActive: false,
         onboardingStatus: "pending_review",
       },
-    ]);
+    )];
 
     expect(catalogue?.[0]).not.toHaveProperty("image");
     expect(catalogue?.[0]).not.toHaveProperty("logoUrl");
@@ -291,7 +290,7 @@ describe("public catalogue availability adapter", () => {
 
     expect(() =>
       buildOrderQuote("soon", [{ id: "dish", quantity: 1 }], catalogue ?? [])
-    ).toThrow("Este establecimiento estará disponible muy pronto.");
+    ).toThrow("Restaurante no encontrado");
   });
 
   it("muestra en el catálogo el producto actualizado del partner fixture", () => {

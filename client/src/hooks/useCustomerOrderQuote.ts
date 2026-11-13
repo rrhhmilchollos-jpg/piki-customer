@@ -1,0 +1,31 @@
+import { useSyncExternalStore } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { getQueryKey } from "@trpc/react-query";
+import { trpc } from "../lib/trpc";
+import { customerQuoteSession } from "../lib/customerQuoteSession";
+import { customerPollingInterval } from "../lib/polling";
+import type { basketQuoteInput } from "../lib/customerBasket";
+
+export function useCustomerOrderQuote(input: ReturnType<typeof basketQuoteInput>, basketValid: boolean) {
+  const client = useQueryClient();
+  const utils = trpc.useUtils();
+  const session = customerQuoteSession(client, getQueryKey(trpc.auth.me));
+  const scope = useSyncExternalStore(session.subscribe, session.snapshot, session.snapshot);
+  const isCurrent = () => session.current(scope);
+  const query = useQuery({
+    // Retain the real tRPC prefix/input for existing restaurant-specific SSE invalidations.
+    queryKey: [...getQueryKey(trpc.order.quote, input, "query"), { customerQuoteScope: scope }],
+    queryFn: async ({ signal }) => {
+      if (!isCurrent()) throw new Error("Recotiza con la sesión actual.");
+      const quote = await utils.client.order.quote.query(input, { signal });
+      if (!isCurrent()) throw new Error("La sesión ha cambiado. Recotiza antes de pagar.");
+      return { quote, scope };
+    },
+    enabled: basketValid && scope.endsWith(":ready"),
+    retry: false,
+    staleTime: 30_000,
+    refetchInterval: customerPollingInterval(15_000),
+    refetchOnWindowFocus: true,
+  });
+  return { ...query, data: query.data?.scope === scope && isCurrent() ? query.data.quote : undefined, isCurrent };
+}

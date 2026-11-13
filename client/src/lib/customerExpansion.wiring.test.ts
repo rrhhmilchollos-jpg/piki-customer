@@ -6,16 +6,18 @@ describe("customer expansion wiring without a device or DB", () => {
   it("requests published catalogue records and filters locally instead of leaking address drafts", () => {
     const home = read("../pages/Home.tsx");
     expect(home).toContain("trpc.catalog.list.useQuery({},");
-    expect(home).toContain("filterCatalogue(publishedRestaurants.filter(isCustomerVisibleRestaurant), catalogInput)");
+    expect(home).toContain("filterCatalogue(publishedRestaurants.filter(isCustomerVisibleRestaurant), currentMunicipality");
     expect(home).toContain("publishedCatalogueLocalities(");
     expect(home).toContain("isRestaurantOrderable(restaurant)");
     const input = home.slice(home.indexOf("const catalogInput ="), home.indexOf("// Opening/closing"));
-    expect(input).toContain("catalogueBrowseFilter(address, browseLocality)");
+    expect(input).toContain("catalogueBrowseFilter(address, browseLocality, deliveryMunicipality)");
     expect(input).not.toContain("addressPostalCode");
     expect(input).not.toContain("addressLocality");
     expect(home).not.toContain("founderRestaurantPriority");
-    expect(home).toContain("catalogueLocalities.map((locality)");
-    expect(home).toContain("catalogError ? []");
+    expect(home).toContain("<MunicipalityCombobox");
+    expect(home).toContain("catalogError || localityContextError ? []");
+    const options = home.slice(home.indexOf("const catalogueLocalities ="), home.indexOf("const restaurants ="));
+    expect(options).not.toContain("isRestaurantOrderable");
   });
 
   it("fails closed rather than offering local fallback menus when the canonical catalogue fails", () => {

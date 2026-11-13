@@ -1,60 +1,10 @@
-import { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
-
-/**
- * Checkout summary.
- *
- * The Customer sees one final price with PIKI's commission, taxes and fees
- * already inside it. There is no internal margin, no commission line and no
- * fee stack on screen: the only things shown are the total and, when it
- * applies, how much of it is the delivery and how much has been discounted,
- * because Spanish consumer law requires the delivery cost to be stated.
- */
-
+import type { CanonicalOrderQuote } from "../../../shared/customerQuote";
 const euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
-
-function sessionHeaders() {
-  const headers = new Headers();
-  try {
-    const token = localStorage.getItem("piki-customer-session");
-    if (token) headers.set("X-PIKI-Session", token);
-  } catch {
-    // Storage blocked: cookies still authenticate.
-  }
-  return headers;
-}
-
-export function CheckoutBreakdown({ subtotalCents, deliveryFeeCents, serviceFeeCents = 0, estimated = false }: { subtotalCents: number; deliveryFeeCents: number; serviceFeeCents?: number; estimated?: boolean }) {
-  const [creditsCents, setCreditsCents] = useState(0);
-
-  useEffect(() => {
-    // Do not claim credit application without a canonical, customer-scoped quote.
-    if (estimated) return;
-    let active = true;
-    fetch("/api/v1/customer/credits", { credentials: "include", headers: sessionHeaders() })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((payload) => { if (active && payload) setCreditsCents(Number((payload as any).creditsCents || 0)); })
-      .catch(() => undefined);
-    return () => { active = false; };
-  }, [subtotalCents, estimated]);
-
-  const gross = Math.max(0, subtotalCents + deliveryFeeCents + serviceFeeCents);
-  const discount = estimated ? 0 : Math.min(creditsCents, gross);
-  const total = Math.max(0, gross - discount);
-
-  return (
-    <div className="rounded-2xl border border-[#e6ddd2] bg-[#fffdf5] p-4">
-      <div className="flex items-end justify-between gap-3">
-        <span className="text-sm font-extrabold text-[#171715]">{estimated ? "Total estimado" : "Total a pagar"}</span>
-        <span className="text-2xl font-black leading-none text-[#171715]">{euros.format(total / 100)}</span>
-      </div>
-      <p className="mt-2 text-[11px] font-bold leading-relaxed text-[#69766c]">
-        {estimated ? "Estimación local: " : ""}{deliveryFeeCents === 0 ? "Envío gratis incluido" : `Incluye ${euros.format(deliveryFeeCents / 100)} de envío`}{serviceFeeCents > 0 ? ` y ${euros.format(serviceFeeCents / 100)} de gestión` : ""}
-        {discount > 0 ? ` · ${euros.format(discount / 100)} de crédito PIKI aplicado` : ""}
-      </p>
-      <p className="mt-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[#16856f]">
-        <ShieldCheck className="h-3.5 w-3.5" /> {estimated ? "Revisa el total del servidor en Stripe antes de pagar" : "Precio final · IVA y gestión incluidos"}
-      </p>
-    </div>
-  );
+export function CheckoutBreakdown({ quote, subtotalCents, ready, message }: { quote?: CanonicalOrderQuote; subtotalCents: number; ready: boolean; message: string }) {
+  return <div className="rounded-2xl border border-[#e6ddd2] bg-[#fffdf5] p-4" role="status">
+    <div className="flex items-end justify-between gap-3"><span className="text-sm font-extrabold text-[#171715]">{ready ? "Total cotizado" : "Productos de la cesta"}</span><span className="text-2xl font-black leading-none text-[#171715]">{euros.format((ready ? quote!.totalCents! : subtotalCents) / 100)}</span></div>
+    {ready && quote!.creditAppliedCents > 0 && <p className="mt-2 text-[11px] font-bold text-[#16856f]">Crédito aplicado por PIKI: −{euros.format(quote!.creditAppliedCents / 100)}</p>}
+    {ready ? <><p className="mt-2 text-[11px] font-bold leading-relaxed text-[#69766c]">Incluye {euros.format(quote!.deliveryFeeCents! / 100)} de envío y {euros.format(quote!.serviceFeeCents! / 100)} de gestión.</p><p className="mt-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide text-[#16856f]"><ShieldCheck className="h-3.5 w-3.5" /> Cotización de PIKI · sin recargos locales</p></> : <p className="mt-2 text-xs text-[#69766c]">{message} No es un total autorizado para pagar.</p>}
+  </div>;
 }

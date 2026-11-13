@@ -1,0 +1,137 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import ts from "typescript";
+import { z } from "zod";
+import { checkoutMatchesQuote, quoteReadyForCheckout, validCanonicalQuote } from "../../../shared/customerQuote";
+import { customerQuoteExpectationSchema } from "../../../shared/customerQuoteInput";
+import { checkoutResponseAction, isCustomerCheckoutMethodEnabled } from "./checkoutSafety";
+import { basketSubtotalCents, addBasketItem, emptyBasket } from "./customerBasket";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createElement } from "react";
+import { CheckoutBreakdown } from "../components/CheckoutBreakdown";
+
+// Execute only pure API exports in memory. Any unlisted dependency fails closed.
+function apiQuoteModule() {
+  const source = readFileSync(new URL("./helper/fixtures/customerOrderQuote.ts", import.meta.url), "utf8");
+  const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  const exports: any = {};
+  const require = (id: string) => {
+    if (id === "node:crypto") return { createHash };
+    if (id === "zod") return { z };
+    throw new Error(`Unmocked dependency ${id}`);
+  };
+  new Function("require", "exports", js)(require, exports);
+  return exports;
+}
+const api = apiQuoteModule();
+function apiQuote(credit = 0, expired = false, customerId: string | null = "A") {
+  return api.customerOrderQuote({ restaurant: { _id: "r", tenantId: "tenant", menuRevision: 1, menu: [{ id: "p", name: "P", price: 10 }] }, customerId,
+    wallet: customerId ? { pikiCreditsCents: credit, pikiCreditsExpiresAt: new Date(expired ? 0 : "2099-01-01T00:00:00Z") } : null,
+    items: [{ itemId: "p", name: "P", quantity: 1, unitPriceCents: 1000, selectedOptions: [] }], deliveryPoint: [-0.5, 38.99], deliveryFeeCents: 299, serviceFeeCents: 50, paymentMethod: "stripe" });
+}
+const source = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
+const ast = ts.createSourceFile("Home.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+let submitSource = "";
+function visit(node: ts.Node) {
+  if (ts.isVariableDeclaration(node) && node.name.getText(ast) === "submitOrder") submitSource = node.initializer!.getText(ast);
+  ts.forEachChild(node, visit);
+}
+visit(ast);
+function homeHarness(quote = apiQuote(), options: { authenticated?: boolean; current?: boolean; ready?: boolean } = {}) {
+  let current = options.current ?? true;
+  const effects = { errors: vi.fn(), success: vi.fn(), open: vi.fn(() => ({})), assign: vi.fn(), basket: vi.fn(), checkout: vi.fn(), tracking: vi.fn(), refetch: vi.fn(), jingle: vi.fn() };
+  const input = { restaurantId: "r", items: [{ id: "p", quantity: 1, selections: [] }], deliveryLocation: { latitude: 38.99, longitude: -0.5 }, paymentMethod: "stripe" };
+  let payload: any;
+  let callbacks: any;
+  const toast = Object.assign(vi.fn(), { error: effects.errors, success: effects.success });
+  const context = {
+    paymentMethod: "stripe", isCustomerCheckoutMethodEnabled, COD_UNAVAILABLE_MESSAGE: "cash blocked", cartRestaurant: { id: "r", name: "R" }, cart: input.items,
+    quoteReady: options.ready ?? true, checkoutMutation: { isPending: false, mutate: vi.fn((p, c) => { payload = p; callbacks = c; }) },
+    quoteReadyForCheckout, quoteQuery: { data: quote, isCurrent: () => current, isFetching: false, isError: false, dataUpdatedAt: Date.now(), refetch: effects.refetch },
+    subtotalCents: 1000, deliveryLocation: input.deliveryLocation, basketValid: true, catalogUpdatedAt: 1, quoteMessage: "recotiza", isAuthenticated: options.authenticated ?? true,
+    toast, window: { location: { origin: "https://example.test", assign: effects.assign }, open: effects.open, dispatchEvent: vi.fn() }, CustomEvent: class {},
+    setAddressOpen: vi.fn(), validCanonicalQuote, quoteInput: input, address: "Calle test 1", deliveryNote: "", total: quote.totalCents / 100,
+    checkoutMatchesQuote, checkoutResponseAction, setCheckoutOpen: effects.checkout, setTracking: effects.tracking, setBasket: effects.basket,
+    emptyBasket, setDeliveryNote: vi.fn(), checkoutJingle: { beginPendingFromGesture: effects.jingle },
+  };
+  const js = ts.transpileModule(`const submit = ${submitSource};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  const submit = new Function(...Object.keys(context), `${js}\nreturn submit;`)(...Object.values(context));
+  return { submit, effects, context, input, get payload() { return payload; }, get callbacks() { return callbacks; }, setCurrent(value: boolean) { current = value; } };
+}
+afterEach(() => vi.unstubAllGlobals());
+
+describe("API quote -> real Home submit/callback (AST, mocks; not DOM/E2E)", () => {
+  it.each([[0, false], [300, false], [300, true], [1349, false]])("accepts exact net and confirmed credit: balance=%i expired=%s", (credit, expired) => {
+    const quote = apiQuote(credit, expired);
+    expect(validCanonicalQuote(quote, 1000)).toBe(true);
+    const h = homeHarness(quote); h.submit();
+    expect(h.payload.expectation).toBe(quote.expectation);
+    expect(h.payload.items).toBe(h.input.items);
+    expect(h.payload.deliveryLocation).toBe(h.input.deliveryLocation);
+    expect(h.payload.paymentMethod).toBe("stripe");
+    expect(h.payload.total).toBe(quote.totalCents / 100);
+    h.callbacks.onSuccess({ orderId: "mock-order", checkoutUrl: "https://checkout.stripe.com/c/pay/mock", totalCents: quote.totalCents, creditAppliedCents: quote.creditAppliedCents });
+    expect(h.effects.open).toHaveBeenCalledOnce();
+    expect(h.effects.basket).not.toHaveBeenCalled();
+  });
+  it.each([{ totalCents: 1048 }, { creditAppliedCents: 299 }, { creditAppliedCents: undefined }, { totalCents: 1049.1 }, { currency: "USD" }])("blocks mismatched API callback %j without opening/clearing", changes => {
+    const q = apiQuote(300); const h = homeHarness(q); h.submit();
+    h.callbacks.onSuccess({ checkoutUrl: "https://checkout.stripe.com/c/pay/mock", orderId: "mock", totalCents: q.totalCents, creditAppliedCents: q.creditAppliedCents, ...changes });
+    expect(h.effects.errors).toHaveBeenCalledOnce(); expect(h.effects.open).not.toHaveBeenCalled(); expect(h.effects.basket).not.toHaveBeenCalled(); expect(h.effects.checkout).not.toHaveBeenCalled();
+  });
+  it("compares the submitted quote, not a newer cached quote", () => {
+    const q = apiQuote(300); const h = homeHarness(q); h.submit(); h.context.quoteQuery.data = apiQuote(400);
+    h.callbacks.onSuccess({ totalCents: q.totalCents, creditAppliedCents: q.creditAppliedCents, checkoutUrl: "https://checkout.stripe.com/c/pay/mock" });
+    expect(h.effects.open).toHaveBeenCalledOnce();
+  });
+  it("blocks stale preview at send and old-session success at callback", () => {
+    const h = homeHarness(); h.setCurrent(false); h.submit(); expect(h.payload).toBeUndefined();
+    const pending = homeHarness(); pending.submit(); pending.setCurrent(false); pending.callbacks.onSuccess({ totalCents: 1349, creditAppliedCents: 0, checkoutUrl: "https://checkout.stripe.com/c/pay/mock" });
+    expect(pending.effects.open).not.toHaveBeenCalled();
+  });
+  it("keeps subtotal at current menu prices, not net credit", () => {
+    const r = { id: "r", name: "R", menu: [{ id: "p", name: "P", description: "", price: 10 }], canOrder: true };
+    const basket = addBasketItem(emptyBasket, r, r.menu[0], []);
+    expect(basketSubtotalCents(basket)).toBe(1000);
+    expect(validCanonicalQuote(apiQuote(300), basketSubtotalCents(basket))).toBe(true);
+    expect(validCanonicalQuote(apiQuote(300), 700)).toBe(false);
+  });
+  it.each(["balance", "expiry", "identity"])("API exact expectation rejects changed %s before simulated effects", kind => {
+    const q = apiQuote(300); const changed = kind === "balance" ? apiQuote(301) : kind === "expiry" ? apiQuote(300, true) : apiQuote(300, false, "B");
+    const effect = vi.fn();
+    expect(() => { api.assertCustomerQuoteExpectation(q.expectation, changed.expectation); effect(); }).toThrow("QUOTE_CHANGED");
+    expect(effect).not.toHaveBeenCalled();
+  });
+  it("anonymous API preview has credit zero and must be recotized after login", () => {
+    expect(apiQuote(300, false, null).creditAppliedCents).toBe(0);
+    expect(apiQuote(300, false, null).expectation.quoteToken).not.toBe(apiQuote(300).expectation.quoteToken);
+  });
+});
+
+describe("strict integer net/expectation/currency contract", () => {
+  it.each([null, { deliveryFeeCents: undefined }, { expectation: null }, { creditAppliedCents: -1 }, { creditAppliedCents: 1349.1 }, { totalCents: 1348 }, { currency: "USD" }, { needsAddress: true }, { subtotalCents: Number.MAX_SAFE_INTEGER }])("rejects malformed quote %j", changes => {
+    expect(validCanonicalQuote(changes === null ? null : { ...apiQuote(), ...changes }, 1000)).toBe(false);
+  });
+  it.each(["subtotalCents", "deliveryFeeCents", "serviceFeeCents", "creditAppliedCents", "totalCents", "quoteToken"])("rejects expectation mismatch for %s", key => {
+    const q = apiQuote(300); q.expectation = { ...q.expectation, [key]: key === "quoteToken" ? "F".repeat(64) : q.expectation[key] + 1 };
+    expect(validCanonicalQuote(q, 1000)).toBe(false);
+  });
+  it("rejects extra expectation keys and supports explicit EUR/eur without requiring absent API currency", () => {
+    const q = apiQuote(); expect(validCanonicalQuote({ ...q, currency: "EUR" }, 1000)).toBe(true); expect(validCanonicalQuote({ ...q, currency: "eur" }, 1000)).toBe(true);
+    expect(validCanonicalQuote({ ...q, expectation: { ...q.expectation, unsafeDiscount: true } }, 1000)).toBe(false);
+    expect(customerQuoteExpectationSchema.safeParse({ ...q.expectation, unsafeDiscount: true }).success).toBe(false);
+    expect(customerQuoteExpectationSchema.safeParse(q.expectation).success).toBe(true);
+  });
+  it("blocks future timestamps, missing address, stale age/catalog and in-flight errors", () => {
+    const base = { quote: apiQuote(), subtotalCents: 1000, hasDeliveryLocation: true, basketValid: true, fetching: false, error: false, dataUpdatedAt: 2000, catalogUpdatedAt: 1000, now: 2001 };
+    expect(quoteReadyForCheckout(base)).toBe(true);
+    for (const changes of [{ now: 32000 }, { now: 1999 }, { dataUpdatedAt: 0 }, { fetching: true }, { error: true }, { catalogUpdatedAt: 2001 }, { hasDeliveryLocation: false }, { quote: { ...apiQuote(), needsAddress: true, deliveryFeeCents: null, serviceFeeCents: null, totalCents: null, creditAppliedCents: 0, expectation: null } }]) expect(quoteReadyForCheckout({ ...base, ...changes })).toBe(false);
+  });
+  it("shows API net and positive confirmed credit only", () => {
+    const html = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: apiQuote(300), subtotalCents: 1000, ready: true, message: "" }));
+    expect(html).toContain("Crédito aplicado por PIKI"); expect(html).toContain("10,49"); expect(html).toContain("3,00");
+    const pending = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: apiQuote(300), subtotalCents: 1000, ready: false, message: "Pendiente" }));
+    expect(pending).not.toContain("Crédito aplicado"); expect(pending).toContain("No es un total autorizado");
+  });
+});

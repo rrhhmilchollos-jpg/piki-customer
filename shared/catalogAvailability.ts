@@ -11,6 +11,7 @@ export const catalogOnboardingStatuses = [
   "pending_review",
   "approved",
   "rejected",
+  "suspended",
 ] as const;
 
 export type CatalogOnboardingStatus =
@@ -33,9 +34,11 @@ export type CatalogAvailability = {
   orderable?: boolean;
   /** When a public record supplies an empty menu, it cannot offer menu/cart actions. */
   menu?: readonly unknown[];
+  listingType?: string | null;
+  fulfillmentMode?: string;
 };
 
-/** A coming-soon record is intentionally visible but must never be actionable. */
+/** A coming-soon lifecycle is never actionable; publication is a separate gate. */
 export function isRestaurantComingSoon(
   restaurant: CatalogAvailability
 ): boolean {
@@ -52,13 +55,14 @@ export function isRestaurantOrderable(
 ): boolean {
   // Lifecycle vetoes always win, including during inconsistent API rollouts.
   if (
+    (restaurant.listingType !== undefined && restaurant.listingType !== "official_partner" && restaurant.listingType !== "restaurant") ||
+    restaurant.fulfillmentMode === "assisted_purchase" ||
     restaurant.availabilityStatus === "coming_soon" ||
     restaurant.availabilityStatus === "unavailable" ||
     restaurant.isActive === false ||
     restaurant.isOpen === false ||
     restaurant.withinHours === false ||
-    restaurant.onboardingStatus === "pending_review" ||
-    restaurant.onboardingStatus === "rejected" ||
+    (restaurant.onboardingStatus !== undefined && restaurant.onboardingStatus !== "approved") ||
     restaurant.menu?.length === 0
   ) return false;
   if (typeof restaurant.canOrder === "boolean") return restaurant.canOrder;

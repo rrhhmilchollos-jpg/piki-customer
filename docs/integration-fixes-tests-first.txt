@@ -1,0 +1,94 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/home/ubuntu/piki-customer[39m
+
+ [32m✓[39m client/src/lib/customerSafety.test.ts [2m([22m[2m25 tests[22m[2m)[22m[33m 456[2mms[22m[39m
+ [31m❯[39m client/src/lib/customerQuote.integration.test.ts [2m([22m[2m34 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 210[2mms[22m[39m
+     [32m✓[39m accepts exact net and confirmed credit: balance=0 expired=false[32m 25[2mms[22m[39m
+     [32m✓[39m accepts exact net and confirmed credit: balance=300 expired=false[32m 16[2mms[22m[39m
+     [32m✓[39m accepts exact net and confirmed credit: balance=300 expired=true[32m 13[2mms[22m[39m
+     [32m✓[39m accepts exact net and confirmed credit: balance=1349 expired=false[32m 13[2mms[22m[39m
+     [32m✓[39m blocks mismatched API callback {"totalCents":1048} without opening/clearing[32m 12[2mms[22m[39m
+     [32m✓[39m blocks mismatched API callback {"creditAppliedCents":299} without opening/clearing[32m 28[2mms[22m[39m
+     [32m✓[39m blocks mismatched API callback {} without opening/clearing[32m 9[2mms[22m[39m
+     [32m✓[39m blocks mismatched API callback {"totalCents":1049.1} without opening/clearing[32m 18[2mms[22m[39m
+     [32m✓[39m blocks mismatched API callback {"currency":"USD"} without opening/clearing[32m 10[2mms[22m[39m
+     [32m✓[39m compares the submitted quote, not a newer cached quote[32m 9[2mms[22m[39m
+     [32m✓[39m blocks stale preview at send and old-session success at callback[32m 15[2mms[22m[39m
+     [32m✓[39m keeps subtotal at current menu prices, not net credit[32m 1[2mms[22m[39m
+     [32m✓[39m API exact expectation rejects changed balance before simulated effects[32m 1[2mms[22m[39m
+     [32m✓[39m API exact expectation rejects changed expiry before simulated effects[32m 1[2mms[22m[39m
+     [32m✓[39m API exact expectation rejects changed identity before simulated effects[32m 0[2mms[22m[39m
+     [32m✓[39m anonymous API preview has credit zero and must be recotized after login[32m 1[2mms[22m[39m
+     [32m✓[39m rejects malformed quote null[32m 0[2mms[22m[39m
+[31m     [31m×[31m rejects malformed quote {}[39m[32m 9[2mms[22m[39m
+     [32m✓[39m rejects malformed quote {"expectation":null}[32m 0[2mms[22m[39m
+     [32m✓[39m rejects malformed quote {"creditAppliedCents":-1}[32m 0[2mms[22m[39m
+     [32m✓[39m rejects malformed quote {"creditAppliedCents":1349.1}[32m 0[2mms[22m[39m
+     [32m✓[39m rejects malformed quote {"totalCents":1348}[32m 1[2mms[22m[39m
+     [32m✓[39m rejects malformed quote {"currency":"USD"}[32m 0[2mms[22m[39m
+     [32m✓[39m rejects malformed quote {"needsAddress":true}[32m 0[2mms[22m[39m
+     [32m✓[39m rejects malformed quote {"subtotalCents":9007199254740991}[32m 0[2mms[22m[39m
+     [32m✓[39m rejects expectation mismatch for subtotalCents[32m 0[2mms[22m[39m
+     [32m✓[39m rejects expectation mismatch for deliveryFeeCents[32m 0[2mms[22m[39m
+     [32m✓[39m rejects expectation mismatch for serviceFeeCents[32m 0[2mms[22m[39m
+     [32m✓[39m rejects expectation mismatch for creditAppliedCents[32m 0[2mms[22m[39m
+     [32m✓[39m rejects expectation mismatch for totalCents[32m 0[2mms[22m[39m
+     [32m✓[39m rejects expectation mismatch for quoteToken[32m 0[2mms[22m[39m
+     [32m✓[39m rejects extra expectation keys and supports explicit EUR/eur without requiring absent API currency[32m 4[2mms[22m[39m
+     [32m✓[39m blocks future timestamps, missing address, stale age/catalog and in-flight errors[32m 1[2mms[22m[39m
+     [32m✓[39m shows API net and positive confirmed credit only[32m 16[2mms[22m[39m
+ [32m✓[39m server/publicCatalogAdapter.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [31m❯[39m client/src/lib/customerCatalog.integration.test.ts [2m([22m[2m15 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 341[2mms[22m[39m
+     [32m✓[39m preserves API result and fallback for xativa valencia[32m 80[2mms[22m[39m
+     [32m✓[39m preserves API result and fallback for xativa 46[32m 46[2mms[22m[39m
+     [32m✓[39m preserves API result and fallback for 46145 valencia[32m 42[2mms[22m[39m
+     [32m✓[39m preserves API result and fallback for algemesi valencia[32m 42[2mms[22m[39m
+[31m     [31m×[31m preserves API result and fallback for madrid 28[39m[32m 63[2mms[22m[39m
+     [32m✓[39m matches tokens split between alias, name, province and code; preserves exact priorities[32m 2[2mms[22m[39m
+     [32m✓[39m does not incompatibly filter a valid API match even when server omits matching alias[32m 1[2mms[22m[39m
+     [32m✓[39m invalid alias payload falls back instead of breaking aggregation[32m 50[2mms[22m[39m
+     [32m✓[39m API helper and Customer preserve min2/max3 with active=true[32m 4[2mms[22m[39m
+     [32m✓[39m API helper and Customer preserve min2/max3 with active=true[32m 1[2mms[22m[39m
+     [32m✓[39m API helper and Customer preserve min2/max3 with active=true[32m 1[2mms[22m[39m
+     [32m✓[39m API helper and Customer preserve min2/max3 with active=false[32m 0[2mms[22m[39m
+     [32m✓[39m pause total/partial/reactivation preserves input/history and invalidates rather than removes basket[32m 2[2mms[22m[39m
+     [32m✓[39m required legacy min omitted/zero remains required; API absent/vetoed product cannot be selected[32m 1[2mms[22m[39m
+     [32m✓[39m does not clamp max or raise invalid max below min; paused optional options stay unselectable[32m 1[2mms[22m[39m
+ [32m✓[39m client/src/lib/checkoutJingle.wiring.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m client/src/lib/customerQuoteSession.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m client/src/lib/checkoutSafety.wiring.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 2 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m client/src/lib/customerCatalog.integration.test.ts[2m > [22mtoken aggregate search, validated API -> combobox and official fallback[2m > [22mpreserves API result and fallback for madrid 28
+[31m[1mAssertionError[22m: expected [ '28001', '28002', '28003', …(47) ] to include '28079'[39m
+[36m [2m❯[22m client/src/lib/customerCatalog.integration.test.ts:[2m25:39[22m[39m
+    [90m 23|[39m     vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offlin…
+    [90m 24|[39m     const fallback = await queryMunicipalities("https://api.example.te…
+    [90m 25|[39m     [34mexpect[39m(fallback[33m.[39m[34mmap[39m(p [33m=>[39m p[33m.[39mcode))[33m.[39m[34mtoContain[39m(code)[33m;[39m
+    [90m   |[39m                                       [31m^[39m
+    [90m 26|[39m     expect(municipalityComboboxOptions(fallback, [], query, query).map…
+    [90m 27|[39m   })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m client/src/lib/customerQuote.integration.test.ts[2m > [22mstrict integer net/expectation/currency contract[2m > [22mrejects malformed quote {}
+[31m[1mAssertionError[22m: expected true to be false // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- false[39m
+[31m+ true[39m
+
+[36m [2m❯[22m client/src/lib/customerQuote.integration.test.ts:[2m115:96[22m[39m
+
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m5 passed[39m[22m[90m (7)[39m
+[2m      Tests [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m107 passed[39m[22m[90m (109)[39m
+[2m   Start at [22m 23:59:21
+[2m   Duration [22m 4.60s[2m (transform 479ms, setup 85ms, import 2.20s, tests 1.06s, environment 1ms)[22m
+

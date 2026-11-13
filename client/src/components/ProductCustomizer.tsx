@@ -1,4 +1,5 @@
-import { getMenuItemUnitPrice } from "@/lib/menu";
+import { getMenuItemUnitPrice, isMenuItemOrderable, selectionMaximum, selectionMinimum } from "@/lib/menu";
+import { selectionsAreValid } from "@/lib/customerBasket";
 import { Check, Minus, Plus, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -29,16 +30,15 @@ function initialSelections(item: MenuItem) {
 }
 
 function selectionLimit(group: MenuModifierGroup) {
-  const configuredMaximum = group.maxSelections ?? group.options.length;
-  return Math.max(1, Math.min(configuredMaximum, group.options.length));
+  return selectionMaximum(group);
 }
 
 function groupHint(group: MenuModifierGroup, selectedCount: number) {
-  const minimum = group.minSelections ?? 0;
+  const minimum = selectionMinimum(group);
   const maximum = selectionLimit(group);
   if (selectedCount < minimum) {
     const missing = minimum - selectedCount;
-    return `Falta${missing === 1 ? "" : "n"} ${missing} selección${missing === 1 ? "" : "es"}`;
+    return `Falta${missing === 1 ? "" : "n"} ${missing} ${missing === 1 ? "selección" : "selecciones"}`;
   }
   if (minimum > 0 && maximum === minimum) return `Elige ${minimum} opción${minimum === 1 ? "" : "es"}`;
   return minimum > 0 ? `Mínimo ${minimum} · máximo ${maximum}` : `Opcional · máximo ${maximum}`;
@@ -65,12 +65,7 @@ export function ProductCustomizer({
   );
   const unitPrice = getMenuItemUnitPrice(item, selections);
   const totalPrice = unitPrice * quantity;
-  const isValid = groups.every(group => {
-    const count = selected[group.id]?.length ?? 0;
-    const minimum = group.minSelections ?? 0;
-    const maximum = selectionLimit(group);
-    return count >= minimum && count <= maximum;
-  });
+  const isValid = selectionsAreValid(item, selections);
   const imageSource = item.image || restaurant?.image;
 
   useEffect(() => {
@@ -88,8 +83,9 @@ export function ProductCustomizer({
   }, [onClose]);
 
   const setOption = (group: MenuModifierGroup, optionId: string) => {
+    if (!isMenuItemOrderable(item) || !group.options.some(option => option.id === optionId && option.available !== false)) return;
     const maximum = selectionLimit(group);
-    const minimum = group.minSelections ?? 0;
+    const minimum = selectionMinimum(group);
 
     setSelected(current => {
       const currentOptions = current[group.id] ?? [];
@@ -193,7 +189,7 @@ export function ProductCustomizer({
               {groups.map(group => {
                 const chosen = selected[group.id] ?? [];
                 const maximum = selectionLimit(group);
-                const minimum = group.minSelections ?? 0;
+                const minimum = selectionMinimum(group);
                 const singleChoice = maximum === 1;
                 const hasMissingRequiredSelection = chosen.length < minimum;
 
@@ -273,6 +269,7 @@ export function ProductCustomizer({
                           <button
                             type="button"
                             key={option.id}
+                            disabled={option.available === false || !isMenuItemOrderable(item)}
                             onClick={() => setOption(group, option.id)}
                             aria-pressed={active}
                             className={`flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left transition hover:bg-[#fffaf2] ${
@@ -417,7 +414,7 @@ export function ProductCustomizer({
             <button
               type="button"
               disabled={!isValid}
-              onClick={() => onAdd(selections, quantity)}
+              onClick={() => { if (selectionsAreValid(item, selections)) onAdd(selections, quantity); }}
               className="flex flex-1 items-center justify-between rounded-xl bg-[#171715] px-5 py-3.5 text-[15px] font-extrabold text-[#fffdf8] shadow-[0_6px_0_#bd4f2e] transition hover:-translate-y-0.5 hover:bg-black disabled:cursor-not-allowed disabled:translate-y-0 disabled:opacity-45"
             >
               <span>Añadir {quantity} al carrito</span>

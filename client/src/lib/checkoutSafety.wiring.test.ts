@@ -40,10 +40,13 @@ describe("customer checkout safety wiring (static regression)", () => {
     expect(cod).not.toContain("confirmCardPayment");
     expect(cod).not.toContain("onAuthorized?.(");
   });
-  it("labels legacy totals as estimates and does not apply uncorroborated credits", () => {
-    expect(home).toContain("Total estimado del pedido");
-    expect(home).toContain("estimated\n                      subtotalCents");
-    expect(breakdown).toContain("if (estimated) return;");
-    expect(breakdown).toContain("const discount = estimated ? 0");
+  it("requires a central quote and never applies uncorroborated credits", () => {
+    expect(home).toContain("useCustomerOrderQuote(quoteInput, basketValid)");
+    expect(home).toContain("expectation: submittedQuote.expectation");
+    expect(home).toContain("ready={quoteReady}");
+    expect(home).toContain("disabled={!quoteReady || checkoutMutation.isPending");
+    expect(home).not.toContain("* 1.23");
+    expect(breakdown).not.toContain("fetch(");
+    expect(breakdown).not.toContain("creditsCents");
   });
 });

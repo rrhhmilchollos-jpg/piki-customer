@@ -5,6 +5,7 @@ import {
   type CatalogOnboardingStatus,
 } from "../shared/catalogAvailability";
 import { normalizeMenuAllergens } from "../shared/menuAllergens";
+import { isPublishedCustomerPartner } from "../shared/customerPartnerPublication";
 import type {
   MenuItem,
   MenuModifierGroup,
@@ -154,27 +155,28 @@ function mapModifierGroup(value: unknown): MenuModifierGroup | null {
       mapModifierOption(row, { id: `${id}-opt-${index + 1}`, price: fallbackPrice })
     )
     .filter((option): option is MenuModifierOption => option !== null);
-  if (!options.length) return null;
   const suppliedMinimum = numberValue(value.minSelections);
   const defaultMinimum = booleanValue(value.required) ? 1 : 0;
-  const minSelections = Math.min(
+  const minSelections = Math.max(
     Number.isInteger(suppliedMinimum) && suppliedMinimum! >= 0
       ? suppliedMinimum!
       : defaultMinimum,
-    options.length
+    defaultMinimum
   );
   const suppliedMaximum = numberValue(value.maxSelections);
   const maxSelections =
-    Number.isInteger(suppliedMaximum) && suppliedMaximum! >= minSelections
-      ? Math.min(suppliedMaximum!, options.length)
-      : options.length;
+    Number.isInteger(suppliedMaximum) && suppliedMaximum! >= 0
+      ? suppliedMaximum!
+      : Math.max(1, options.length, minSelections);
+  if (!options.length && minSelections === 0) return null;
   return {
     id,
     name,
     ...(stringValue(value.description, 1_000)
       ? { description: stringValue(value.description, 1_000) }
       : {}),
-    ...(minSelections > 0 ? { minSelections } : {}),
+    minSelections,
+    ...(booleanValue(value.required) !== undefined ? { required: booleanValue(value.required) } : {}),
     maxSelections,
     options,
   };
@@ -197,6 +199,9 @@ function mapMenuItem(value: unknown): MenuItem | null {
   const modifierGroups = modifierRows
     .map(mapModifierGroup)
     .filter((group): group is MenuModifierGroup => group !== null);
+  // Retain contractual required groups, but never turn an API-vetoed or
+  // unsatisfiable product into an orderable one by deleting paused options.
+  if (value.orderable === false || modifierGroups.some(group => group.options.length < (group.minSelections ?? 0) || (group.maxSelections ?? group.options.length) < (group.minSelections ?? 0))) return null;
   const category = stringValue(value.category, 160);
   const image =
     stringValue(value.image, 2_000) ??
@@ -234,10 +239,8 @@ export function mapPublicCatalogueRestaurant(
   const name = stringValue(value.name, 160);
   if (!id || !name) return null;
 
-  // La tarifa estándar de delivery es única para todos los partners.
-  // Las promociones se descuentan en checkout, no se expresan como una
-  // tarifa distinta por restaurante.
-  const fee = 3.99;
+  // Catalogue metadata is not a quote. Do not manufacture a delivery fee.
+  const fee = numberValue(value.fee) ?? (numberValue(value.deliveryFeeCents) !== undefined ? numberValue(value.deliveryFeeCents)! / 100 : undefined);
   const menuRows = Array.isArray(value.menu) ? value.menu : [];
   const menu = menuRows
     .map(mapMenuItem)
@@ -260,15 +263,20 @@ export function mapPublicCatalogueRestaurant(
   return {
     id,
     name,
-    menu,
+    menu: availabilityStatus === "coming_soon" ? [] : menu,
+    ...(slug ? { slug } : {}),
+    ...(stringValue(value.localityCode, 5) ? { localityCode: stringValue(value.localityCode, 5) } : {}),
+    ...(stringValue(value.provinceCode, 2) ? { provinceCode: stringValue(value.provinceCode, 2) } : {}),
+    ...(stringValue(value.province, 160) ? { province: stringValue(value.province, 160) } : {}),
     ...(stringValue(value.postalCode, 12) ? { postalCode: stringValue(value.postalCode, 12) } : {}),
     ...(stringValue(value.locality, 160) ? { locality: stringValue(value.locality, 160) } : {}),
     // The public API already applies the partner commission in
     // customerCatalogPolicy. Mark these prices as final so buildOrderQuote
     // does not apply the commission a second time.
+    priceIncludesCommission: true,
     commissionRateBps: 0,
-    ...(value.listingType === "official_partner" || value.listingType === "local_directory"
-      ? { listingType: value.listingType }
+    ...(Object.prototype.hasOwnProperty.call(value, "listingType")
+      ? { listingType: typeof value.listingType === "string" ? value.listingType : null }
       : {}),
     ...(value.fulfillmentMode === "partner_delivery" || value.fulfillmentMode === "assisted_purchase"
       ? { fulfillmentMode: value.fulfillmentMode }
@@ -325,7 +333,6 @@ export function mapPublicCatalogueRestaurant(
     ...(stringValue(value.goldenFounderLabel, 120) ? { goldenFounderLabel: stringValue(value.goldenFounderLabel, 120) } : {}),
     ...(booleanValue(value.freeDeliveryEligible) !== undefined ? { freeDeliveryEligible: booleanValue(value.freeDeliveryEligible) } : {}),
     ...(Number.isInteger(numberValue(value.freeDeliveryOrdersRemaining)) && numberValue(value.freeDeliveryOrdersRemaining)! >= 0 ? { freeDeliveryOrdersRemaining: numberValue(value.freeDeliveryOrdersRemaining) } : {}),
-    ...(Number.isInteger(numberValue(value.commissionRateBps)) && numberValue(value.commissionRateBps)! >= 0 ? { commissionRateBps: numberValue(value.commissionRateBps) } : {}),
     // Cash is an explicit partner capability from the API. Preserve it so
     // Customer can offer cash only for partners authorised by PIKI.
     ...(cashPaymentsEnabled !== undefined ? { cashPaymentsEnabled } : {}),
@@ -347,9 +354,9 @@ export function mapPublicCataloguePayload(
         : null;
   if (!rows) return null;
   return rows
-    .filter((row): row is UnknownRecord => isRecord(row) && !isHiddenFromCustomerCatalogue(row))
+    .filter((row): row is UnknownRecord => isRecord(row) && !isHiddenFromCustomerCatalogue(row) && isPublishedCustomerPartner(row))
     .map(mapPublicCatalogueRestaurant)
-    .filter((restaurant): restaurant is Restaurant => restaurant !== null);
+    .filter((restaurant): restaurant is Restaurant => restaurant !== null && isPublishedCustomerPartner(restaurant));
 }
 
 export async function fetchPublicCatalogue(): Promise<Restaurant[] | null> {

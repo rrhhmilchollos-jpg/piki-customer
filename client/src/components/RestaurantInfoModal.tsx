@@ -1,7 +1,6 @@
 import { Clock3, MapPin, Phone, Star, Truck, X } from "lucide-react";
 import type { OpeningHoursDay, Restaurant } from "../../../server/catalog";
-
-const money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
+import { isRestaurantOrderable, getRestaurantUnavailableLabel } from "../../../shared/catalogAvailability";
 
 type RestaurantInfoModalProps = {
   restaurant: Restaurant;
@@ -19,6 +18,7 @@ function openingHoursLabel(day: OpeningHoursDay) {
 export function RestaurantInfoModal({ restaurant, onClose }: RestaurantInfoModalProps) {
   const openingHours = restaurant.partnerProfile?.openingHours;
   const openingEntries = openingHours ? Object.entries(openingHours) : [];
+  const orderable = isRestaurantOrderable(restaurant);
 
   return (
     <div className="fixed inset-0 z-[65] grid place-items-center bg-[#171715]/50 p-4 backdrop-blur-sm" onMouseDown={onClose}>
@@ -27,15 +27,15 @@ export function RestaurantInfoModal({ restaurant, onClose }: RestaurantInfoModal
           <div>
             <p className="text-xs font-extrabold uppercase tracking-[.16em] text-[#dc5c35]">Información del establecimiento</p>
             <h2 className="mt-1 font-display text-3xl font-semibold tracking-[-.05em] text-[#171715]">{restaurant.name}</h2>
-            <p className="mt-1 text-sm text-[#68746a]">Datos operativos visibles antes de pedir.</p>
+            <p className="mt-1 text-sm text-[#68746a]">{orderable ? "Información pública del establecimiento." : `${getRestaurantUnavailableLabel(restaurant)} · Ficha informativa, sin pedidos ni pagos.`}</p>
           </div>
           <button onClick={onClose} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#e5dbd0] bg-white" aria-label="Cerrar información"><X className="h-5 w-5" /></button>
         </header>
         <div className="max-h-[68vh] overflow-y-auto p-5 sm:p-7">
           <div className="grid gap-3 sm:grid-cols-3">
             {typeof restaurant.rating === "number" && <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e9dfd5]"><Star className="h-5 w-5 fill-[#f5aa31] text-[#f5aa31]" /><p className="mt-3 text-lg font-extrabold">{restaurant.rating.toFixed(1)}</p><p className="text-xs text-[#68746a]">{restaurant.reviews ?? 0} reseñas</p></div>}
-            {restaurant.eta && <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e9dfd5]"><Clock3 className="h-5 w-5 text-[#dc5c35]" /><p className="mt-3 text-lg font-extrabold">{restaurant.eta}</p><p className="text-xs text-[#68746a]">Tiempo estimado</p></div>}
-            <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e9dfd5]"><Truck className="h-5 w-5 text-[#315b3f]" /><p className="mt-3 text-lg font-extrabold">{typeof restaurant.fee === "number" && restaurant.fee === 0 ? "Gratis" : typeof restaurant.fee === "number" ? money.format(restaurant.fee) : "Según dirección"}</p><p className="text-xs text-[#68746a]">Entrega PIKI</p></div>
+            {orderable && restaurant.eta && <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e9dfd5]"><Clock3 className="h-5 w-5 text-[#dc5c35]" /><p className="mt-3 text-lg font-extrabold">{restaurant.eta}</p><p className="text-xs text-[#68746a]">Tiempo estimado</p></div>}
+            <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e9dfd5]"><Truck className="h-5 w-5 text-[#315b3f]" /><p className="mt-3 text-lg font-extrabold">{orderable ? "Según cotización" : "No disponible"}</p><p className="text-xs text-[#68746a]">El municipio no confirma cobertura de reparto.</p></div>
           </div>
           {restaurant.tagline && <div className="mt-5 rounded-2xl bg-[#fff4be] p-4 text-sm leading-relaxed text-[#526052]"><strong className="text-[#171715]">Sobre el establecimiento</strong><p className="mt-1">{restaurant.tagline}</p></div>}
           <div className="mt-5 space-y-3 rounded-2xl border border-[#e9dfd5] bg-white p-4">
@@ -46,10 +46,10 @@ export function RestaurantInfoModal({ restaurant, onClose }: RestaurantInfoModal
           </div>
           <div className="mt-5 rounded-2xl border border-[#e9dfd5] bg-white p-4">
             <h3 className="font-extrabold text-[#263229]">Horario de apertura</h3>
-            {openingEntries.length ? <div className="mt-3 space-y-2">{openingEntries.map(([day, value]) => <div key={day} className="flex justify-between gap-4 text-sm"><span className="capitalize text-[#68746a]">{day}</span><span className="font-bold text-[#263229]">{openingHoursLabel(value)}</span></div>)}</div> : <p className="mt-2 text-sm leading-relaxed text-[#68746a]">El estado de apertura y la disponibilidad se calculan en tiempo real según la configuración del partner.</p>}
+            {openingEntries.length ? <div className="mt-3 space-y-2">{openingEntries.map(([day, value]) => <div key={day} className="flex justify-between gap-4 text-sm"><span className="capitalize text-[#68746a]">{day}</span><span className="font-bold text-[#263229]">{openingHoursLabel(value)}</span></div>)}</div> : <p className="mt-2 text-sm leading-relaxed text-[#68746a]">Sin horario publicado. No confirma apertura ni disponibilidad.</p>}
           </div>
         </div>
-        <footer className="border-t border-[#ece2d8] bg-[#FFFDF5] p-5 sm:p-7"><button onClick={onClose} className="w-full rounded-xl bg-[#171715] py-3.5 text-sm font-extrabold text-white">Volver a la carta</button></footer>
+        <footer className="border-t border-[#ece2d8] bg-[#FFFDF5] p-5 sm:p-7"><button onClick={onClose} className="w-full rounded-xl bg-[#171715] py-3.5 text-sm font-extrabold text-white">{orderable ? "Volver a la carta" : "Volver al catálogo"}</button></footer>
       </section>
     </div>
   );

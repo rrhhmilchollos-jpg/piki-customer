@@ -1,0 +1,11 @@
+import { build } from 'vite';
+import { build as bundle } from 'esbuild';
+import path from 'node:path';
+const root = path.resolve(import.meta.dirname, '..');
+const output = process.argv[2];
+if (!output || !path.isAbsolute(output)) throw new Error('Provide an absolute, separate compilation output directory.');
+console.log('Compiling existing Vite application with envDir=false; no release scripts, services or remote catalogue.');
+await build({ configFile: path.join(root, 'vite.config.ts'), envDir: false, build: { outDir: path.join(output, 'public'), emptyOutDir: true } });
+console.log('Compiling legacy backend bundle only; it will NOT be executed.');
+await bundle({ entryPoints: [path.join(root, 'server/_core/index.ts')], platform: 'node', packages: 'external', bundle: true, format: 'esm', outfile: path.join(output, 'index.js') });
+console.log('Offline compile finished. This output is validation evidence, not a prepared deploy release.');

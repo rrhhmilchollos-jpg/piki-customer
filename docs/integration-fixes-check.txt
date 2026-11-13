@@ -1,0 +1,4 @@
+Check-only existente: tsc --noEmit
+NODE_OPTIONS=--require=scripts/customer-offline-guard.cjs
+Exit code: 0
+Sin diagnósticos TypeScript. No servicios ni DB.

@@ -1,0 +1,17 @@
+
+  docs/.integration-compile-not-written/client/src/pages/Home.js       133.9kb
+  docs/.integration-compile-not-written/server/routers.js               68.1kb
+  ...n-compile-not-written/client/src/components/ProductCustomizer.js   20.7kb
+  docs/.integration-compile-not-written/server/catalog.js               17.7kb
+  .../.integration-compile-not-written/server/publicCatalogAdapter.js   12.8kb
+  ...integration-compile-not-written/client/src/lib/municipalities.js    6.0kb
+  ...ompile-not-written/client/src/components/MunicipalityCombobox.js    5.1kb
+  ...integration-compile-not-written/client/src/lib/customerBasket.js    4.2kb
+  ...ation-compile-not-written/client/src/lib/customerQuoteSession.js    3.3kb
+  docs/.integration-compile-not-written/shared/customerQuote.js          2.0kb
+  ...n-compile-not-written/client/src/components/CheckoutBreakdown.js    1.9kb
+  ...on-compile-not-written/client/src/hooks/useCustomerOrderQuote.js    1.5kb
+  docs/.integration-compile-not-written/shared/customerQuoteInput.js     384b 
+
+⚡ Done in 19ms
+esbuild existing dependency: affected modules compile OK; write:false, no artifacts, no services, no release scripts.
