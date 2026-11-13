@@ -4,23 +4,47 @@ import { ProductAllergens } from "./ProductAllergens";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 
 const money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
+const KAZOKU_LAUNCH_LOCALITIES = ["Xàtiva", "Algemesí"] as const;
+
+function normalizeLocality(value: string) {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-ES").trim();
+}
+
+function KazokuLaunchTeaser({ locality }: { locality: string }) {
+  return <article aria-label={`Kazoku en ${locality}, próxima apertura`} className="overflow-hidden rounded-[1.6rem] border border-[#e8dfd2] bg-[#fffdf5] shadow-[0_12px_28px_rgba(35,31,22,.07)]">
+    <div className="min-h-40 bg-[#171715] p-5 text-white sm:p-6">
+      <p className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD72E] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#171715]"><Sparkles className="h-3 w-3" aria-hidden="true" /> Nuevo partner PIKI</p>
+      <h3 className="mt-4 font-display text-3xl font-semibold tracking-[-0.04em]">Kazoku</h3>
+      <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-white/85"><MapPin className="h-4 w-4 text-[#FFD72E]" aria-hidden="true" /> {locality}</p>
+      <span className="mt-3 inline-flex rounded-full border border-[#FFD72E]/55 bg-[#FFD72E]/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#FFE88A]">Próximamente</span>
+    </div>
+    <div className="flex items-start gap-3 p-5 sm:p-6"><Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-[#b95231]" aria-hidden="true" /><p className="text-sm leading-relaxed text-[#536055]">Ficha informativa. Aún no hay productos ni se admiten pedidos o pagos.</p></div>
+  </article>;
+}
+
 export function KazokuComingSoon({ announcements, onOpen }: { announcements: readonly CustomerAnnouncement[]; onOpen: (announcement: CustomerAnnouncement) => void }) {
-  if (!announcements.length) return null;
+  const knownLocalities = new Set(announcements.map(announcement => normalizeLocality(announcement.municipality.name)));
+  const teaserLocalities = KAZOKU_LAUNCH_LOCALITIES.filter(locality => !knownLocalities.has(normalizeLocality(locality)));
+  if (!announcements.length && !teaserLocalities.length) return null;
+
   return <section aria-labelledby="kazoku-partners-title" className="mb-12">
     <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-      <div><p className="mb-1 text-xs font-bold uppercase tracking-[0.18em] text-[#dc5c35]">Partners PIKI</p><h2 id="kazoku-partners-title" className="font-display text-3xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-4xl">Kazoku · carta informativa</h2></div>
-      <p className="max-w-xl text-sm leading-relaxed text-[#667267]">Información del partner. Los pedidos todavía no están habilitados.</p>
+      <div><p className="mb-1 text-xs font-bold uppercase tracking-[0.18em] text-[#dc5c35]">Partners PIKI</p><h2 id="kazoku-partners-title" className="font-display text-3xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-4xl">{announcements.length ? "Kazoku · carta informativa" : "Kazoku llega a nuevas localidades"}</h2></div>
+      <p className="max-w-xl text-sm leading-relaxed text-[#667267]">Las fichas son informativas. Aún no se admiten pedidos ni pagos.</p>
     </div>
-    <div className="grid gap-4 sm:grid-cols-2">{announcements.map(announcement => <article key={announcement.id} className="overflow-hidden rounded-[1.6rem] border border-[#e8dfd2] bg-[#fffdf5] shadow-[0_12px_28px_rgba(35,31,22,.07)]">
-      <button type="button" onClick={() => onOpen(announcement)} className="block w-full text-left" aria-label={`Ver carta informativa de ${announcement.name} · ${announcement.municipality.name}`}>
-        <div className="min-h-40 bg-[#171715] p-5 text-white sm:p-6">
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD72E] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#171715]"><Sparkles className="h-3 w-3" aria-hidden="true" /> Partner PIKI · {announcement.municipality.name}</p>
-          <h3 className="mt-4 font-display text-3xl font-semibold tracking-[-0.04em]">{announcement.name}</h3>
-          <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-white/85"><MapPin className="h-4 w-4 text-[#FFD72E]" aria-hidden="true" /> {announcement.municipality.name}</p>
-        </div>
-        <div className="flex items-start gap-3 p-5 sm:p-6"><Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-[#b95231]" aria-hidden="true" /><div><p className="text-sm leading-relaxed text-[#536055]">{announcement.message}</p><p className="mt-2 text-sm font-bold">Consultar carta · sólo lectura</p></div></div>
-      </button>
-    </article>)}</div>
+    <div className="grid gap-4 sm:grid-cols-2">
+      {announcements.map(announcement => <article key={announcement.id} className="overflow-hidden rounded-[1.6rem] border border-[#e8dfd2] bg-[#fffdf5] shadow-[0_12px_28px_rgba(35,31,22,.07)]">
+        <button type="button" onClick={() => onOpen(announcement)} className="block w-full text-left" aria-label={`Ver carta informativa de ${announcement.name} · ${announcement.municipality.name}`}>
+          <div className="min-h-40 bg-[#171715] p-5 text-white sm:p-6">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD72E] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#171715]"><Sparkles className="h-3 w-3" aria-hidden="true" /> Partner PIKI · {announcement.municipality.name}</p>
+            <h3 className="mt-4 font-display text-3xl font-semibold tracking-[-0.04em]">{announcement.name}</h3>
+            <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-white/85"><MapPin className="h-4 w-4 text-[#FFD72E]" aria-hidden="true" /> {announcement.municipality.name}</p>
+          </div>
+          <div className="flex items-start gap-3 p-5 sm:p-6"><Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-[#b95231]" aria-hidden="true" /><div><p className="text-sm leading-relaxed text-[#536055]">{announcement.message}</p><p className="mt-2 text-sm font-bold">Consultar carta · sólo lectura</p></div></div>
+        </button>
+      </article>)}
+      {teaserLocalities.map(locality => <KazokuLaunchTeaser key={locality} locality={locality} />)}
+    </div>
   </section>;
 }
 
