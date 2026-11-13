@@ -1,4 +1,4 @@
-const BUILD_ID = "b88e382f7829";
+const BUILD_ID = "09867ab71d05";
 const CACHE_PREFIX = "piki-customer-";
 const CACHE_NAME = `${CACHE_PREFIX}${BUILD_ID}`;
 const APP_SHELL = ["/","/riders","/partners","/admin","/manifest.json","/manifest-riders.json","/manifest-partners.json","/manifest-admin.json","/piki-mascot-192.png","/piki-mascot-512.png","/piki-hero.webp","/piki-christmas-192.png","/piki-christmas-512.png","/piki-christmas-favicon.png","/season/christmas-bee-hero.png","/season/christmas-bee-badge.png","/season/christmas-snow.png"];
@@ -86,18 +86,18 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin || isControlRequest(request, url)) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(fetch(new Request(request, { cache: "no-store" })).catch(async () => (await caches.match("/")) || Response.error()));
+    event.respondWith(fetch(new Request(request, { cache: "no-store" })).catch(async () => (await caches.match("/", { cacheName: CACHE_NAME })) || Response.error()));
     return;
   }
 
   event.respondWith((async () => {
-    const cached = await caches.match(request);
+    const cached = await caches.match(request, { cacheName: CACHE_NAME });
     if (cached) return cached;
     let response;
     try {
       response = await fetch(request);
     } catch (error) {
-      const fallback = await caches.match("/");
+      const fallback = await caches.match("/", { cacheName: CACHE_NAME });
       if (fallback && request.mode === "navigate") return fallback;
       throw error;
     }

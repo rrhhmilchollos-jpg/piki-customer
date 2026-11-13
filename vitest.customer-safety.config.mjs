@@ -13,6 +13,8 @@ export default {
       'server/catalog.test.ts',
       'server/publicCatalog*.test.ts',
       'server/customerTrackingPolicy.test.ts',
+      'server/customerTrackingIdentity.test.ts',
+      'server/operationalSync*.test.ts',
       'server/orderStatePolicy.test.ts',
       'server/originPolicy.test.ts',
     ],

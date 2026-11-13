@@ -133,9 +133,10 @@ export function customerStatusFromOperational(status?: string | null): CustomerO
   }
 }
 
-export async function fetchOperationalTracking(publicCode: string): Promise<OperationalTracking | null> {
-  const secret = syncSecret(); if (!secret) return null;
-  try { const response = await fetch(`${apiUrl}/api/v1/internal/customer-orders/${encodeURIComponent(publicCode)}/tracking`, { headers: { "x-piki-customer-sync-secret": secret } }); return response.ok ? await response.json() as OperationalTracking : null; } catch { return null; }
+export async function fetchOperationalTracking(publicCode: string, customerId: string): Promise<OperationalTracking | null> {
+  const secret = syncSecret(); if (!secret || !customerId.trim()) return null;
+  const query = new URLSearchParams({ customerId });
+  try { const response = await fetch(`${apiUrl}/api/v1/internal/customer-orders/${encodeURIComponent(publicCode)}/tracking?${query}`, { headers: { "x-piki-customer-sync-secret": secret } }); return response.ok ? await response.json() as OperationalTracking : null; } catch { return null; }
 }
 export async function confirmOperationalPickup(publicCode: string, pickupCode: string): Promise<{ ok: boolean; message?: string }> {
   const secret = syncSecret(); if (!secret) return { ok: false, message: "Sin conexión segura con operaciones" };

@@ -5,6 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink, TRPCClientError } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
+import { getQueryKey } from "@trpc/react-query";
+import { customerIdentitySession, identitySafeFetch } from "./lib/customerIdentitySession";
 import App from "./App";
 import PikiSplash from "./PikiSplash";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
@@ -16,6 +18,11 @@ import "./index.css";
 
 installPikiReleaseHeaders();
 const queryClient = new QueryClient();
+const meKey = getQueryKey(trpc.auth.me, undefined, "query");
+const identitySession = customerIdentitySession(queryClient, meKey);
+window.addEventListener("storage", () => {
+  if (identitySession.checkCredentials()) void queryClient.invalidateQueries({ queryKey: meKey, exact: true });
+});
 const isPublicJoinRoute = window.location.pathname === "/unete";
 // Android WebViews use https://localhost, which does not receive the Vercel
 // rewrite for /api/trpc. The production API explicitly permits that origin.
@@ -41,6 +48,7 @@ queryClient.getMutationCache().subscribe((event) => {
 const trpcClient = trpc.createClient({ links: [httpBatchLink({
   url: `${trpcApiOrigin}/api/trpc`, transformer: superjson,
   headers() {
+    identitySession.checkCredentials();
     const headers: Record<string, string> = { "X-PIKI-Surface": PIKI_RELEASE.surface, "X-PIKI-Client-Version": PIKI_RELEASE.version, "X-PIKI-Client-Build": PIKI_RELEASE.buildId };
     try {
       const customerSession = localStorage.getItem("piki-customer-session");
@@ -55,7 +63,7 @@ const trpcClient = trpc.createClient({ links: [httpBatchLink({
     } catch { /* sessionStorage unavailable */ }
     return headers;
   },
-  fetch(input, init) { return globalThis.fetch(input, { ...(init ?? {}), credentials: "include" }); },
+  fetch(input, init) { return identitySafeFetch(identitySession, input, init); },
 })] });
 const app = <trpc.Provider client={trpcClient} queryClient={queryClient}><QueryClientProvider client={queryClient}><ThemeProvider defaultTheme="light" switchable><AppErrorBoundary><App /></AppErrorBoundary></ThemeProvider></QueryClientProvider></trpc.Provider>;
 const guardedApp = isPublicJoinRoute ? app : <PikiReleaseGate>{app}</PikiReleaseGate>;

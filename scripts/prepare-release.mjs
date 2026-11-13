@@ -17,7 +17,10 @@ function buildId() {
 // Customer Android releases are distributed through Google Play. A changed web
 // build must not block the browser or open the Play Store; enable this only for
 // an explicitly requested web compatibility gate.
-const forceUpdate = process.env.PIKI_FORCE_UPDATE === "true";
+// UI-only releases remain compatible with installed native packages.
+// A compatibility gate requires a separate, explicit release decision.
+const forceUpdate = process.env.PIKI_FORCE_UPDATE === "true"
+  && process.env.PIKI_ENFORCE_COMPATIBILITY_UPDATE === "true";
 const playUpdateAvailable = process.env.PIKI_PLAY_UPDATE_AVAILABLE === "true";
 const playVersion = process.env.PIKI_PLAY_VERSION || undefined;
 if (playVersion && !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(playVersion)) throw new Error(`PIKI_PLAY_VERSION inválida: ${playVersion}`);
