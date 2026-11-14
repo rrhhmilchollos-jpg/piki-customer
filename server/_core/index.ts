@@ -10,6 +10,7 @@ import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { registerStripeWebhook } from "../stripeWebhook";
 import { registerCustomerRealtime } from "../realtimeHttp";
+import { registerPikiApiProxy } from "./pikiApiProxy";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -34,6 +35,8 @@ async function startServer() {
     next();
   });
   const server = createServer(app);
+  // Opt-in API rewrite must see raw bodies before parsers and local SQL routes.
+  registerPikiApiProxy(app);
   // Stripe needs the unmodified raw body for Stripe-Signature verification.
   app.use("/api/stripe/webhook", express.raw({ type: "application/json" }));
   registerStripeWebhook(app);
