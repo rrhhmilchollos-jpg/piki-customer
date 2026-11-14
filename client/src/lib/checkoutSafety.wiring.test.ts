@@ -29,7 +29,8 @@ describe("customer checkout safety wiring (static regression)", () => {
     expect(branch).toContain('action === "missing_payment_url"');
     expect(branch).toContain("return;");
     expect(branch).not.toContain("setCart([])");
-    expect(home).toContain('paymentPreference: paymentMethod === "bizum" ? "bizum" : paymentMethod === "stripe" ? "card"');
+    expect(home).toContain('paymentMethod: submittedPaymentMethod, paymentPreference: submittedPaymentMethod === "stripe" ? "card"');
+    expect(home).not.toContain('paymentMethod: paymentMethod === "bizum" ? "stripe"');
     expect(home).toContain('window.open(checkoutUrl, "_blank", "noopener,noreferrer")');
     expect(home).toContain("window.location.assign(checkoutUrl)");
   });

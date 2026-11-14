@@ -17,11 +17,12 @@ export function useCustomerOrderQuote(input: ReturnType<typeof basketQuoteInput>
     queryKey: [...getQueryKey(trpc.order.quote, input, "query"), { customerQuoteScope: scope }],
     queryFn: async ({ signal }) => {
       if (!isCurrent()) throw new Error("Recotiza con la sesión actual.");
+      if (!input.paymentMethod) throw new Error("El comercio todavía no ha publicado sus métodos de pago.");
       const quote = await utils.client.order.quote.query(input, { signal });
       if (!isCurrent()) throw new Error("La sesión ha cambiado. Recotiza antes de pagar.");
       return { quote, scope };
     },
-    enabled: basketValid && scope.endsWith(":ready"),
+    enabled: basketValid && Boolean(input.paymentMethod) && scope.endsWith(":ready"),
     retry: false,
     staleTime: 30_000,
     refetchInterval: customerPollingInterval(15_000),

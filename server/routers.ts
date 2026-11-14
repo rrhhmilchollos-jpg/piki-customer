@@ -110,7 +110,7 @@ const basketInput = z.object({
   // Kept only for backward compatible callers; never trusted by the server.
   total: z.number().positive().optional(),
   customerName: z.string().max(160).optional(),
-  paymentMethod: z.enum(["cash", "stripe", "bizum_manual"]).default("stripe"),
+  paymentMethod: z.enum(["cash", "stripe", "bizum", "bizum_manual"]).default("stripe"),
   paymentPreference: z.enum(["card", "bizum"]).optional(),
   scheduledFor: z.string().datetime().optional(),
   origin: z.string().url().optional(),
@@ -328,11 +328,12 @@ export const appRouter = router({
       restaurantId: z.string(),
       items: z.array(z.object({ id: z.string(), quantity: z.number().int().min(1).max(20), selections: z.array(modifierSelectionInput).optional() })).min(1),
       deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).optional(),
-      paymentMethod: z.literal("stripe").default("stripe"),
+      paymentMethod: z.enum(["stripe", "bizum", "cash"]).default("stripe"),
     })).query((): import("../shared/customerQuote").CanonicalOrderQuote => {
       throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "La cotización debe realizarse en la API central de PIKI." });
     }),
     create: publicProcedure.input(basketInput).mutation(async ({ input, ctx }) => {
+      if (input.paymentMethod === "bizum") throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "El checkout Bizum debe realizarse en la API central de PIKI." });
       const { restaurant, quote } = buildOrderQuote(
         input.restaurantId,
         input.items,
@@ -347,10 +348,11 @@ export const appRouter = router({
       }
       return { id: stored?.publicCode ?? code, shortOrderNumber: shortOrderNumberFromServerId(stored?.id), restaurant: restaurant.name, eta: restaurant.eta, createdAt: stored?.createdAt?.getTime() ?? Date.now(), status: stored?.status ?? "placed", totalCents: quote.totalCents } as const;
     }),
-    checkout: protectedProcedure.input(basketInput.extend({ expectation: customerQuoteExpectationSchema.optional(), total: z.number().nonnegative().optional() }).refine(input => input.expectation !== undefined || input.total === undefined || input.total > 0, "El total legacy debe ser positivo.")).mutation(async ({ input, ctx }): Promise<{ orderId: string; shortOrderNumber?: string | null; checkoutUrl: string | null; totalCents: number; creditAppliedCents?: number; paymentMethod: "cash" | "bizum_manual" | "stripe"; paymentState: string; cashDueAtDelivery: boolean }> => {
+    checkout: protectedProcedure.input(basketInput.extend({ expectation: customerQuoteExpectationSchema.optional(), total: z.number().nonnegative().optional() }).refine(input => input.expectation !== undefined || input.total === undefined || input.total > 0, "El total legacy debe ser positivo.")).mutation(async ({ input, ctx }): Promise<{ orderId: string; shortOrderNumber?: string | null; checkoutUrl: string | null; totalCents: number; creditAppliedCents?: number; paymentMethod: "cash" | "bizum" | "bizum_manual" | "stripe"; paymentState: string; cashDueAtDelivery: boolean }> => {
       // Type bridge only. This SQL handler cannot validate Render's opaque
       // expectation; do not strip it and silently create a legacy order.
       if (input.expectation !== undefined) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "El checkout cotizado debe realizarse en la API central de PIKI." });
+      if (input.paymentMethod === "bizum") throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "El checkout Bizum debe realizarse en la API central de PIKI." });
       let checkoutOrigin: string;
       try {
         checkoutOrigin = trustedCheckoutOrigin(ctx.req.headers.origin);

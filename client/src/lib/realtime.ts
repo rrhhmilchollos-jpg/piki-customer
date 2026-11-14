@@ -1,21 +1,31 @@
-export type CustomerRealtimeEvent = { id?: string; type: string; payload: Record<string, unknown>; occurredAt?: string };
+import { customerSessionHeaders, notifyCustomerAuthRequired } from "./customerSessionHeaders";
 
-/** Fetch-based SSE supports authenticated headers/cookies and Last-Event-ID replay. */
-export function connectCustomerRealtime(onEvent: (event: CustomerRealtimeEvent) => void) {
+export type CustomerRealtimeEvent = { id?: string; type: string; payload: Record<string, unknown>; occurredAt?: string };
+type CustomerRealtimeOptions = { isCurrent?: () => boolean; accountKey?: string };
+
+/** Fetch SSE uses the same authenticated headers/cookies as tRPC. */
+export function connectCustomerRealtime(onEvent: (event: CustomerRealtimeEvent) => void, options: CustomerRealtimeOptions = {}) {
   const controller = new AbortController();
-  const storageKey = "piki-realtime-last-event:customer";
-  const sleep = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+  const storageKey = `piki-realtime-last-event:customer:${options.accountKey || "session"}`;
+  const current = () => !controller.signal.aborted && (options.isCurrent?.() ?? true);
+  const sleep = () => new Promise<void>(resolve => {
+    const finish = () => { clearTimeout(timer); controller.signal.removeEventListener("abort", finish); resolve(); };
+    const timer = setTimeout(finish, 1_500);
+    controller.signal.addEventListener("abort", finish, { once: true });
+  });
   const run = async () => {
-    while (!controller.signal.aborted) {
+    while (current()) {
       try {
-        const lastId = sessionStorage.getItem(storageKey) || "";
+        let lastId = "";
+        try { lastId = sessionStorage.getItem(storageKey) || ""; } catch {}
         const response = await fetch("/api/v1/realtime/events", {
           signal: controller.signal,
           credentials: "include",
-          headers: { "X-PIKI-Surface": "customer", ...(lastId ? { "Last-Event-ID": lastId } : {}) },
+          headers: customerSessionHeaders(lastId ? { "Last-Event-ID": lastId } : {}),
         });
+        if (!current()) { await response.body?.cancel().catch(() => {}); return; }
         if (response.status === 401 || response.status === 403) {
-          window.dispatchEvent(new Event("piki:realtime-auth-required"));
+          notifyCustomerAuthRequired(response.status);
           return;
         }
         const contentType = response.headers.get("content-type") || "";
@@ -25,26 +35,30 @@ export function connectCustomerRealtime(onEvent: (event: CustomerRealtimeEvent) 
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
-        while (!controller.signal.aborted) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const frames = buffer.split("\n\n");
-          buffer = frames.pop() || "";
-          for (const frame of frames) {
-            const lines = frame.split("\n");
-            const eventId = lines.find((line) => line.startsWith("id: "))?.slice(4);
-            const data = lines.find((line) => line.startsWith("data: "))?.slice(6);
-            if (!data) continue;
-            try {
-              const event = JSON.parse(data) as CustomerRealtimeEvent;
-              if (eventId) sessionStorage.setItem(storageKey, eventId);
-              if (event.type) { window.dispatchEvent(new CustomEvent("piki:realtime", { detail: event })); onEvent(event); }
-            } catch { /* ignore malformed frames and retain reconnect behavior */ }
+        try {
+          while (current()) {
+            const { value, done } = await reader.read();
+            if (done || !current()) break;
+            buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+            const frames = buffer.split("\n\n");
+            buffer = frames.pop() || "";
+            for (const frame of frames) {
+              if (!current()) break;
+              const lines = frame.split("\n");
+              const eventId = lines.find(line => line.startsWith("id: "))?.slice(4);
+              const data = lines.filter(line => line.startsWith("data: ")).map(line => line.slice(6)).join("\n");
+              if (!data) continue;
+              let event: CustomerRealtimeEvent;
+              try { event = JSON.parse(data) as CustomerRealtimeEvent; } catch { continue; }
+              if (!event.type || !event.payload || typeof event.payload !== "object") continue;
+              if (eventId) { try { sessionStorage.setItem(storageKey, eventId); } catch {} }
+              window.dispatchEvent(new CustomEvent("piki:realtime", { detail: event }));
+              if (current()) onEvent(event);
+            }
           }
-        }
-      } catch { /* reconnection below */ }
-      if (!controller.signal.aborted) await sleep(1_500);
+        } finally { await reader.cancel().catch(() => {}); }
+      } catch { /* transient failures reconnect only within the verified session */ }
+      if (current()) await sleep();
     }
   };
   void run();

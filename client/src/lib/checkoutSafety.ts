@@ -12,9 +12,11 @@ export function isCustomerCheckoutMethodEnabled(method: CustomerCheckoutMethod):
 export function checkoutResponseAction(
   method: CustomerCheckoutMethod,
   checkoutUrl: string | null | undefined,
+  paymentState?: string,
 ): "blocked" | "manual_request" | "open_payment" | "missing_payment_url" {
   if (!isCustomerCheckoutMethodEnabled(method)) return "blocked";
   if (method === "bizum_manual") return "manual_request";
+  if (method === "bizum" && paymentState === "pending_bizum_confirmation" && !checkoutUrl) return "manual_request";
   return checkoutUrl ? "open_payment" : "missing_payment_url";
 }
 

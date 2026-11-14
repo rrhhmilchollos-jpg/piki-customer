@@ -71,6 +71,11 @@ export type Restaurant = {
   /** Public listing mode: transactional partner or local directory listing. */
   listingType?: string | null;
   fulfillmentMode?: "partner_delivery" | "assisted_purchase";
+  fulfillmentModel?: "partner_managed" | "rider_purchase";
+  /** Public capabilities, supplied by the central payment policy. */
+  paymentMethods?: string[];
+  allowedPaymentMethods?: string[];
+  bizumOnly?: boolean;
   /** Reserved for the two founding Gold partners of PIKI. */
   goldFounder?: boolean;
   cuisine?: string;

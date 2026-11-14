@@ -25,10 +25,10 @@ function apiQuoteModule() {
   return exports;
 }
 const api = apiQuoteModule();
-function apiQuote(credit = 0, expired = false, customerId: string | null = "A") {
+function apiQuote(credit = 0, expired = false, customerId: string | null = "A", paymentMethod = "stripe") {
   return api.customerOrderQuote({ restaurant: { _id: "r", tenantId: "tenant", menuRevision: 1, menu: [{ id: "p", name: "P", price: 10 }] }, customerId,
     wallet: customerId ? { pikiCreditsCents: credit, pikiCreditsExpiresAt: new Date(expired ? 0 : "2099-01-01T00:00:00Z") } : null,
-    items: [{ itemId: "p", name: "P", quantity: 1, unitPriceCents: 1000, selectedOptions: [] }], deliveryPoint: [-0.5, 38.99], deliveryFeeCents: 299, serviceFeeCents: 50, paymentMethod: "stripe" });
+    items: [{ itemId: "p", name: "P", quantity: 1, unitPriceCents: 1000, selectedOptions: [] }], deliveryPoint: [-0.5, 38.99], deliveryFeeCents: 299, serviceFeeCents: 50, paymentMethod });
 }
 const source = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
 const ast = ts.createSourceFile("Home.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
@@ -38,15 +38,15 @@ function visit(node: ts.Node) {
   ts.forEachChild(node, visit);
 }
 visit(ast);
-function homeHarness(quote = apiQuote(), options: { authenticated?: boolean; current?: boolean; ready?: boolean } = {}) {
+function homeHarness(quote = apiQuote(), options: { authenticated?: boolean; current?: boolean; ready?: boolean; method?: "stripe" | "bizum"; allowed?: string[] } = {}) {
   let current = options.current ?? true;
   const effects = { errors: vi.fn(), success: vi.fn(), open: vi.fn(() => ({})), assign: vi.fn(), basket: vi.fn(), checkout: vi.fn(), tracking: vi.fn(), refetch: vi.fn(), jingle: vi.fn() };
-  const input = { restaurantId: "r", items: [{ id: "p", quantity: 1, selections: [] }], deliveryLocation: { latitude: 38.99, longitude: -0.5 }, paymentMethod: "stripe" };
+  const input = { restaurantId: "r", items: [{ id: "p", quantity: 1, selections: [] }], deliveryLocation: { latitude: 38.99, longitude: -0.5 }, paymentMethod: options.method ?? "stripe" };
   let payload: any;
   let callbacks: any;
   const toast = Object.assign(vi.fn(), { error: effects.errors, success: effects.success });
   const context = {
-    paymentMethod: "stripe", isCustomerCheckoutMethodEnabled, COD_UNAVAILABLE_MESSAGE: "cash blocked", cartRestaurant: { id: "r", name: "R" }, cart: input.items,
+    paymentMethod: options.method ?? "stripe", allowedPaymentMethods: options.allowed ?? ["stripe", "bizum"], isCustomerCheckoutMethodEnabled, COD_UNAVAILABLE_MESSAGE: "cash blocked", cartRestaurant: { id: "r", name: "R" }, cart: input.items,
     quoteReady: options.ready ?? true, checkoutMutation: { isPending: false, mutate: vi.fn((p, c) => { payload = p; callbacks = c; }) },
     quoteReadyForCheckout, quoteQuery: { data: quote, isCurrent: () => current, isFetching: false, isError: false, dataUpdatedAt: Date.now(), refetch: effects.refetch },
     subtotalCents: 1000, deliveryLocation: input.deliveryLocation, basketValid: true, catalogUpdatedAt: 1, quoteMessage: "recotiza", isAuthenticated: options.authenticated ?? true,
@@ -62,6 +62,29 @@ function homeHarness(quote = apiQuote(), options: { authenticated?: boolean; cur
 afterEach(() => vi.unstubAllGlobals());
 
 describe("API quote -> real Home submit/callback (AST, mocks; not DOM/E2E)", () => {
+  it("Bizum uses its own quote expectation with zero card-only credits", () => {
+    const stripe = apiQuote(300); const bizum = apiQuote(300, false, "A", "bizum");
+    expect(bizum.creditAppliedCents).toBe(0); expect(bizum.totalCents).toBe(1349);
+    expect(bizum.expectation.quoteToken).not.toBe(stripe.expectation.quoteToken);
+    expect(() => api.assertCustomerQuoteExpectation(stripe.expectation, bizum.expectation)).toThrow("QUOTE_CHANGED");
+  });
+  it("sends Bizum unchanged, never Stripe/card, and only records server-confirmed pending request", () => {
+    const h = homeHarness(apiQuote(0, false, "A", "bizum"), { method: "bizum", allowed: ["bizum", "cash"] }); h.submit();
+    expect(h.payload.paymentMethod).toBe("bizum"); expect(h.payload.paymentPreference).toBeUndefined();
+    expect(h.payload.expectation).toBe(h.context.quoteQuery.data.expectation);
+    h.callbacks.onSuccess({ orderId: "mock-bizum", paymentMethod: "bizum", paymentState: "pending_bizum_confirmation", checkoutUrl: null, totalCents: 1349, creditAppliedCents: 0 });
+    expect(h.effects.tracking).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: "bizum_manual" }));
+    expect(h.effects.open).not.toHaveBeenCalled(); expect(h.effects.success).not.toHaveBeenCalled();
+  });
+  it.each([{ method: "stripe", allowed: ["bizum", "cash"] }, { method: "bizum", allowed: ["stripe"] }])("blocks a method removed by restaurant refresh %j before mutation/jingle", options => {
+    const h = homeHarness(apiQuote(), options as any); h.submit();
+    expect(h.payload).toBeUndefined(); expect(h.effects.jingle).not.toHaveBeenCalled();
+  });
+  it.each([{ paymentMethod: "stripe", paymentState: "pending_bizum_confirmation" }, { paymentMethod: "bizum", paymentState: "pending" }, {}])("does not confirm a missing/mismatched Bizum response %j", fields => {
+    const h = homeHarness(apiQuote(), { method: "bizum" }); h.submit();
+    h.callbacks.onSuccess({ orderId: "mock", checkoutUrl: null, totalCents: 1349, creditAppliedCents: 0, ...fields });
+    expect(h.effects.tracking).not.toHaveBeenCalled(); expect(h.effects.basket).not.toHaveBeenCalled(); expect(h.effects.open).not.toHaveBeenCalled();
+  });
   it.each([[0, false], [300, false], [300, true], [1349, false]])("accepts exact net and confirmed credit: balance=%i expired=%s", (credit, expired) => {
     const quote = apiQuote(credit, expired);
     expect(validCanonicalQuote(quote, 1000)).toBe(true);

@@ -31,6 +31,14 @@ const amounts = { subtotalCents: 1000, deliveryFeeCents: 299, serviceFeeCents: 5
 const input = { restaurantId: "r", address: "Calle test 1", items: [{ id: "p", quantity: 1 }], deliveryLocation: { latitude: 39, longitude: -0.5 }, paymentMethod: "stripe", expectation: { ...amounts, quoteToken: "a".repeat(64) } };
 
 describe("AppRouter contract only, no invented SQL quote/fallback", () => {
+  it.each(["bizum", "cash"])("local %s quote remains central-only before all effects", paymentMethod => {
+    expect(() => handlers.quote({ ...input, paymentMethod })).toThrow("La cotización debe realizarse en la API central");
+  });
+  it("canonical Bizum without an expectation never silently turns into legacy card checkout", async () => {
+    effects.mockClear(); const { expectation, ...legacy } = input;
+    await expect(handlers.checkout({ ...legacy, paymentMethod: "bizum" })).rejects.toMatchObject({ code: "SERVICE_UNAVAILABLE" });
+    expect(effects).not.toHaveBeenCalled();
+  });
   it("local quote fails closed with both explicit Stripe and omitted legacy method", () => {
     expect(() => handlers.quote(input)).toThrow("La cotización debe realizarse en la API central");
     const { paymentMethod, ...legacy } = input; expect(() => handlers.quote(legacy)).toThrow("La cotización debe realizarse en la API central");

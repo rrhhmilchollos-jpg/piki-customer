@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, CheckCheck, X } from "lucide-react";
 import { isAbortError, isPageVisible, nextPollingDelay } from "@/lib/polling";
+import { useQueryClient } from "@tanstack/react-query";
+import { getQueryKey } from "@trpc/react-query";
+import { trpc } from "@/lib/trpc";
+import { customerIdentitySession, identitySafeFetch } from "@/lib/customerIdentitySession";
+import { customerSessionHeaders, notifyCustomerAuthRequired } from "@/lib/customerSessionHeaders";
 
 type InboxItem = { id: string; title: string; body: string; url: string; readAt: string | null; createdAt: string };
 type InboxResponse = { notifications?: InboxItem[]; unreadCount?: number };
@@ -13,28 +18,44 @@ export default function CustomerNotificationCenter({ authenticated }: { authenti
   const [error, setError] = useState("");
   const requestRef = useRef<AbortController | null>(null);
   const failureCountRef = useRef(0);
+  const deniedRef = useRef(false);
+  const client = useQueryClient();
+  const session = customerIdentitySession(client, getQueryKey(trpc.auth.me, undefined, "query"));
+  const deny = useCallback((status: number) => {
+    if (status !== 401 && status !== 403) return false;
+    deniedRef.current = true;
+    requestRef.current?.abort();
+    setItems([]); setUnreadCount(0);
+    setError(status === 401 ? "Inicia sesión para consultar tus avisos." : "No tienes permiso para consultar estos avisos.");
+    notifyCustomerAuthRequired(status);
+    return true;
+  }, []);
 
   const load = useCallback(async (force = false) => {
-    if (!authenticated || (!force && !isPageVisible()) || requestRef.current) return;
+    if (!authenticated || deniedRef.current || (!force && !isPageVisible()) || requestRef.current) return;
+    const scope = session.scope();
+    if (!session.current(scope)) return;
     const controller = new AbortController();
     requestRef.current = controller;
     setLoading(true);
     try {
-      const response = await fetch("/api/v1/notifications?limit=20", {
+      const response = await identitySafeFetch(session, "/api/v1/notifications?limit=20", {
         credentials: "include",
         cache: "no-store",
-        headers: { "X-PIKI-Surface": "customer" },
+        headers: customerSessionHeaders(),
         signal: controller.signal,
       });
-      if (!response.ok) throw new Error(response.status === 401 ? "Inicia sesión para consultar tus avisos." : "No se pudieron cargar tus avisos.");
+      if (controller.signal.aborted || !session.current(scope)) return;
+      if (deny(response.status)) return;
+      if (!response.ok) throw new Error("No se pudieron cargar tus avisos.");
       const payload = await response.json() as InboxResponse;
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || !session.current(scope)) return;
       setItems(Array.isArray(payload.notifications) ? payload.notifications : []);
       setUnreadCount(Math.max(0, Number(payload.unreadCount || 0)));
       failureCountRef.current = 0;
       setError("");
     } catch (cause) {
-      if (!isAbortError(cause) && !controller.signal.aborted) {
+      if (!isAbortError(cause) && !controller.signal.aborted && session.current(scope)) {
         failureCountRef.current += 1;
         setError(cause instanceof Error ? cause.message : "No se pudieron cargar tus avisos.");
       }
@@ -42,10 +63,10 @@ export default function CustomerNotificationCenter({ authenticated }: { authenti
       if (requestRef.current === controller) requestRef.current = null;
       setLoading(false);
     }
-  }, [authenticated]);
+  }, [authenticated, session, deny]);
 
   useEffect(() => {
-    if (!authenticated) return;
+    if (!authenticated) { setItems([]); setUnreadCount(0); setOpen(false); return; }
     let stopped = false;
     let timer: number | undefined;
     const cancelTimer = () => {
@@ -54,7 +75,7 @@ export default function CustomerNotificationCenter({ authenticated }: { authenti
     };
     const schedule = () => {
       cancelTimer();
-      if (stopped || !isPageVisible()) return;
+      if (stopped || deniedRef.current || !isPageVisible()) return;
       timer = window.setTimeout(() => {
         void load().finally(schedule);
       }, nextPollingDelay(30_000, failureCountRef.current));
@@ -86,29 +107,37 @@ export default function CustomerNotificationCenter({ authenticated }: { authenti
   }, [authenticated, load]);
 
   const markAllRead = async () => {
-    if (!unreadCount) return;
+    const scope = session.scope();
+    if (!authenticated || deniedRef.current || !unreadCount || !session.current(scope)) return;
     try {
-      const response = await fetch("/api/v1/notifications/read-all", { method: "PATCH", credentials: "include", headers: { "X-PIKI-Surface": "customer" } });
+      const response = await identitySafeFetch(session, "/api/v1/notifications/read-all", { method: "PATCH", credentials: "include", headers: customerSessionHeaders() });
+      if (!session.current(scope) || deny(response.status)) return;
       if (!response.ok) throw new Error("No se pudieron marcar como leídos.");
       const readAt = new Date().toISOString();
       setItems((current) => current.map((item) => item.readAt ? item : { ...item, readAt }));
       setUnreadCount(0);
       setError("");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudieron marcar como leídos.");
+      if (session.current(scope)) setError(cause instanceof Error ? cause.message : "No se pudieron marcar como leídos.");
     }
   };
 
   const openNotification = async (item: InboxItem) => {
+    const scope = session.scope();
+    if (!authenticated || deniedRef.current || !session.current(scope)) return;
     if (!item.readAt) {
       try {
-        await fetch(`/api/v1/notifications/${encodeURIComponent(item.id)}/read`, { method: "PATCH", credentials: "include", headers: { "X-PIKI-Surface": "customer" } });
+        const response = await identitySafeFetch(session, `/api/v1/notifications/${encodeURIComponent(item.id)}/read`, { method: "PATCH", credentials: "include", headers: customerSessionHeaders() });
+        if (!session.current(scope) || deny(response.status)) return;
+        if (response.ok) {
+          setItems((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, readAt: new Date().toISOString() } : candidate));
+          setUnreadCount((count) => Math.max(0, count - 1));
+        }
       } catch {
         // Navigation remains available if the read receipt cannot be saved.
       }
-      setItems((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, readAt: new Date().toISOString() } : candidate));
-      setUnreadCount((count) => Math.max(0, count - 1));
     }
+    if (!session.current(scope) || deniedRef.current) return;
     setOpen(false);
     window.location.assign(item.url.startsWith("/") && !item.url.startsWith("//") ? item.url : "/");
   };
