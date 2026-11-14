@@ -11,6 +11,7 @@ import { serveStatic, setupVite } from "./vite";
 import { registerStripeWebhook } from "../stripeWebhook";
 import { registerCustomerRealtime } from "../realtimeHttp";
 import { registerCsrfProtection } from "./csrfProtection";
+import { registerPikiApiProxy } from "./pikiApiProxy";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -38,9 +39,10 @@ async function startServer() {
   // Stripe needs the unmodified raw body for Stripe-Signature verification.
   app.use("/api/stripe/webhook", express.raw({ type: "application/json" }));
   registerStripeWebhook(app);
+  registerCsrfProtection(app);
+  registerPikiApiProxy(app);
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
-  registerCsrfProtection(app);
   registerStorageProxy(app);
   registerOAuthRoutes(app);
   registerCustomerRealtime(app);
