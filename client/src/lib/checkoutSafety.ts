@@ -4,8 +4,8 @@ export type CustomerCheckoutMethod = "cash" | "stripe" | "bizum" | "bizum_manual
 export const COD_UNAVAILABLE_MESSAGE =
   "El pago en efectivo está temporalmente deshabilitado: requiere una garantía con tarjeta y verificación bancaria que aún no están integradas de forma segura. Selecciona tarjeta para continuar.";
 
-export function isCustomerCheckoutMethodEnabled(method: CustomerCheckoutMethod): boolean {
-  return method !== "cash";
+export function isCustomerCheckoutMethodEnabled(method: CustomerCheckoutMethod, cashPaymentsEnabled = false): boolean {
+  return method !== "cash" || cashPaymentsEnabled;
 }
 
 /** A missing online URL must never be interpreted as a confirmed cash order. */
