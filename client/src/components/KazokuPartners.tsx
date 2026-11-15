@@ -6,22 +6,9 @@ import { ProductAllergens } from "./ProductAllergens";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./ui/dialog";
 
 const money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
-const KAZOKU_LAUNCH_LOCALITIES = ["Xàtiva", "Algemesí"] as const;
 
 function normalizeLocality(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-ES").trim();
-}
-
-function KazokuLaunchTeaser({ locality }: { locality: string }) {
-  return <article aria-label={`Kazoku en ${locality}, próxima apertura`} className="overflow-hidden rounded-[1.6rem] border border-[#e8dfd2] bg-[#fffdf5] shadow-[0_12px_28px_rgba(35,31,22,.07)]">
-    <div className="min-h-40 bg-[#171715] p-5 text-white sm:p-6">
-      <p className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD72E] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#171715]"><Sparkles className="h-3 w-3" aria-hidden="true" /> Nuevo partner PIKI</p>
-      <h3 className="mt-4 font-display text-3xl font-semibold tracking-[-0.04em]">Kazoku</h3>
-      <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-white/85"><MapPin className="h-4 w-4 text-[#FFD72E]" aria-hidden="true" /> {locality}</p>
-      <span className="mt-3 inline-flex rounded-full border border-[#FFD72E]/55 bg-[#FFD72E]/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#FFE88A]">Próximamente</span>
-    </div>
-    <div className="flex items-start gap-3 p-5 sm:p-6"><Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-[#b95231]" aria-hidden="true" /><p className="text-sm leading-relaxed text-[#536055]">Ficha informativa. Aún no hay productos; no se admiten pedidos ni pagos.</p></div>
-  </article>;
 }
 
 function KazokuPublishedRestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen: (restaurant: Restaurant) => void }) {
@@ -40,31 +27,28 @@ function KazokuPublishedRestaurantCard({ restaurant, onOpen }: { restaurant: Res
   </article>;
 }
 
-export function KazokuComingSoon({ announcements, activeRestaurants = [], catalogLoaded = true, onOpen, onOpenRestaurant }: {
+export function KazokuPartners({ announcements, activeRestaurants = [], onOpen, onOpenRestaurant }: {
   announcements: readonly CustomerAnnouncement[];
   activeRestaurants?: readonly Restaurant[];
-  /** Do not infer a coming-soon state from a catalogue request still in flight or failed. */
-  catalogLoaded?: boolean;
   onOpen: (announcement: CustomerAnnouncement) => void;
   onOpenRestaurant: (restaurant: Restaurant) => void;
 }) {
   const kazokuRestaurants = activeRestaurants.filter(restaurant => normalizeLocality(`${restaurant.name} ${restaurant.slug || ""}`).includes("kazoku"));
-  const knownLocalities = new Set([
-    ...announcements.map(announcement => normalizeLocality(announcement.municipality.name)),
-    ...kazokuRestaurants.map(restaurant => normalizeLocality(restaurant.locality || "")),
-  ]);
-  const teaserLocalities = catalogLoaded ? KAZOKU_LAUNCH_LOCALITIES.filter(locality => !knownLocalities.has(normalizeLocality(locality))) : [];
-  const hasOrderableKazoku = kazokuRestaurants.some(isRestaurantOrderable);
-  if (!announcements.length && !kazokuRestaurants.length && !teaserLocalities.length) return null;
+  const activeRestaurantIds = new Set(kazokuRestaurants.map(restaurant => restaurant.id));
+  const visibleAnnouncements = announcements.filter(announcement => !activeRestaurantIds.has(announcement.id));
+  const localities = Array.from(new Set([
+    ...visibleAnnouncements.map(announcement => announcement.municipality.name),
+    ...kazokuRestaurants.map(restaurant => restaurant.locality?.trim()).filter((locality): locality is string => Boolean(locality)),
+  ]));
+  if (!visibleAnnouncements.length && !kazokuRestaurants.length) return null;
 
-  const title = hasOrderableKazoku ? "Kazoku · Xàtiva y Algemesí" : announcements.length ? "Kazoku · carta informativa" : kazokuRestaurants.length ? "Kazoku · ficha publicada" : "Kazoku llega a nuevas localidades";
-  const description = hasOrderableKazoku
-    ? "Xàtiva conserva una ficha de solo lectura; la carta de Algemesí está activa. La entrega se confirma al comprobar tu dirección."
-    : kazokuRestaurants.length
-      ? "Algemesí tiene una ficha publicada; los pedidos dependen de su estado operativo. Xàtiva se mantiene como ficha informativa."
-      : announcements.length
-        ? "Xàtiva es una ficha informativa de solo lectura. El estado de Algemesí se mostrará cuando cargue el catálogo operativo."
-        : "Las fichas informativas no admiten pedidos ni pagos; el catálogo operativo determina cuándo se habilita cada carta.";
+  const orderableCount = kazokuRestaurants.filter(isRestaurantOrderable).length;
+  const title = localities.length ? `Kazoku · ${localities.join(" y ")}` : "Kazoku";
+  const description = orderableCount > 0
+    ? visibleAnnouncements.length
+      ? "Las sedes con carta activa admiten pedidos; las fichas informativas no habilitan compras. La entrega se confirma según la dirección."
+      : "Consulta las cartas activas. La cobertura de entrega se confirma según la dirección."
+    : "La información de esta ficha es de consulta. Los pedidos solo se habilitan desde el catálogo operativo publicado.";
 
   return <section aria-labelledby="kazoku-partners-title" className="mb-12">
     <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
@@ -72,7 +56,7 @@ export function KazokuComingSoon({ announcements, activeRestaurants = [], catalo
       <p className="max-w-xl text-sm leading-relaxed text-[#667267]">{description}</p>
     </div>
     <div className="grid gap-4 sm:grid-cols-2">
-      {announcements.map(announcement => <article key={announcement.id} className="overflow-hidden rounded-[1.6rem] border border-[#e8dfd2] bg-[#fffdf5] shadow-[0_12px_28px_rgba(35,31,22,.07)]">
+      {visibleAnnouncements.map(announcement => <article key={announcement.id} className="overflow-hidden rounded-[1.6rem] border border-[#e8dfd2] bg-[#fffdf5] shadow-[0_12px_28px_rgba(35,31,22,.07)]">
         <button type="button" onClick={() => onOpen(announcement)} className="block w-full text-left" aria-label={`Ver carta informativa de ${announcement.name} · ${announcement.municipality.name}`}>
           <div className="min-h-40 bg-[#171715] p-5 text-white sm:p-6">
             <p className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD72E] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#171715]"><Sparkles className="h-3 w-3" aria-hidden="true" /> Partner PIKI · {announcement.municipality.name}</p>
@@ -83,7 +67,6 @@ export function KazokuComingSoon({ announcements, activeRestaurants = [], catalo
         </button>
       </article>)}
       {kazokuRestaurants.map(restaurant => <KazokuPublishedRestaurantCard key={restaurant.id} restaurant={restaurant} onOpen={onOpenRestaurant} />)}
-      {teaserLocalities.map(locality => <KazokuLaunchTeaser key={locality} locality={locality} />)}
     </div>
   </section>;
 }

@@ -3,7 +3,7 @@ import { createElement, isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { parsePartnerInformation, loadPartnerInformation, partnerCatalogueLocalities, visibleAnnouncements } from "./customerAnnouncements";
-import { InformationalCatalogueLinks, InformationalMenu } from "../components/KazokuComingSoon";
+import { InformationalCatalogueLinks, InformationalMenu } from "../components/KazokuPartners";
 import { isRestaurantOrderable } from "../../../shared/catalogAvailability";
 import type { Restaurant } from "../../../server/catalog";
 import { publishedCatalogueLocalities } from "../../../shared/catalogGeography";
@@ -176,7 +176,7 @@ describe("public Kazoku read-only information", () => {
     expect(home).not.toContain("currentMunicipality || (catalogInput.locality");
     expect(home).not.toContain("kazokuAnnouncements");
     expect(home).not.toMatch(/setBasket\([^;]*partnerInformation|setSelectedRestaurant\(announcement|reconcileBasket\([^;]*partnerInformation/);
-    const component = readFileSync(new URL("../components/KazokuComingSoon.tsx", import.meta.url), "utf8");
+    const component = readFileSync(new URL("../components/KazokuPartners.tsx", import.meta.url), "utf8");
     expect(component).toContain("<Dialog open");
     expect(component).not.toMatch(/addBasketItem|basketQuoteInput|checkoutMutation|ProductCustomizer/);
   });
