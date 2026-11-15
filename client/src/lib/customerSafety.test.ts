@@ -102,7 +102,7 @@ describe('quote is the only checkout authority', () => {
     const draft = home.slice(home.indexOf('const openAddressDialog'), home.indexOf('const cartCount'));
     expect(draft).not.toContain('setDeliveryLocation(');
     expect(draft).toContain('let verifiedLocation = draftDeliveryLocation');
-    expect(home).toContain('basketQuoteInput(basket, deliveryLocation)');
+    expect(home).toContain('basketQuoteInput(basket, deliveryLocation, effectivePaymentMethod)');
     expect(home).toContain('setDraftDeliveryLocation({ latitude: suggestion.latitude');
     expect(home).toContain('checkoutMatchesQuote(response, submittedQuote)');
     expect(home).toContain('expectation: submittedQuote.expectation');

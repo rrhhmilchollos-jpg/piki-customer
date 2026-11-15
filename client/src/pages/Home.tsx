@@ -935,7 +935,7 @@ export default function Home() {
         <section id="restaurantes" className="mx-auto max-w-7xl px-4 pb-28 pt-2 sm:px-6 lg:px-8">
           {partnerInformationQuery.isLoading && <p role="status" className="mb-4 text-sm">Cargando información y carta de Kazoku…</p>}
           {partnerInformationQuery.isError && <div role="alert" className="mb-4 rounded-2xl border border-[#e9dfd5] bg-white p-4 text-sm"><p>No se pudo consultar la información y carta de Kazoku. Los pedidos no están habilitados desde esta ficha.</p><button type="button" className="mt-2 font-bold underline" onClick={() => void partnerInformationQuery.refetch()}>Reintentar información</button></div>}
-          <KazokuComingSoon announcements={partnerInformation} onOpen={announcement => setSelectedAnnouncementSlug(announcement.slug)} />
+          <KazokuComingSoon announcements={currentInformation} activeRestaurants={(publishedRestaurants ?? []).filter(isCustomerVisibleRestaurant)} catalogLoaded={!isLoading && !catalogError} onOpen={announcement => setSelectedAnnouncementSlug(announcement.slug)} onOpenRestaurant={restaurant => setSelectedRestaurant(restaurant)} />
           <section aria-labelledby="mas-pedidos" className="mt-10">
             <SectionTitle eyebrow="Fichas publicadas en esta localidad" title="Explora el catálogo" />
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">

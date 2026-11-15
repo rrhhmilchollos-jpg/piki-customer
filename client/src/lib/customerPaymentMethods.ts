@@ -19,7 +19,8 @@ export function customerAllowedPaymentMethods(restaurant: CustomerPaymentCapabil
   return Array.from(new Set(published.filter((method): method is CanonicalCustomerPaymentMethod => canonicalMethods.includes(method))));
 }
 export function customerCheckoutMethods(restaurant: CustomerPaymentCapabilities | null | undefined): CanonicalCustomerPaymentMethod[] {
-  return customerAllowedPaymentMethods(restaurant).filter(isCustomerCheckoutMethodEnabled);
+  // Array#filter passes (value, index, array); do not let index 1 opt into cash.
+  return customerAllowedPaymentMethods(restaurant).filter(method => isCustomerCheckoutMethodEnabled(method));
 }
 export function selectCustomerPaymentMethod(restaurant: CustomerPaymentCapabilities | null | undefined, selected: CustomerCheckoutMethod): CanonicalCustomerPaymentMethod | null {
   const methods = customerCheckoutMethods(restaurant);
