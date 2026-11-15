@@ -1,3 +1,4 @@
+import { parseCustomerOrderLines } from "../shared/customerOrderDetails";
 import { isProfilePhotoDataUrl } from "../shared/profilePhoto";
 import { publicTrackingIdentity } from "./customerTrackingIdentity";
 import { z } from "zod";
@@ -294,7 +295,7 @@ export const appRouter = router({
       }),
     }),
     orders: router({
-      list: protectedProcedure.query(async ({ ctx }) => (await listCustomerOrderRecords(ctx.user.openId)).map((order) => ({ id: order.publicCode, shortOrderNumber: shortOrderNumberFromServerId(order.id), restaurant: order.restaurantName, status: order.status, total: order.totalCents / 100, createdAt: order.createdAt.getTime(), active: !["delivered", "cancelled"].includes(order.status), paymentState: order.paymentState }))),
+      list: protectedProcedure.query(async ({ ctx }) => (await listCustomerOrderRecords(ctx.user.openId)).map((order) => ({ id: order.publicCode, shortOrderNumber: shortOrderNumberFromServerId(order.id), restaurant: order.restaurantName, status: order.status, total: order.totalCents / 100, createdAt: order.createdAt.getTime(), active: !["delivered", "cancelled"].includes(order.status), paymentState: order.paymentState, address: order.address, deliveryNote: order.deliveryNote, items: parseCustomerOrderLines(order.itemsJson) }))),
     }),
     support: router({
       list: protectedProcedure.query(async ({ ctx }) => listCustomerSupportTickets({ customerId: ctx.user.openId, customerEmail: ctx.user.email || "" })),
@@ -441,7 +442,7 @@ export const appRouter = router({
       if (live && (localLiveStatus !== row.status || live.riderId !== row.riderOpenId || live.riderName !== row.riderName)) await updateOrderRecord(row.publicCode, { status: (localLiveStatus ?? row.status) as typeof row.status, riderName: live?.riderName ?? null, riderOpenId: live?.riderId ?? null });
       const localRider = !live && row.riderOpenId ? await getUserByOpenId(row.riderOpenId) : null;
       const identity = publicTrackingIdentity(row, live, localRider?.photoUrl ?? null);
-      return { ...identity, id: row.publicCode, shortOrderNumber: shortOrderNumberFromServerId(row.id), status: localLiveStatus ?? row.status, operationalStatus: live?.status ?? null, paymentMethod: live?.paymentMethod ?? "cash", paymentState: live?.paymentState ?? row.paymentState, cashDueAtDelivery: live?.cashDueAtDelivery ?? (row.paymentState !== "paid"), tipCents: live?.tipCents ?? row.tipCents ?? 0, tipGivenAt: live?.tipGivenAt ?? null, totalCents: row.totalCents, restaurant: row.restaurantName, address: row.address, deliveryVerificationState: row.deliveryVerificationState, updatedAt: live?.updatedAt ?? row.updatedAt.getTime() };
+      return { ...identity, id: row.publicCode, shortOrderNumber: shortOrderNumberFromServerId(row.id), status: localLiveStatus ?? row.status, operationalStatus: live?.status ?? null, paymentMethod: live?.paymentMethod ?? (row.stripeCheckoutSessionId ? "stripe" : "cash"), paymentState: live?.paymentState ?? row.paymentState, cashDueAtDelivery: live?.cashDueAtDelivery ?? (row.paymentState !== "paid"), tipCents: live?.tipCents ?? row.tipCents ?? 0, tipGivenAt: live?.tipGivenAt ?? null, totalCents: row.totalCents, restaurant: row.restaurantName, address: row.address, deliveryNote: row.deliveryNote, items: parseCustomerOrderLines(row.itemsJson), createdAt: row.createdAt.getTime(), deliveryVerificationState: row.deliveryVerificationState, updatedAt: live?.updatedAt ?? row.updatedAt.getTime() };
     }),
     deliveryCredentials: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input, ctx }) => {
       const row = await getOrderRecord(input.id);
