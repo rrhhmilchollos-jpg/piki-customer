@@ -339,6 +339,14 @@ export const appRouter = router({
         input.items,
         await customerCatalogue(),
       );
+      if (input.paymentMethod === "cash") {
+        if (restaurant.cashPaymentsEnabled !== true) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Este comercio solo acepta pago online." });
+        }
+        if (quote.totalCents > 4_899) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "El efectivo está limitado a 48,99 € por pedido, incluyendo entrega y tasas." });
+        }
+      }
       const code = publicCode();
       const canonicalWritten = await writeCanonicalOrder({ publicCode: code, restaurantId: restaurant.id, customerOpenId: ctx.user?.openId ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending", paymentMethod: input.paymentMethod === "cash" ? "cash" : input.paymentMethod === "bizum_manual" ? "bizum_manual" : "stripe", deliveryLocation: input.deliveryLocation });
       if (!canonicalWritten) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "La API central no está disponible; el pedido no se ha confirmado." });
@@ -804,13 +812,13 @@ export const appRouter = router({
       assertPartner(ctx.user.role);
       return listPartnerStores(ctx.user.openId);
     }),
-    orders: protectedProcedure.query(async ({ ctx }) => {
+    orders: protectedProcedure.input(z.object({ storeId: z.number().int().positive().optional() }).optional()).query(async ({ input, ctx }) => {
       assertPartner(ctx.user.role);
-      return listPartnerOrders(ctx.user.openId);
+      return listPartnerOrders(ctx.user.openId, input?.storeId);
     }),
-    updateOrder: protectedProcedure.input(z.object({ orderCode: z.string().min(3).max(32), status: z.enum(["accepted", "ready"]), prepMinutes: z.number().int().min(5).max(180).optional() })).mutation(async ({ input, ctx }) => {
+    updateOrder: protectedProcedure.input(z.object({ orderCode: z.string().min(3).max(32), storeId: z.number().int().positive().optional(), status: z.enum(["accepted", "ready"]), prepMinutes: z.number().int().min(5).max(180).optional() })).mutation(async ({ input, ctx }) => {
       assertPartner(ctx.user.role);
-      const order = await getPartnerOrder(ctx.user.openId, input.orderCode);
+      const order = await getPartnerOrder(ctx.user.openId, input.orderCode, input.storeId);
       if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Este pedido no pertenece a ninguno de tus establecimientos." });
       if (order.status === input.status) return order;
       if (!isOrderTransitionAllowed("partner", order.status as OrderState, input.status as OrderState)) {
