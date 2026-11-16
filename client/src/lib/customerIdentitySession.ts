@@ -18,6 +18,7 @@ export function createCustomerIdentitySession(client: QueryClient, meKey: QueryK
   let epoch = 0;
   let ready = client.getQueryState(meKey)?.status === "success";
   let clearing = false;
+  let rejectedCredentials: string | null = null;
   let acceptedId = client.getQueryData<{ id: number | string } | null>(meKey)?.id ?? null;
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach(listener => listener());
@@ -40,8 +41,14 @@ export function createCustomerIdentitySession(client: QueryClient, meKey: QueryK
   };
   const checkCredentials = () => {
     const next = read();
-    if (next !== credentials) { credentials = next; block(); return true; }
+    if (next !== credentials) { credentials = next; rejectedCredentials = null; block(); return true; }
     return false;
+  };
+  const requireSignIn = () => {
+    checkCredentials();
+    if (rejectedCredentials === credentials) return;
+    rejectedCredentials = credentials;
+    block();
   };
   const unsubQuery = client.getQueryCache().subscribe(event => {
     if (clearing) return;
@@ -50,6 +57,7 @@ export function createCustomerIdentitySession(client: QueryClient, meKey: QueryK
     if (event.query.queryHash !== client.getQueryCache().find({ queryKey: meKey, exact: true })?.queryHash) return;
     if (event.type === "updated" && event.action.type === "success") {
       if (client.isMutating({ predicate: mutation => isSessionMutationKey(mutation.options.mutationKey) })) return;
+      if (rejectedCredentials === credentials) return;
       const id = client.getQueryData<{ id: number | string } | null>(meKey)?.id ?? null;
       if (acceptedId !== null && acceptedId !== id) {
         // New verified account: retire every earlier callback, preserve this ACK.
@@ -64,11 +72,12 @@ export function createCustomerIdentitySession(client: QueryClient, meKey: QueryK
   });
   const unsubMutation = client.getMutationCache().subscribe(event => {
     if (event.type !== "updated") return;
-    if (isSessionMutationKey(event.mutation.options.mutationKey) && event.action.type === "pending") block();
+    if (isSessionMutationKey(event.mutation.options.mutationKey) && event.action.type === "pending") { rejectedCredentials = null; block(); }
     if (event.action.type === "error" && authError(event.mutation.state.error)) block();
   });
   return {
     block,
+    requireSignIn,
     checkCredentials,
     scope() { checkCredentials(); return epoch; },
     current(scope: number) { checkCredentials(); return epoch === scope && ready; },

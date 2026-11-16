@@ -10,6 +10,7 @@ import {
 describe("customer COD safety gate", () => {
   it("blocks cash without any restaurant flag or local total bypass", () => {
     expect(isCustomerCheckoutMethodEnabled("cash")).toBe(false);
+    expect(isCustomerCheckoutMethodEnabled("cash", true)).toBe(true);
     expect(COD_UNAVAILABLE_MESSAGE).toContain("temporalmente deshabilitado");
     expect(COD_UNAVAILABLE_MESSAGE).toContain("garantía con tarjeta");
   });

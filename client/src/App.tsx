@@ -13,6 +13,10 @@ import { useAuth } from "./_core/hooks/useAuth";
 import { connectPublicCatalogRealtime, invalidateCatalogQueries } from "./lib/catalogRealtime";
 import { connectCustomerRealtime } from "./lib/realtime";
 import Home from "./pages/Home";
+import { getQueryKey } from "@trpc/react-query";
+import { trpc } from "./lib/trpc";
+import { customerIdentitySession } from "./lib/customerIdentitySession";
+import { CUSTOMER_PRIVATE_AUTH_REQUIRED } from "./lib/customerSessionHeaders";
 import CookieConsent from "./components/CookieConsent";
 import { applyPikiLanguage, getPikiLanguage } from "./lib/localization";
 import { SeasonTheme, usePikiSeason } from "./components/SeasonBanner";
@@ -67,20 +71,39 @@ function Router() {
 }
 
 function CustomerRealtimeBridge() {
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useAuth();
   const queryClient = useQueryClient();
+  const session = customerIdentitySession(queryClient, getQueryKey(trpc.auth.me, undefined, "query"));
+  useEffect(() => {
+    const authRequired = (event: Event) => {
+      const status = (event as CustomEvent<{ status?: number }>).detail?.status ?? 401;
+      if (status === 403) {
+        toast.error("No tienes acceso a estos avisos o eventos.", { description: "La conexión se ha detenido; no se han cambiado tus permisos." });
+        return;
+      }
+      if (status !== 401) return;
+      session.requireSignIn();
+      toast.error("Vuelve a iniciar sesión", {
+        description: "No se pudo validar tu sesión. Tu cesta y tus datos de contacto se conservan.",
+        action: { label: "Acceder", onClick: () => window.dispatchEvent(new CustomEvent("piki:open-customer-auth")) },
+      });
+    };
+    window.addEventListener(CUSTOMER_PRIVATE_AUTH_REQUIRED, authRequired);
+    return () => window.removeEventListener(CUSTOMER_PRIVATE_AUTH_REQUIRED, authRequired);
+  }, [session]);
   useEffect(() => {
     if (!isAuthenticated) return;
     // /unete is a public recruitment/onboarding page. Order lifecycle toasts
     // from a previous customer session must never cover its forms.
     if (window.location.pathname === "/unete") return;
+    const scope = session.scope();
     return connectCustomerRealtime((event) => {
       void queryClient.invalidateQueries();
       if (event.type === "order.processing") toast.success("Pago confirmado: tu pedido está siendo procesado por el restaurante.");
       if (event.type === "order.status_changed" && typeof event.payload.message === "string") toast.info(event.payload.message);
       if (event.type === "order.tip_added") toast.success(typeof event.payload.message === "string" ? event.payload.message : "Propina enviada a tu Rider.", { duration: 4500 });
-    });
-  }, [isAuthenticated, queryClient]);
+    }, { isCurrent: () => session.current(scope), accountKey: String(user?.id) });
+  }, [isAuthenticated, user?.id, queryClient, session]);
   return null;
 }
 

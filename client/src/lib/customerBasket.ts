@@ -1,6 +1,7 @@
 import type { MenuItem, ModifierSelection, Restaurant } from "../../../server/catalog";
 import { isRestaurantOrderable } from "../../../shared/catalogAvailability";
 import { getMenuItemUnitPrice, isMenuItemOrderable, normaliseSelections, selectionKey, selectionMinimum, selectionMaximum } from "./menu";
+import { selectCustomerPaymentMethod, type CanonicalCustomerPaymentMethod } from "./customerPaymentMethods";
 
 export type CartLine = { key: string; item: MenuItem; selections: ModifierSelection[]; quantity: number; unitPrice: number };
 export type CustomerBasket = { restaurant: Restaurant | null; lines: CartLine[]; invalidReason?: string };
@@ -52,6 +53,6 @@ export function reconcileBasket(current: CustomerBasket, published: readonly Res
   return { restaurant, lines, invalidReason };
 }
 export const basketSubtotalCents = (basket: CustomerBasket) => basket.lines.reduce((sum, line) => sum + Math.round(line.unitPrice * 100) * line.quantity, 0);
-export function basketQuoteInput(basket: CustomerBasket, deliveryLocation: { latitude: number; longitude: number } | null) {
-  return { restaurantId: basket.restaurant?.id || "", items: basket.lines.map(p => ({ id: p.item.id, quantity: p.quantity, selections: normaliseSelections(p.selections) })), ...(deliveryLocation ? { deliveryLocation } : {}), paymentMethod: "stripe" as const };
+export function basketQuoteInput(basket: CustomerBasket, deliveryLocation: { latitude: number; longitude: number } | null, paymentMethod: CanonicalCustomerPaymentMethod | null = selectCustomerPaymentMethod(basket.restaurant, "stripe")) {
+  return { restaurantId: basket.restaurant?.id || "", items: basket.lines.map(p => ({ id: p.item.id, quantity: p.quantity, selections: normaliseSelections(p.selections) })), ...(deliveryLocation ? { deliveryLocation } : {}), ...(paymentMethod ? { paymentMethod } : {}) };
 }

@@ -486,10 +486,12 @@ export async function listPartnerStores(ownerOpenId: string) {
   })));
 }
 
-export async function listPartnerOrders(ownerOpenId: string) {
+export async function listPartnerOrders(ownerOpenId: string, storeId?: number) {
   const stores = await listPartnerStores(ownerOpenId);
   if (!stores.length) return [];
-  const storeNames = new Set(stores.map((store) => store.name.trim().toLocaleLowerCase()));
+  const selectedStores = storeId === undefined ? stores : stores.filter((store) => store.id === storeId);
+  if (!selectedStores.length) return [];
+  const storeNames = new Set(selectedStores.map((store) => store.name.trim().toLocaleLowerCase()));
   const orders = await listOrderRecords(undefined, false);
   return orders
     .filter((order) => storeNames.has(order.restaurantName.trim().toLocaleLowerCase()))
@@ -497,11 +499,12 @@ export async function listPartnerOrders(ownerOpenId: string) {
     .slice(0, 50);
 }
 
-export async function getPartnerOrder(ownerOpenId: string, publicCode: string) {
+export async function getPartnerOrder(ownerOpenId: string, publicCode: string, storeId?: number) {
   const order = await getOrderRecord(publicCode);
   if (!order) return null;
   const stores = await listPartnerStores(ownerOpenId);
-  return stores.some((store) => store.name.trim().toLocaleLowerCase() === order.restaurantName.trim().toLocaleLowerCase()) ? order : null;
+  const selectedStores = storeId === undefined ? stores : stores.filter((store) => store.id === storeId);
+  return selectedStores.some((store) => store.name.trim().toLocaleLowerCase() === order.restaurantName.trim().toLocaleLowerCase()) ? order : null;
 }
 
 export async function getPartnerStore(ownerOpenId: string, storeId: number) {

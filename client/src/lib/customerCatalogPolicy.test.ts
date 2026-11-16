@@ -8,7 +8,7 @@ import { isRestaurantOrderable } from "../../../shared/catalogAvailability";
 import { mapPublicCataloguePayload } from "../../../server/publicCatalogAdapter";
 import { isCustomerVisibleRestaurant } from "./customerCatalogPolicy";
 import { visibleAnnouncements, parsePartnerInformation } from "./customerAnnouncements";
-import { InformationalMenu, KazokuComingSoon } from "../components/KazokuComingSoon";
+import { InformationalMenu, KazokuPartners } from "../components/KazokuPartners";
 const fixture: Restaurant = {
   id: "synthetic-partner", name: "Partner sintético", slug: "synthetic-partner", listingType: "official_partner",
   isActive: true, onboardingStatus: "approved", availabilityStatus: "available", canOrder: true,
@@ -59,7 +59,7 @@ describe("real API Kazoku information, never a checkout target", () => {
   });
   it("renders neutral labels and an information-only button without soon, activation or request promises", () => {
     const onOpen = vi.fn();
-    const element = KazokuComingSoon({ announcements: information, onOpen });
+    const element = KazokuPartners({ announcements: information, onOpen, onOpenRestaurant: vi.fn() });
     const html = renderToStaticMarkup(element);
     expect(html).toContain("Partner PIKI · Xàtiva");
     expect(html).toContain("Partner PIKI · Algemesí");

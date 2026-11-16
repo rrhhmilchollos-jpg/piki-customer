@@ -9,10 +9,10 @@ const breakdown = readFileSync(new URL("../components/CheckoutBreakdown.tsx", im
 describe("customer checkout safety wiring (static regression)", () => {
   it("checks the cash gate before invoking the checkout mutation", () => {
     const submit = home.slice(home.indexOf("const submitOrder = () =>"), home.indexOf("  return (", home.indexOf("const submitOrder = () =>")));
-    expect(submit.indexOf("if (!isCustomerCheckoutMethodEnabled(paymentMethod))")).toBeGreaterThan(-1);
-    expect(submit.indexOf("if (!isCustomerCheckoutMethodEnabled(paymentMethod))")).toBeLessThan(submit.indexOf("checkoutMutation.mutate("));
-    expect(home).toContain('COD_UNAVAILABLE_MESSAGE, Banknote, isCustomerCheckoutMethodEnabled("cash")');
-    expect(home).toContain("checkoutMutation.isPending || !isCustomerCheckoutMethodEnabled(paymentMethod)");
+    expect(submit.indexOf("if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled))")).toBeGreaterThan(-1);
+    expect(submit.indexOf("if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled))")).toBeLessThan(submit.indexOf("checkoutMutation.mutate("));
+    expect(home).toContain('COD_UNAVAILABLE_MESSAGE, Banknote, isCustomerCheckoutMethodEnabled("cash", cashPaymentsEnabled)');
+    expect(home).toContain("checkoutMutation.isPending || !isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled)");
   });
   it("does not celebrate or claim receipt of payment on a success URL", () => {
     const start = home.indexOf('if (params.get("checkout") === "success"');
@@ -29,7 +29,8 @@ describe("customer checkout safety wiring (static regression)", () => {
     expect(branch).toContain('action === "missing_payment_url"');
     expect(branch).toContain("return;");
     expect(branch).not.toContain("setCart([])");
-    expect(home).toContain('paymentPreference: paymentMethod === "bizum" ? "bizum" : paymentMethod === "stripe" ? "card"');
+    expect(home).toContain('paymentMethod: submittedPaymentMethod, paymentPreference: submittedPaymentMethod === "stripe" ? "card"');
+    expect(home).not.toContain('paymentMethod: paymentMethod === "bizum" ? "stripe"');
     expect(home).toContain('window.open(checkoutUrl, "_blank", "noopener,noreferrer")');
     expect(home).toContain("window.location.assign(checkoutUrl)");
   });

@@ -12,7 +12,7 @@ describe("checkout jingle wiring · static regressions (not E2E)", () => {
     const submit = home.slice(home.indexOf("const submitOrder = () =>"), home.indexOf("  return (", home.indexOf("const submitOrder = () =>")));
     const start = submit.indexOf("checkoutJingle.beginPendingFromGesture()");
     expect(start).toBeGreaterThan(submit.indexOf("checkoutMutation.mutate("));
-    for (const guard of ["if (!isCustomerCheckoutMethodEnabled(paymentMethod))", "if (!cartRestaurant || !cart.length)", "if (!quoteReady || checkoutMutation.isPending", "if (!isAuthenticated)", "if (!deliveryLocation)"]) {
+    for (const guard of ["if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled))", "if (!cartRestaurant || !cart.length)", "if (!quoteReady || checkoutMutation.isPending", "if (!isAuthenticated)", "if (!deliveryLocation)"]) {
       expect(submit.indexOf(guard)).toBeGreaterThan(-1);
       expect(submit.indexOf(guard)).toBeLessThan(start);
     }
@@ -56,8 +56,10 @@ describe("checkout jingle wiring · static regressions (not E2E)", () => {
   });
 
   it("does not modify request payload, payments, cash availability, amounts, or add confirmed-payment speech", () => {
-    expect(home).toContain('{ ...quoteInput, address, deliveryLocation, deliveryNote: deliveryNote.trim(), origin: window.location.origin, total, paymentMethod: paymentMethod === "bizum" ? "stripe" : paymentMethod, paymentPreference: paymentMethod === "bizum" ? "bizum" : paymentMethod === "stripe" ? "card" : undefined, expectation: submittedQuote.expectation }');
-    expect(home).toContain('COD_UNAVAILABLE_MESSAGE, Banknote, isCustomerCheckoutMethodEnabled("cash")');
+    expect(home).toContain('{ ...quoteInput, address, deliveryLocation, deliveryNote: deliveryNote.trim(), origin: window.location.origin, total, paymentMethod: submittedPaymentMethod, paymentPreference: submittedPaymentMethod === "stripe" ? "card" : undefined, expectation: submittedQuote.expectation }');
+    expect(home).toContain("COD_UNAVAILABLE_MESSAGE");
+    expect(home).toContain("Banknote");
+    expect(home).toContain('isCustomerCheckoutMethodEnabled("cash", cashPaymentsEnabled)');
     for (const source of [hook, core, lifecycle]) {
       expect(source).not.toMatch(/AbortController|fetch\(|speechSynthesis|SpeechSynthesisUtterance|confirmCardPayment|AudioContext|\.volume\s*=/);
     }

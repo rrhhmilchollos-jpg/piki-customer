@@ -11,6 +11,19 @@ function harness() {
   return { client, store, token(next: string) { token = next; }, dispose() { store.dispose(); client.clear(); } };
 }
 describe("customer account identity isolation without auth network", () => {
+  it("private HTTP 401 latches the rejected session until login/new credentials, never background me", () => {
+    const h = harness(); const oldScope = h.store.scope();
+    const removeItem = vi.fn(); vi.stubGlobal("localStorage", { removeItem });
+    h.store.requireSignIn(); const rejected = h.store.snapshot(); h.store.requireSignIn();
+    expect(h.store.snapshot()).toBe(rejected); expect(h.store.current(oldScope)).toBe(false);
+    h.client.setQueryData(meKey, { id: "A", name: "Background me" });
+    expect(h.store.snapshot()).toContain("blocked");
+    expect(removeItem.mock.calls.every(([key]) => key === "manus-runtime-user-info")).toBe(true);
+    h.token("fresh-login-token"); h.store.checkCredentials();
+    h.client.setQueryData(meKey, { id: "A", name: "Verified login" });
+    expect(h.store.current(h.store.scope())).toBe(true);
+    vi.unstubAllGlobals(); h.dispose();
+  });
   it("shares one store for multiple headers without fetching /me", () => {
     const client = new QueryClient();
     const fetch = vi.spyOn(client, "fetchQuery");

@@ -110,7 +110,7 @@ const basketInput = z.object({
   // Kept only for backward compatible callers; never trusted by the server.
   total: z.number().positive().optional(),
   customerName: z.string().max(160).optional(),
-  paymentMethod: z.enum(["cash", "stripe", "bizum_manual"]).default("stripe"),
+  paymentMethod: z.enum(["cash", "stripe", "bizum", "bizum_manual"]).default("stripe"),
   paymentPreference: z.enum(["card", "bizum"]).optional(),
   scheduledFor: z.string().datetime().optional(),
   origin: z.string().url().optional(),
@@ -328,16 +328,25 @@ export const appRouter = router({
       restaurantId: z.string(),
       items: z.array(z.object({ id: z.string(), quantity: z.number().int().min(1).max(20), selections: z.array(modifierSelectionInput).optional() })).min(1),
       deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).optional(),
-      paymentMethod: z.literal("stripe").default("stripe"),
+      paymentMethod: z.enum(["stripe", "bizum", "cash"]).default("stripe"),
     })).query((): import("../shared/customerQuote").CanonicalOrderQuote => {
       throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "La cotización debe realizarse en la API central de PIKI." });
     }),
     create: publicProcedure.input(basketInput).mutation(async ({ input, ctx }) => {
+      if (input.paymentMethod === "bizum") throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "El checkout Bizum debe realizarse en la API central de PIKI." });
       const { restaurant, quote } = buildOrderQuote(
         input.restaurantId,
         input.items,
         await customerCatalogue(),
       );
+      if (input.paymentMethod === "cash") {
+        if (restaurant.cashPaymentsEnabled !== true) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Este comercio solo acepta pago online." });
+        }
+        if (quote.totalCents > 4_899) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "El efectivo está limitado a 48,99 € por pedido, incluyendo entrega y tasas." });
+        }
+      }
       const code = publicCode();
       const canonicalWritten = await writeCanonicalOrder({ publicCode: code, restaurantId: restaurant.id, customerOpenId: ctx.user?.openId ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending", paymentMethod: input.paymentMethod === "cash" ? "cash" : input.paymentMethod === "bizum_manual" ? "bizum_manual" : "stripe", deliveryLocation: input.deliveryLocation });
       if (!canonicalWritten) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "La API central no está disponible; el pedido no se ha confirmado." });
@@ -347,10 +356,11 @@ export const appRouter = router({
       }
       return { id: stored?.publicCode ?? code, shortOrderNumber: shortOrderNumberFromServerId(stored?.id), restaurant: restaurant.name, eta: restaurant.eta, createdAt: stored?.createdAt?.getTime() ?? Date.now(), status: stored?.status ?? "placed", totalCents: quote.totalCents } as const;
     }),
-    checkout: protectedProcedure.input(basketInput.extend({ expectation: customerQuoteExpectationSchema.optional(), total: z.number().nonnegative().optional() }).refine(input => input.expectation !== undefined || input.total === undefined || input.total > 0, "El total legacy debe ser positivo.")).mutation(async ({ input, ctx }): Promise<{ orderId: string; shortOrderNumber?: string | null; checkoutUrl: string | null; totalCents: number; creditAppliedCents?: number; paymentMethod: "cash" | "bizum_manual" | "stripe"; paymentState: string; cashDueAtDelivery: boolean }> => {
+    checkout: protectedProcedure.input(basketInput.extend({ expectation: customerQuoteExpectationSchema.optional(), total: z.number().nonnegative().optional() }).refine(input => input.expectation !== undefined || input.total === undefined || input.total > 0, "El total legacy debe ser positivo.")).mutation(async ({ input, ctx }): Promise<{ orderId: string; shortOrderNumber?: string | null; checkoutUrl: string | null; totalCents: number; creditAppliedCents?: number; paymentMethod: "cash" | "bizum" | "bizum_manual" | "stripe"; paymentState: string; cashDueAtDelivery: boolean }> => {
       // Type bridge only. This SQL handler cannot validate Render's opaque
       // expectation; do not strip it and silently create a legacy order.
       if (input.expectation !== undefined) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "El checkout cotizado debe realizarse en la API central de PIKI." });
+      if (input.paymentMethod === "bizum") throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "El checkout Bizum debe realizarse en la API central de PIKI." });
       let checkoutOrigin: string;
       try {
         checkoutOrigin = trustedCheckoutOrigin(ctx.req.headers.origin);
@@ -802,13 +812,13 @@ export const appRouter = router({
       assertPartner(ctx.user.role);
       return listPartnerStores(ctx.user.openId);
     }),
-    orders: protectedProcedure.query(async ({ ctx }) => {
+    orders: protectedProcedure.input(z.object({ storeId: z.number().int().positive().optional() }).optional()).query(async ({ input, ctx }) => {
       assertPartner(ctx.user.role);
-      return listPartnerOrders(ctx.user.openId);
+      return listPartnerOrders(ctx.user.openId, input?.storeId);
     }),
-    updateOrder: protectedProcedure.input(z.object({ orderCode: z.string().min(3).max(32), status: z.enum(["accepted", "ready"]), prepMinutes: z.number().int().min(5).max(180).optional() })).mutation(async ({ input, ctx }) => {
+    updateOrder: protectedProcedure.input(z.object({ orderCode: z.string().min(3).max(32), storeId: z.number().int().positive().optional(), status: z.enum(["accepted", "ready"]), prepMinutes: z.number().int().min(5).max(180).optional() })).mutation(async ({ input, ctx }) => {
       assertPartner(ctx.user.role);
-      const order = await getPartnerOrder(ctx.user.openId, input.orderCode);
+      const order = await getPartnerOrder(ctx.user.openId, input.orderCode, input.storeId);
       if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Este pedido no pertenece a ninguno de tus establecimientos." });
       if (order.status === input.status) return order;
       if (!isOrderTransitionAllowed("partner", order.status as OrderState, input.status as OrderState)) {

@@ -8,7 +8,13 @@ export default {
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "client/src") } },
   test: {
     environment: "node",
-    include: ["client/src/pages/JoinPiki.test.tsx"],
+    include: [
+      "client/src/pages/JoinPiki*.test.tsx",
+      "client/src/pages/join-i18n/*.test.ts",
+      "client/src/lib/recruitmentAreas.test.ts",
+      "client/src/lib/publicLeadReceipt.test.ts",
+      "client/src/lib/localization.test.ts",
+    ],
     fileParallelism: false,
   },
 };
