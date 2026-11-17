@@ -7,16 +7,40 @@ export type MenuAllergens = string[] | null;
 export const PENDING_ALLERGEN_INFORMATION =
   "Información de alérgenos pendiente: consulta con el restaurante antes de pedir.";
 
-/**
- * Preserve declared names, order and duplicates exactly, without inferring from
- * descriptions, ingredients, categories or modifiers. Missing/invalid data is
- * unknown, never an invented empty declaration or a partially filtered list.
- */
+export const MENU_ALLERGENS = [
+  { code: "gluten", label: "Cereales con gluten", aliases: ["gluten", "cereales con gluten", "wheat", "cereals containing gluten"] },
+  { code: "crustaceos", label: "Crustáceos", aliases: ["crustaceos", "crustaceans", "shrimp", "prawns"] },
+  { code: "huevo", label: "Huevos", aliases: ["huevo", "huevos", "egg", "eggs"] },
+  { code: "pescado", label: "Pescado", aliases: ["pescado", "fish"] },
+  { code: "cacahuete", label: "Cacahuetes", aliases: ["cacahuete", "cacahuetes", "peanut", "peanuts", "groundnut"] },
+  { code: "soja", label: "Soja", aliases: ["soja", "soya", "soy", "soybean", "soybeans"] },
+  { code: "leche", label: "Leche y derivados", aliases: ["leche", "lacteo", "lacteos", "milk", "dairy"] },
+  { code: "frutos_de_cascara", label: "Frutos de cáscara", aliases: ["frutos de cascara", "tree nuts", "almond", "almonds", "hazelnut", "walnut", "cashew", "pistachio"] },
+  { code: "apio", label: "Apio", aliases: ["apio", "celery"] },
+  { code: "mostaza", label: "Mostaza", aliases: ["mostaza", "mustard"] },
+  { code: "sesamo", label: "Sésamo", aliases: ["sesamo", "sesame", "sesame seeds"] },
+  { code: "sulfitos", label: "Dióxido de azufre y sulfitos", aliases: ["sulfitos", "sulfites", "sulphites", "sulfur dioxide", "sulphur dioxide", "dioxido de azufre"] },
+  { code: "altramuces", label: "Altramuces", aliases: ["altramuz", "altramuces", "lupin", "lupins"] },
+  { code: "moluscos", label: "Moluscos", aliases: ["molusco", "moluscos", "mollusc", "molluscs", "mollusk", "mollusks", "squid", "octopus", "clams", "mussels", "oysters"] },
+] as const;
+
+export type MenuAllergenCode = (typeof MENU_ALLERGENS)[number]["code"];
+
+function allergenKey(value: string): string {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+}
+
+const allergenCodeByAlias = new Map<string, MenuAllergenCode>(
+  MENU_ALLERGENS.flatMap(({ code, aliases }) => [code, ...aliases].map(alias => [allergenKey(alias), code] as const)),
+);
+
+export function menuAllergenCode(value: unknown): MenuAllergenCode | null {
+  return typeof value === "string" ? allergenCodeByAlias.get(allergenKey(value)) ?? null : null;
+}
+
+/** Preserve declared names, order and duplicates; malformed/missing data stays unknown. */
 export function normalizeMenuAllergens(value: unknown): MenuAllergens {
-  if (
-    !Array.isArray(value) ||
-    !value.every(name => typeof name === "string" && name.trim().length > 0)
-  ) {
+  if (!Array.isArray(value) || !value.every(name => typeof name === "string" && name.trim().length > 0)) {
     return null;
   }
   return [...value];

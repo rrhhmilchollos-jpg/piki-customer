@@ -35,9 +35,24 @@ describe("ProductAllergens · React SSR", () => {
   it("shows only the restaurant's exact declared legacy names", () => {
     const html = renderToStaticMarkup(createElement(ProductAllergens, { allergens: ["Leche", "Gluten", "SÉSAMO", "Leche"] }));
     expect(html).toContain("Alérgenos declarados:");
-    expect(html).toContain("Leche · Gluten · SÉSAMO · Leche");
+    expect(html).toContain("Leche");
+    expect(html).toContain("Gluten");
+    expect(html).toContain("SÉSAMO");
+    expect(html).toContain(" · ");
+    expect(html).toContain('data-allergen-code="leche"');
+    expect(html).toContain('data-allergen-code="gluten"');
     expect(html).not.toContain(PENDING_ALLERGEN_INFORMATION);
     expect(html).not.toMatch(/sin alérgenos|Puede contener trazas/i);
+  });
+  it("renders canonical PIKI codes with the corresponding accessible symbols and labels", () => {
+    const html = renderToStaticMarkup(createElement(ProductAllergens, { allergens: ["gluten", "soja", "moluscos"] }));
+    expect(html).toContain("Cereales con gluten");
+    expect(html).toContain("Soja");
+    expect(html).toContain("Moluscos");
+    expect(html).toContain('data-allergen-code="gluten"');
+    expect(html).toContain('data-allergen-code="soja"');
+    expect(html).toContain('data-allergen-code="moluscos"');
+    expect(html.match(/<svg/g)?.length).toBe(3);
   });
   it("escapes declarations as text rather than interpreting restaurant strings as HTML", () => {
     const html = renderToStaticMarkup(createElement(ProductAllergens, { allergens: ["<script>declaración</script>"] }));
@@ -76,7 +91,9 @@ describe("ProductCustomizer · SSR with portal placement stub only", () => {
   });
   it("preserves declared legacy arrays in the actual customizer", () => {
     const html = render({ ...base, modifierGroups, allergens: ["Leche", "Sésamo"] });
-    expect(html).toContain("Leche · Sésamo");
+    expect(html).toContain("Leche");
+    expect(html).toContain("Sésamo");
+    expect(html).toContain(" · ");
     expect(html).not.toContain(PENDING_ALLERGEN_INFORMATION);
   });
   it("preserves contractual max3/min2 on partial pause without auto-selecting requirements", () => {
