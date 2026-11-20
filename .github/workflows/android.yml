@@ -4,11 +4,11 @@ name: Android AAB release
 # x86_64 aapt2, so this cannot run on an ARM machine.
 #
 # Secrets, all optional:
-#   FIREBASE_GOOGLE_SERVICES_JSON  google-services.json (push notifications)
-#   ANDROID_KEYSTORE_BASE64        base64 of the upload .jks
-#   ANDROID_KEYSTORE_PASSWORD      store password
-#   ANDROID_KEY_ALIAS              key alias
-#   ANDROID_KEY_PASSWORD           key password
+#   PIKI_RELEASE_TEMP_FIREBASE_JSON  one-time Firebase config for release build
+#   PIKI_RELEASE_TEMP_KEYSTORE_B64   one-time upload .jks, base64 encoded
+#   PIKI_RELEASE_TEMP_STORE_PASSWORD one-time store password
+#   PIKI_RELEASE_TEMP_KEY_ALIAS      one-time key alias
+#   PIKI_RELEASE_TEMP_KEY_PASSWORD   one-time key password
 #   PLAY_SERVICE_ACCOUNT_JSON      only needed to publish automatically
 #
 # Without the keystore the bundle is built unsigned and uploaded as an artifact
@@ -54,7 +54,7 @@ jobs:
 
       - name: Configure Firebase Android
         env:
-          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+          FIREBASE_GOOGLE_SERVICES_JSON: ${{ secrets.PIKI_RELEASE_TEMP_FIREBASE_JSON }}
         run: |
           if [ -z "$FIREBASE_GOOGLE_SERVICES_JSON" ]; then
             echo "::warning::FIREBASE_GOOGLE_SERVICES_JSON no configurado: se compila sin notificaciones push nativas."
@@ -72,7 +72,7 @@ jobs:
 
       - name: Restore upload keystore
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64: ${{ secrets.PIKI_RELEASE_TEMP_KEYSTORE_B64 }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
             echo "::warning::Sin ANDROID_KEYSTORE_BASE64 el AAB saldrá sin firmar."
@@ -126,10 +126,10 @@ jobs:
 
       - name: Build release bundle
         env:
-          PIKI_SIGNING_STORE_FILE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && format('{0}/upload.jks', runner.temp) || '' }}
-          PIKI_SIGNING_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          PIKI_SIGNING_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          PIKI_SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          PIKI_SIGNING_STORE_FILE: ${{ secrets.PIKI_RELEASE_TEMP_KEYSTORE_B64 != '' && format('{0}/upload.jks', runner.temp) || '' }}
+          PIKI_SIGNING_STORE_PASSWORD: ${{ secrets.PIKI_RELEASE_TEMP_STORE_PASSWORD }}
+          PIKI_SIGNING_KEY_ALIAS: ${{ secrets.PIKI_RELEASE_TEMP_KEY_ALIAS }}
+          PIKI_SIGNING_KEY_PASSWORD: ${{ secrets.PIKI_RELEASE_TEMP_KEY_PASSWORD }}
         run: ./android/gradlew -p android bundleRelease --no-daemon
 
       - name: Verify bundle
