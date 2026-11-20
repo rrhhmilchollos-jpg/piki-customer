@@ -43,7 +43,7 @@ on:
         default: "completed"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   android:
@@ -170,6 +170,18 @@ jobs:
             ${{ runner.temp }}/aab.sha256
           retention-days: 30
           if-no-files-found: error
+
+      - name: Stage bundle in private draft for one-time transfer
+        if: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="temporary-customer-aab-${GITHUB_RUN_ID}"
+          gh release create "$TAG" android/app/build/outputs/bundle/release/app-release.aab \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Temporary Piki Customer AAB transfer ${GITHUB_RUN_ID}" \
+            --notes "Private temporary transfer artifact. Delete this draft and tag after local signing." \
+            --draft --target "$GITHUB_SHA"
 
       - name: Play credentials preflight
         if: ${{ inputs.publish }}
