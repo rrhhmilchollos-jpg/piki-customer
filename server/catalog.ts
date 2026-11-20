@@ -595,6 +595,24 @@ function toCents(amount: number) {
   return Math.round(amount * 100);
 }
 
+function scheduledTimeWithinOpeningHours(restaurant: Restaurant, scheduledFor: Date) {
+  const hours = restaurant.partnerProfile?.openingHours;
+  if (!hours) return false;
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", weekday: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(scheduledFor);
+  const weekday = parts.find(part => part.type === "weekday")?.value.toLocaleLowerCase("en-GB");
+  const minute = Number(parts.find(part => part.type === "hour")?.value || 0) * 60 + Number(parts.find(part => part.type === "minute")?.value || 0);
+  const aliases: Record<string, string[]> = { monday: ["lunes", "monday"], tuesday: ["martes", "tuesday"], wednesday: ["miércoles", "miercoles", "wednesday"], thursday: ["jueves", "thursday"], friday: ["viernes", "friday"], saturday: ["sábado", "sabado", "saturday"], sunday: ["domingo", "sunday"] };
+  const day = Object.entries(hours).find(([key]) => aliases[weekday || ""]?.includes(key.toLocaleLowerCase("es-ES")))?.[1];
+  if (!day) return false;
+  const ranges = [day.morning, day.afternoon, day.evening, day].filter((slot, index, all) => slot && !slot.closed && slot.open && slot.close && all.indexOf(slot) === index);
+  return ranges.some(range => {
+    if (!range?.open || !range.close) return false;
+    const open = Number(range.open.slice(0, 2)) * 60 + Number(range.open.slice(3, 5));
+    const close = Number(range.close.slice(0, 2)) * 60 + Number(range.close.slice(3, 5));
+    return open <= close ? minute >= open && minute < close : minute >= open || minute < close;
+  });
+}
+
 function resolveSelections(
   item: MenuItem,
   selections: ModifierSelection[] = []
@@ -658,11 +676,15 @@ export function buildOrderQuote(
   restaurantId: string,
   items: CheckoutLine[],
   catalogue: Restaurant[] = restaurants,
+  scheduledFor?: Date,
 ): { restaurant: Restaurant; quote: OrderQuote } {
   const restaurant = findRestaurant(restaurantId, catalogue);
   if (!restaurant) throw new Error("Restaurante no encontrado");
-  if (!isRestaurantOrderable(restaurant))
-    throw new Error("Este establecimiento estará disponible muy pronto.");
+  if (!isRestaurantOrderable(restaurant)) {
+    if (!scheduledFor || !Number.isFinite(scheduledFor.getTime()) || scheduledFor.getTime() <= Date.now() || !scheduledTimeWithinOpeningHours(restaurant, scheduledFor)) throw new Error("Selecciona una franja futura dentro del horario del establecimiento.");
+    const schedule = restaurant.partnerProfile?.openingHours;
+    if (!schedule) throw new Error("Este establecimiento no tiene un horario programable publicado.");
+  }
   if (typeof restaurant.fee !== "number" || !Number.isFinite(restaurant.fee))
     throw new Error("El coste de entrega de este establecimiento no está disponible.");
   if (!items.length) throw new Error("La cesta está vacía");

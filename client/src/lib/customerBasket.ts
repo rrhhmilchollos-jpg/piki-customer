@@ -21,7 +21,7 @@ export function addBasketItem(current: CustomerBasket, restaurant: Restaurant, i
   const canonicalItem = restaurant.menu.find(p => p.id === item.id);
   if (!canonicalItem) return current;
   item = canonicalItem;
-  if (!isRestaurantOrderable(restaurant) || item.available === false || !selectionsAreValid(item, selections) || !Number.isInteger(quantity) || quantity < 1 || quantity > 20 || !Number.isFinite(item.price) || item.price < 0) return current;
+  if ((restaurant.availabilityStatus !== undefined && restaurant.availabilityStatus !== "available") || restaurant.canOrder === false || item.available === false || !selectionsAreValid(item, selections) || !Number.isInteger(quantity) || quantity < 1 || quantity > 20 || !Number.isFinite(item.price) || item.price < 0) return current;
   const key = selectionKey(item.id, selections);
   const line: CartLine = { key, item, selections: normaliseSelections(selections), quantity, unitPrice: getMenuItemUnitPrice(item, selections) };
   const lines = current.restaurant?.id === restaurant.id ? current.lines : [];
@@ -37,7 +37,7 @@ export function changeBasketQuantity(current: CustomerBasket, key: string, quant
 export function reconcileBasket(current: CustomerBasket, published: readonly Restaurant[]): CustomerBasket {
   if (!current.restaurant || !current.lines.length) return current.lines.length ? emptyBasket : current;
   const restaurant = published.find(p => p.id === current.restaurant!.id);
-  if (!restaurant || !isRestaurantOrderable(restaurant)) return { ...current, restaurant: restaurant || current.restaurant, invalidReason: "El comercio ya no admite pedidos. Revisa o vacía tu cesta." };
+  if (!restaurant || (restaurant.availabilityStatus !== undefined && restaurant.availabilityStatus !== "available") || restaurant.canOrder === false) return { ...current, restaurant: restaurant || current.restaurant, invalidReason: "El comercio ya no está disponible. Revisa o vacía tu cesta." };
   let invalidReason: string | undefined;
   const lines = current.lines.map(line => {
     const item = restaurant.menu.find(p => p.id === line.item.id && p.available !== false);
@@ -53,6 +53,6 @@ export function reconcileBasket(current: CustomerBasket, published: readonly Res
   return { restaurant, lines, invalidReason };
 }
 export const basketSubtotalCents = (basket: CustomerBasket) => basket.lines.reduce((sum, line) => sum + Math.round(line.unitPrice * 100) * line.quantity, 0);
-export function basketQuoteInput(basket: CustomerBasket, deliveryLocation: { latitude: number; longitude: number } | null, paymentMethod: CanonicalCustomerPaymentMethod | null = selectCustomerPaymentMethod(basket.restaurant, "stripe")) {
-  return { restaurantId: basket.restaurant?.id || "", items: basket.lines.map(p => ({ id: p.item.id, quantity: p.quantity, selections: normaliseSelections(p.selections) })), ...(deliveryLocation ? { deliveryLocation } : {}), ...(paymentMethod ? { paymentMethod } : {}) };
+export function basketQuoteInput(basket: CustomerBasket, deliveryLocation: { latitude: number; longitude: number } | null, paymentMethod: CanonicalCustomerPaymentMethod | null = selectCustomerPaymentMethod(basket.restaurant, "stripe"), scheduledFor?: string | null) {
+  return { restaurantId: basket.restaurant?.id || "", items: basket.lines.map(p => ({ id: p.item.id, quantity: p.quantity, selections: normaliseSelections(p.selections) })), ...(deliveryLocation ? { deliveryLocation } : {}), ...(paymentMethod ? { paymentMethod } : {}), ...(scheduledFor ? { scheduledFor } : {}) };
 }

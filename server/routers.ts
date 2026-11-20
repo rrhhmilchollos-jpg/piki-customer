@@ -329,6 +329,7 @@ export const appRouter = router({
       items: z.array(z.object({ id: z.string(), quantity: z.number().int().min(1).max(20), selections: z.array(modifierSelectionInput).optional() })).min(1),
       deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).optional(),
       paymentMethod: z.enum(["stripe", "bizum", "cash"]).default("stripe"),
+      scheduledFor: z.string().datetime().optional(),
     })).query((): import("../shared/customerQuote").CanonicalOrderQuote => {
       throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "La cotización debe realizarse en la API central de PIKI." });
     }),
@@ -378,6 +379,7 @@ export const appRouter = router({
         input.restaurantId,
         input.items,
         await customerCatalogue(),
+        input.scheduledFor ? new Date(input.scheduledFor) : undefined,
       );
       const quote = referralRewardApplied ? { ...baseQuote, deliveryCents: 0, totalCents: baseQuote.totalCents - baseQuote.deliveryCents } : baseQuote;
       if (input.paymentMethod === "cash") {

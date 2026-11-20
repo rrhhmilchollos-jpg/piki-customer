@@ -176,6 +176,27 @@ function publishedHoursLabel(restaurant: Restaurant): string | null {
   return ranges.length ? `Horario hoy · ${ranges.join(" · ")}` : null;
 }
 
+function nextOpeningSlots(restaurant: Restaurant) {
+  const hours = restaurant.partnerProfile?.openingHours;
+  if (!hours) return [] as Array<{ value: string; label: string }>;
+  const names = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+  const slots: Array<{ value: string; label: string }> = [];
+  for (let offset = 0; offset < 8 && slots.length < 6; offset += 1) {
+    const date = new Date(); date.setHours(0, 0, 0, 0); date.setDate(date.getDate() + offset);
+    const day = Object.entries(hours).find(([key]) => key.toLocaleLowerCase("es-ES") === names[date.getDay()])?.[1];
+    if (!day) continue;
+    const ranges = [day.morning, day.afternoon, day.evening, day].filter((slot, index, all) => slot && !slot.closed && slot.open && slot.close && all.indexOf(slot) === index);
+    for (const range of ranges) {
+      if (!range?.open || !range.close) continue;
+      const value = new Date(date.getFullYear(), date.getMonth(), date.getDate(), Number(range.open.slice(0, 2)), Number(range.open.slice(3, 5))).toISOString();
+      if (new Date(value).getTime() <= Date.now() + 30 * 60_000) continue;
+      slots.push({ value, label: `${date.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" })} · ${range.open}–${range.close}` });
+      if (slots.length >= 6) break;
+    }
+  }
+  return slots;
+}
+
 function getFreshPrecisePosition(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
     let attempts = 0;
@@ -312,6 +333,7 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
+  const [scheduledFor, setScheduledFor] = useState<string | null>(null);
   const [restaurantInfoOpen, setRestaurantInfoOpen] = useState(false);
   const [basket, setBasket] = useState<CustomerBasket>(emptyBasket);
   const cartRestaurant = basket.restaurant;
@@ -635,8 +657,9 @@ export default function Home() {
   const allowedPaymentMethods = customerAllowedPaymentMethods(paymentRestaurant);
   const effectivePaymentMethod = selectCustomerPaymentMethod(paymentRestaurant, paymentMethod);
   // Derive synchronously: do not send a card quote while the selection effect settles.
-  const quoteInput = useMemo(() => basketQuoteInput(basket, deliveryLocation, effectivePaymentMethod), [basket, deliveryLocation, effectivePaymentMethod]);
-  const basketValid = Boolean(effectivePaymentMethod && cartRestaurant && cart.length && !catalogError && reconciled && !reconciled.invalidReason && basketSubtotalCents(reconciled) === subtotalCents && isRestaurantOrderable(cartRestaurant));
+  const baseQuoteInput = useMemo(() => basketQuoteInput(basket, deliveryLocation, effectivePaymentMethod), [basket, deliveryLocation, effectivePaymentMethod]);
+  const quoteInput = useMemo(() => scheduledFor ? { ...baseQuoteInput, scheduledFor } : baseQuoteInput, [baseQuoteInput, scheduledFor]);
+  const basketValid = Boolean(effectivePaymentMethod && cartRestaurant && cartRestaurant.availabilityStatus === "available" && cart.length && !catalogError && reconciled && !reconciled.invalidReason && basketSubtotalCents(reconciled) === subtotalCents && (isRestaurantOrderable(cartRestaurant) || Boolean(scheduledFor)));
   const quoteQuery = useCustomerOrderQuote(quoteInput, basketValid);
   useEffect(() => { if (basketValid && catalogUpdatedAt > quoteQuery.dataUpdatedAt) void quoteQuery.refetch(); }, [catalogUpdatedAt, basketValid]);
   const quoteReady = quoteReadyForCheckout({ quote: quoteQuery.data, subtotalCents, hasDeliveryLocation: Boolean(deliveryLocation), basketValid, fetching: quoteQuery.isFetching, error: quoteQuery.isError, dataUpdatedAt: quoteQuery.dataUpdatedAt, catalogUpdatedAt, now: Date.now() });
@@ -735,14 +758,14 @@ export default function Home() {
     quantity = 1,
     silent = false
   ) => {
-    if (!isRestaurantOrderable(restaurant)) {
+    if (restaurant.availabilityStatus !== "available" || (!isRestaurantOrderable(restaurant) && !scheduledFor)) {
       setCustomizing(null);
-      toast.error(restaurantUnavailableMessage(restaurant));
+      toast.error("Selecciona una franja de apertura para programar el pedido.");
       return;
     }
     const currentRestaurant = publishedRestaurants?.find(r => r.id === restaurant.id);
     const currentItem = currentRestaurant?.menu.find(p => p.id === item.id);
-    if (!currentRestaurant || !isMenuItemOrderable(currentItem) || catalogError || !isRestaurantOrderable(currentRestaurant)) { toast.error("Actualiza la carta antes de añadir productos."); return; }
+    if (!currentRestaurant || currentRestaurant.availabilityStatus !== "available" || !isMenuItemOrderable(currentItem) || catalogError || (!isRestaurantOrderable(currentRestaurant) && !scheduledFor)) { toast.error("Actualiza la carta o selecciona una franja antes de añadir productos."); return; }
     if (!selectionsAreValid(currentItem, selections)) { toast.error("Las opciones del producto han cambiado. Revisa la carta antes de añadirlo."); return; }
     setBasket(current => addBasketItem(current, currentRestaurant, currentItem, selections, quantity));
     if (cartRestaurant && cartRestaurant.id !== restaurant.id) toast("Hemos iniciado una nueva cesta", { description: `Tu pedido ahora será de ${restaurant.name}.` });
@@ -761,6 +784,11 @@ export default function Home() {
       return;
     }
     if (!cartRestaurant || !cart.length) return;
+    if (cartRestaurant?.isOpen === false && !scheduledFor) {
+      toast.error("Selecciona una franja de apertura", { description: "Este comercio está cerrado y el pedido debe programarse." });
+      setSelectedRestaurant(cartRestaurant);
+      return;
+    }
     const submittedPaymentMethod = quoteInput.paymentMethod;
     if (!submittedPaymentMethod || submittedPaymentMethod !== paymentMethod || !allowedPaymentMethods.includes(submittedPaymentMethod)) {
       toast.error("Revisa el método de pago", { description: "Selecciona uno de los métodos publicados para este comercio y actualiza la cotización." });
@@ -984,8 +1012,7 @@ export default function Home() {
       <div className="fixed bottom-0 left-0 right-0 z-20 border-t border-[#e8ded4] bg-[#FFFDF5]/95 px-4 py-3 backdrop-blur lg:hidden"><div className="flex gap-2 rounded-xl bg-[#171715] p-1.5 text-white shadow-lg"><button onClick={() => setCartOpen(true)} className="flex min-w-0 flex-1 items-center justify-between rounded-lg px-3 py-2.5 text-left transition hover:bg-white/10"><span className="flex min-w-0 items-center gap-2 text-sm font-bold"><ShoppingBag className="h-4 w-4 shrink-0" /><span className="truncate">{cartCount ? `${cartCount} en tu cesta` : "Tu cesta está vacía"}</span></span><span className="ml-2 shrink-0 text-sm font-extrabold">{cartCount ? (quoteReady ? money.format(total) : "Pendiente de cotización") : "Ver cesta"}</span></button>{!isAuthenticated && <button onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#FFD72E] px-3 py-2.5 text-sm font-extrabold text-[#171715] transition hover:bg-[#ffe46a]" aria-label="Iniciar sesión"><LogIn className="h-4 w-4" /><span className="hidden xs:inline">Acceder</span></button>}</div></div>
 
       {selectedAnnouncement && <AnnouncementDetail announcement={selectedAnnouncement} onClose={() => setSelectedAnnouncementSlug(null)} />}
-      {selectedRestaurant && isCustomerVisibleRestaurant(selectedRestaurant) && !isRestaurantOrderable(selectedRestaurant) && <RestaurantInfoModal restaurant={selectedRestaurant} onClose={() => { setSelectedRestaurant(null); setRestaurantInfoOpen(false); }} />}
-      {selectedRestaurant && isCustomerVisibleRestaurant(selectedRestaurant) && isRestaurantOrderable(selectedRestaurant) && (
+      {selectedRestaurant && isCustomerVisibleRestaurant(selectedRestaurant) && (
         <div
           className="fixed inset-0 z-40 flex items-center justify-center bg-[#171715]/45 p-0 backdrop-blur-sm sm:p-4"
           onMouseDown={() => setSelectedRestaurant(null)}
@@ -1044,6 +1071,7 @@ export default function Home() {
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-7">
+              {!isRestaurantOrderable(selectedRestaurant) && <div className="mb-5 rounded-2xl border border-[#eadfce] bg-[#fff8d9] p-4"><p className="text-sm font-extrabold">Cerrado ahora · consulta la carta completa</p><p className="mt-1 text-sm text-[#68746a]">Elige una franja de apertura para programar tu pedido. No se enviará al dispatch antes de esa hora.</p><label className="mt-3 block text-sm font-bold">Programar pedido<select value={scheduledFor ?? ""} onChange={event => setScheduledFor(event.target.value || null)} className="mt-2 w-full rounded-xl border border-[#e5dbd0] bg-white px-3 py-3 text-sm font-bold"><option value="">Selecciona una franja</option>{nextOpeningSlots(selectedRestaurant).map(slot => <option key={slot.value} value={slot.value}>{slot.label}</option>)}</select></label></div>}
               <div className="flex items-start justify-between gap-4">
                 {selectedRestaurant.tagline && (
                   <p className="max-w-2xl text-sm leading-relaxed text-[#647166] sm:text-base">
@@ -1117,8 +1145,8 @@ export default function Home() {
                             </div>
                             {hasCustomisation ? (
                               <button
-                                disabled={!isMenuItemOrderable(item)}
-                                onClick={() => { if (isMenuItemOrderable(item)) setCustomizing({ restaurant: selectedRestaurant, item }); }}
+                                disabled={!isMenuItemOrderable(item) || (!isRestaurantOrderable(selectedRestaurant) && !scheduledFor)}
+                                onClick={() => { if (isMenuItemOrderable(item) && (isRestaurantOrderable(selectedRestaurant) || scheduledFor)) setCustomizing({ restaurant: selectedRestaurant, item }); }}
                                 className="flex shrink-0 self-center items-center gap-1.5 rounded-xl bg-[#171715] px-3 py-2.5 text-xs font-extrabold text-white transition hover:bg-black active:scale-95"
                                 aria-label={`Personalizar y añadir ${item.name}`}
                               >
@@ -1133,6 +1161,7 @@ export default function Home() {
                               </div>
                             ) : (
                               <button
+                                disabled={!isMenuItemOrderable(item) || (!isRestaurantOrderable(selectedRestaurant) && !scheduledFor)}
                                 onClick={() => addItem(selectedRestaurant, item, [], 1, true)}
                                 className="grid h-9 w-9 shrink-0 self-center place-items-center rounded-full bg-[#FFD72E] text-[#171715] shadow-sm transition hover:bg-[#E8C600] active:scale-95"
                                 aria-label={`Añadir ${item.name}`}
@@ -1179,7 +1208,7 @@ export default function Home() {
           />
       )}
 
-      {restaurantInfoOpen && selectedRestaurant && isRestaurantOrderable(selectedRestaurant) && (
+      {restaurantInfoOpen && selectedRestaurant && (
         <RestaurantInfoModal
           restaurant={selectedRestaurant}
           onClose={() => setRestaurantInfoOpen(false)}
