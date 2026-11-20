@@ -12,7 +12,10 @@ import android.media.RingtoneManager
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 
-private const val ALERT_CHANNEL = "piki_new_orders"
+// Android no permite cambiar el sonido de un NotificationChannel ya creado.
+// Versionamos el canal para que las instalaciones que conservaron el canal
+// anterior (posiblemente silencioso) reciban la configuración sonora nueva.
+private const val ALERT_CHANNEL = "piki_new_orders_v2"
 private const val ALERT_NOTIFICATION_ID = 301
 
 data class PartnerOrderAlert(val orderCode: String, val restaurant: String, val customerName: String)
