@@ -34,8 +34,9 @@ describe("customer checkout safety wiring (static regression)", () => {
     expect(home).toContain('window.open(checkoutUrl, "_blank", "noopener,noreferrer")');
     expect(home).toContain("window.location.assign(checkoutUrl)");
   });
-  it("legacy COD notice never creates an intent or claims authorization", () => {
-    expect(cod).toContain("COD_UNAVAILABLE_MESSAGE");
+  it("COD status is informational and never creates or confirms a client-side intent", () => {
+    expect(cod).toContain("servidor está comprobando");
+    expect(cod).toContain("No repitas el pedido");
     expect(cod).not.toContain("fetch(");
     expect(cod).not.toContain("loadStripe");
     expect(cod).not.toContain("confirmCardPayment");

@@ -41,6 +41,7 @@ describe("canonical restaurant payment capabilities (offline)", () => {
   it("cash stays blocked even if the API lists cash; no guarantee bypass", () => {
     expect(customerCheckoutMethods({ allowedPaymentMethods: ["cash"] })).toEqual([]);
     expect(checkoutResponseAction("cash", null, "authorized")).toBe("blocked");
+    expect(checkoutResponseAction("cash", "https://checkout.stripe.invalid/test", "pending", true)).toBe("open_payment");
   });
   it("requires server pending_bizum_confirmation before a URL-less Bizum request", () => {
     expect(checkoutResponseAction("bizum", null, "pending_bizum_confirmation")).toBe("manual_request");

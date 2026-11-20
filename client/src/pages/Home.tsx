@@ -788,7 +788,7 @@ export default function Home() {
             toast.error("El importe ha cambiado", { description: "No se abrirá el pago con un importe distinto de la cotización revisada. Conservamos tu cesta; revisa Mis pedidos o contacta con soporte antes de repetir la solicitud." });
             return;
           }
-          const action = checkoutResponseAction(submittedPaymentMethod, checkoutUrl, response.paymentMethod === "bizum" ? response.paymentState : undefined);
+          const action = checkoutResponseAction(submittedPaymentMethod, checkoutUrl, response.paymentMethod === "bizum" ? response.paymentState : undefined, cashPaymentsEnabled);
           if (action === "blocked" || action === "missing_payment_url") {
             toast.error("Pago no iniciado", { description: "No se recibió una URL de pago válida. No se ha confirmado el pago ni se ha vaciado tu cesta. Revisa Mis pedidos o soporte antes de reintentar; el servidor podría haber creado el pedido." });
             return;
@@ -803,7 +803,7 @@ export default function Home() {
           if (!checkoutUrl) return;
           const opened = window.open(checkoutUrl, "_blank", "noopener,noreferrer");
           if (!opened) window.location.assign(checkoutUrl);
-          toast.success("Abriendo pago seguro", { description: "Tu pedido queda reservado hasta que Stripe confirme el pago." });
+          toast.success(submittedPaymentMethod === "cash" ? "Abriendo verificación segura" : "Abriendo pago seguro", { description: submittedPaymentMethod === "cash" ? "Stripe verificará una retención temporal en la tarjeta; no se cobrará ahora. Pagarás en efectivo al Rider al recibir." : "Tu pedido queda reservado hasta que Stripe confirme el pago." });
         },
         onError: (error) => toast.error("No se pudo iniciar el pago", { description: error.message || "No podemos comprobar si el servidor creó el pedido. Revisa Mis pedidos o soporte antes de reintentarlo." }),
       },

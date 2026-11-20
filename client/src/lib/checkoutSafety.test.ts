@@ -11,11 +11,15 @@ describe("customer COD safety gate", () => {
   it("blocks cash without any restaurant flag or local total bypass", () => {
     expect(isCustomerCheckoutMethodEnabled("cash")).toBe(false);
     expect(isCustomerCheckoutMethodEnabled("cash", true)).toBe(true);
-    expect(COD_UNAVAILABLE_MESSAGE).toContain("temporalmente deshabilitado");
-    expect(COD_UNAVAILABLE_MESSAGE).toContain("garantía con tarjeta");
+    expect(COD_UNAVAILABLE_MESSAGE).toContain("temporalmente");
+    expect(COD_UNAVAILABLE_MESSAGE).not.toContain("15");
   });
   it.each([null, undefined, "", "https://checkout.stripe.invalid/test"])("does not confirm cash even with response URL %s", (url) => {
     expect(checkoutResponseAction("cash", url)).toBe("blocked");
+  });
+  it("opens only the server-provided hosted Checkout URL for enabled cash", () => {
+    expect(checkoutResponseAction("cash", null, "pending", true)).toBe("missing_payment_url");
+    expect(checkoutResponseAction("cash", "https://checkout.stripe.invalid/test", "pending", true)).toBe("open_payment");
   });
   it.each(["stripe", "bizum"] as const)("preserves the online %s route only with a payment URL", (method) => {
     expect(isCustomerCheckoutMethodEnabled(method)).toBe(true);
@@ -48,5 +52,9 @@ describe("checkout return is not payment evidence", () => {
   it.each(["failed", "cancelled", "refunded"])("does not mark %s as a valid payment", (state) => {
     expect(hasVerifiedPayment(state)).toBe(false);
     expect(checkoutPaymentMessage(state).title).not.toBe("Pago confirmado por el servidor");
+  });
+  it("explains an expired Checkout without claiming payment", () => {
+    expect(checkoutPaymentMessage("expired").title).toBe("Pago caducado");
+    expect(hasVerifiedPayment("expired")).toBe(false);
   });
 });

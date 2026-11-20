@@ -1,8 +1,8 @@
 export type CustomerCheckoutMethod = "cash" | "stripe" | "bizum" | "bizum_manual";
 
-/** Fail closed until the canonical COD authorization/3DS flow is integrated. */
+/** Generic message for the global operations switch; never disclose the Bizum history rule. */
 export const COD_UNAVAILABLE_MESSAGE =
-  "El pago en efectivo está temporalmente deshabilitado: requiere una garantía con tarjeta y verificación bancaria que aún no están integradas de forma segura. Selecciona tarjeta para continuar.";
+  "El pago en efectivo al Rider no está disponible temporalmente. Selecciona otro método de pago.";
 
 export function isCustomerCheckoutMethodEnabled(method: CustomerCheckoutMethod, cashPaymentsEnabled = false): boolean {
   return method !== "cash" || cashPaymentsEnabled;
@@ -13,8 +13,9 @@ export function checkoutResponseAction(
   method: CustomerCheckoutMethod,
   checkoutUrl: string | null | undefined,
   paymentState?: string,
+  cashPaymentsEnabled = false,
 ): "blocked" | "manual_request" | "open_payment" | "missing_payment_url" {
-  if (!isCustomerCheckoutMethodEnabled(method)) return "blocked";
+  if (!isCustomerCheckoutMethodEnabled(method, cashPaymentsEnabled)) return "blocked";
   if (method === "bizum_manual") return "manual_request";
   if (method === "bizum" && paymentState === "pending_bizum_confirmation" && !checkoutUrl) return "manual_request";
   return checkoutUrl ? "open_payment" : "missing_payment_url";
@@ -37,6 +38,9 @@ export function checkoutPaymentMessage(paymentState: unknown): { title: string; 
   }
   if (paymentState === "refunded") {
     return { title: "Pago reembolsado", description: "El servidor registra un reembolso. Consulta el estado de tu pedido antes de volver a comprar." };
+  }
+  if (paymentState === "expired") {
+    return { title: "Pago caducado", description: "El servidor indica que la sesión de pago ha caducado. Confirma el estado en Mis pedidos antes de iniciar otra solicitud." };
   }
   return {
     title: "Pago pendiente de verificación",

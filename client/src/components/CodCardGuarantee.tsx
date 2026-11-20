@@ -1,6 +1,4 @@
-import { COD_UNAVAILABLE_MESSAGE } from "@/lib/checkoutSafety";
-
-/** Kept compatible with existing consumers; no authorization request is made. */
+/** Informational only: authorization and payment state are controlled by the server. */
 export interface CodCardGuaranteeProps {
   orderId: string;
   orderCode?: string | null;
@@ -12,19 +10,16 @@ export interface CodCardGuaranteeProps {
 }
 
 /**
- * The old post-checkout form could fall back to a client-declared amount and
- * claim success for a state other than requires_capture, before the server
- * corroborated authorization. Do not expose it even for legacy pending cash
- * orders until the full COD flow is integrated.
+ * Never accepts a client-declared amount or attempts to authorize a card here.
+ * The Checkout URL and Stripe webhook own the authorization lifecycle.
  */
 export default function CodCardGuarantee(_props: CodCardGuaranteeProps) {
   return (
-    <div className="cod-guarantee cod-guarantee--error" role="status" aria-live="polite">
-      <strong>Garantía COD no disponible en esta aplicación</strong>
-      <p>{COD_UNAVAILABLE_MESSAGE}</p>
+    <div className="cod-guarantee" role="status" aria-live="polite">
+      <strong>Garantía de tarjeta pendiente de verificación</strong>
+      <p>El servidor está comprobando la autorización temporal. No es un cargo definitivo; pagarás en efectivo al Rider cuando recibas el pedido.</p>
       <p>
-        Si este pedido en efectivo ya existe, este aviso no lo autoriza, cancela ni
-        cambia su forma de pago. Consulta su estado con soporte antes de repetirlo.
+        No repitas el pedido mientras se actualiza el estado. Consulta el seguimiento o soporte si continúa pendiente.
       </p>
     </div>
   );
