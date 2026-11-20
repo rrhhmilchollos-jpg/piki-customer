@@ -53,3 +53,35 @@ describe("canonical restaurant payment capabilities (offline)", () => {
     expect(getQueryKey(trpc.order.quote, stripe, "query")).not.toEqual(getQueryKey(trpc.order.quote, bizum, "query"));
   });
 });
+
+
+describe("canonical cash selection rollout", () => {
+  const restaurant = { paymentMethods: ["stripe", "cash"], cashPaymentsEnabled: true, cashCardGuaranteeRequired: false };
+  it.each([
+    { ...restaurant, cashPaymentsEnabled: false },
+    { ...restaurant, paymentMethods: ["stripe", "bizum"] },
+    { ...restaurant, allowedPaymentMethods: ["stripe"] },
+  ])("revoked cash availability %j requires an explicit new choice", revoked => {
+    expect(selectCustomerPaymentMethod(restaurant, "cash", false)).toBe("cash");
+    const selected = selectCustomerPaymentMethod(revoked, "cash", false);
+    expect(selected).toBeNull();
+    expect(basketQuoteInput({ restaurant: { id: "mock", name: "Mock", menu: [], ...revoked }, lines: [] }, null, selected).paymentMethod).toBeUndefined();
+    expect(selectCustomerPaymentMethod(revoked, "stripe", false)).toBe("stripe");
+  });
+  it("preserves cash instead of silently quoting Stripe when global cash is enabled", () => {
+    expect(selectCustomerPaymentMethod({ paymentMethods: ["stripe", "cash"] }, "cash", true)).toBe("cash");
+    expect(customerCheckoutMethods({ paymentMethods: ["stripe", "cash"] }, true)).toEqual(["stripe", "cash"]);
+  });
+  it("uses an explicit canonical restaurant cash capability even before the global request resolves", () => {
+    expect(selectCustomerPaymentMethod(restaurant, "cash", false)).toBe("cash");
+    expect(basketQuoteInput({ restaurant: { id: "mock", name: "Mock", menu: [], ...restaurant }, lines: [] }, null, selectCustomerPaymentMethod(restaurant, "cash", false)).paymentMethod).toBe("cash");
+  });
+  it.each([true, undefined, null, "false", 0])("never derives a no-card exception from malformed/required guarantee %j", cashCardGuaranteeRequired => {
+    const row = mapPublicCatalogueRestaurant({ id: "mock", name: "Kazoku", ...restaurant, cashCardGuaranteeRequired });
+    expect(row?.cashCardGuaranteeRequired).toBe(true);
+  });
+  it("retains only explicit no-card policy; names and founder status cannot grant it", () => {
+    expect(mapPublicCatalogueRestaurant({ id: "mock", name: "Mock", ...restaurant })?.cashCardGuaranteeRequired).toBe(false);
+    expect(mapPublicCatalogueRestaurant({ id: "mock", name: "Kazoku Xàtiva", goldenFounder: true })?.cashCardGuaranteeRequired).toBe(true);
+  });
+});

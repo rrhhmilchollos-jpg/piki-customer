@@ -76,6 +76,8 @@ export type Restaurant = {
   paymentMethods?: string[];
   allowedPaymentMethods?: string[];
   bizumOnly?: boolean;
+  /** Explicit central policy; absent means card guarantee is still required. */
+  cashCardGuaranteeRequired?: boolean;
   /** Reserved for the two founding Gold partners of PIKI. */
   goldFounder?: boolean;
   cuisine?: string;
@@ -93,7 +95,7 @@ export type Restaurant = {
   address?: string;
   phone?: string;
   /** Partner hours are published by the central catalogue; Customer must not recreate them locally. */
-  partnerProfile?: { openingHours?: Record<string, OpeningHoursDay> };
+  partnerProfile?: { openingHours?: Record<string, OpeningHoursDay>; cashCardGuaranteeRequired?: boolean };
   /** Canonical operational availability published with the public catalogue. */
   isOpen?: boolean;
   withinHours?: boolean;

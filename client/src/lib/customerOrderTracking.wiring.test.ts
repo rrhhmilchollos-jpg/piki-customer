@@ -1,0 +1,60 @@
+import { readFileSync } from "node:fs";
+import ts from "typescript";
+import { describe, expect, it, vi } from "vitest";
+import { customerOrderPayment, customerOrderTrackingStage } from "./customerOrderTracking";
+import { checkoutPaymentMessage, hasPersistedCustomerOrderId } from "./checkoutSafety";
+
+const source = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
+const ast = ts.createSourceFile("Home.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const effects: string[] = [];
+function visit(node: ts.Node) {
+  if (ts.isCallExpression(node) && node.expression.getText(ast) === "useEffect" && node.arguments[0]) effects.push(node.arguments[0].getText(ast));
+  ts.forEachChild(node, visit);
+}
+visit(ast);
+function runEffect(selector: string, context: Record<string, any>) {
+  const selected = effects.filter(text => text.includes(selector));
+  expect(selected).toHaveLength(1);
+  const js = ts.transpileModule(`const effect = ${selected[0]};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+  return new Function(...Object.keys(context), `${js}\nreturn effect();`)(...Object.values(context));
+}
+
+describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () => {
+  it.each(["?order_id=mock-not-found", "?order_id=mock&checkout=success"])('URL %s requests verification without opening or confirming an order', search => {
+    const setTracking = vi.fn(); const setRequestedOrderId = vi.fn();
+    runEffect('const orderId = params.get("order_id")', {
+      URLSearchParams, hasPersistedCustomerOrderId, checkoutPaymentMessage, setTracking, setRequestedOrderId, setCheckoutReturnOrderId: vi.fn(),
+      window: { location: { search, pathname: "/" }, history: { replaceState: vi.fn() } }, toast: Object.assign(vi.fn(), { success: vi.fn() }),
+    });
+    expect(setRequestedOrderId).toHaveBeenCalledOnce(); expect(setTracking).not.toHaveBeenCalled();
+  });
+  it.each([undefined, null, { id: "different", status: "preparing" }])("missing/mismatched lookup %j does not open requested order", liveTracking => {
+    const setTracking = vi.fn();
+    runEffect('if (!requestedOrderId || !isAuthenticated || !liveTracking', {
+      requestedOrderId: "mock", isAuthenticated: true, liveTracking, setTracking, setRequestedOrderId: vi.fn(), customerOrderPayment, customerOrderTrackingStage,
+    });
+    expect(setTracking).not.toHaveBeenCalled();
+  });
+  it.each([{}, { paymentMethod: "stripe", paymentState: "pending_payment" }, { paymentMethod: "cash", paymentState: "pending_cash_collection" }])("owner-scoped list %j opens as payment-unverified, not confirmed", payment => {
+    const setTracking = vi.fn();
+    runEffect('if (!isAuthenticated || tracking || requestedOrderId)', {
+      isAuthenticated: true, tracking: null, requestedOrderId: null, recentActiveOrders: [{ id: "mock", active: true, status: "preparing", total: 10, ...payment }],
+      trackingDismissedOrderId: null, setTracking, customerOrderPayment, customerOrderTrackingStage,
+    });
+    expect(setTracking).toHaveBeenCalledWith(expect.objectContaining({ id: "mock", stage: "unverified", ...payment }));
+  });
+  it("owner-scoped get opens approved cash without inventing a paid state", () => {
+    const setTracking = vi.fn(); const liveTracking = { id: "mock", status: "pending", paymentMethod: "cash", paymentState: "pending_cash_collection", cashWithoutCardApproved: true, totalCents: 1349 };
+    runEffect('if (!requestedOrderId || !isAuthenticated || !liveTracking', {
+      requestedOrderId: "mock", isAuthenticated: true, liveTracking, setTracking, setRequestedOrderId: vi.fn(), customerOrderPayment, customerOrderTrackingStage,
+    });
+    expect(setTracking).toHaveBeenCalledWith(expect.objectContaining({ stage: "confirmed", paymentState: "pending_cash_collection", cashWithoutCardApproved: true }));
+  });
+  it("missing/error UI cannot celebrate a list or callback confirmation", () => {
+    expect(source).toContain('orderTrackingQuery.isError || (orderTrackingQuery.isSuccess && !liveTracking)');
+    expect(source).toContain('trackingLookupFailed || !isAuthenticated ? undefined');
+    expect(source).toContain('const active = trackingFulfillmentVerified &&');
+    expect(source).not.toContain('"¡Lo tenemos!"');
+    expect(source).not.toContain('detail.stage || "confirmed"');
+  });
+});

@@ -267,6 +267,7 @@ export function mapPublicCatalogueRestaurant(
     ...(Array.isArray(value.paymentMethods) ? { paymentMethods: value.paymentMethods.filter((method): method is string => typeof method === "string" && ["stripe", "bizum", "cash"].includes(method)) } : {}),
     ...(Array.isArray(value.allowedPaymentMethods) ? { allowedPaymentMethods: value.allowedPaymentMethods.filter((method): method is string => typeof method === "string" && ["stripe", "bizum", "cash"].includes(method)) } : {}),
     ...(booleanValue(value.bizumOnly) !== undefined ? { bizumOnly: booleanValue(value.bizumOnly) } : {}),
+    cashCardGuaranteeRequired: booleanValue(value.cashCardGuaranteeRequired) ?? true,
     ...(value.fulfillmentModel === "partner_managed" || value.fulfillmentModel === "rider_purchase" ? { fulfillmentModel: value.fulfillmentModel } : {}),
     ...(slug ? { slug } : {}),
     ...(stringValue(value.localityCode, 5) ? { localityCode: stringValue(value.localityCode, 5) } : {}),

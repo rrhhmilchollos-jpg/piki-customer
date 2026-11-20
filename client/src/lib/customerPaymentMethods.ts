@@ -7,6 +7,8 @@ export type CustomerPaymentCapabilities = {
   bizumOnly?: boolean | null;
   fulfillmentModel?: string | null;
   fulfillmentMode?: string | null;
+  cashCardGuaranteeRequired?: boolean | null;
+  cashPaymentsEnabled?: boolean | null;
 };
 const canonicalMethods: readonly string[] = ["stripe", "bizum", "cash"];
 
@@ -18,11 +20,20 @@ export function customerAllowedPaymentMethods(restaurant: CustomerPaymentCapabil
   if (!Array.isArray(published)) return [];
   return Array.from(new Set(published.filter((method): method is CanonicalCustomerPaymentMethod => canonicalMethods.includes(method))));
 }
-export function customerCheckoutMethods(restaurant: CustomerPaymentCapabilities | null | undefined): CanonicalCustomerPaymentMethod[] {
-  // Array#filter passes (value, index, array); do not let index 1 opt into cash.
-  return customerAllowedPaymentMethods(restaurant).filter(method => isCustomerCheckoutMethodEnabled(method));
+export function customerCheckoutMethods(restaurant: CustomerPaymentCapabilities | null | undefined, cashPaymentsEnabled = false): CanonicalCustomerPaymentMethod[] {
+  // Array#filter passes (value, index, array); never let an index opt into cash.
+  const cashEnabled = cashPaymentsEnabled === true || restaurant?.cashPaymentsEnabled === true;
+  return customerAllowedPaymentMethods(restaurant).filter(method => isCustomerCheckoutMethodEnabled(method, cashEnabled));
 }
-export function selectCustomerPaymentMethod(restaurant: CustomerPaymentCapabilities | null | undefined, selected: CustomerCheckoutMethod): CanonicalCustomerPaymentMethod | null {
-  const methods = customerCheckoutMethods(restaurant);
+export function selectCustomerPaymentMethod(restaurant: CustomerPaymentCapabilities | null | undefined, selected: CustomerCheckoutMethod, cashPaymentsEnabled = false): CanonicalCustomerPaymentMethod | null {
+  const methods = customerCheckoutMethods(restaurant, cashPaymentsEnabled);
+  // Revoked cash requires a new explicit choice, never an automatic card/Bizum fallback.
+  if (selected === "cash" && !methods.includes("cash")) return null;
   return methods.includes(selected as CanonicalCustomerPaymentMethod) ? selected as CanonicalCustomerPaymentMethod : methods[0] ?? null;
+}
+
+/** Missing or malformed policy still requires a card; the global flag cannot waive it. */
+export function customerCashWithoutCardAvailable(restaurant: CustomerPaymentCapabilities | null | undefined, cashPaymentsEnabled = false): boolean {
+  return (cashPaymentsEnabled === true || restaurant?.cashPaymentsEnabled === true) && restaurant?.cashCardGuaranteeRequired === false
+    && customerAllowedPaymentMethods(restaurant).includes("cash");
 }

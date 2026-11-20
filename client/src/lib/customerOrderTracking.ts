@@ -1,0 +1,46 @@
+import { checkoutPaymentMessage, hasApprovedCashWithoutCard, hasPersistedCustomerOrderId, hasVerifiedPayment, type CanonicalCustomerOrderPayment, type CustomerCheckoutMethod } from "./checkoutSafety";
+
+export type TrackingStage = "unverified" | "confirmed" | "preparing" | "onway";
+export type CustomerOrderPayment = {
+  paymentMethod?: CustomerCheckoutMethod;
+  paymentState?: string;
+  cashWithoutCardApproved?: boolean;
+};
+
+/** Read only explicit canonical fields; absent payment data stays unknown. */
+export function customerOrderPayment(value: unknown): CustomerOrderPayment {
+  if (!value || typeof value !== "object") return {};
+  const order = value as CanonicalCustomerOrderPayment;
+  const paymentMethod = typeof order.paymentMethod === "string" && ["stripe", "bizum", "bizum_manual", "cash"].includes(order.paymentMethod)
+    ? order.paymentMethod as CustomerCheckoutMethod : undefined;
+  return {
+    ...(paymentMethod ? { paymentMethod } : {}),
+    ...(typeof order.paymentState === "string" ? { paymentState: order.paymentState } : {}),
+    ...(typeof order.cashWithoutCardApproved === "boolean" ? { cashWithoutCardApproved: order.cashWithoutCardApproved } : {}),
+  };
+}
+
+export function customerOrderCanTrackFulfillment(order: CanonicalCustomerOrderPayment | null | undefined): boolean {
+  return Boolean(order && hasPersistedCustomerOrderId(order.id ?? order.orderId)
+    && (hasVerifiedPayment(order.paymentState) || hasApprovedCashWithoutCard(order)));
+}
+
+export function customerOrderTrackingStage(status: unknown, order: CanonicalCustomerOrderPayment | null | undefined): TrackingStage {
+  if (!customerOrderCanTrackFulfillment(order)) return "unverified";
+  if (["preparing", "ready", "ready_for_pickup"].includes(String(status))) return "preparing";
+  if (["assigned", "picked_up", "delivering", "on_the_way"].includes(String(status))) return "onway";
+  return "confirmed";
+}
+
+export function customerOrderTrackingMessage(order: CanonicalCustomerOrderPayment | null | undefined): { title: string; description: string } {
+  if (hasApprovedCashWithoutCard(order)) {
+    return { title: "Pedido registrado · efectivo al recibir", description: "El servidor ha aprobado este pedido en efectivo sin garantía con tarjeta. El cobro está pendiente de la entrega; no se ha pagado todavía. La asignación de Rider se confirma por separado." };
+  }
+  if (order?.paymentMethod === "cash" && !hasVerifiedPayment(order.paymentState)) {
+    return { title: "Garantía pendiente de verificación", description: "El servidor no ha corroborado una garantía con tarjeta ni una excepción para este pedido. El cobro tampoco está confirmado. Consulta soporte antes de repetirlo." };
+  }
+  if ((order?.paymentMethod === "bizum" || order?.paymentMethod === "bizum_manual") && order.paymentState === "pending_bizum_confirmation") {
+    return { title: "Solicitud pendiente de pago", description: "El servidor registra el Bizum pendiente de confirmación. Esta pantalla no confirma el pago ni el envío." };
+  }
+  return checkoutPaymentMessage(order?.paymentState);
+}

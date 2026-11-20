@@ -5,7 +5,8 @@ import ts from "typescript";
 import { z } from "zod";
 import { checkoutMatchesQuote, quoteReadyForCheckout, validCanonicalQuote } from "../../../shared/customerQuote";
 import { customerQuoteExpectationSchema } from "../../../shared/customerQuoteInput";
-import { checkoutResponseAction, isCustomerCheckoutMethodEnabled } from "./checkoutSafety";
+import { checkoutResponseAction, hasPersistedCustomerOrderId, isCustomerCheckoutMethodEnabled } from "./checkoutSafety";
+import { customerOrderPayment } from "./customerOrderTracking";
 import { basketSubtotalCents, addBasketItem, emptyBasket } from "./customerBasket";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
@@ -38,7 +39,7 @@ function visit(node: ts.Node) {
   ts.forEachChild(node, visit);
 }
 visit(ast);
-function homeHarness(quote = apiQuote(), options: { authenticated?: boolean; current?: boolean; ready?: boolean; method?: "stripe" | "bizum"; allowed?: string[] } = {}) {
+function homeHarness(quote = apiQuote(), options: { authenticated?: boolean; current?: boolean; ready?: boolean; method?: "stripe" | "bizum" | "cash"; allowed?: string[]; cashEnabled?: boolean; cashWithoutCardAvailable?: boolean } = {}) {
   let current = options.current ?? true;
   const effects = { errors: vi.fn(), success: vi.fn(), open: vi.fn(() => ({})), assign: vi.fn(), basket: vi.fn(), checkout: vi.fn(), tracking: vi.fn(), refetch: vi.fn(), jingle: vi.fn() };
   const input = { restaurantId: "r", items: [{ id: "p", quantity: 1, selections: [] }], deliveryLocation: { latitude: 38.99, longitude: -0.5 }, paymentMethod: options.method ?? "stripe" };
@@ -46,14 +47,14 @@ function homeHarness(quote = apiQuote(), options: { authenticated?: boolean; cur
   let callbacks: any;
   const toast = Object.assign(vi.fn(), { error: effects.errors, success: effects.success });
   const context = {
-    paymentMethod: options.method ?? "stripe", cashPaymentsEnabled: false, allowedPaymentMethods: options.allowed ?? ["stripe", "bizum"], isCustomerCheckoutMethodEnabled, COD_UNAVAILABLE_MESSAGE: "cash blocked", cartRestaurant: { id: "r", name: "R" }, cart: input.items,
+    paymentMethod: options.method ?? "stripe", cashPaymentsEnabled: options.cashEnabled ?? false, cashWithoutCardAvailable: options.cashWithoutCardAvailable ?? false, allowedPaymentMethods: options.allowed ?? ["stripe", "bizum", "cash"], isCustomerCheckoutMethodEnabled, COD_UNAVAILABLE_MESSAGE: "cash blocked", cartRestaurant: { id: "r", name: "R" }, cart: input.items,
     quoteReady: options.ready ?? true, checkoutMutation: { isPending: false, mutate: vi.fn((p, c) => { payload = p; callbacks = c; }) },
     quoteReadyForCheckout, quoteQuery: { data: quote, isCurrent: () => current, isFetching: false, isError: false, dataUpdatedAt: Date.now(), refetch: effects.refetch },
     subtotalCents: 1000, deliveryLocation: input.deliveryLocation, basketValid: true, catalogUpdatedAt: 1, quoteMessage: "recotiza", isAuthenticated: options.authenticated ?? true,
     toast, window: { location: { origin: "https://example.test", assign: effects.assign }, open: effects.open, dispatchEvent: vi.fn() }, CustomEvent: class {},
     setAddressOpen: vi.fn(), validCanonicalQuote, quoteInput: input, address: "Calle test 1", deliveryNote: "", total: quote.totalCents / 100,
     checkoutMatchesQuote, checkoutResponseAction, setCheckoutOpen: effects.checkout, setTracking: effects.tracking, setBasket: effects.basket,
-    emptyBasket, setDeliveryNote: vi.fn(), checkoutJingle: { beginPendingFromGesture: effects.jingle },
+    hasPersistedCustomerOrderId, customerOrderPayment, emptyBasket, setDeliveryNote: vi.fn(), checkoutJingle: { beginPendingFromGesture: effects.jingle },
   };
   const js = ts.transpileModule(`const submit = ${submitSource};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
   const submit = new Function(...Object.keys(context), `${js}\nreturn submit;`)(...Object.values(context));
@@ -105,7 +106,7 @@ describe("API quote -> real Home submit/callback (AST, mocks; not DOM/E2E)", () 
   });
   it("compares the submitted quote, not a newer cached quote", () => {
     const q = apiQuote(300); const h = homeHarness(q); h.submit(); h.context.quoteQuery.data = apiQuote(400);
-    h.callbacks.onSuccess({ totalCents: q.totalCents, creditAppliedCents: q.creditAppliedCents, checkoutUrl: "https://checkout.stripe.com/c/pay/mock" });
+    h.callbacks.onSuccess({ orderId: "mock-order", totalCents: q.totalCents, creditAppliedCents: q.creditAppliedCents, checkoutUrl: "https://checkout.stripe.com/c/pay/mock" });
     expect(h.effects.open).toHaveBeenCalledOnce();
   });
   it("blocks stale preview at send and old-session success at callback", () => {
@@ -129,6 +130,34 @@ describe("API quote -> real Home submit/callback (AST, mocks; not DOM/E2E)", () 
   it("anonymous API preview has credit zero and must be recotized after login", () => {
     expect(apiQuote(300, false, null).creditAppliedCents).toBe(0);
     expect(apiQuote(300, false, null).expectation.quoteToken).not.toBe(apiQuote(300).expectation.quoteToken);
+  });
+});
+
+describe("approved cash -> real Home submit/callback (offline AST)", () => {
+  const quote = () => apiQuote(0, false, "A", "cash");
+  const options = { method: "cash" as const, cashEnabled: true, cashWithoutCardAvailable: true };
+  const ack = { orderId: "mock-persisted-cash", paymentMethod: "cash", paymentState: "pending_cash_collection", cashWithoutCardApproved: true, checkoutUrl: null, totalCents: 1349, creditAppliedCents: 0 };
+  it("submits cash unchanged without card preference and clears only an approved persisted acknowledgement", () => {
+    const h = homeHarness(quote(), options); h.submit();
+    expect(h.payload.paymentMethod).toBe("cash"); expect(h.payload.paymentPreference).toBeUndefined();
+    expect(h.effects.basket).not.toHaveBeenCalled();
+    h.callbacks.onSuccess(ack);
+    expect(h.effects.tracking).toHaveBeenCalledWith(expect.objectContaining({ id: ack.orderId, paymentMethod: "cash", paymentState: "pending_cash_collection", cashWithoutCardApproved: true }));
+    expect(h.effects.basket).toHaveBeenCalledWith(emptyBasket);
+    expect(h.effects.open).not.toHaveBeenCalled(); expect(h.effects.assign).not.toHaveBeenCalled(); expect(h.effects.success).not.toHaveBeenCalled();
+  });
+  it.each([{ cashWithoutCardApproved: undefined }, { cashWithoutCardApproved: false }, { cashWithoutCardApproved: "true" }, { paymentMethod: undefined }, { paymentMethod: "stripe" }, { paymentState: "authorized" }, { paymentState: "paid" }, { paymentState: undefined }, { orderId: undefined }, { orderId: "" }, { orderId: "  " }, { checkoutUrl: "https://checkout.stripe.com/c/pay/mock" }, { totalCents: 1350 }])("keeps basket and never opens card for invalid cash acknowledgement %j", changes => {
+    const h = homeHarness(quote(), options); h.submit(); h.callbacks.onSuccess({ ...ack, ...changes });
+    expect(h.effects.errors).toHaveBeenCalled(); expect(h.effects.basket).not.toHaveBeenCalled();
+    expect(h.effects.tracking).not.toHaveBeenCalled(); expect(h.effects.open).not.toHaveBeenCalled(); expect(h.effects.assign).not.toHaveBeenCalled();
+  });
+  it.each([{ cashEnabled: false }, { cashWithoutCardAvailable: false }, { authenticated: false }])("blocks unsafe cash before mutation and retains cart %j", changes => {
+    const h = homeHarness(quote(), { ...options, ...changes }); h.submit();
+    expect(h.payload).toBeUndefined(); expect(h.effects.basket).not.toHaveBeenCalled(); expect(h.effects.jingle).not.toHaveBeenCalled();
+  });
+  it("does not use cash approval to mark URL-less card payment as confirmed", () => {
+    const h = homeHarness(); h.submit(); h.callbacks.onSuccess({ ...ack, paymentMethod: "stripe", paymentState: "pending_payment" });
+    expect(h.effects.basket).not.toHaveBeenCalled(); expect(h.effects.tracking).not.toHaveBeenCalled(); expect(h.effects.open).not.toHaveBeenCalled();
   });
 });
 

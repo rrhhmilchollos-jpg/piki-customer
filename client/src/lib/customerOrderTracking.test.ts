@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { checkoutResponseAction, hasApprovedCashWithoutCard, hasVerifiedPayment } from "./checkoutSafety";
+import { customerCashWithoutCardAvailable } from "./customerPaymentMethods";
+import { customerOrderCanTrackFulfillment, customerOrderPayment, customerOrderTrackingMessage, customerOrderTrackingStage } from "./customerOrderTracking";
+
+const cash = { id: "mock-canonical-order", paymentMethod: "cash", paymentState: "pending_cash_collection", cashWithoutCardApproved: true };
+describe("canonical cash acknowledgement and payment truth", () => {
+  it("accepts approved persisted cash as a request, never as verified payment", () => {
+    expect(checkoutResponseAction("cash", null, cash.paymentState, true, cash)).toBe("cash_request");
+    expect(hasApprovedCashWithoutCard(cash)).toBe(true); expect(hasVerifiedPayment(cash.paymentState)).toBe(false);
+    expect(customerOrderCanTrackFulfillment(cash)).toBe(true);
+    expect(customerOrderTrackingMessage(cash).description).toContain("no se ha pagado todavía");
+  });
+  it.each([{ id: undefined }, { id: "" }, { id: " " }, { cashWithoutCardApproved: false }, { cashWithoutCardApproved: undefined }, { cashWithoutCardApproved: "true" }, { paymentMethod: "stripe" }, { paymentState: "pending" }, { paymentState: "success" }])("rejects noncanonical cash %j", changes => {
+    const order = { ...cash, ...changes };
+    expect(hasApprovedCashWithoutCard(order)).toBe(false);
+    expect(checkoutResponseAction("cash", null, order.paymentState, true, order)).toBe("blocked");
+    expect(customerOrderCanTrackFulfillment(order)).toBe(false);
+  });
+  it.each([{}, { cashCardGuaranteeRequired: true }, { cashCardGuaranteeRequired: undefined }, { cashCardGuaranteeRequired: "false" }])("global cash does not waive a restaurant card policy %j", policy => {
+    expect(customerCashWithoutCardAvailable({ paymentMethods: ["cash"], ...policy } as any, true)).toBe(false);
+  });
+  it("requires published cash method and either explicit global or restaurant enablement", () => {
+    expect(customerCashWithoutCardAvailable({ paymentMethods: ["cash"], cashCardGuaranteeRequired: false }, true)).toBe(true);
+    expect(customerCashWithoutCardAvailable({ paymentMethods: ["cash"], cashCardGuaranteeRequired: false, cashPaymentsEnabled: true }, false)).toBe(true);
+    expect(customerCashWithoutCardAvailable({ paymentMethods: ["stripe"], cashCardGuaranteeRequired: false }, true)).toBe(false);
+    expect(customerCashWithoutCardAvailable({ paymentMethods: ["cash"], cashCardGuaranteeRequired: false }, false)).toBe(false);
+  });
+});
+
+describe("customer tracking payment evidence", () => {
+  it.each([{}, { paymentMethod: "stripe" }, { paymentMethod: "stripe", paymentState: "pending_payment" }, { paymentState: "pending" }, { paymentMethod: "bizum", paymentState: "pending_bizum_confirmation" }])("does not confirm list/get pending or missing fields %j even when operationally preparing", fields => {
+    const order = { id: "mock", ...fields };
+    expect(customerOrderTrackingStage("preparing", order)).toBe("unverified");
+    expect(customerOrderCanTrackFulfillment(order)).toBe(false);
+    expect(customerOrderTrackingMessage(order).title).not.toMatch(/confirmado|Lo tenemos/i);
+  });
+  it("keeps omitted canonical fields unknown instead of inferring from method, name or status", () => {
+    expect(customerOrderPayment({ status: "preparing", name: "Kazoku", cashWithoutCardApproved: "true" })).toEqual({});
+    expect(customerOrderPayment(cash)).toEqual({ paymentMethod: "cash", paymentState: "pending_cash_collection", cashWithoutCardApproved: true });
+    expect(customerOrderPayment(null)).toEqual({});
+  });
+  it.each(["paid", "authorized"])("allows operational tracking only with actual %s state", paymentState => {
+    expect(customerOrderTrackingStage("ready_for_pickup", { id: "mock", paymentMethod: "stripe", paymentState })).toBe("preparing");
+    expect(customerOrderTrackingStage("on_the_way", { id: "mock", paymentMethod: "stripe", paymentState })).toBe("onway");
+  });
+  it("approved cash survives list/get normalization while its collection is still pending", () => {
+    const payment = { id: cash.id, ...customerOrderPayment(cash) };
+    expect(customerOrderTrackingStage("pending", payment)).toBe("confirmed");
+    expect(customerOrderTrackingStage("ready_for_pickup", payment)).toBe("preparing");
+    expect(customerOrderTrackingMessage(payment).title).toBe("Pedido registrado · efectivo al recibir");
+  });
+  it("omitted get fields revoke earlier cash approval instead of borrowing restaurant policy", () => {
+    expect(customerOrderTrackingStage("preparing", { id: cash.id, ...customerOrderPayment({ paymentMethod: "cash" }) })).toBe("unverified");
+  });
+});

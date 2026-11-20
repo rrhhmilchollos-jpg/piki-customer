@@ -1,20 +1,45 @@
 export type CustomerCheckoutMethod = "cash" | "stripe" | "bizum" | "bizum_manual";
 
-/** Fail closed until the canonical COD authorization/3DS flow is integrated. */
+/** Legacy COD remains closed until a real card authorization flow is integrated. */
 export const COD_UNAVAILABLE_MESSAGE =
-  "El pago en efectivo está temporalmente deshabilitado: requiere una garantía con tarjeta y verificación bancaria que aún no están integradas de forma segura. Selecciona tarjeta para continuar.";
+  "El pago en efectivo está temporalmente deshabilitado para este comercio: requiere una garantía con tarjeta y verificación bancaria que aún no están integradas de forma segura. Selecciona otro método publicado para continuar.";
 
 export function isCustomerCheckoutMethodEnabled(method: CustomerCheckoutMethod, cashPaymentsEnabled = false): boolean {
   return method !== "cash" || cashPaymentsEnabled;
 }
 
-/** A missing online URL must never be interpreted as a confirmed cash order. */
+export type CanonicalCustomerOrderPayment = {
+  id?: unknown;
+  orderId?: unknown;
+  paymentMethod?: unknown;
+  paymentState?: unknown;
+  cashWithoutCardApproved?: unknown;
+};
+
+export function hasPersistedCustomerOrderId(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0 && value === value.trim();
+}
+
+/** Server-owned persisted approval, never a restaurant name, local amount or URL flag. */
+export function hasApprovedCashWithoutCard(order: CanonicalCustomerOrderPayment | null | undefined): boolean {
+  return Boolean(order && hasPersistedCustomerOrderId(order.orderId ?? order.id)
+    && order.paymentMethod === "cash"
+    && order.paymentState === "pending_cash_collection"
+    && order.cashWithoutCardApproved === true);
+}
+
+/** A missing online URL must never be interpreted as a paid or cash order. */
 export function checkoutResponseAction(
   method: CustomerCheckoutMethod,
   checkoutUrl: string | null | undefined,
   paymentState?: string,
-): "blocked" | "manual_request" | "open_payment" | "missing_payment_url" {
-  if (!isCustomerCheckoutMethodEnabled(method)) return "blocked";
+  cashPaymentsEnabled = false,
+  canonicalOrder?: CanonicalCustomerOrderPayment,
+): "blocked" | "cash_request" | "manual_request" | "open_payment" | "missing_payment_url" {
+  if (!isCustomerCheckoutMethodEnabled(method, cashPaymentsEnabled)) return "blocked";
+  if (method === "cash") {
+    return !checkoutUrl && hasApprovedCashWithoutCard(canonicalOrder) ? "cash_request" : "blocked";
+  }
   if (method === "bizum_manual") return "manual_request";
   if (method === "bizum" && paymentState === "pending_bizum_confirmation" && !checkoutUrl) return "manual_request";
   return checkoutUrl ? "open_payment" : "missing_payment_url";
