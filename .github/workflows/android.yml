@@ -140,7 +140,9 @@ jobs:
           AAB=$(ls android/app/build/outputs/bundle/release/*.aab | head -1)
           ls -lh "$AAB"
           unzip -l "$AAB" | head -5
-          if jarsigner -verify "$AAB" > /dev/null 2>&1; then
+          SIGNATURE_ENTRIES=$(unzip -Z1 "$AAB" | grep -E '^META-INF/[^/]+\.(SF|RSA|DSA|EC)$' || true)
+          if [ -n "$SIGNATURE_ENTRIES" ]; then
+            jarsigner -verify "$AAB" > /dev/null
             actual=$(keytool -printcert -jarfile "$AAB" -v | awk -F': ' '/SHA256:/{gsub(":", "", $2); print tolower($2); exit}')
             if [ "$actual" != "$EXPECTED_CERT_SHA256" ]; then
               echo "::error::El certificado del AAB no coincide con la clave de subida proporcionada. No se publicará."
