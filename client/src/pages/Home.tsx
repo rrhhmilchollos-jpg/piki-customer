@@ -28,11 +28,9 @@ import { CheckoutSoundControl } from "@/components/CheckoutSoundControl";
 import { useCheckoutJingle } from "@/hooks/useCheckoutJingle";
 import { useIsMutating, useQuery } from "@tanstack/react-query";
 import { getMutationKey } from "@trpc/react-query";
-import { PikiPassBanner } from "@/components/PikiPassBanner";
 import { LanguageSelector } from "@/components/LanguageSelector";
-import { activePromotionCampaigns } from "@/lib/promotions";
 import { customerPollingInterval, isAbortError } from "@/lib/polling";
-import SeasonBanner, { usePikiSeason } from "@/components/SeasonBanner";
+import { usePikiSeason } from "@/components/SeasonBanner";
 import { isRecentActiveCustomerOrder } from "@/lib/orderVisibility";
 import { COD_UNAVAILABLE_MESSAGE, checkoutPaymentMessage, checkoutResponseAction, hasApprovedCashWithoutCard, hasPersistedCustomerOrderId, hasVerifiedPayment, isCustomerCheckoutMethodEnabled } from "@/lib/checkoutSafety";
 import { customerOrderCanTrackFulfillment, customerOrderPayment, customerOrderTrackingMessage, customerOrderTrackingStage, type CustomerOrderPayment, type TrackingStage } from "@/lib/customerOrderTracking";
@@ -60,7 +58,6 @@ import {
   Copy,
   CreditCard,
   Flame,
-  Gift,
   Home as HomeIcon,
   Info,
   Leaf,
@@ -78,7 +75,6 @@ import {
   Plus,
   Salad,
   Search,
-  Share2,
   ShoppingBag,
   Sparkles,
   Star,
@@ -133,6 +129,7 @@ const GPS_RETRY_COUNT = 3;
 const LAUNCH_PROMO = {
   enabled: true,
   code: "PIKI5",
+  minSubtotalCents: 1500,
   endsAt: null as string | null,
   headline: "¡SEMANA DE LANZAMIENTO!",
   offer: "Envío GRATIS (desde 12 €) + 5 € de descuento en tu 1er pedido (mín. 15 €)",
@@ -140,6 +137,16 @@ const LAUNCH_PROMO = {
 const COUPON_PATTERN = /^[A-Za-z0-9_-]{3,32}$/;
 const REFERRAL_STORAGE_KEY = "piki-referral-code";
 const PROMO_DISMISS_KEY = "piki-launch-promo-dismissed";
+const COUPON_STORAGE_KEY = "piki-coupon";
+
+function readStoredCoupon(): string | null {
+  try {
+    const stored = localStorage.getItem(COUPON_STORAGE_KEY);
+    return stored && COUPON_PATTERN.test(stored) ? stored.toUpperCase() : null;
+  } catch {
+    return null;
+  }
+}
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -383,8 +390,11 @@ export default function Home() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "stripe" | "bizum" | "bizum_manual">("stripe");
   const [globalCashPaymentsEnabled, setGlobalCashPaymentsEnabled] = useState(false);
-  const [couponInput, setCouponInput] = useState("");
-  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(readStoredCoupon);
+  const [couponInput, setCouponInput] = useState(() => readStoredCoupon() ?? "");
+  const [couponNotice, setCouponNotice] = useState<string | null>(null);
+  const couponAutoApplied = useRef(false);
+  const couponOptOut = useRef(false);
   const [promoDismissed, setPromoDismissed] = useState(() => {
     try { return sessionStorage.getItem(PROMO_DISMISS_KEY) === "1"; } catch { return false; }
   });
@@ -742,10 +752,10 @@ export default function Home() {
   // Textos de pago coherentes con lo que realmente se puede elegir en el checkout.
   const paymentLabel = globalCashPaymentsEnabled ? "Bizum, tarjeta o efectivo" : "Bizum o tarjeta";
   const paymentLabelCapitalised = globalCashPaymentsEnabled ? "Bizum, Tarjeta o Efectivo" : "Bizum o Tarjeta";
-  const promoVisible = LAUNCH_PROMO.enabled
-    && !promoDismissed
+  const launchPromoActive = LAUNCH_PROMO.enabled
     && (!LAUNCH_PROMO.endsAt || Date.now() < Date.parse(LAUNCH_PROMO.endsAt))
     && !(isAuthenticated && accountOrders.length > 0);
+  const promoVisible = launchPromoActive && !promoDismissed;
 
   const applyCoupon = (raw: string) => {
     const code = raw.trim().toUpperCase();
@@ -753,12 +763,14 @@ export default function Home() {
       toast.error("Código no válido", { description: "Usa entre 3 y 32 letras, números o guiones." });
       return false;
     }
+    couponOptOut.current = false;
+    setCouponNotice(null);
     setCouponInput(code);
     setAppliedCoupon(code);
     toast.success(`Cupón ${code} añadido`, { description: "Comprobaremos las condiciones al cotizar tu pedido." });
     return true;
   };
-  const removeCoupon = () => { setAppliedCoupon(null); setCouponInput(""); };
+  const removeCoupon = () => { couponOptOut.current = true; setCouponNotice(null); setAppliedCoupon(null); setCouponInput(""); };
   const useLaunchCode = async () => {
     const copied = await copyText(LAUNCH_PROMO.code);
     if (applyCoupon(LAUNCH_PROMO.code)) {
@@ -770,29 +782,36 @@ export default function Home() {
     try { sessionStorage.setItem(PROMO_DISMISS_KEY, "1"); } catch { /* almacenamiento no disponible */ }
   };
 
-  // Código personal de invitación. Si tu tipo de usuario usa otro campo, cámbialo aquí.
-  const referralCode = (user as { referralCode?: string | null } | null | undefined)?.referralCode ?? null;
-  const referralLink = referralCode ? `${window.location.origin}/?ref=${encodeURIComponent(referralCode)}` : "";
-  const copyReferralLink = async () => {
-    if (!referralLink) return;
-    const copied = await copyText(referralLink);
-    if (copied) toast.success("Enlace copiado", { description: "Pégalo en WhatsApp o donde quieras compartirlo." });
-    else toast.error("No se pudo copiar el enlace", { description: referralLink });
-  };
-  const shareReferral = async () => {
-    if (!referralLink) return;
+  // El cupón sobrevive a recargas y al flujo de inicio de sesión.
+  useEffect(() => {
     try {
-      if (typeof navigator.share === "function") {
-        await navigator.share({ title: "PIKI", text: "Pide comida a domicilio con PIKI y usa mi código de invitación.", url: referralLink });
-        return;
-      }
-    } catch (error) {
-      if ((error as Error)?.name === "AbortError") return;
-    }
-    const copied = await copyText(referralLink);
-    if (copied) toast.success("Enlace copiado", { description: "Pégalo en WhatsApp o donde quieras compartirlo." });
-    else toast.error("No se pudo copiar el enlace", { description: referralLink });
-  };
+      if (appliedCoupon) localStorage.setItem(COUPON_STORAGE_KEY, appliedCoupon);
+      else localStorage.removeItem(COUPON_STORAGE_KEY);
+    } catch { /* almacenamiento no disponible */ }
+  }, [appliedCoupon]);
+
+  // Activación automática del cupón de lanzamiento en cuanto la cesta alcanza el mínimo.
+  // Si la persona lo quita a mano, no se vuelve a poner.
+  useEffect(() => {
+    if (couponAutoApplied.current || couponOptOut.current) return;
+    if (!launchPromoActive || appliedCoupon || couponNotice) return;
+    if (!cart.length || subtotalCents < LAUNCH_PROMO.minSubtotalCents) return;
+    couponAutoApplied.current = true;
+    setCouponInput(LAUNCH_PROMO.code);
+    setAppliedCoupon(LAUNCH_PROMO.code);
+    toast.success(`Código ${LAUNCH_PROMO.code} aplicado a tu cesta`, { description: "Puedes quitarlo cuando quieras." });
+  }, [launchPromoActive, appliedCoupon, couponNotice, cart.length, subtotalCents]);
+
+  // Si el servidor rechaza el cupón (caducado, mínimo, ya usado…), se retira y se avisa
+  // en lugar de bloquear el pago.
+  useEffect(() => {
+    if (!appliedCoupon || !quoteQuery.isError) return;
+    const message = quoteQuery.error?.message ?? "";
+    if (!/cup[oó]n|c[oó]digo|coupon|promo|descuento|m[ií]nimo|primer pedido/i.test(message)) return;
+    couponOptOut.current = true;
+    setCouponNotice(message);
+    setAppliedCoupon(null);
+  }, [appliedCoupon, quoteQuery.isError, quoteQuery.error]);
 
   useEffect(() => {
     if (paymentMethod === "cash") return;
@@ -1011,7 +1030,6 @@ export default function Home() {
           <nav className="hidden items-center gap-7 text-sm font-bold text-[#536056] md:flex">
             <button onClick={() => document.getElementById("explorar")?.scrollIntoView({ behavior: "smooth" })} className="transition hover:text-[#171715]">Explorar</button>
             <button onClick={() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })} className="transition hover:text-[#171715]">Restaurantes</button>
-            <button onClick={() => document.getElementById("piki-plus")?.scrollIntoView({ behavior: "smooth" })} className="transition hover:text-[#171715]">PIKI Plus</button>
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
             <button onClick={openAddressDialog} className="hidden max-w-[240px] items-center gap-2 rounded-full border border-[#e5dbd0] bg-white px-3 py-2 text-sm font-semibold text-[#304037] shadow-sm transition hover:border-[#bdc9b9] sm:flex"><MapPin className="h-4 w-4 shrink-0 text-[#FFD72E]" /><span className="truncate">{address}</span><ChevronDown className="h-3.5 w-3.5" /></button>
@@ -1055,23 +1073,6 @@ export default function Home() {
             </div>
           </div>
         </section>
-      {!isAuthenticated && activePromotionCampaigns.length > 0 && <section aria-labelledby="promociones-piki" className="mx-auto max-w-7xl px-4 pb-4 sm:px-6 lg:px-8">
-          <div className="overflow-hidden rounded-[1.8rem] border border-[#ead892] bg-[#fff8d9] p-6 shadow-[0_10px_24px_rgba(120,92,20,.08)] sm:p-8">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex max-w-3xl items-start gap-4">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#FFD72E] text-[#171715]"><Gift className="h-6 w-6" /></div>
-                <div>
-                  <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#9b7511]">{activePromotionCampaigns[0].eyebrow}</p>
-                  <h2 id="promociones-piki" className="mt-1 font-display text-2xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-3xl">{activePromotionCampaigns[0].title}</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-[#665f35]">{activePromotionCampaigns[0].description}</p>
-                  <p className="mt-2 text-xs font-semibold leading-relaxed text-[#82753a]">{activePromotionCampaigns[0].finePrint}</p>
-                </div>
-              </div>
-              <button onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#171715] px-5 py-3 text-sm font-extrabold text-[#FFD72E] transition hover:bg-black active:scale-[.98]">{activePromotionCampaigns[0].ctaLabel}<ArrowRight className="h-4 w-4" /></button>
-            </div>
-          </div>
-        </section>}
-
       <section id="explorar" className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
           <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-5 pb-2 pt-1 sm:mx-0 sm:gap-4 sm:px-1">
             {categories.map(({ label, icon: Icon, hue }) => (
@@ -1131,9 +1132,7 @@ export default function Home() {
             </div>
           </section>
         </section>
-        <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8"><InstallAppBanner service="delivery" /><SeasonBanner onExplore={() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })} />
-      <PikiPassBanner isAuthenticated={isAuthenticated} />
-      <WeatherBanner location={deliveryLocation} /></div>
+        <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8"><InstallAppBanner service="delivery" />      <WeatherBanner location={deliveryLocation} /></div>
         <section aria-labelledby="cobertura-piki" className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
           <details className="rounded-[1.8rem] border border-[#eadfce] bg-[#fff8d9] p-6 sm:p-8">
             <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden"><div className="flex items-center justify-between gap-4"><div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#bd4f2e]">Catálogo por localidad</p><h2 id="cobertura-piki" className="mt-2 font-display text-3xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-4xl">Explora sin confundirlo con cobertura</h2></div><ChevronDown className="h-5 w-5 shrink-0 text-[#bd4f2e] transition-transform [[open]>&]:rotate-180" /></div></summary>
@@ -1143,27 +1142,6 @@ export default function Home() {
             </div>
           </details>
         </section>
-        <section className="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-4 rounded-[1.4rem] border border-[#efd68a] bg-[#fff6d8] p-5 text-[#171715] sm:flex-row sm:items-start sm:p-6">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#FFD72E]"><Gift className="h-5 w-5" /></span>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#dc5c35]">Comparte PIKI</p>
-              <h2 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-[26px]">Invita a tu gente y prepara el próximo pedido</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#5f5a3a]">Comparte tu código PIKI con familiares y amigos. Cuando una persona nueva se registre y complete su primer pedido, tendrás envío gratis en tu próximo pedido.</p>
-              {isAuthenticated && referralCode && <p className="mt-3 inline-flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm font-extrabold shadow-sm">Tu código <span className="rounded-md bg-[#171715] px-2 py-0.5 tracking-wider text-[#FFD72E]">{referralCode}</span></p>}
-              {isAuthenticated && !referralCode && <p className="mt-3 text-xs font-semibold text-[#82753a]">Tu código personal aparecerá aquí en cuanto esté disponible en tu cuenta.</p>}
-            </div>
-            {!isAuthenticated ? (
-              <button onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full bg-[#171715] px-5 py-3 text-sm font-extrabold text-[#FFD72E] sm:self-center">Registrarme en PIKI <ArrowRight className="h-4 w-4" /></button>
-            ) : referralCode ? (
-              <div className="flex shrink-0 flex-wrap gap-2 self-start sm:self-center">
-                <button type="button" onClick={() => void shareReferral()} className="inline-flex items-center justify-center gap-2 rounded-full bg-[#171715] px-5 py-3 text-sm font-extrabold text-[#FFD72E] transition hover:bg-black active:scale-[.98]"><Share2 className="h-4 w-4" /> Compartir</button>
-                <button type="button" onClick={() => void copyReferralLink()} className="inline-flex items-center justify-center gap-2 rounded-full border border-[#171715] bg-white px-5 py-3 text-sm font-extrabold text-[#171715] transition hover:bg-[#faf6f0] active:scale-[.98]"><Copy className="h-4 w-4" /> Copiar enlace</button>
-              </div>
-            ) : null}
-          </div>
-        </section>
-
         <section id="como-funciona" className="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
           <h2 className="font-display text-3xl font-semibold tracking-[-0.03em] text-[#171715]">Pedir en PIKI es fácil</h2>
           <div className="mt-4 grid gap-3.5 md:grid-cols-3">
@@ -1499,6 +1477,8 @@ export default function Home() {
                         <button type="button" onClick={() => applyCoupon(couponInput)} disabled={!couponInput} className="shrink-0 rounded-xl bg-[#171715] px-4 py-2.5 text-xs font-extrabold text-[#FFD72E] transition hover:bg-black disabled:opacity-50">Aplicar</button>
                       )}
                     </div>
+                    {couponNotice && <p role="alert" className="mt-2 text-xs font-bold text-[#a04b35]">No se pudo aplicar {couponInput || LAUNCH_PROMO.code}: {couponNotice}</p>}
+                    {!appliedCoupon && !couponNotice && launchPromoActive && cart.length > 0 && subtotalCents < LAUNCH_PROMO.minSubtotalCents && <p className="mt-2 text-xs font-bold text-[#82753a]">Añade {money.format((LAUNCH_PROMO.minSubtotalCents - subtotalCents) / 100)} más para activar {LAUNCH_PROMO.code}.</p>}
                     {appliedCoupon && (
                       <p role="status" aria-live="polite" className={`mt-2 text-xs font-bold ${quoteQuery.isError ? "text-[#a04b35]" : "text-[#526952]"}`}>
                         {quoteQuery.isError
