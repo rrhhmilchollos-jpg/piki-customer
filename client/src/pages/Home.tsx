@@ -819,8 +819,12 @@ export default function Home() {
       return;
     }
     if (!quoteReady || checkoutMutation.isPending || !quoteReadyForCheckout({ quote: quoteQuery.data, subtotalCents, hasDeliveryLocation: Boolean(deliveryLocation), basketValid, fetching: quoteQuery.isFetching, error: quoteQuery.isError, dataUpdatedAt: quoteQuery.dataUpdatedAt, catalogUpdatedAt, now: Date.now() })) {
-      toast.error("Revisa la cotización antes de pagar", { description: quoteMessage });
-      if (basketValid) void quoteQuery.refetch();
+      if (basketValid && !quoteQuery.isFetching) {
+        toast("Actualizando la cotización", { description: "El importe puede haber cambiado. Revisa el nuevo desglose antes de continuar." });
+        void quoteQuery.refetch();
+      } else {
+        toast.error("Revisa la cotización antes de pagar", { description: quoteMessage });
+      }
       return;
     }
     if (!isAuthenticated) {
@@ -867,7 +871,15 @@ export default function Home() {
           if (!opened) window.location.assign(checkoutUrl);
           toast.success("Abriendo pago seguro", { description: "Tu pedido queda reservado hasta que Stripe confirme el pago." });
         },
-        onError: (error) => toast.error("No se pudo iniciar el pago", { description: error.message || "No podemos comprobar si el servidor creó el pedido. Revisa Mis pedidos o soporte antes de reintentarlo." }),
+        onError: (error) => {
+          const message = error.message || "";
+          if (/QUOTE_CHANGED|cotización ha cambiado|cotización.*tarifa/i.test(message)) {
+            toast("La cotización se ha actualizado", { description: "El importe vigente se ha vuelto a cargar. Revisa el desglose y pulsa continuar al pago otra vez." });
+            if (basketValid && !quoteQuery.isFetching) void quoteQuery.refetch();
+            return;
+          }
+          toast.error("No se pudo iniciar el pago", { description: message || "No podemos comprobar si el servidor creó el pedido. Revisa Mis pedidos o soporte antes de reintentarlo." });
+        },
       },
     );
     // Same explicit submit gesture, only AFTER the real request has been invoked.
@@ -1345,14 +1357,14 @@ export default function Home() {
                     <Plus className="h-4 w-4" /> Seguir añadiendo productos
                   </button>
                   <button
-                    disabled={!quoteReady}
+                    disabled={!basketValid || quoteQuery.isFetching}
                     onClick={() => {
                       setCartOpen(false);
                       setCheckoutOpen(true);
                     }}
                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FFD72E] py-3.5 text-sm font-extrabold text-white shadow-[0_10px_20px_rgba(255,107,61,.22)] transition hover:bg-[#E8C600] active:scale-[.98]"
                   >
-                    Continuar al pago <ArrowRight className="h-4 w-4" />
+                    {quoteQuery.isFetching ? "Actualizando cotización…" : "Continuar al pago"} <ArrowRight className="h-4 w-4" />
                   </button>
                 </div>
               </>

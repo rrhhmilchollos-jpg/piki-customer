@@ -45,9 +45,20 @@ describe("customer checkout safety wiring (static regression)", () => {
     expect(home).toContain("useCustomerOrderQuote(quoteInput, basketValid)");
     expect(home).toContain("expectation: submittedQuote.expectation");
     expect(home).toContain("ready={quoteReady}");
-    expect(home).toContain("disabled={!quoteReady || checkoutMutation.isPending");
+    expect(home).toContain("disabled={!basketValid || quoteQuery.isFetching}");
     expect(home).not.toContain("* 1.23");
     expect(breakdown).not.toContain("fetch(");
     expect(breakdown).not.toContain("creditsCents");
+  });
+  it("allows a stale quote to open checkout and refreshes it before sending", () => {
+    expect(home).toContain(">Actualizar cotización</button>");
+    expect(home).toContain('toast("Actualizando la cotización"');
+    expect(home).toContain("void quoteQuery.refetch()");
+    expect(home).toContain("quoteQuery.isFetching ? \"Actualizando cotización…\" : \"Continuar al pago\"");
+  });
+  it("refreshes once on a strict QUOTE_CHANGED response without opening an old payment", () => {
+    expect(home).toContain("QUOTE_CHANGED|cotización ha cambiado|cotización.*tarifa");
+    expect(home).toContain("El importe vigente se ha vuelto a cargar");
+    expect(home).toContain("if (basketValid && !quoteQuery.isFetching) void quoteQuery.refetch()");
   });
 });
