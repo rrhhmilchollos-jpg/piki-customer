@@ -78,4 +78,20 @@ describe("CustomerTrackingCard", () => {
     expect(html).not.toContain("22,64");
     expect(html).not.toContain("TICKET DE COMPRA");
   });
+
+  it.each([
+    { stage: "unverified", fulfillmentVerified: false, activeSteps: 0, headline: "Comprobando pedido" },
+    { stage: "confirmed", fulfillmentVerified: true, activeSteps: 1, headline: "Pedido registrado" },
+    { stage: "preparing", fulfillmentVerified: true, activeSteps: 2, headline: "Ya están cocinando" },
+    { stage: "onway", fulfillmentVerified: true, activeSteps: 3, headline: "Va de camino" },
+  ] as const)("renders $stage progress correctly in the customer interface", ({ stage, fulfillmentVerified, activeSteps, headline }) => {
+    const html = renderCard({ stage, fulfillmentVerified, headline });
+    const progressStart = html.indexOf('aria-label="Progreso del pedido"');
+    const progressEnd = html.indexOf("<section", progressStart);
+    const progress = html.slice(progressStart, progressEnd);
+
+    expect(html).toContain(headline);
+    expect(progressStart).toBeGreaterThanOrEqual(0);
+    expect(progress.split("bg-[#FFD72E]").length - 1).toBe(activeSteps);
+  });
 });
