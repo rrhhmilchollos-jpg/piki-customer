@@ -5,6 +5,7 @@ export const customerQuoteExpectationSchema = z.object({
   deliveryFeeCents: cents,
   serviceFeeCents: cents,
   creditAppliedCents: cents,
+  promoDiscountCents: cents.optional(),
   totalCents: cents,
   quoteToken: z.string().regex(/^[a-f0-9]{64}$/),
 }).strict();
