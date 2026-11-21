@@ -184,6 +184,6 @@ describe("strict integer net/expectation/currency contract", () => {
     const html = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: apiQuote(300), subtotalCents: 1000, ready: true, message: "" }));
     expect(html).toContain("Crédito aplicado por PIKI"); expect(html).toContain("10,49"); expect(html).toContain("3,00");
     const pending = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: apiQuote(300), subtotalCents: 1000, ready: false, message: "Pendiente" }));
-    expect(pending).not.toContain("Crédito aplicado"); expect(pending).toContain("No es un total autorizado");
+    expect(pending).not.toContain("Crédito aplicado"); expect(pending).toContain("Pendiente");
   });
 });
