@@ -3,6 +3,8 @@ export type CustomerQuoteExpectation = {
   deliveryFeeCents: number;
   serviceFeeCents: number;
   creditAppliedCents: number;
+  /** Descuento promocional (p. ej. envío gratis de bienvenida). Ausente = 0. */
+  promoDiscountCents?: number;
   totalCents: number;
   quoteToken: string;
 };
@@ -11,6 +13,7 @@ export type CanonicalOrderQuote = {
   deliveryFeeCents: number | null;
   serviceFeeCents: number | null;
   creditAppliedCents: number;
+  promoDiscountCents?: number;
   totalCents: number | null;
   needsAddress: boolean;
   expectation: CustomerQuoteExpectation | null;
@@ -28,11 +31,14 @@ export function validCanonicalQuote(value: unknown, subtotalCents: number): valu
   const q = value as CanonicalOrderQuote;
   if (q.needsAddress !== false || !cents(subtotalCents) || q.subtotalCents !== subtotalCents || !coherentCurrency(q) || !amountKeys.every(key => cents(q[key]))) return false;
   const gross = q.subtotalCents + q.deliveryFeeCents! + q.serviceFeeCents!;
-  if (!cents(gross) || q.creditAppliedCents > gross || q.totalCents !== gross - q.creditAppliedCents) return false;
+  const promo = q.promoDiscountCents ?? 0;
+  if (q.promoDiscountCents !== undefined && !cents(q.promoDiscountCents)) return false;
+  if (!cents(gross) || promo > gross || q.creditAppliedCents > gross - promo || q.totalCents !== gross - promo - q.creditAppliedCents) return false;
   const expected = q.expectation;
   return Boolean(expected && typeof expected === "object" && !Array.isArray(expected) &&
-    Object.keys(expected).length === 6 && typeof expected.quoteToken === "string" && /^[a-f0-9]{64}$/.test(expected.quoteToken) &&
-    amountKeys.every(key => cents(expected[key]) && expected[key] === q[key]));
+    Object.keys(expected).length === (("promoDiscountCents" in expected) ? 7 : 6) && typeof expected.quoteToken === "string" && /^[a-f0-9]{64}$/.test(expected.quoteToken) &&
+    amountKeys.every(key => cents(expected[key]) && expected[key] === q[key]) &&
+    (("promoDiscountCents" in expected) ? cents(expected.promoDiscountCents) && expected.promoDiscountCents === promo : q.promoDiscountCents === undefined || q.promoDiscountCents === 0));
 }
 export function quoteReadyForCheckout(input: { quote: unknown; subtotalCents: number; hasDeliveryLocation: boolean; basketValid: boolean; fetching: boolean; error: boolean; dataUpdatedAt: number; catalogUpdatedAt: number; now: number }): boolean {
   return input.basketValid && input.hasDeliveryLocation && !input.fetching && !input.error && input.dataUpdatedAt > 0 && input.dataUpdatedAt >= input.catalogUpdatedAt && input.now >= input.dataUpdatedAt && input.now - input.dataUpdatedAt < 30_000 &&
