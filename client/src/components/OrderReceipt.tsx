@@ -9,16 +9,11 @@ export type OrderReceiptData = {
   totalCents: number;
 };
 
-/** Recordatorio del efectivo a pagar al rider + ticket de compra al estilo de un supermercado. */
+/** Ticket de compra al estilo de un supermercado; el aviso de efectivo vive en la tarjeta de seguimiento. */
 export function OrderReceipt({ receipt, totalCents, restaurant, reference, cashDue, paymentLabel }: { receipt?: OrderReceiptData | null; totalCents?: number | null; restaurant: string; reference?: string | null; cashDue: boolean; paymentLabel?: string }) {
   const total = receipt?.totalCents ?? totalCents ?? null;
   const row = (label: string, cents: number, tone?: "green") => <div className={`flex justify-between gap-3 ${tone === "green" ? "text-[#16856f]" : ""}`}><span>{label}</span><span className="shrink-0">{tone === "green" ? "−" : ""}{euros.format(cents / 100)}</span></div>;
   return <div className="mt-3 space-y-3">
-    {cashDue && total != null && <div role="status" className="rounded-xl bg-[#171715] p-3 text-white">
-      <p className="text-[11px] font-extrabold uppercase tracking-[.14em] text-[#FFD72E]">Pagas en efectivo al rider</p>
-      <p className="mt-1 text-3xl font-black leading-none">{euros.format(total / 100)}</p>
-      <p className="mt-1 text-xs text-[#e3efe0]">Importe total del pedido. Tenlo a mano al recibirlo; todavía no se ha cobrado.</p>
-    </div>}
     <section aria-label="Ticket de compra" className="rounded-lg border border-dashed border-[#bdb3a4] bg-white p-3 font-mono text-[11px] leading-snug text-[#26231f]">
       <p className="text-center text-xs font-bold tracking-widest">TICKET DE COMPRA</p>
       <p className="mt-0.5 text-center text-[10px] text-[#6c786e]">{restaurant}{reference ? ` · Pedido ${reference}` : ""}</p>

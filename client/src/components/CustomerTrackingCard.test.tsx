@@ -37,6 +37,7 @@ describe("CustomerTrackingCard", () => {
     expect(html).toContain("22,64");
     expect(html).toContain("Pagas en efectivo al recibir");
     expect(html).toContain("IVA incluido · Pago en efectivo al recibir");
+    expect((html.match(/Pagas en efectivo al rider/g) ?? [])).toHaveLength(1);
     expect(html).not.toContain("22.64 €");
   });
 
