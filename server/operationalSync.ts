@@ -111,7 +111,7 @@ export async function listCustomerSupportTickets(input: { customerId: string; cu
   } catch { return []; }
 }
 
-export type CustomerOperationalStatus = "placed" | "accepted" | "ready" | "picked_up" | "delivering" | "delivered" | "cancelled";
+export type CustomerOperationalStatus = "placed" | "accepted" | "preparing" | "ready" | "assigned" | "picked_up" | "delivering" | "delivered" | "cancelled";
 export type OperationalTracking = { publicCode: string; status: string; assignmentState: string; paymentMethod?: "stripe" | "cash" | "bizum_manual"; paymentState?: string; cashDueAtDelivery?: boolean; tipCents?: number; tipGivenAt?: string | null; riderId: string | null; riderName: string | null; riderPhotoUrl: string | null; vehicle: string | null; chatAvailable: boolean; locationAvailable: boolean; latitude: number | null; longitude: number | null; updatedAt: number | null; receipt?: OperationalReceipt | null };
 export type OperationalReceipt = { items: Array<{ name: string; quantity: number; unitPriceCents: number; options: string[] }>; subtotalCents: number; deliveryFeeCents: number; serviceFeeCents: number; creditAppliedCents: number; promoDiscountCents: number; totalCents: number };
 
@@ -124,8 +124,9 @@ export function customerStatusFromOperational(status?: string | null): CustomerO
   switch (status) {
     case "pending": return "placed";
     case "accepted": return "accepted";
-    case "preparing":
+    case "preparing": return "preparing";
     case "ready_for_pickup": return "ready";
+    case "assigned": return "assigned";
     case "picked_up": return "picked_up";
     case "on_the_way": return "delivering";
     case "delivered": return "delivered";

@@ -41,13 +41,17 @@ describe("customer tracking payment evidence", () => {
     expect(customerOrderPayment(null)).toEqual({});
   });
   it.each(["paid", "authorized"])("allows operational tracking only with actual %s state", paymentState => {
-    expect(customerOrderTrackingStage("ready_for_pickup", { id: "mock", paymentMethod: "stripe", paymentState })).toBe("preparing");
+    expect(customerOrderTrackingStage("preparing", { id: "mock", paymentMethod: "stripe", paymentState })).toBe("preparing");
+    expect(customerOrderTrackingStage("ready_for_pickup", { id: "mock", paymentMethod: "stripe", paymentState })).toBe("ready");
+    expect(customerOrderTrackingStage("ready_for_pickup", { id: "mock", paymentMethod: "stripe", paymentState }, "assigned")).toBe("assigned");
     expect(customerOrderTrackingStage("on_the_way", { id: "mock", paymentMethod: "stripe", paymentState })).toBe("onway");
+    expect(customerOrderTrackingStage("delivered", { id: "mock", paymentMethod: "stripe", paymentState })).toBe("delivered");
+    expect(customerOrderTrackingStage("cancelled", { id: "mock", paymentMethod: "stripe", paymentState })).toBe("cancelled");
   });
   it("approved cash survives list/get normalization while its collection is still pending", () => {
     const payment = { id: cash.id, ...customerOrderPayment(cash) };
     expect(customerOrderTrackingStage("pending", payment)).toBe("confirmed");
-    expect(customerOrderTrackingStage("ready_for_pickup", payment)).toBe("preparing");
+    expect(customerOrderTrackingStage("ready_for_pickup", payment)).toBe("ready");
     expect(customerOrderTrackingMessage(payment).title).toBe("Pedido registrado · efectivo al recibir");
   });
   it("omitted get fields revoke earlier cash approval instead of borrowing restaurant policy", () => {

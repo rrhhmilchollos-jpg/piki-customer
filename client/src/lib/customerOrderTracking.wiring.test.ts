@@ -5,6 +5,8 @@ import { customerOrderPayment, customerOrderTrackingStage } from "./customerOrde
 import { checkoutPaymentMessage, hasPersistedCustomerOrderId } from "./checkoutSafety";
 
 const source = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
+const cardSource = readFileSync(new URL("../components/CustomerTrackingCard.tsx", import.meta.url), "utf8");
+const accountHubSource = readFileSync(new URL("../components/AccountHub.tsx", import.meta.url), "utf8");
 const ast = ts.createSourceFile("Home.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const effects: string[] = [];
 function visit(node: ts.Node) {
@@ -43,6 +45,24 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
     });
     expect(setTracking).toHaveBeenCalledWith(expect.objectContaining({ id: "mock", stage: "unverified", ...payment }));
   });
+  it.each([
+    { id: "order-kazoku", restaurant: "Kazoku Xàtiva", total: 22.64, paymentMethod: "cash", paymentState: "pending_cash_collection" },
+    { id: "order-burgers", restaurant: "Eleven Burgers Xàtiva", total: 18.75, paymentMethod: "stripe", paymentState: "pending_payment" },
+  ])("uses the signed-in customer's own active order data across merchants: %#", order => {
+    const setTracking = vi.fn();
+    runEffect('if (!isAuthenticated || tracking || requestedOrderId)', {
+      isAuthenticated: true, tracking: null, requestedOrderId: null,
+      recentActiveOrders: [{ ...order, active: true, status: "preparing" }],
+      trackingDismissedOrderId: null, setTracking, customerOrderPayment, customerOrderTrackingStage,
+    });
+    expect(setTracking).toHaveBeenCalledWith(expect.objectContaining({
+      id: order.id,
+      restaurant: order.restaurant,
+      totalCents: Math.round(order.total * 100),
+      paymentMethod: order.paymentMethod,
+      paymentState: order.paymentState,
+    }));
+  });
   it("owner-scoped get opens approved cash without inventing a paid state", () => {
     const setTracking = vi.fn(); const liveTracking = { id: "mock", status: "pending", paymentMethod: "cash", paymentState: "pending_cash_collection", cashWithoutCardApproved: true, totalCents: 1349 };
     runEffect('if (!requestedOrderId || !isAuthenticated || !liveTracking', {
@@ -53,7 +73,13 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
   it("missing/error UI cannot celebrate a list or callback confirmation", () => {
     expect(source).toContain('orderTrackingQuery.isError || (orderTrackingQuery.isSuccess && !liveTracking)');
     expect(source).toContain('trackingLookupFailed || !isAuthenticated ? undefined');
-    expect(source).toContain('const active = trackingFulfillmentVerified &&');
+    expect(cardSource).toContain('const active = fulfillmentVerified && stageRank[stage] >= index');
+    expect(accountHubSource).toContain('new CustomEvent("piki:open-order"');
+    expect(source).toContain('window.addEventListener("piki:open-order", openOrder)');
+    expect(source).toContain('<CustomerTrackingCard');
+    expect(source).toContain('<PikiPassBanner');
+    expect(source).toContain('El mejor bocado');
+    expect(source).toContain('Comercios que te lo acercan');
     expect(source).not.toContain('"¡Lo tenemos!"');
     expect(source).not.toContain('detail.stage || "confirmed"');
   });
