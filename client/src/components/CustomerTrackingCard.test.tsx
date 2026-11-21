@@ -83,7 +83,10 @@ describe("CustomerTrackingCard", () => {
     { stage: "unverified", fulfillmentVerified: false, activeSteps: 0, headline: "Comprobando pedido" },
     { stage: "confirmed", fulfillmentVerified: true, activeSteps: 1, headline: "Pedido registrado" },
     { stage: "preparing", fulfillmentVerified: true, activeSteps: 2, headline: "Ya están cocinando" },
-    { stage: "onway", fulfillmentVerified: true, activeSteps: 3, headline: "Va de camino" },
+    { stage: "ready", fulfillmentVerified: true, activeSteps: 3, headline: "¡Pedido listo!" },
+    { stage: "assigned", fulfillmentVerified: true, activeSteps: 4, headline: "Tu Rider ya está asignado" },
+    { stage: "onway", fulfillmentVerified: true, activeSteps: 5, headline: "Va de camino" },
+    { stage: "delivered", fulfillmentVerified: true, activeSteps: 6, headline: "Pedido entregado" },
   ] as const)("renders $stage progress correctly in the customer interface", ({ stage, fulfillmentVerified, activeSteps, headline }) => {
     const html = renderCard({ stage, fulfillmentVerified, headline });
     const progressStart = html.indexOf('aria-label="Progreso del pedido"');
@@ -93,5 +96,11 @@ describe("CustomerTrackingCard", () => {
     expect(html).toContain(headline);
     expect(progressStart).toBeGreaterThanOrEqual(0);
     expect(progress.split("bg-[#FFD72E]").length - 1).toBe(activeSteps);
+  });
+
+  it("shows cancellation as an explicit terminal state instead of a false delivery step", () => {
+    const html = renderCard({ stage: "cancelled", headline: "Pedido cancelado" });
+    expect(html).toContain("Pedido cancelado. Si necesitas ayuda");
+    expect(html).not.toContain("En ruta");
   });
 });

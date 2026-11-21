@@ -25,7 +25,10 @@ type Props = {
 const steps = [
   { label: "Registrado", state: "confirmed", icon: Check },
   { label: "En cocina", state: "preparing", icon: Utensils },
+  { label: "Listo", state: "ready", icon: Check },
+  { label: "Rider asignado", state: "assigned", icon: Bike },
   { label: "En ruta", state: "onway", icon: Bike },
+  { label: "Entregado", state: "delivered", icon: Check },
 ] as const;
 
 const euros = new Intl.NumberFormat("es-ES", {
@@ -56,7 +59,11 @@ export function CustomerTrackingCard({
     unverified: -1,
     confirmed: 0,
     preparing: 1,
-    onway: 2,
+    ready: 2,
+    assigned: 3,
+    onway: 4,
+    delivered: 5,
+    cancelled: -1,
   };
   const total = receipt?.totalCents ?? totalCents;
 
@@ -101,9 +108,13 @@ export function CustomerTrackingCard({
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           <div
             aria-label="Progreso del pedido"
-            className="relative grid grid-cols-3 before:absolute before:left-[16.5%] before:right-[16.5%] before:top-4 before:h-0.5 before:bg-[#dfe6dc]"
+            className="relative grid grid-cols-6 before:absolute before:left-[8.33%] before:right-[8.33%] before:top-4 before:h-0.5 before:bg-[#dfe6dc]"
           >
-            {steps.map(({ label, state, icon: Icon }, index) => {
+            {stage === "cancelled" ? (
+              <p role="status" className="col-span-6 rounded-xl border border-[#e7c9c2] bg-[#fff1ed] px-3 py-3 text-center text-sm font-extrabold text-[#8a3d2c]">
+                Pedido cancelado. Si necesitas ayuda, contacta con soporte desde tu cuenta.
+              </p>
+            ) : steps.map(({ label, state, icon: Icon }, index) => {
               const active = fulfillmentVerified && stageRank[stage] >= index;
               return (
                 <div
@@ -165,6 +176,11 @@ export function CustomerTrackingCard({
             <p className="mt-3 rounded-xl bg-[#eef9ec] px-3 py-2 text-xs font-bold text-[#35683b]">
               Listo para recoger · la asignación del rider se confirma por
               separado.
+            </p>
+          )}
+          {stage === "delivered" && (
+            <p role="status" className="mt-3 rounded-xl bg-[#eef9ec] px-3 py-2 text-center text-sm font-extrabold text-[#35683b]">
+              Pedido entregado. ¡Que aproveche!
             </p>
           )}
           {children}

@@ -727,7 +727,7 @@ export default function Home() {
   useEffect(() => {
     if (!requestedOrderId || !isAuthenticated || !liveTracking || liveTracking.id !== requestedOrderId) return;
     const payment = customerOrderPayment(liveTracking);
-    setTracking({ id: liveTracking.id, shortOrderNumber: liveTracking.shortOrderNumber, restaurant: liveTracking.restaurant || "Pedido PIKI", eta: "por confirmar", stage: customerOrderTrackingStage(liveTracking.status, { id: liveTracking.id, ...payment }), ...payment, totalCents: liveTracking.totalCents });
+    setTracking({ id: liveTracking.id, shortOrderNumber: liveTracking.shortOrderNumber, restaurant: liveTracking.restaurant || "Pedido PIKI", eta: "por confirmar", stage: customerOrderTrackingStage(liveTracking.operationalStatus || liveTracking.status, { id: liveTracking.id, ...payment }, liveTracking.assignmentState), ...payment, totalCents: liveTracking.totalCents });
     setRequestedOrderId(null);
   }, [requestedOrderId, isAuthenticated, liveTracking]);
   useEffect(() => {
@@ -742,20 +742,20 @@ export default function Home() {
     if (!liveTracking?.status || liveTracking.id !== tracking?.id) return;
     const status = liveTracking.status;
     const payment = customerOrderPayment(liveTracking);
-    const serverStage = customerOrderTrackingStage(status, { id: liveTracking.id, ...payment });
+    const serverStage = customerOrderTrackingStage(liveTracking.operationalStatus || status, { id: liveTracking.id, ...payment }, liveTracking.assignmentState);
     // El API pasa de ready_for_pickup a on_the_way directamente, asi que sin
     // "on_the_way" aqui el cliente nunca recibia el aviso de que el rider ya
     // lleva su pedido en ruta.
     const becameAvailable = customerChatAvailable(status) && !customerChatAvailable(previousDeliveryStatus.current || "");
     if (becameAvailable && isAuthenticated) setChatOpen(true);
     if (!customerChatAvailable(status)) setChatOpen(false);
-    if (["delivered", "cancelled"].includes(status)) closeTracking();
     previousDeliveryStatus.current = status;
     setTracking((current) => {
       if (!current) return current;
       // Payment regression/missing evidence must revoke optimistic confirmation.
-      const rank: Record<TrackingStage, number> = { unverified: -1, confirmed: 0, preparing: 1, onway: 2 };
-      const stage = serverStage === "unverified" ? serverStage : rank[serverStage] < rank[current.stage] ? current.stage : serverStage;
+      const rank: Record<TrackingStage, number> = { unverified: -1, confirmed: 0, preparing: 1, ready: 2, assigned: 3, onway: 4, delivered: 5, cancelled: 5 };
+      const terminal = serverStage === "delivered" || serverStage === "cancelled";
+      const stage = serverStage === "unverified" ? serverStage : terminal ? serverStage : rank[serverStage] < rank[current.stage] ? current.stage : serverStage;
       return { ...current, paymentMethod: payment.paymentMethod, paymentState: payment.paymentState, cashWithoutCardApproved: payment.cashWithoutCardApproved, shortOrderNumber: liveTracking.shortOrderNumber ?? current.shortOrderNumber, restaurant: liveTracking.restaurant, stage };
     });
   }, [isAuthenticated, liveTracking, tracking?.id]);
@@ -764,10 +764,12 @@ export default function Home() {
   const trackingFulfillmentVerified = customerOrderCanTrackFulfillment(trackingPayment);
   const trackingPaymentMessage = customerOrderTrackingMessage(trackingPayment);
   const cashWithoutCardApproved = hasApprovedCashWithoutCard(trackingPayment);
-  const readyForPickup = trackingFulfillmentVerified && (liveTracking?.operationalStatus === "ready_for_pickup" || ["ready", "ready_for_pickup"].includes(liveTracking?.status || ""));
+  const currentOperationalStatus = liveTracking?.operationalStatus || liveTracking?.status || "";
+  const riderAssigned = trackingFulfillmentVerified && (liveTracking?.assignmentState === "assigned" || currentOperationalStatus === "assigned");
+  const readyForPickup = trackingFulfillmentVerified && !riderAssigned && ["ready", "ready_for_pickup"].includes(currentOperationalStatus);
   const isCashTracking = trackingPayment?.paymentMethod === "cash";
   const cashNeedsGuaranteeVerification = isCashTracking && !cashWithoutCardApproved && !hasVerifiedPayment(trackingPayment?.paymentState);
-  const trackingHeadline = trackingLookupFailed ? "Pedido no verificado" : !trackingFulfillmentVerified || cashWithoutCardApproved ? trackingPaymentMessage.title : readyForPickup ? "¡Pedido listo!" : tracking?.stage === "confirmed" ? "Pedido registrado" : tracking?.stage === "preparing" ? "Ya están cocinando" : tracking?.stage === "onway" ? "Va de camino" : "Comprobando pedido";
+  const trackingHeadline = trackingLookupFailed ? "Pedido no verificado" : !trackingFulfillmentVerified ? trackingPaymentMessage.title : tracking?.stage === "cancelled" ? "Pedido cancelado" : tracking?.stage === "delivered" ? "Pedido entregado" : tracking?.stage === "assigned" ? "Tu Rider ya está asignado" : readyForPickup ? "¡Pedido listo!" : tracking?.stage === "confirmed" ? "Pedido registrado" : tracking?.stage === "preparing" ? "Ya están cocinando" : tracking?.stage === "onway" ? "Va de camino" : "Comprobando pedido";
 
   const addItem = (
     restaurant: Restaurant,
@@ -1397,7 +1399,7 @@ export default function Home() {
         reference={visibleTrackingReference}
         headline={trackingHeadline}
         restaurant={liveTracking?.restaurant ?? tracking.restaurant}
-        statusLabel={trackingLookupFailed ? "estado no verificado" : readyForPickup ? "pendiente de recogida" : ({
+        statusLabel={trackingLookupFailed || !trackingFulfillmentVerified ? "estado no verificado" : riderAssigned && !["picked_up", "delivering", "on_the_way", "delivered", "cancelled"].includes(currentOperationalStatus) ? "rider asignado" : readyForPickup ? "pendiente de recogida" : ({
           pending: "pedido registrado", placed: "pedido registrado", accepted: "pedido confirmado", preparing: "en cocina",
           ready: "pendiente de recogida", ready_for_pickup: "pendiente de recogida", assigned: "rider asignado",
           picked_up: "en ruta", delivering: "en ruta", on_the_way: "en ruta", delivered: "entregado", cancelled: "cancelado",
