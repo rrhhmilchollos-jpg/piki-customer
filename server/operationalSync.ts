@@ -112,7 +112,8 @@ export async function listCustomerSupportTickets(input: { customerId: string; cu
 }
 
 export type CustomerOperationalStatus = "placed" | "accepted" | "ready" | "picked_up" | "delivering" | "delivered" | "cancelled";
-export type OperationalTracking = { publicCode: string; status: string; assignmentState: string; paymentMethod?: "stripe" | "cash" | "bizum_manual"; paymentState?: string; cashDueAtDelivery?: boolean; tipCents?: number; tipGivenAt?: string | null; riderId: string | null; riderName: string | null; riderPhotoUrl: string | null; vehicle: string | null; chatAvailable: boolean; locationAvailable: boolean; latitude: number | null; longitude: number | null; updatedAt: number | null };
+export type OperationalTracking = { publicCode: string; status: string; assignmentState: string; paymentMethod?: "stripe" | "cash" | "bizum_manual"; paymentState?: string; cashDueAtDelivery?: boolean; tipCents?: number; tipGivenAt?: string | null; riderId: string | null; riderName: string | null; riderPhotoUrl: string | null; vehicle: string | null; chatAvailable: boolean; locationAvailable: boolean; latitude: number | null; longitude: number | null; updatedAt: number | null; receipt?: OperationalReceipt | null };
+export type OperationalReceipt = { items: Array<{ name: string; quantity: number; unitPriceCents: number; options: string[] }>; subtotalCents: number; deliveryFeeCents: number; serviceFeeCents: number; creditAppliedCents: number; promoDiscountCents: number; totalCents: number };
 
 /**
  * Customer and the central operational API use deliberately different state
