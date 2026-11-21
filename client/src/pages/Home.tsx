@@ -57,6 +57,7 @@ import {
   ChevronRight,
   Clock3,
   Coffee,
+  Copy,
   CreditCard,
   Flame,
   Gift,
@@ -77,6 +78,7 @@ import {
   Plus,
   Salad,
   Search,
+  Share2,
   ShoppingBag,
   Sparkles,
   Star,
@@ -124,6 +126,29 @@ const money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR
 const API_URL = (import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "");
 const MAX_ACCEPTABLE_GPS_ACCURACY_METERS = 100;
 const GPS_RETRY_COUNT = 3;
+
+// Campaña de lanzamiento. El servidor sigue siendo quien valida el cupón al cotizar:
+// este bloque solo controla el texto del banner. Rellena `endsAt` (ISO 8601) para que
+// el banner desaparezca solo al terminar la campaña.
+const LAUNCH_PROMO = {
+  enabled: true,
+  code: "PIKI5",
+  endsAt: null as string | null,
+  headline: "¡SEMANA DE LANZAMIENTO!",
+  offer: "Envío GRATIS (desde 12 €) + 5 € de descuento en tu 1er pedido (mín. 15 €)",
+};
+const COUPON_PATTERN = /^[A-Za-z0-9_-]{3,32}$/;
+const REFERRAL_STORAGE_KEY = "piki-referral-code";
+const PROMO_DISMISS_KEY = "piki-launch-promo-dismissed";
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function composeDeliveryAddress(street: string, portal: string, floor: string, door: string) {
   const cleanStreet = street.trim();
@@ -242,6 +267,21 @@ function SectionTitle({ eyebrow, title, action }: { eyebrow?: string; title: str
   );
 }
 
+function LaunchPromoBar({ paymentLabel, onUseCode, onDismiss }: { paymentLabel: string; onUseCode: () => void; onDismiss: () => void }) {
+  return (
+    <div role="region" aria-label="Oferta de lanzamiento" className="relative bg-[#FFD72E] px-10 py-2.5 text-center text-[13px] font-extrabold leading-snug text-[#171715] sm:px-12 sm:text-sm">
+      <span>{LAUNCH_PROMO.headline} {LAUNCH_PROMO.offer} con el código </span>
+      <button type="button" onClick={onUseCode} aria-label={`Copiar y aplicar el código ${LAUNCH_PROMO.code}`} className="mx-0.5 inline-flex items-center gap-1 rounded-lg bg-[#171715] px-2.5 py-0.5 text-[#FFD72E] transition hover:bg-black active:scale-95">
+        {LAUNCH_PROMO.code}<Copy className="h-3 w-3" />
+      </button>
+      <span> · Paga con {paymentLabel}</span>
+      <button type="button" onClick={onDismiss} aria-label="Cerrar oferta" className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full transition hover:bg-black/10 sm:right-4">
+        <X className="h-4 w-4" />
+      </button>
+    </div>
+  );
+}
+
 function QuantityControl({ quantity, onChange }: { quantity: number; onChange: (quantity: number) => void }) {
   return (
     <div className="flex items-center gap-1 rounded-full border border-[#e7ddd1] bg-white p-1 shadow-sm">
@@ -343,6 +383,11 @@ export default function Home() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "stripe" | "bizum" | "bizum_manual">("stripe");
   const [globalCashPaymentsEnabled, setGlobalCashPaymentsEnabled] = useState(false);
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
+  const [promoDismissed, setPromoDismissed] = useState(() => {
+    try { return sessionStorage.getItem(PROMO_DISMISS_KEY) === "1"; } catch { return false; }
+  });
   const [requestedOrderId, setRequestedOrderId] = useState<string | null>(null);
   const [checkoutReturnOrderId, setCheckoutReturnOrderId] = useState<string | null>(null);
   const [deliveryNote, setDeliveryNote] = useState("");
@@ -398,6 +443,25 @@ export default function Home() {
     });
     setSelectedAnnouncementSlug(params.get("announcement"));
     return () => { active = false; };
+  }, []);
+
+  // Enlaces compartidos: ?coupon=PIKI5 (o ?cupon= / ?promo=) precarga el cupón y
+  // ?ref=CODIGO guarda el código de invitación hasta que la persona se registre.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const couponParam = (params.get("coupon") || params.get("cupon") || params.get("promo") || "").trim();
+    if (couponParam && COUPON_PATTERN.test(couponParam)) {
+      const code = couponParam.toUpperCase();
+      setCouponInput(code);
+      setAppliedCoupon(code);
+      toast(`Cupón ${code} añadido`, { description: "Lo comprobaremos al cotizar tu pedido." });
+    }
+    const refParam = (params.get("ref") || "").trim();
+    if (refParam && COUPON_PATTERN.test(refParam)) {
+      try { localStorage.setItem(REFERRAL_STORAGE_KEY, refParam); } catch { /* almacenamiento no disponible */ }
+      window.dispatchEvent(new CustomEvent("piki:referral-code", { detail: { code: refParam } }));
+      toast("Te han invitado a PIKI", { description: "Regístrate y completa tu primer pedido para activar la invitación." });
+    }
   }, []);
   useEffect(() => {
     const active = cart.length > 0 || checkoutOpen;
@@ -661,13 +725,74 @@ export default function Home() {
   const effectivePaymentMethod = paymentMethod === "cash" && !cashWithoutCardAvailable ? null : selectCustomerPaymentMethod(paymentRestaurant, paymentMethod, cashPaymentsEnabled);
   // Derive synchronously: do not send a card quote while the selection effect settles.
   const baseQuoteInput = useMemo(() => basketQuoteInput(basket, deliveryLocation, effectivePaymentMethod), [basket, deliveryLocation, effectivePaymentMethod]);
-  const quoteInput = useMemo(() => scheduledFor ? { ...baseQuoteInput, scheduledFor } : baseQuoteInput, [baseQuoteInput, scheduledFor]);
+  // El cupón viaja con la cotización: el servidor lo valida (activo, fechas, mínimo,
+  // primer pedido, usos) y devuelve el descuento canónico que luego cobra el checkout.
+  const quoteInput = useMemo(() => ({
+    ...baseQuoteInput,
+    ...(scheduledFor ? { scheduledFor } : {}),
+    ...(appliedCoupon ? { couponCode: appliedCoupon } : {}),
+  }), [baseQuoteInput, scheduledFor, appliedCoupon]);
   const basketValid = Boolean(effectivePaymentMethod && cartRestaurant && cartRestaurant.availabilityStatus === "available" && cart.length && !catalogError && reconciled && !reconciled.invalidReason && basketSubtotalCents(reconciled) === subtotalCents && (isRestaurantOrderable(cartRestaurant) || Boolean(scheduledFor)));
   const quoteQuery = useCustomerOrderQuote(quoteInput, basketValid);
   useEffect(() => { if (basketValid && catalogUpdatedAt > quoteQuery.dataUpdatedAt) void quoteQuery.refetch(); }, [catalogUpdatedAt, basketValid]);
   const quoteReady = quoteReadyForCheckout({ quote: quoteQuery.data, subtotalCents, hasDeliveryLocation: Boolean(deliveryLocation), basketValid, fetching: quoteQuery.isFetching, error: quoteQuery.isError, dataUpdatedAt: quoteQuery.dataUpdatedAt, catalogUpdatedAt, now: Date.now() });
   const total = quoteReady ? quoteQuery.data!.totalCents! / 100 : subtotalCents / 100;
   const quoteMessage = basket.invalidReason || (!effectivePaymentMethod ? paymentMethod === "cash" ? "El efectivo seleccionado ya no está disponible. Elige explícitamente otro método publicado para continuar; conservamos tu cesta." : "Este comercio no tiene un método de pago disponible en este checkout. Actualiza la carta o contacta con PIKI; conservamos tu cesta." : !basketValid ? "No podemos confirmar la disponibilidad de la cesta." : !deliveryLocation ? "Selecciona una dirección verificada para cotizar el reparto." : quoteQuery.isError ? quoteQuery.error.message : quoteQuery.isFetching ? "Actualizando la cotización…" : "La cotización ha cambiado o caducado. Actualízala antes de pagar.");
+
+  // Textos de pago coherentes con lo que realmente se puede elegir en el checkout.
+  const paymentLabel = globalCashPaymentsEnabled ? "Bizum, tarjeta o efectivo" : "Bizum o tarjeta";
+  const paymentLabelCapitalised = globalCashPaymentsEnabled ? "Bizum, Tarjeta o Efectivo" : "Bizum o Tarjeta";
+  const promoVisible = LAUNCH_PROMO.enabled
+    && !promoDismissed
+    && (!LAUNCH_PROMO.endsAt || Date.now() < Date.parse(LAUNCH_PROMO.endsAt))
+    && !(isAuthenticated && accountOrders.length > 0);
+
+  const applyCoupon = (raw: string) => {
+    const code = raw.trim().toUpperCase();
+    if (!COUPON_PATTERN.test(code)) {
+      toast.error("Código no válido", { description: "Usa entre 3 y 32 letras, números o guiones." });
+      return false;
+    }
+    setCouponInput(code);
+    setAppliedCoupon(code);
+    toast.success(`Cupón ${code} añadido`, { description: "Comprobaremos las condiciones al cotizar tu pedido." });
+    return true;
+  };
+  const removeCoupon = () => { setAppliedCoupon(null); setCouponInput(""); };
+  const useLaunchCode = async () => {
+    const copied = await copyText(LAUNCH_PROMO.code);
+    if (applyCoupon(LAUNCH_PROMO.code)) {
+      toast.success(copied ? `Código ${LAUNCH_PROMO.code} copiado` : `Código ${LAUNCH_PROMO.code} aplicado`, { description: "Está listo en tu cesta. Se valida al cotizar el pedido." });
+    }
+  };
+  const dismissPromo = () => {
+    setPromoDismissed(true);
+    try { sessionStorage.setItem(PROMO_DISMISS_KEY, "1"); } catch { /* almacenamiento no disponible */ }
+  };
+
+  // Código personal de invitación. Si tu tipo de usuario usa otro campo, cámbialo aquí.
+  const referralCode = (user as { referralCode?: string | null } | null | undefined)?.referralCode ?? null;
+  const referralLink = referralCode ? `${window.location.origin}/?ref=${encodeURIComponent(referralCode)}` : "";
+  const copyReferralLink = async () => {
+    if (!referralLink) return;
+    const copied = await copyText(referralLink);
+    if (copied) toast.success("Enlace copiado", { description: "Pégalo en WhatsApp o donde quieras compartirlo." });
+    else toast.error("No se pudo copiar el enlace", { description: referralLink });
+  };
+  const shareReferral = async () => {
+    if (!referralLink) return;
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ title: "PIKI", text: "Pide comida a domicilio con PIKI y usa mi código de invitación.", url: referralLink });
+        return;
+      }
+    } catch (error) {
+      if ((error as Error)?.name === "AbortError") return;
+    }
+    const copied = await copyText(referralLink);
+    if (copied) toast.success("Enlace copiado", { description: "Pégalo en WhatsApp o donde quieras compartirlo." });
+    else toast.error("No se pudo copiar el enlace", { description: referralLink });
+  };
 
   useEffect(() => {
     if (paymentMethod === "cash") return;
@@ -850,13 +975,13 @@ export default function Home() {
           setCheckoutOpen(false);
           if (action === "cash_request") {
             setTracking({ id: orderId, shortOrderNumber, restaurant: cartRestaurant.name, eta: "por confirmar", stage: "confirmed", ...customerOrderPayment(response), totalCents });
-            setBasket(emptyBasket); setDeliveryNote("");
+            setBasket(emptyBasket); setDeliveryNote(""); removeCoupon();
             toast("Pedido registrado · efectivo al recibir", { description: "El servidor ha aprobado el pedido sin garantía con tarjeta. El cobro queda pendiente de la entrega y el Rider se confirma por separado." });
             return;
           }
           if (action === "manual_request") {
             setTracking({ id: orderId, shortOrderNumber, restaurant: cartRestaurant.name, eta: "por confirmar", stage: "unverified", ...customerOrderPayment(response), paymentMethod: "bizum_manual", totalCents });
-            setBasket(emptyBasket); setDeliveryNote("");
+            setBasket(emptyBasket); setDeliveryNote(""); removeCoupon();
             toast("Solicitud recibida · pendiente de pago", { description: "El servidor registra el Bizum pendiente de confirmación. Consulta Mis pedidos o contacta con PIKI para completarlo; esta pantalla no confirma el pago ni el envío." });
             return;
           }
@@ -875,6 +1000,7 @@ export default function Home() {
 
   return (
     <div className={`piki-app min-h-screen overflow-x-hidden bg-[#FFFDF5] text-[#171715] ${season !== "none" ? "piki-season-page" : ""}`} data-piki-sensitive-activity={cart.length > 0 || checkoutMutation.isPending ? "true" : undefined}><PikiSplash service="delivery" />
+      {promoVisible && <LaunchPromoBar paymentLabel={paymentLabelCapitalised} onUseCode={() => void useLaunchCode()} onDismiss={dismissPromo} />}
       {isAuthenticated && recentActiveOrders.some((order) => order.active) && !tracking && <button onClick={() => { const active = recentActiveOrders.find((order) => order.active); if (active) { setRequestedOrderId(active.id); } }} className="fixed bottom-5 left-5 z-40 rounded-full bg-[#143b2b] px-4 py-3 text-sm font-extrabold text-white shadow-lg">Seguir pedido activo</button>}
       <header className="sticky top-0 z-30 border-b border-[#ece3d9]/80 bg-[#FFFDF5]/92 backdrop-blur-xl">
         <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -914,7 +1040,7 @@ export default function Home() {
               <p className="mb-1.5 mt-3.5 text-sm font-extrabold sm:mt-5 sm:mb-2">¿Dónde te llevamos tu pedido?</p>
               <button onClick={openAddressDialog} className="flex w-full max-w-[460px] items-center gap-3.5 rounded-2xl bg-white py-2 pl-3.5 pr-2.5 text-left shadow-[0_8px_20px_rgba(120,90,20,.18)]" aria-label="Elegir dirección de entrega"><MapPin className="h-[18px] w-[18px] shrink-0 text-[#dc5c35]" /><span className="min-w-0 flex-1 truncate text-sm font-bold">{address}</span><span className="shrink-0 rounded-full bg-[#171715] px-4 py-2 text-[13px] font-extrabold text-[#FFD72E]">Buscar</span></button>
               <div className="mt-3 grid max-w-[460px] gap-1.5 rounded-[14px] bg-[#fff1b8] px-3 py-[9px] text-xs font-extrabold leading-tight sm:grid-cols-3 sm:gap-2.5 sm:py-2.5">
-                {["Introduce tu dirección", "Elige tus platos favoritos", "Recíbelo en casa (Bizum, tarjeta o efectivo)"].map((step, index) => <div key={step} className="flex items-center gap-2.5"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#171715] text-xs text-[#FFD72E]">{index + 1}</span>{step}</div>)}
+                {["Introduce tu dirección", "Elige tus platos favoritos", `Recíbelo en casa (${paymentLabel})`].map((step, index) => <div key={step} className="flex items-center gap-2.5"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#171715] text-xs text-[#FFD72E]">{index + 1}</span>{step}</div>)}
               </div>
             </div>
             <div className="relative min-h-[170px] overflow-hidden bg-[#16150f] sm:min-h-[260px] lg:min-h-[300px]">
@@ -946,7 +1072,7 @@ export default function Home() {
           </div>
         </section>}
 
-	      <section id="explorar" className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+      <section id="explorar" className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
           <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-5 pb-2 pt-1 sm:mx-0 sm:gap-4 sm:px-1">
             {categories.map(({ label, icon: Icon, hue }) => (
               <button key={label} onClick={() => setCategory(label)} aria-pressed={category === label} className="group flex w-[92px] shrink-0 flex-col items-center gap-2.5 text-center sm:w-[100px]">
@@ -956,8 +1082,6 @@ export default function Home() {
             ))}
           </div>
         </section>
-
-        
 
         <section id="restaurantes" className="mx-auto max-w-7xl px-4 pb-6 pt-6 sm:px-6 lg:px-8">
           <SectionTitle eyebrow="Cerca de ti" title="Comercios en tu zona" />
@@ -1006,7 +1130,7 @@ export default function Home() {
               <InformationalCatalogueLinks announcements={announcements} onOpen={announcement => setSelectedAnnouncementSlug(announcement.slug)} />
             </div>
           </section>
-                  </section>
+        </section>
         <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8"><InstallAppBanner service="delivery" /><SeasonBanner onExplore={() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })} />
       <PikiPassBanner isAuthenticated={isAuthenticated} />
       <WeatherBanner location={deliveryLocation} /></div>
@@ -1026,8 +1150,17 @@ export default function Home() {
               <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#dc5c35]">Comparte PIKI</p>
               <h2 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-[26px]">Invita a tu gente y prepara el próximo pedido</h2>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#5f5a3a]">Comparte tu código PIKI con familiares y amigos. Cuando una persona nueva se registre y complete su primer pedido, tendrás envío gratis en tu próximo pedido.</p>
+              {isAuthenticated && referralCode && <p className="mt-3 inline-flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-sm font-extrabold shadow-sm">Tu código <span className="rounded-md bg-[#171715] px-2 py-0.5 tracking-wider text-[#FFD72E]">{referralCode}</span></p>}
+              {isAuthenticated && !referralCode && <p className="mt-3 text-xs font-semibold text-[#82753a]">Tu código personal aparecerá aquí en cuanto esté disponible en tu cuenta.</p>}
             </div>
-            <button onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full bg-[#171715] px-5 py-3 text-sm font-extrabold text-[#FFD72E] sm:self-center">Registrarme en PIKI <ArrowRight className="h-4 w-4" /></button>
+            {!isAuthenticated ? (
+              <button onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full bg-[#171715] px-5 py-3 text-sm font-extrabold text-[#FFD72E] sm:self-center">Registrarme en PIKI <ArrowRight className="h-4 w-4" /></button>
+            ) : referralCode ? (
+              <div className="flex shrink-0 flex-wrap gap-2 self-start sm:self-center">
+                <button type="button" onClick={() => void shareReferral()} className="inline-flex items-center justify-center gap-2 rounded-full bg-[#171715] px-5 py-3 text-sm font-extrabold text-[#FFD72E] transition hover:bg-black active:scale-[.98]"><Share2 className="h-4 w-4" /> Compartir</button>
+                <button type="button" onClick={() => void copyReferralLink()} className="inline-flex items-center justify-center gap-2 rounded-full border border-[#171715] bg-white px-5 py-3 text-sm font-extrabold text-[#171715] transition hover:bg-[#faf6f0] active:scale-[.98]"><Copy className="h-4 w-4" /> Copiar enlace</button>
+              </div>
+            ) : null}
           </div>
         </section>
 
@@ -1037,7 +1170,7 @@ export default function Home() {
             {[
               { icon: MapPin, step: "Paso 1", title: "Introduce tu dirección", text: "Escribe tu calle y número para ver los comercios de tu zona." },
               { icon: Utensils, step: "Paso 2", title: "Elige tus platos favoritos", text: "Abre la carta del comercio y añade lo que te apetezca a la cesta." },
-              { icon: Bike, step: "Paso 3", title: "Recíbelo en casa", text: "Paga con Bizum, tarjeta o efectivo y sigue tu pedido." },
+              { icon: Bike, step: "Paso 3", title: "Recíbelo en casa", text: `Paga con ${paymentLabel} y sigue tu pedido.` },
             ].map(({ icon: Icon, step, title, text }) => (
               <div key={step} className="rounded-[1.25rem] bg-[#fff7e6] p-5 text-[#171715]">
                 <span className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-[#FFD72E]"><Icon className="h-5 w-5" /></span>
@@ -1345,6 +1478,37 @@ export default function Home() {
                   </div>
                 </div>
                 <div className="border-t border-[#ece2d8] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+                  <div className="mb-4 rounded-2xl border border-[#e9dfd5] bg-white p-3">
+                    <label htmlFor="coupon-code" className="block text-xs font-bold text-[#526052]">¿Tienes un código de descuento?</label>
+                    <div className="mt-1.5 flex gap-2">
+                      <input
+                        id="coupon-code"
+                        value={couponInput}
+                        onChange={(event) => setCouponInput(event.target.value.toUpperCase().replace(/\s/g, ""))}
+                        onKeyDown={(event) => { if (event.key === "Enter" && !appliedCoupon && couponInput) applyCoupon(couponInput); }}
+                        disabled={Boolean(appliedCoupon)}
+                        maxLength={32}
+                        autoCapitalize="characters"
+                        autoComplete="off"
+                        placeholder="PIKI5"
+                        className="min-w-0 flex-1 rounded-xl border border-[#e9dfd5] bg-[#fbfdf8] px-3 py-2.5 text-sm font-bold tracking-wider outline-none focus:border-[#FFD72E] disabled:opacity-70"
+                      />
+                      {appliedCoupon ? (
+                        <button type="button" onClick={removeCoupon} className="shrink-0 rounded-xl border border-[#d8cec2] bg-white px-4 py-2.5 text-xs font-extrabold text-[#171715] transition hover:bg-[#faf6f0]">Quitar</button>
+                      ) : (
+                        <button type="button" onClick={() => applyCoupon(couponInput)} disabled={!couponInput} className="shrink-0 rounded-xl bg-[#171715] px-4 py-2.5 text-xs font-extrabold text-[#FFD72E] transition hover:bg-black disabled:opacity-50">Aplicar</button>
+                      )}
+                    </div>
+                    {appliedCoupon && (
+                      <p role="status" aria-live="polite" className={`mt-2 text-xs font-bold ${quoteQuery.isError ? "text-[#a04b35]" : "text-[#526952]"}`}>
+                        {quoteQuery.isError
+                          ? `No se pudo aplicar ${appliedCoupon}: ${quoteQuery.error.message}`
+                          : quoteQuery.isFetching
+                            ? `Comprobando ${appliedCoupon}…`
+                            : `Código ${appliedCoupon} incluido. Si es válido, verás el descuento en el desglose.`}
+                      </p>
+                    )}
+                  </div>
                   <div className="mb-4">
                     <CheckoutBreakdown
                       quote={quoteQuery.data}
@@ -1410,7 +1574,7 @@ export default function Home() {
   ["stripe", "Tarjeta", "Pago online seguro mediante Stripe.", CreditCard, true],
   ["bizum", "Bizum", "Solicitud con Bizum pendiente de confirmación por PIKI. No confirma el pago ni el envío.", CreditCard, true],
   ["cash", "Contrarreembolso · efectivo al Rider", cashWithoutCardAvailable ? "Pago en efectivo al recibir, sin garantía con tarjeta según la política publicada de este comercio. El servidor debe aprobar el pedido." : COD_UNAVAILABLE_MESSAGE, Banknote, isCustomerCheckoutMethodEnabled("cash", cashPaymentsEnabled) && cashWithoutCardAvailable],
-  ] as const).filter(([method]) => allowedPaymentMethods.includes(method)).map(([method, title, note, Icon, enabled]) => <button type="button" key={method} disabled={!enabled} onClick={() => enabled && setPaymentMethod(method)} className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${effectivePaymentMethod === method ? "border-[#171715] bg-[#FFF4BE] shadow-sm" : "border-[#ebe3da]"} ${enabled ? "hover:border-[#c6b8a9]" : "cursor-not-allowed opacity-55"}`}><span className={`mt-0.5 grid h-5 w-5 place-items-center rounded-full border-2 ${effectivePaymentMethod === method ? "border-[#171715] bg-[#171715]" : "border-[#b9b2a9] bg-white"}`}>{effectivePaymentMethod === method && <Check className="h-3 w-3 text-white" />}</span><Icon className="mt-0.5 h-4 w-4 shrink-0" /><span><span className="block text-sm font-extrabold">{title}{!enabled && <span className="ml-2 text-[10px] uppercase tracking-wide text-[#a04b35]">No disponible</span>}</span><span className="mt-0.5 block text-xs leading-relaxed text-[#68756a]">{note}</span></span></button>)}</div>{!effectivePaymentMethod && <p role="status" className="mt-3 text-xs text-[#a04b35]">{quoteMessage}</p>}</section><div className="flex items-center justify-between rounded-xl bg-[#f3eee7] px-4 py-3"><span className="text-sm font-bold">{quoteReady ? "Total cotizado" : "Cotización pendiente"}</span><span className="text-lg font-extrabold">{quoteReady ? money.format(total) : "—"}</span></div></div><CheckoutSoundControl soundEnabled={checkoutJingle.soundEnabled} soundUnavailable={checkoutJingle.soundUnavailable} onToggle={checkoutJingle.toggleSoundFromGesture} /><button disabled={!quoteReady || checkoutMutation.isPending || !isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled) || (paymentMethod === "cash" && !cashWithoutCardAvailable) || !effectivePaymentMethod} onClick={submitOrder} className="sticky bottom-0 z-10 mt-4 w-full mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#FFD72E] py-3.5 text-sm font-extrabold text-white transition hover:bg-[#E8C600] disabled:opacity-60">{checkoutMutation.isPending ? "Iniciando checkout…" : effectivePaymentMethod === "stripe" ? "Continuar al pago seguro" : effectivePaymentMethod === "bizum" ? "Solicitar pedido con Bizum" : cashPaymentsEnabled ? "Confirmar pedido en efectivo" : "Efectivo temporalmente no disponible"}<ArrowRight className="h-4 w-4" /></button><p className="mt-3 text-center text-xs leading-relaxed text-[#7b857d]">{effectivePaymentMethod === "cash" && cashWithoutCardAvailable ? "Pagarás en efectivo al recibir. No se solicitará una tarjeta para este pedido si el servidor aprueba la política publicada. " : "Sólo puedes continuar con una cotización válida de PIKI. "}Sólo se ofrecen métodos publicados para este comercio y su modalidad de entrega.</p></div></div>}
+  ] as const).filter(([method]) => allowedPaymentMethods.includes(method)).map(([method, title, note, Icon, enabled]) => <button type="button" key={method} disabled={!enabled} onClick={() => enabled && setPaymentMethod(method)} className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${effectivePaymentMethod === method ? "border-[#171715] bg-[#FFF4BE] shadow-sm" : "border-[#ebe3da]"} ${enabled ? "hover:border-[#c6b8a9]" : "cursor-not-allowed opacity-55"}`}><span className={`mt-0.5 grid h-5 w-5 place-items-center rounded-full border-2 ${effectivePaymentMethod === method ? "border-[#171715] bg-[#171715]" : "border-[#b9b2a9] bg-white"}`}>{effectivePaymentMethod === method && <Check className="h-3 w-3 text-white" />}</span><Icon className="mt-0.5 h-4 w-4 shrink-0" /><span><span className="block text-sm font-extrabold">{title}{!enabled && <span className="ml-2 text-[10px] uppercase tracking-wide text-[#a04b35]">No disponible</span>}</span><span className="mt-0.5 block text-xs leading-relaxed text-[#68756a]">{note}</span></span></button>)}</div>{!effectivePaymentMethod && <p role="status" className="mt-3 text-xs text-[#a04b35]">{quoteMessage}</p>}</section>{appliedCoupon && <div className="flex items-center justify-between rounded-xl border border-[#e9dfd5] bg-white px-4 py-3 text-sm"><span className="font-bold">Cupón <span className="rounded-md bg-[#171715] px-2 py-0.5 tracking-wider text-[#FFD72E]">{appliedCoupon}</span></span><span className="text-xs font-semibold text-[#68756a]">Descuento incluido en el total cotizado</span></div>}<div className="flex items-center justify-between rounded-xl bg-[#f3eee7] px-4 py-3"><span className="text-sm font-bold">{quoteReady ? "Total cotizado" : "Cotización pendiente"}</span><span className="text-lg font-extrabold">{quoteReady ? money.format(total) : "—"}</span></div></div><CheckoutSoundControl soundEnabled={checkoutJingle.soundEnabled} soundUnavailable={checkoutJingle.soundUnavailable} onToggle={checkoutJingle.toggleSoundFromGesture} /><button disabled={!quoteReady || checkoutMutation.isPending || !isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled) || (paymentMethod === "cash" && !cashWithoutCardAvailable) || !effectivePaymentMethod} onClick={submitOrder} className="sticky bottom-0 z-10 mt-4 w-full mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#FFD72E] py-3.5 text-sm font-extrabold text-white transition hover:bg-[#E8C600] disabled:opacity-60">{checkoutMutation.isPending ? "Iniciando checkout…" : effectivePaymentMethod === "stripe" ? "Continuar al pago seguro" : effectivePaymentMethod === "bizum" ? "Solicitar pedido con Bizum" : cashPaymentsEnabled ? "Confirmar pedido en efectivo" : "Efectivo temporalmente no disponible"}<ArrowRight className="h-4 w-4" /></button><p className="mt-3 text-center text-xs leading-relaxed text-[#7b857d]">{effectivePaymentMethod === "cash" && cashWithoutCardAvailable ? "Pagarás en efectivo al recibir. No se solicitará una tarjeta para este pedido si el servidor aprueba la política publicada. " : "Sólo puedes continuar con una cotización válida de PIKI. "}Sólo se ofrecen métodos publicados para este comercio y su modalidad de entrega.</p></div></div>}
 
       {addressOpen && <div className="fixed inset-0 z-[70] grid place-items-center bg-[#171715]/45 p-5 backdrop-blur-sm" data-piki-sensitive-activity="true"><div className="w-full max-w-md rounded-[2rem] bg-[#FFFDF5] p-6 shadow-2xl"><div className="flex items-start justify-between"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#dc5c35]">Zona de entrega</p><h2 className="font-display text-3xl font-semibold tracking-[-.05em]">¿Dónde estás?</h2><p className="mt-1 text-xs text-[#68746a]">Busca una dirección de España. Encontrarla no confirma cobertura de reparto.</p></div><button onClick={() => setAddressOpen(false)} className="grid h-9 w-9 place-items-center rounded-full border border-[#e5dbd0] bg-white"><X className="h-4 w-4" /></button></div><div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-[#e9dfd5] bg-[#f8fbf6] p-3 md:hidden"><div><p className="text-sm font-extrabold text-[#314037]">Usar mi ubicación actual</p><p className="text-xs text-[#68746a]">Se solicitará GPS real solo para este pedido.</p></div><button type="button" onClick={useDeviceLocation} disabled={deviceLocationBusy} className="rounded-xl bg-[#171715] px-3 py-2 text-xs font-extrabold text-white disabled:opacity-60">{deviceLocationBusy ? "Localizando…" : "Usar GPS"}</button></div><div className="mt-3 rounded-2xl border border-[#e9dfd5] bg-white p-3"><label className="flex items-center gap-3"><MapPin className="h-5 w-5 text-[#FFD72E]" /><input autoFocus value={addressDraft} onChange={(event) => { setAddressDraft(event.target.value); setDraftDeliveryLocation(null); setDraftMunicipality(null); }} className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none" aria-label="Calle, número, localidad o código postal" placeholder="Calle, número, localidad o CP" /></label></div><div className="mt-3 grid grid-cols-2 gap-2"><label className="block"><span className="mb-1 block text-[11px] font-bold text-[#526052]">Código postal</span><input value={addressPostalCode} onChange={(event) => { setAddressPostalCode(event.target.value.replace(/\D/g, "").slice(0, 5)); setDraftDeliveryLocation(null); setDraftMunicipality(null); }} inputMode="numeric" placeholder="46819" className="w-full rounded-xl border border-[#e9dfd5] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#FFD72E]" /></label><label className="block"><span className="mb-1 block text-[11px] font-bold text-[#526052]">Localidad</span><input value={addressLocality} onChange={(event) => { setAddressLocality(event.target.value); setDraftDeliveryLocation(null); setDraftMunicipality(null); }} placeholder="Novetlè" className="w-full rounded-xl border border-[#e9dfd5] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#FFD72E]" /></label></div><div className="mt-2 grid grid-cols-3 gap-2"><label className="block"><span className="mb-1 block text-[11px] font-bold text-[#526052]">Portal</span><input value={addressPortal} onChange={(event) => setAddressPortal(event.target.value)} inputMode="numeric" placeholder="12" className="w-full rounded-xl border border-[#e9dfd5] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#FFD72E]" /></label><label className="block"><span className="mb-1 block text-[11px] font-bold text-[#526052]">Planta</span><input value={addressFloor} onChange={(event) => setAddressFloor(event.target.value)} placeholder="2ª" className="w-full rounded-xl border border-[#e9dfd5] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#FFD72E]" /></label><label className="block"><span className="mb-1 block text-[11px] font-bold text-[#526052]">Puerta</span><input value={addressDoor} onChange={(event) => setAddressDoor(event.target.value)} placeholder="B" className="w-full rounded-xl border border-[#e9dfd5] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#FFD72E]" /></label></div>{locationsLoading && <p className="mt-3 text-xs font-semibold text-[#68746a]">Buscando calles y localidades…</p>}{locationSuggestions.length > 0 && <div className="mt-2 max-h-52 overflow-y-auto rounded-2xl border border-[#e9dfd5] bg-white p-1">{locationSuggestions.map((suggestion) => <button key={`${suggestion.latitude}-${suggestion.longitude}-${suggestion.label}`} disabled={!usableDeliverySuggestion(suggestion)} onClick={() => { if (!usableDeliverySuggestion(suggestion)) return; setAddressDraft(suggestion.label); setDraftDeliveryLocation({ latitude: suggestion.latitude, longitude: suggestion.longitude }); setDraftMunicipality(structuredMunicipality(suggestion)); setLocationSuggestions([]); }} className="flex w-full items-start gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-[#314037] hover:bg-[#FFF4BE]"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#dc5c35]" /><span>{suggestion.label}</span></button>)}</div>}<div className="mt-3 flex items-start gap-2 rounded-xl bg-[#FFF4BE] p-3 text-xs leading-relaxed text-[#526952]"><Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#171715]" />La selección y los tiempos se ajustan a tu zona. Los resultados proceden del buscador geográfico de PIKI.</div><button onClick={() => void saveSelectedAddress()} disabled={saveDeliveryAddress.isPending || addressResolving} className="mt-6 w-full rounded-xl bg-[#171715] py-3.5 text-sm font-extrabold text-white transition hover:bg-[#050505] disabled:opacity-60">{addressResolving ? "Verificando dirección…" : saveDeliveryAddress.isPending ? "Guardando dirección…" : "Guardar esta dirección"}</button><p className="mt-3 text-center text-xs leading-relaxed text-[#7b857d]">La guardaremos para tus próximos envíos. Puedes modificarla cuando quieras.</p></div></div>}
 
