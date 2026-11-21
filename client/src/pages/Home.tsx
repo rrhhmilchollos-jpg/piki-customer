@@ -305,6 +305,7 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
             {restaurant.eta && <span className="flex items-center gap-1"><Bike className="h-3.5 w-3.5 text-[#dc5c35]" /> {restaurant.eta}</span>}
           </div>
         )}
+        {orderable && <span className="mt-3 inline-flex rounded-full bg-[#171715] px-4 py-1.5 text-xs font-extrabold text-white">Ver carta</span>}
       </div>
     </>
   );
@@ -903,51 +904,31 @@ export default function Home() {
       {isCheckoutReturn && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{returnPaymentMessage.title}</strong><p>{returnPaymentMessage.description}</p></div>}
       {requestedOrderId && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{!isAuthenticated ? "Inicia sesión para verificar el pedido" : trackingLookupFailed ? "Pedido no verificado" : "Comprobando pedido…"}</strong><p>{trackingLookupFailed ? "No hemos podido localizar esta referencia en tu cuenta. No confirma la existencia del pedido ni el pago. Consulta Mis pedidos o soporte antes de repetir la compra." : "Sólo abriremos el seguimiento cuando el servidor devuelva el pedido de tu cuenta. Un QR o retorno del pago no lo confirma."}</p><button type="button" onClick={() => setRequestedOrderId(null)} className="mt-2 font-bold underline">Cerrar comprobación</button></div>}
 
-      <main><div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8"><InstallAppBanner service="delivery" /><SeasonBanner onExplore={() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })} />
-      <PikiPassBanner isAuthenticated={isAuthenticated} />
-      <WeatherBanner location={deliveryLocation} /></div>
-        <section className="piki-grid px-4 pb-8 pt-6 sm:px-6 lg:px-8 lg:pb-12 lg:pt-9">
-          <div className="piki-season-hero mx-auto grid max-w-7xl overflow-hidden rounded-[2rem] bg-[#FFD72E] shadow-[0_24px_60px_rgba(31,43,33,.18)] lg:grid-cols-[1.02fr_.98fr]">
-            <div className="relative z-10 p-7 sm:p-10 lg:p-14">
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_0%_0%,rgba(255,255,255,.32),transparent_38%)]" />
-              <div className="relative max-w-xl">
-                <div className="brand-spark mb-5 rounded-full px-3 py-1.5 text-xs font-bold text-[#171715]"><Sparkles className="h-3.5 w-3.5 text-[#dc5c35]" /> {season === "none" ? "PIKI: pide, recibe, disfruta." : season === "three_kings" ? "La ruta más mágica de PIKI" : "Navidad sobre ruedas con PIKI"}</div>
-                <h1 className="font-display text-[2.8rem] font-semibold leading-[.95] tracking-[-0.065em] text-[#171715] sm:text-6xl lg:text-7xl">El mejor bocado<br /><span className="text-[#dc5c35]">a tu mesa.</span></h1>
-                <p className="mt-6 max-w-md text-base leading-relaxed text-[#2c2b20] sm:text-lg">Descubre los comercios publicados por PIKI. La disponibilidad del pedido y del reparto debe confirmarse para tu dirección.</p>
-                <button onClick={() => document.getElementById("explorar")?.scrollIntoView({ behavior: "smooth" })} className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#171715] px-5 py-3 text-sm font-extrabold text-[#FFD72E] shadow-[0_10px_20px_rgba(31,31,20,.2)] transition hover:-translate-y-0.5 hover:bg-black active:scale-[.98]">¡Quiero mi bocado! <ArrowRight className="h-4 w-4" /></button>
-                <button onClick={openAddressDialog} className="mt-7 flex items-center gap-2 text-sm font-semibold text-[#29281e] transition hover:text-black"><MapPin className="h-4 w-4 text-[#171715]" /> Dirección elegida <span className="border-b border-dashed border-[#171715]/45">{address}</span></button>
+      <main>
+        <section className="px-4 pb-1 pt-4 sm:px-6 lg:px-8 lg:pt-6">
+          <div className="piki-season-hero mx-auto grid max-w-7xl overflow-hidden rounded-[22px] border-2 border-[#ecb94c] bg-gradient-to-br from-[#FFD72E] to-[#ffe98a] shadow-[0_20px_50px_rgba(120,90,20,.18)] sm:rounded-[30px] lg:grid-cols-[1.02fr_.98fr]">
+            <div className="p-4 pb-[18px] text-[#171715] sm:p-7 lg:px-9">
+              <div className="brand-spark inline-flex items-center gap-2 rounded-full bg-[#fff3c4] px-2.5 py-[5px] text-[11px] font-extrabold shadow-[0_3px_0_rgba(180,140,20,.25)] sm:px-3.5 sm:py-[7px] sm:text-xs"><Sparkles className="h-3.5 w-3.5 text-[#dc5c35]" /> {season === "none" ? "PIKI: pide, recibe, disfruta." : season === "three_kings" ? "La ruta más mágica de PIKI" : "Navidad sobre ruedas con PIKI"}</div>
+              <h1 className="mt-3.5 font-display text-[32px] font-semibold leading-[.95] tracking-[-0.06em] sm:text-5xl lg:text-[56px]">Pide lo que quieras<span className="block text-[#dc5c35]">a tu puerta.</span></h1>
+              <p className="mt-2 max-w-[430px] text-sm leading-relaxed text-[#2c2b20] sm:mt-3 sm:text-[15px]">Elige tu comercio favorito, haz tu pedido y recíbelo en casa. La disponibilidad se confirma para tu dirección.</p>
+              <p className="mb-1.5 mt-3.5 text-sm font-extrabold sm:mt-5 sm:mb-2">¿Dónde te llevamos tu pedido?</p>
+              <button onClick={openAddressDialog} className="flex w-full max-w-[460px] items-center gap-3.5 rounded-2xl bg-white py-2 pl-3.5 pr-2.5 text-left shadow-[0_8px_20px_rgba(120,90,20,.18)]" aria-label="Elegir dirección de entrega"><MapPin className="h-[18px] w-[18px] shrink-0 text-[#dc5c35]" /><span className="min-w-0 flex-1 truncate text-sm font-bold">{address}</span><span className="shrink-0 rounded-full bg-[#171715] px-4 py-2 text-[13px] font-extrabold text-[#FFD72E]">Buscar</span></button>
+              <div className="mt-3 grid max-w-[460px] gap-1.5 rounded-[14px] bg-[#fff1b8] px-3 py-[9px] text-xs font-extrabold leading-tight sm:grid-cols-3 sm:gap-2.5 sm:py-2.5">
+                {["Introduce tu dirección", "Elige tus platos favoritos", "Recíbelo en casa (Bizum, tarjeta o efectivo)"].map((step, index) => <div key={step} className="flex items-center gap-2.5"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#171715] text-xs text-[#FFD72E]">{index + 1}</span>{step}</div>)}
               </div>
             </div>
-            <div className="piki-hero-mascot-stage relative min-h-[320px] overflow-hidden bg-[#171715] lg:min-h-full">
-              <div className="piki-hero-motion-scene">
-                <div className="piki-hero-speed-lines" aria-hidden="true">
-                  <span className="piki-hero-speed-line piki-hero-speed-line--one" />
-                  <span className="piki-hero-speed-line piki-hero-speed-line--two" />
-                  <span className="piki-hero-speed-line piki-hero-speed-line--three" />
-                </div>
-                <div className="piki-hero-smoke" aria-hidden="true">
-                  <span className="piki-hero-smoke-puff piki-hero-smoke-puff--one" />
-                  <span className="piki-hero-smoke-puff piki-hero-smoke-puff--two" />
-                  <span className="piki-hero-smoke-puff piki-hero-smoke-puff--three" />
-                  <span className="piki-hero-smoke-puff piki-hero-smoke-puff--four" />
-                </div>
-                <div className="piki-hero-vehicle">
-                  {season !== "none" && <><span className="piki-season-wing piki-season-wing--left" aria-hidden="true" /><span className="piki-season-wing piki-season-wing--right" aria-hidden="true" /></>}
-                  <span className="piki-hero-wheel-aura" aria-hidden="true" />
-                  <img
-                    src={season === "none" ? "/piki-mascot.png" : "/season/christmas-bee-hero.png"}
-                    alt={season === "none" ? "La abeja PIKI montada en una scooter amarilla de reparto" : "La abeja PIKI en moto con gorro de Papá Noel y mochila de reparto"}
-                    width={season === "none" ? 1920 : 720}
-                    height={season === "none" ? 1920 : 960}
-                    className={`piki-hero-mascot-image absolute inset-0 z-[1] h-full w-full object-contain p-4 sm:p-6 ${season !== "none" ? "piki-season-hero-bee" : ""}`}
-                  />
-                </div>
-              </div>
-              <div className="absolute inset-0 bg-gradient-to-r from-[#FFD72E]/18 via-transparent to-[#171715]/15" />
-              <div className="absolute bottom-5 right-5 z-10 rounded-2xl bg-[#FFFDF5]/95 p-3.5 shadow-xl backdrop-blur"><div className="flex items-center gap-2"><div className="grid h-9 w-9 place-items-center rounded-xl bg-[#FFD72E] text-[#171715]"><Bike className="h-5 w-5" /></div><div><p className="text-xs font-bold text-[#667267]">Disponibilidad de reparto</p><p className="text-sm font-extrabold text-[#171715]">Consulta tu dirección</p></div></div></div>
+            <div className="relative min-h-[170px] overflow-hidden bg-[#16150f] sm:min-h-[260px] lg:min-h-[300px]">
+              <img
+                src={season === "none" ? "/piki-mascot.png" : "/season/christmas-bee-hero.png"}
+                alt={season === "none" ? "La abeja PIKI montada en una scooter amarilla de reparto" : "La abeja PIKI en moto con gorro de Papá Noel y mochila de reparto"}
+                width={season === "none" ? 1920 : 720}
+                height={season === "none" ? 1920 : 960}
+                className={`absolute inset-0 h-full w-full object-contain p-1.5 sm:p-3 lg:px-5 ${season !== "none" ? "piki-season-hero-bee" : ""}`}
+              />
+              <button onClick={openAddressDialog} className="absolute bottom-5 right-5 z-10 hidden items-center gap-2.5 rounded-2xl bg-[#FFFDF5] px-4 py-3 text-[13px] font-extrabold text-[#171715] shadow-xl lg:flex"><span className="grid h-8 w-8 place-items-center rounded-[10px] bg-[#FFD72E]"><Bike className="h-4 w-4" /></span>Consulta tu dirección</button>
             </div>
           </div>
-	      </section>
+        </section>
       {!isAuthenticated && activePromotionCampaigns.length > 0 && <section aria-labelledby="promociones-piki" className="mx-auto max-w-7xl px-4 pb-4 sm:px-6 lg:px-8">
           <div className="overflow-hidden rounded-[1.8rem] border border-[#ead892] bg-[#fff8d9] p-6 shadow-[0_10px_24px_rgba(120,92,20,.08)] sm:p-8">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
@@ -965,34 +946,43 @@ export default function Home() {
           </div>
         </section>}
 
-	      <section id="explorar" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-          <details className="group mt-2 rounded-[1.7rem] border border-[#efe3d2] bg-[#fffdf6] p-5 sm:p-6">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
-              <SectionTitle eyebrow="Elige tu antojo" title="¿Qué te apetece hoy?" />
-              <ChevronDown className="h-5 w-5 shrink-0 text-[#6b6b66] transition-transform group-open:rotate-180" />
-            </summary>
-          <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0 lg:grid-cols-7">
+	      <section id="explorar" className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+          <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-5 pb-2 pt-1 sm:mx-0 sm:gap-4 sm:px-1">
             {categories.map(({ label, icon: Icon, hue }) => (
-              <button key={label} onClick={() => setCategory(label)} className={`group flex min-w-[116px] flex-col items-start gap-3 rounded-2xl border p-4 text-left transition sm:min-w-0 ${category === label ? "border-[#171715] bg-[#FFF9DD] shadow-[0_8px_18px_rgba(49,91,63,.08)]" : "border-[#ede4da] bg-white hover:-translate-y-0.5 hover:border-[#cdddc7]"}`}>
-                <span className={`grid h-11 w-11 place-items-center rounded-[14px] ${hue}`}><Icon className="h-5 w-5" /></span>
-                <span className="text-sm font-extrabold text-[#263229]">{label}</span>
+              <button key={label} onClick={() => setCategory(label)} aria-pressed={category === label} className="group flex w-[92px] shrink-0 flex-col items-center gap-2.5 text-center sm:w-[100px]">
+                <span className={`grid h-16 w-16 place-items-center rounded-full transition group-active:scale-95 ${hue} ${category === label ? "ring-[3px] ring-[#171715] ring-offset-[3px] ring-offset-[#FFFDF5]" : ""}`}><Icon className="h-6 w-6" /></span>
+                <span className={`text-xs font-extrabold leading-tight ${category === label ? "text-[#171715]" : "text-[#46544a]"}`}>{label}</span>
               </button>
             ))}
           </div>
-          </details>
         </section>
 
-        <section aria-labelledby="cobertura-piki" className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
-          <details className="rounded-[1.8rem] border border-[#eadfce] bg-[#fff8d9] p-6 sm:p-8">
-            <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden"><div className="flex items-center justify-between gap-4"><div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#bd4f2e]">Catálogo por localidad</p><h2 id="cobertura-piki" className="mt-2 font-display text-3xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-4xl">Explora sin confundirlo con cobertura</h2></div><ChevronDown className="h-5 w-5 shrink-0 text-[#bd4f2e] transition-transform [[open]>&]:rotate-180" /></div></summary>
-            <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#526056] sm:text-base">Estas localidades tienen fichas publicadas en el catálogo. Que un partner aparezca aquí, incluso como fundador, no confirma menús activos, riders disponibles ni reparto a tu dirección.</p>
-            <div className="mt-5 flex flex-wrap gap-2 text-xs font-bold text-[#3a473d]">
-              {catalogueLocalities.map((place) => <span key={place} className="rounded-full bg-white px-3 py-2 shadow-sm">{place}</span>)}
+        
+
+        <section id="restaurantes" className="mx-auto max-w-7xl px-4 pb-6 pt-6 sm:px-6 lg:px-8">
+          <SectionTitle eyebrow="Cerca de ti" title="Comercios en tu zona" />
+          <div className="mb-4 rounded-2xl border border-[#e9dfd5] bg-[#fff8d9] p-4">
+            <MunicipalityCombobox value={browseMunicipality} published={municipalityOptions} apiUrl={API_URL} onChange={(value) => { setBrowseMunicipality(value); setLocalityContextError(""); setSearch(""); setCategory("Todos"); setSelectedRestaurant(null); setCustomizing(null); setSelectedAnnouncementSlug(null); }} />
+            {localityContextError && <p role="alert" className="mt-3 text-sm">{localityContextError}</p>}
+          </div>
+          <div className="mb-7 flex flex-col gap-3 rounded-2xl border border-[#e9dfd5] bg-white p-3 shadow-[0_8px_20px_rgba(54,42,31,.04)] sm:flex-row sm:items-center">
+            <div className="flex flex-1 items-center gap-3 rounded-xl bg-[#faf6f0] px-3.5 py-3"><Search className="h-5 w-5 text-[#718073]" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Busca un comercio, producto o categoría" className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-[#9aa49b]" aria-label="Buscar comercios" /></div>
+            <button onClick={() => { setSearch(""); setCategory("Todos"); }} className="flex items-center justify-center gap-2 rounded-xl border border-[#e8ded4] px-4 py-3 text-sm font-bold text-[#3a473d] transition hover:bg-[#faf6f0]" aria-label="Buscar en todos los comercios"><Search className="h-4 w-4 text-[#FFD72E]" /> Buscar <ChevronDown className="h-4 w-4" /></button>
+          </div>
+          {catalogError && <div role="alert" className="mb-4 rounded-2xl border border-[#e9dfd5] bg-white p-4 text-sm"><p>No se pudo actualizar el catálogo. No podemos confirmar su disponibilidad.</p><button type="button" onClick={() => void refetchCatalogue()} className="mt-2 font-bold underline">Reintentar</button></div>}
+          {isLoading ? (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3, 4, 5, 6].map((index) => <div key={index} className="h-[280px] animate-pulse rounded-[1.55rem] bg-[#eee6dd]" />)}</div>
+          ) : catalogError ? null : orderedRestaurants?.length ? (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{orderedRestaurants.map((restaurant) => <RestaurantCard key={restaurant.id} restaurant={restaurant} onOpen={setSelectedRestaurant} />)}</div>
+          ) : (
+            <div className="piki-season-empty rounded-[1.6rem] border border-dashed border-[#d9d0c5] bg-[#fffcf8] px-6 py-16 text-center">
+              <Search className="mx-auto h-8 w-8 text-[#a3afa2]" />
+              <h3 className="mt-4 text-lg font-extrabold">{announcements.length ? "Sólo fichas informativas para estos filtros" : catalogInput.query || catalogInput.category ? "Sin resultados para estos filtros" : "Sin fichas publicadas para esta localidad"}</h3>
+              <p className="mt-1 text-sm text-[#68746a]">Prueba otros filtros o explora otra localidad publicada. No podemos confirmar reparto ni menús que la API no ofrece.</p>
+              <button onClick={() => { setSearch(""); setCategory("Todos"); }} className="mt-5 rounded-full bg-[#171715] px-4 py-2 text-sm font-bold text-white">Quitar filtros</button>
             </div>
-          </details>
-        </section>
+          )}
 
-        <section id="restaurantes" className="mx-auto max-w-7xl px-4 pb-28 pt-2 sm:px-6 lg:px-8">
           {partnerInformationQuery.isLoading && <p role="status" className="mb-4 text-sm">Cargando información y carta de Kazoku…</p>}
           {partnerInformationQuery.isError && <div role="alert" className="mb-4 rounded-2xl border border-[#e9dfd5] bg-white p-4 text-sm"><p>No se pudo consultar la información y carta de Kazoku. Los pedidos no están habilitados desde esta ficha.</p><button type="button" className="mt-2 font-bold underline" onClick={() => void partnerInformationQuery.refetch()}>Reintentar información</button></div>}
           <KazokuPartners announcements={currentInformation} activeRestaurants={(publishedRestaurants ?? []).filter(isCustomerVisibleRestaurant)} onOpen={announcement => setSelectedAnnouncementSlug(announcement.slug)} onOpenRestaurant={restaurant => setSelectedRestaurant(restaurant)} />
@@ -1016,30 +1006,63 @@ export default function Home() {
               <InformationalCatalogueLinks announcements={announcements} onOpen={announcement => setSelectedAnnouncementSlug(announcement.slug)} />
             </div>
           </section>
-          <SectionTitle eyebrow="Ahora cerca de ti" title="Comercios que te lo acercan" action="Ver todos" />
-          <div className="mb-4 rounded-2xl border border-[#e9dfd5] bg-[#fff8d9] p-4">
-            <MunicipalityCombobox value={browseMunicipality} published={municipalityOptions} apiUrl={API_URL} onChange={(value) => { setBrowseMunicipality(value); setLocalityContextError(""); setSearch(""); setCategory("Todos"); setSelectedRestaurant(null); setCustomizing(null); setSelectedAnnouncementSlug(null); }} />
-            {localityContextError && <p role="alert" className="mt-3 text-sm">{localityContextError}</p>}
-          </div>
-          <div className="mb-7 flex flex-col gap-3 rounded-2xl border border-[#e9dfd5] bg-white p-3 shadow-[0_8px_20px_rgba(54,42,31,.04)] sm:flex-row sm:items-center">
-            <div className="flex flex-1 items-center gap-3 rounded-xl bg-[#faf6f0] px-3.5 py-3"><Search className="h-5 w-5 text-[#718073]" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Busca un comercio, producto o categoría" className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-[#9aa49b]" aria-label="Buscar comercios" /></div>
-            <button onClick={() => { setSearch(""); setCategory("Todos"); }} className="flex items-center justify-center gap-2 rounded-xl border border-[#e8ded4] px-4 py-3 text-sm font-bold text-[#3a473d] transition hover:bg-[#faf6f0]" aria-label="Buscar en todos los comercios"><Search className="h-4 w-4 text-[#FFD72E]" /> Buscar <ChevronDown className="h-4 w-4" /></button>
-          </div>
-          {catalogError && <div role="alert" className="mb-4 rounded-2xl border border-[#e9dfd5] bg-white p-4 text-sm"><p>No se pudo actualizar el catálogo. No podemos confirmar su disponibilidad.</p><button type="button" onClick={() => void refetchCatalogue()} className="mt-2 font-bold underline">Reintentar</button></div>}
-          {isLoading ? (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3, 4, 5, 6].map((index) => <div key={index} className="h-[280px] animate-pulse rounded-[1.55rem] bg-[#eee6dd]" />)}</div>
-          ) : catalogError ? null : orderedRestaurants?.length ? (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{orderedRestaurants.map((restaurant) => <RestaurantCard key={restaurant.id} restaurant={restaurant} onOpen={setSelectedRestaurant} />)}</div>
-          ) : (
-            <div className="piki-season-empty rounded-[1.6rem] border border-dashed border-[#d9d0c5] bg-[#fffcf8] px-6 py-16 text-center">
-              <Search className="mx-auto h-8 w-8 text-[#a3afa2]" />
-              <h3 className="mt-4 text-lg font-extrabold">{announcements.length ? "Sólo fichas informativas para estos filtros" : catalogInput.query || catalogInput.category ? "Sin resultados para estos filtros" : "Sin fichas publicadas para esta localidad"}</h3>
-              <p className="mt-1 text-sm text-[#68746a]">Prueba otros filtros o explora otra localidad publicada. No podemos confirmar reparto ni menús que la API no ofrece.</p>
-              <button onClick={() => { setSearch(""); setCategory("Todos"); }} className="mt-5 rounded-full bg-[#171715] px-4 py-2 text-sm font-bold text-white">Quitar filtros</button>
+                  </section>
+        <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8"><InstallAppBanner service="delivery" /><SeasonBanner onExplore={() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })} />
+      <PikiPassBanner isAuthenticated={isAuthenticated} />
+      <WeatherBanner location={deliveryLocation} /></div>
+        <section aria-labelledby="cobertura-piki" className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8">
+          <details className="rounded-[1.8rem] border border-[#eadfce] bg-[#fff8d9] p-6 sm:p-8">
+            <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden"><div className="flex items-center justify-between gap-4"><div><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#bd4f2e]">Catálogo por localidad</p><h2 id="cobertura-piki" className="mt-2 font-display text-3xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-4xl">Explora sin confundirlo con cobertura</h2></div><ChevronDown className="h-5 w-5 shrink-0 text-[#bd4f2e] transition-transform [[open]>&]:rotate-180" /></div></summary>
+            <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[#526056] sm:text-base">Estas localidades tienen fichas publicadas en el catálogo. Que un partner aparezca aquí, incluso como fundador, no confirma menús activos, riders disponibles ni reparto a tu dirección.</p>
+            <div className="mt-5 flex flex-wrap gap-2 text-xs font-bold text-[#3a473d]">
+              {catalogueLocalities.map((place) => <span key={place} className="rounded-full bg-white px-3 py-2 shadow-sm">{place}</span>)}
             </div>
-          )}
+          </details>
         </section>
+        <section className="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-4 rounded-[1.4rem] border border-[#efd68a] bg-[#fff6d8] p-5 text-[#171715] sm:flex-row sm:items-start sm:p-6">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#FFD72E]"><Gift className="h-5 w-5" /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-[#dc5c35]">Comparte PIKI</p>
+              <h2 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-[-0.03em] sm:text-[26px]">Invita a tu gente y prepara el próximo pedido</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#5f5a3a]">Comparte tu código PIKI con familiares y amigos. Cuando una persona nueva se registre y complete su primer pedido, tendrás envío gratis en tu próximo pedido.</p>
+            </div>
+            <button onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-full bg-[#171715] px-5 py-3 text-sm font-extrabold text-[#FFD72E] sm:self-center">Registrarme en PIKI <ArrowRight className="h-4 w-4" /></button>
+          </div>
+        </section>
+
+        <section id="como-funciona" className="mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
+          <h2 className="font-display text-3xl font-semibold tracking-[-0.03em] text-[#171715]">Pedir en PIKI es fácil</h2>
+          <div className="mt-4 grid gap-3.5 md:grid-cols-3">
+            {[
+              { icon: MapPin, step: "Paso 1", title: "Introduce tu dirección", text: "Escribe tu calle y número para ver los comercios de tu zona." },
+              { icon: Utensils, step: "Paso 2", title: "Elige tus platos favoritos", text: "Abre la carta del comercio y añade lo que te apetezca a la cesta." },
+              { icon: Bike, step: "Paso 3", title: "Recíbelo en casa", text: "Paga con Bizum, tarjeta o efectivo y sigue tu pedido." },
+            ].map(({ icon: Icon, step, title, text }) => (
+              <div key={step} className="rounded-[1.25rem] bg-[#fff7e6] p-5 text-[#171715]">
+                <span className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-[#FFD72E]"><Icon className="h-5 w-5" /></span>
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#dc5c35]">{step}</p>
+                <h3 className="mt-1 font-display text-[19px] font-semibold">{title}</h3>
+                <p className="mt-1 text-[13px] text-[#5f5a3a]">{text}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-8 grid gap-3.5 md:grid-cols-2">
+            <a href="/partners" className="flex items-center justify-between gap-3 rounded-[1.25rem] bg-[#171715] p-6 text-white"><span><span className="block text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#ffd86a]">Para negocios</span><span className="mt-1.5 block font-display text-xl font-semibold">¿Tienes un restaurante? Hazte partner de PIKI</span></span><ArrowRight className="h-5 w-5 shrink-0" /></a>
+            <a href="/riders" className="flex items-center justify-between gap-3 rounded-[1.25rem] bg-[#FFD72E] p-6 text-[#171715]"><span><span className="block text-[11px] font-extrabold uppercase tracking-[0.18em]">Para repartidores</span><span className="mt-1.5 block font-display text-xl font-semibold">¿Quieres repartir? Trabaja como rider con PIKI</span></span><ArrowRight className="h-5 w-5 shrink-0" /></a>
+          </div>
+        </section>
+
       </main>
+
+      <footer className="border-t border-[#ece3d9] bg-white px-4 pb-32 pt-9 text-sm text-[#171715] sm:px-6 lg:px-8 lg:pb-12">
+        <div className="mx-auto grid max-w-7xl gap-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
+          <div><div className="flex items-center gap-1.5"><img src="/piki-mascot-192.png" alt="" className="h-10 w-10 object-contain" /><span className="font-display text-2xl font-bold tracking-[-0.06em]">PIKI</span></div><p className="mt-2.5 max-w-[240px] text-[#5d6a60]">Comida a domicilio en Xàtiva. Consulta cobertura, oferta y condiciones actuales.</p></div>
+          <nav aria-label="PIKI"><p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#5d6a60]">PIKI</p><div className="flex flex-col gap-2 font-bold"><a href="#como-funciona">Cómo funciona</a><a href="/cobertura">Cobertura</a><a href="/piki-club">PIKI Club</a><a href="/noticias">Noticias</a></div></nav>
+          <nav aria-label="Trabaja con nosotros"><p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#5d6a60]">Trabaja con nosotros</p><div className="flex flex-col gap-2 font-bold"><a href="/partners">Hazte partner</a><a href="/riders">Trabaja como rider</a><a href="/unete">Únete a PIKI</a></div></nav>
+          <nav aria-label="Ayuda"><p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#5d6a60]">Ayuda</p><div className="flex flex-col gap-2 font-bold"><a href="/legal/politica-privacidad/">Política de privacidad</a><a href="/legal/eliminacion-cuenta/">Eliminar mi cuenta</a></div></nav>
+        </div>
+      </footer>
 
       <div className="fixed bottom-0 left-0 right-0 z-20 border-t border-[#e8ded4] bg-[#FFFDF5]/95 px-4 py-3 backdrop-blur lg:hidden"><div className="flex gap-2 rounded-xl bg-[#171715] p-1.5 text-white shadow-lg"><button onClick={() => setCartOpen(true)} className="flex min-w-0 flex-1 items-center justify-between rounded-lg px-3 py-2.5 text-left transition hover:bg-white/10"><span className="flex min-w-0 items-center gap-2 text-sm font-bold"><ShoppingBag className="h-4 w-4 shrink-0" /><span className="truncate">{cartCount ? `${cartCount} en tu cesta` : "Tu cesta está vacía"}</span></span><span className="ml-2 shrink-0 text-sm font-extrabold">{cartCount ? (quoteReady ? money.format(total) : "Pendiente de cotización") : "Ver cesta"}</span></button>{!isAuthenticated && <button onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#FFD72E] px-3 py-2.5 text-sm font-extrabold text-[#171715] transition hover:bg-[#ffe46a]" aria-label="Iniciar sesión"><LogIn className="h-4 w-4" /><span className="hidden xs:inline">Acceder</span></button>}</div></div>
 
