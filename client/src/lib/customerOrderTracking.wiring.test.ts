@@ -5,6 +5,7 @@ import { customerOrderPayment, customerOrderTrackingStage } from "./customerOrde
 import { checkoutPaymentMessage, hasPersistedCustomerOrderId } from "./checkoutSafety";
 
 const source = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
+const cardSource = readFileSync(new URL("../components/CustomerTrackingCard.tsx", import.meta.url), "utf8");
 const ast = ts.createSourceFile("Home.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const effects: string[] = [];
 function visit(node: ts.Node) {
@@ -53,7 +54,7 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
   it("missing/error UI cannot celebrate a list or callback confirmation", () => {
     expect(source).toContain('orderTrackingQuery.isError || (orderTrackingQuery.isSuccess && !liveTracking)');
     expect(source).toContain('trackingLookupFailed || !isAuthenticated ? undefined');
-    expect(source).toContain('const active = trackingFulfillmentVerified &&');
+    expect(cardSource).toContain('const active = fulfillmentVerified && stageRank[stage] >= index');
     expect(source).not.toContain('"¡Lo tenemos!"');
     expect(source).not.toContain('detail.stage || "confirmed"');
   });

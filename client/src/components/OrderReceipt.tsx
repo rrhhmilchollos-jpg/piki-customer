@@ -10,7 +10,7 @@ export type OrderReceiptData = {
 };
 
 /** Recordatorio del efectivo a pagar al rider + ticket de compra al estilo de un supermercado. */
-export function OrderReceipt({ receipt, totalCents, restaurant, reference, cashDue }: { receipt?: OrderReceiptData | null; totalCents?: number | null; restaurant: string; reference?: string | null; cashDue: boolean }) {
+export function OrderReceipt({ receipt, totalCents, restaurant, reference, cashDue, paymentLabel }: { receipt?: OrderReceiptData | null; totalCents?: number | null; restaurant: string; reference?: string | null; cashDue: boolean; paymentLabel?: string }) {
   const total = receipt?.totalCents ?? totalCents ?? null;
   const row = (label: string, cents: number, tone?: "green") => <div className={`flex justify-between gap-3 ${tone === "green" ? "text-[#16856f]" : ""}`}><span>{label}</span><span className="shrink-0">{tone === "green" ? "−" : ""}{euros.format(cents / 100)}</span></div>;
   return <div className="mt-3 space-y-3">
@@ -42,7 +42,7 @@ export function OrderReceipt({ receipt, totalCents, restaurant, reference, cashD
       </>}
       <div className="my-2 border-t border-dashed border-[#bdb3a4]" />
       {total != null && <div className="flex items-baseline justify-between text-sm font-black"><span>TOTAL</span><span>{euros.format(total / 100)}</span></div>}
-      <p className="mt-1 text-center text-[10px] text-[#6c786e]">IVA incluido · {cashDue ? "Pago en efectivo al recibir" : "Gracias por tu pedido"}</p>
+      <p className="mt-1 text-center text-[10px] text-[#6c786e]">IVA incluido · {paymentLabel || (cashDue ? "Pago en efectivo al recibir" : "Gracias por tu pedido")}</p>
     </section>
   </div>;
 }
