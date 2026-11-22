@@ -54,6 +54,8 @@ describe("CustomerTrackingCard", () => {
             options: ["Picante"],
           },
         ],
+        scheduledFor: "2026-11-22T10:30:00.000Z",
+        scheduledTimeZone: "Europe/Madrid",
         subtotalCents: 1800,
         deliveryFeeCents: 300,
         serviceFeeCents: 164,
@@ -66,6 +68,8 @@ describe("CustomerTrackingCard", () => {
     expect(html).toContain("Ramen");
     expect(html).toContain("Picante");
     expect(html).toContain("Gastos de gestión");
+    expect(html).toContain("PEDIDO PROGRAMADO · HORA LOCAL DEL COMERCIO");
+    expect(html).toContain("11:30");
     expect(renderCard()).toContain(
       "El detalle de productos no está disponible ahora mismo."
     );

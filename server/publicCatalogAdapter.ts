@@ -11,6 +11,8 @@ import type {
   MenuModifierGroup,
   MenuModifierOption,
   OpeningHoursDay,
+  OpeningHoursInterval,
+  OpeningHoursOverride,
   Restaurant,
 } from "./catalog";
 
@@ -89,9 +91,27 @@ function mapOpeningHourSlot(value: unknown) {
   };
 }
 
+function mapOpeningHoursInterval(value: unknown): OpeningHoursInterval | null {
+  if (!isRecord(value)) return null;
+  const open = stringValue(value.open, 8);
+  const close = stringValue(value.close, 8);
+  if (!open || !close) return null;
+  const endsNextDay = booleanValue(value.endsNextDay);
+  return { open, close, ...(endsNextDay !== undefined ? { endsNextDay } : {}) };
+}
+
+function mapOpeningHoursOverride(value: unknown): OpeningHoursOverride | null {
+  if (!isRecord(value) || typeof value.date !== "string" || typeof value.closed !== "boolean" || !Array.isArray(value.intervals)) return null;
+  const intervals = value.intervals.map(mapOpeningHoursInterval).filter((interval): interval is OpeningHoursInterval => interval !== null);
+  return { date: value.date, ...(typeof value.endDate === "string" ? { endDate: value.endDate } : {}), closed: value.closed, intervals };
+}
+
 function mapPartnerProfile(value: unknown): Restaurant["partnerProfile"] | undefined {
-  if (!isRecord(value) || !isRecord(value.openingHours)) return undefined;
-  const openingHours = Object.entries(value.openingHours)
+  if (!isRecord(value)) return undefined;
+  const rawHours = isRecord(value.openingHours) ? value.openingHours : isRecord(value.deliveryHours) ? value.deliveryHours : undefined;
+  const rawRegular = isRecord(value.regularHours) ? value.regularHours : rawHours && isRecord(rawHours.regular) ? rawHours.regular : undefined;
+  const rawOverrides = Array.isArray(value.hourOverrides) ? value.hourOverrides : rawHours && Array.isArray(rawHours.overrides) ? rawHours.overrides : [];
+  const openingHours = Object.entries(rawHours || {})
     .map(([day, rawDay]) => {
       if (!isRecord(rawDay)) return null;
       const direct = mapOpeningHourSlot(rawDay);
@@ -107,7 +127,20 @@ function mapPartnerProfile(value: unknown): Restaurant["partnerProfile"] | undef
       }] as const;
     })
     .filter((entry): entry is readonly [string, OpeningHoursDay] => entry !== null);
-  return openingHours.length ? { openingHours: Object.fromEntries(openingHours) } : undefined;
+  const regularHours = Object.entries(rawRegular || {}).map(([day, rawIntervals]) => {
+    if (!Array.isArray(rawIntervals)) return null;
+    const intervals = rawIntervals.map(mapOpeningHoursInterval).filter((interval): interval is OpeningHoursInterval => interval !== null);
+    return [day, intervals] as const;
+  }).filter((entry): entry is readonly [string, OpeningHoursInterval[]] => entry !== null);
+  const hourOverrides = rawOverrides.map(mapOpeningHoursOverride).filter((entry): entry is OpeningHoursOverride => entry !== null);
+  const timeZone = stringValue(value.timeZone, 80) ?? stringValue(rawHours?.timeZone, 80);
+  if (!openingHours.length && !regularHours.length && !hourOverrides.length && !timeZone) return undefined;
+  return {
+    ...(openingHours.length ? { openingHours: Object.fromEntries(openingHours) } : {}),
+    ...(timeZone ? { timeZone } : {}),
+    ...(regularHours.length ? { regularHours: Object.fromEntries(regularHours) } : {}),
+    ...(hourOverrides.length ? { hourOverrides } : {}),
+  };
 }
 
 function mapModifierOption(
