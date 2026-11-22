@@ -6,18 +6,29 @@ export type PromotionCampaign = {
   description: string;
   finePrint: string;
   ctaLabel: string;
+  code?: string;
   startsAt?: string;
   endsAt?: string;
 };
 
 /**
  * Catálogo editorial de campañas de adquisición.
- *
- * `active` permite preparar campañas sin publicarlas. La aplicación muestra la
- * campaña, pero la recompensa económica debe validarse en backend antes de
- * anunciarla como canjeable o descontarla del checkout.
+ * La recompensa se valida en el servidor; el cliente nunca decide la elegibilidad
+ * ni calcula por sí mismo el descuento que se aplica al checkout.
  */
 export const promotionCampaigns: PromotionCampaign[] = [
+  {
+    id: "launch-offers",
+    active: true,
+    eyebrow: "PIKI · Bienvenida a PIKI · hasta el 31-12-2026",
+    title: "5 € de descuento en tu primer pedido",
+    description: "El código BIENVENIDA se aplica automáticamente si cumples los requisitos: envío gratis desde 12 € y 5 € de descuento en pedidos desde 15 €.",
+    finePrint: "Un único uso para cuentas creadas entre el 22-11-2026 y el 31-12-2026, sin pedidos previos. El servidor verifica la elegibilidad y aplica la oferta automáticamente.",
+    ctaLabel: "Crear cuenta y pedir",
+    code: "BIENVENIDA",
+    startsAt: "2026-11-22T00:00:00+01:00",
+    endsAt: "2027-01-01T00:00:00+01:00",
+  },
   {
     id: "friends-next-delivery",
     active: true,
@@ -26,17 +37,6 @@ export const promotionCampaigns: PromotionCampaign[] = [
     description: "Comparte tu código PIKI con familiares y amigos. Cuando una persona nueva se registre y complete su primer pedido, tendrás envío gratis en tu próximo pedido.",
     finePrint: "Una recompensa por cada referido válido. El beneficio se activa una sola vez y se consume automáticamente en el siguiente checkout.",
     ctaLabel: "Registrarme en PIKI",
-  },
-  {
-    id: "launch-offers",
-    active: true,
-    eyebrow: "Oferta de lanzamiento · 28 oct–4 nov",
-    title: "Envío gratis durante una semana",
-    description: "Del 28 de octubre al 4 de noviembre, disfruta de envío gratis en los partners participantes de tu zona.",
-    finePrint: "Se aplicará automáticamente la tarifa estándar de 3,99 €. Las condiciones promocionales que correspondan se mostrarán en el checkout.",
-    ctaLabel: "Ver comercios",
-    startsAt: "2026-10-28T00:00:00+02:00",
-    endsAt: "2026-11-04T00:00:00+01:00",
   },
 ];
 
