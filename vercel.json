@@ -273,12 +273,12 @@
   "redirects": [
     {
       "source": "/partners/",
-      "destination": "https://partner.pikidelivery.com",
+      "destination": "https://partners.pikidelivery.com",
       "permanent": true
     },
     {
       "source": "/partners",
-      "destination": "https://partner.pikidelivery.com",
+      "destination": "https://partners.pikidelivery.com",
       "permanent": true
     },
     {

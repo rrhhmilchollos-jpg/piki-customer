@@ -1,16 +1,12 @@
 name: Deploy Customer to Vercel Production
 
-# Deploys the Customer app to app.pikidelivery.com without relying on the
-# Vercel <-> GitHub OAuth handshake that currently fails with
-# "invalid OAuth callback". The workflow authenticates with a Vercel access
-# token stored as a repository secret, so the git integration is not needed.
+# Production pushes to main are published through Vercel's Git integration.
+# This workflow remains an explicit manual fallback using repository secrets.
 #
 # Manual runs accept a `ref` so a specific commit (for example 6456c34) can be
 # promoted deliberately instead of whatever is on main.
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       ref:
@@ -32,14 +28,11 @@ permissions:
 env:
   VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
   VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-  PRODUCTION_URL: https://app.pikidelivery.com
+  PRODUCTION_URL: https://pikidelivery.com
 
 jobs:
   deploy:
-    # Bloqueado a propósito: el repositorio NO tiene VERCEL_TOKEN, VERCEL_ORG_ID
-    # ni VERCEL_PROJECT_ID (comprobado en Actions: los tres vacíos). Con la puerta
-    # abierta cada push saldría en rojo. Para publicar en Vercel hay que crear esos
-    # secretos y poner la variable VERCEL_DEPLOY_ENABLED=true.
+    # Manual fallback only; confirm the VERCEL_* repository secrets target the linked project.
     if: ${{ vars.VERCEL_DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
