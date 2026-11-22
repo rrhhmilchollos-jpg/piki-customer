@@ -56,7 +56,7 @@ describe("checkout jingle wiring · static regressions (not E2E)", () => {
   });
 
   it("does not modify request payload, payments, cash availability, amounts, or add confirmed-payment speech", () => {
-    expect(home).toContain('{ ...quoteInput, address, deliveryLocation, deliveryNote: deliveryNote.trim(), origin: window.location.origin, total, paymentMethod: submittedPaymentMethod, paymentPreference: submittedPaymentMethod === "stripe" ? "card" : undefined, expectation: submittedQuote.expectation }');
+    expect(home).toContain('{ ...quoteInput, address, deliveryLocation, deliveryNote: deliveryNote.trim(), recipientName: cleanRecipientName, recipientPhone: cleanRecipientPhone, origin: window.location.origin, total, paymentMethod: submittedPaymentMethod, paymentPreference: submittedPaymentMethod === "stripe" ? "card" : undefined, expectation: submittedQuote.expectation }');
     expect(home).toContain("COD_UNAVAILABLE_MESSAGE");
     expect(home).toContain("Banknote");
     expect(home).toContain('isCustomerCheckoutMethodEnabled("cash", cashPaymentsEnabled)');
