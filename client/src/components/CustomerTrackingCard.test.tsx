@@ -34,6 +34,8 @@ describe("CustomerTrackingCard", () => {
     expect(html).toContain("Ya están cocinando");
     expect(html).toContain("Kazoku Xàtiva");
     expect(html).toContain("PIKI-123");
+    expect(html).toContain("bg-[#173f2d]");
+    expect(html).toContain("bg-[radial-gradient(ellipse_at_top,#fffdf5_0%,#f6f4ec_75%)]");
     expect(html).toContain("22,64");
     expect(html).toContain("Pagas en efectivo al recibir");
     expect(html).toContain("IVA incluido · Pago en efectivo al recibir");

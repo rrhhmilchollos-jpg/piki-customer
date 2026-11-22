@@ -8,6 +8,19 @@ export function isCustomerCheckoutMethodEnabled(method: CustomerCheckoutMethod, 
   return method !== "cash" || cashPaymentsEnabled;
 }
 
+export function runCustomerCheckoutAction(
+  quoteReady: boolean,
+  refreshQuote: () => void,
+  submitOrder: () => void,
+): "refresh_quote" | "submit_order" {
+  if (!quoteReady) {
+    refreshQuote();
+    return "refresh_quote";
+  }
+  submitOrder();
+  return "submit_order";
+}
+
 export type CanonicalCustomerOrderPayment = {
   id?: unknown;
   orderId?: unknown;
