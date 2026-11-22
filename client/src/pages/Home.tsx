@@ -900,7 +900,7 @@ export default function Home() {
       {isAuthenticated && recentActiveOrders.some((order) => order.active) && !tracking && <button onClick={() => { const active = recentActiveOrders.find((order) => order.active); if (active) { setRequestedOrderId(active.id); } }} className="fixed bottom-5 left-5 z-40 rounded-full bg-[#143b2b] px-4 py-3 text-sm font-extrabold text-white shadow-lg">Seguir pedido activo</button>}
       <div role="region" aria-label="Oferta de bienvenida de PIKI" data-home-campaign-ribbon className="bg-[#FFD72E] px-3 py-2 text-[#171715] sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-center gap-1 text-center text-xs font-extrabold sm:flex-row sm:gap-3 sm:text-sm">
-          <span>{launchPromotion ? "PIKI · Bienvenida a PIKI: 5 € menos en tu primer pedido desde 15 € y envío gratis desde 12 €. Se aplica automáticamente a nuevos clientes elegibles hasta el 31-12-2026." : "PIKI: pide, recibe y disfruta. Revisa la cobertura antes de pagar."}</span>
+          <span>{launchPromotion ? "BIENVENIDA: 5 € de descuento en pedidos desde 15 € + envío gratis desde 12 € (pedido mínimo 15 €). Para clientes nuevos elegibles hasta el 31-12-2026; tasa de servicio: 0 €. Se aplica automáticamente." : "PIKI: pide, recibe y disfruta. Revisa la cobertura antes de pagar."}</span>
           {launchPromotion?.code && <button type="button" onClick={copyWelcomeCode} className="inline-flex items-center gap-1 underline underline-offset-2"><Copy className="h-3.5 w-3.5" />Copiar {launchPromotion.code}</button>}
         </div>
       </div>

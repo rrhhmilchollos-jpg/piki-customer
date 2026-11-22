@@ -186,6 +186,9 @@ describe("strict integer net/expectation/currency contract", () => {
   it("shows API net and positive confirmed credit only", () => {
     const html = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: apiQuote(300), subtotalCents: 1000, ready: true, message: "" }));
     expect(html).toContain("Crédito aplicado por PIKI"); expect(html).toContain("10,49"); expect(html).toContain("3,00");
+    const zeroServiceQuote = { ...apiQuote(300), serviceFeeCents: 0, totalCents: 999 };
+    const zeroServiceHtml = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: zeroServiceQuote, subtotalCents: 1000, ready: true, message: "" }));
+    expect(zeroServiceHtml).toContain("Tasa de servicio: 0,00"); expect(zeroServiceHtml).toContain("tasa de servicio 0 €");
     const pending = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: apiQuote(300), subtotalCents: 1000, ready: false, message: "Pendiente" }));
     expect(pending).not.toContain("Crédito aplicado"); expect(pending).toContain("Pendiente");
   });

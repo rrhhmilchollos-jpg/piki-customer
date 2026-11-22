@@ -65,4 +65,11 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain("launchPromotion.finePrint");
     expect(homeSource).toContain("launchPromotion.ctaLabel");
   });
+
+  it("promotes BIENVENIDA with the 15 € minimum and a zero service fee", () => {
+    expect(homeSource).toContain("BIENVENIDA: 5 € de descuento en pedidos desde 15 € + envío gratis desde 12 € (pedido mínimo 15 €)");
+    expect(homeSource).toContain("tasa de servicio: 0 €");
+    expect(homeSource).not.toContain("PIKI1");
+    expect(homeSource).not.toContain("PIKI5");
+  });
 });
