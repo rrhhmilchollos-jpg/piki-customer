@@ -5,7 +5,7 @@ import ts from "typescript";
 import { z } from "zod";
 import { checkoutMatchesQuote, quoteReadyForCheckout, validCanonicalQuote } from "../../../shared/customerQuote";
 import { customerQuoteExpectationSchema } from "../../../shared/customerQuoteInput";
-import { checkoutResponseAction, hasPersistedCustomerOrderId, isCustomerCheckoutMethodEnabled } from "./checkoutSafety";
+import { checkoutResponseAction, hasPersistedCustomerOrderId, isCustomerCheckoutMethodEnabled, runCustomerCheckoutAction } from "./checkoutSafety";
 import { customerOrderPayment } from "./customerOrderTracking";
 import { basketSubtotalCents, addBasketItem, emptyBasket } from "./customerBasket";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -185,5 +185,24 @@ describe("strict integer net/expectation/currency contract", () => {
     expect(html).toContain("Crédito aplicado por PIKI"); expect(html).toContain("10,49"); expect(html).toContain("3,00");
     const pending = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: apiQuote(300), subtotalCents: 1000, ready: false, message: "Pendiente" }));
     expect(pending).not.toContain("Crédito aplicado"); expect(pending).toContain("Pendiente");
+  });
+});
+
+
+describe("primary checkout button action", () => {
+  it("refreshes a stale or missing quote instead of submitting an order", () => {
+    const refreshQuote = vi.fn();
+    const submitOrder = vi.fn();
+    expect(runCustomerCheckoutAction(false, refreshQuote, submitOrder)).toBe("refresh_quote");
+    expect(refreshQuote).toHaveBeenCalledOnce();
+    expect(submitOrder).not.toHaveBeenCalled();
+  });
+
+  it("submits only after the quote is ready", () => {
+    const refreshQuote = vi.fn();
+    const submitOrder = vi.fn();
+    expect(runCustomerCheckoutAction(true, refreshQuote, submitOrder)).toBe("submit_order");
+    expect(submitOrder).toHaveBeenCalledOnce();
+    expect(refreshQuote).not.toHaveBeenCalled();
   });
 });
