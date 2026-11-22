@@ -167,11 +167,12 @@ describe("public Kazoku read-only information", () => {
     expect(home).toContain("loadPartnerInformation(API_URL, signal)");
     expect(home).toContain("partnerInformationQuery.isError ? []");
     expect(home).toContain("visibleAnnouncements(publishedRestaurants || [], currentMunicipality, search, category, partnerInformation)");
-    expect(home).toContain("onOpen={announcement => setSelectedAnnouncementSlug(announcement.slug)}");
     expect(home).toContain("const selectedAnnouncement = currentInformation.find");
-    expect(home).toContain("const catalogueLocalities = useMemo(() => partnerCatalogueLocalities(");
-    expect(home).toContain("publishedCatalogueLocalities((publishedRestaurants ?? []).filter(isCustomerVisibleRestaurant)), currentInformation,");
-    expect(home).toContain("<InformationalCatalogueLinks announcements={announcements}");
+    expect(home).not.toContain("onOpen={announcement => setSelectedAnnouncementSlug(announcement.slug)}");
+    expect(home).not.toContain("const catalogueLocalities = useMemo(() => partnerCatalogueLocalities(");
+    expect(home).not.toContain("publishedCatalogueLocalities(");
+    expect(home).not.toContain("<InformationalCatalogueLinks");
+    expect(home).not.toContain("<KazokuPartners");
     expect(home).toContain("const raw = browseMunicipality || deliveryMunicipality;");
     expect(home).not.toContain("currentMunicipality || (catalogInput.locality");
     expect(home).not.toContain("kazokuAnnouncements");

@@ -10,15 +10,11 @@ function position(source: string, marker: string) {
 }
 
 describe("customer Home reference sections", () => {
-  it("renders the marketplace flow before the informational and acquisition sections", () => {
+  it("renders the marketplace flow before the retained banners, how-to and acquisition sections", () => {
     const orderedSections = [
       '<section id="explorar"',
       '<section id="restaurantes"',
-      'aria-label="Partners PIKI y fichas del catálogo"',
-      "<KazokuPartners announcements={currentInformation}",
-      'eyebrow="Fichas publicadas en esta localidad"',
-      "<InstallAppBanner service=\"delivery\" />",
-      'aria-labelledby="cobertura-piki"',
+      "<SeasonBanner onExplore=",
       '<section id="como-pedir"',
       '<section id="colabora-con-piki"',
       '<footer id="footer-piki"',
@@ -40,17 +36,26 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain('aria-label="Legal"');
   });
 
-  it("preserves dynamic merchant search/filtering, partner components and all existing banners", () => {
+  it("preserves dynamic merchant search/filtering and retained banners while removing the requested panels", () => {
     expect(homeSource).toContain("filterCatalogue(publishedRestaurants.filter(isCustomerVisibleRestaurant)");
     expect(homeSource).toContain("value={search} onChange={(event) => setSearch(event.target.value)}");
     expect(homeSource).toContain("categories.map(({ label, icon: Icon, hue })");
     expect(homeSource).toContain("orderedRestaurants.map((restaurant) => <RestaurantCard");
-    expect(homeSource).toContain("<KazokuPartners announcements={currentInformation}");
-    expect(homeSource).toContain("<InformationalCatalogueLinks announcements={announcements}");
     expect(homeSource).toContain("<SeasonBanner onExplore=");
     expect(homeSource).toContain("<PikiPassBanner isAuthenticated={isAuthenticated} />");
     expect(homeSource).toContain("<WeatherBanner location={deliveryLocation} />");
-    expect(homeSource).toContain("catalogueLocalities.map((place)");
+    expect(homeSource).not.toContain('aria-label="Partners PIKI y fichas del catálogo"');
+    expect(homeSource).not.toContain("<KazokuPartners");
+    expect(homeSource).not.toContain("<InformationalCatalogueLinks");
+    expect(homeSource).not.toContain("<InstallAppBanner");
+    expect(homeSource).not.toContain('aria-labelledby="cobertura-piki"');
+    expect(homeSource).not.toContain("Fichas publicadas en esta localidad");
+    expect(homeSource).not.toContain("Catálogo por localidad");
+    expect(homeSource).not.toContain("¿Dónde te llevamos tu pedido?");
+    expect(homeSource).not.toContain('aria-label="Elegir dirección de entrega"');
+    const homeAddressSurface = homeSource.slice(homeSource.indexOf("data-home-campaign-ribbon"), homeSource.indexOf('<section id="explorar"'));
+    expect(homeAddressSurface).not.toContain("openAddressDialog");
+    expect(homeSource).toContain("openAddressDialog();");
     expect(homeSource).not.toContain("PIKI5");
   });
 
