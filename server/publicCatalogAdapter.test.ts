@@ -41,6 +41,31 @@ describe("public catalogue availability adapter", () => {
     }));
   });
 
+  it("maps canonical deliveryHours, timezone and exceptions without leaking unrelated partnerProfile fields", () => {
+    const catalogue = mapPublicCataloguePayload({
+      restaurants: [{
+        id: "kazoku-xativa-mwbj9yzr", name: "Kazoku Xàtiva",
+        partnerProfile: {
+          deliveryHours: {
+            timeZone: "Europe/Madrid",
+            regular: { domingo: [{ open: "11:30", close: "16:30" }, { open: "19:30", close: "00:00", endsNextDay: true }] },
+            overrides: [{ date: "2026-12-25", closed: true, intervals: [] }],
+          },
+          commissionRateBps: 1800, cashCardGuaranteeRequired: true, privateContact: "internal-only",
+        },
+      }],
+    });
+    const profile = catalogue?.[0]?.partnerProfile as any;
+    expect(profile).toEqual(expect.objectContaining({
+      timeZone: "Europe/Madrid",
+      regularHours: { domingo: [{ open: "11:30", close: "16:30" }, { open: "19:30", close: "00:00", endsNextDay: true }] },
+      hourOverrides: [{ date: "2026-12-25", closed: true, intervals: [] }],
+    }));
+    expect(profile).not.toHaveProperty("commissionRateBps");
+    expect(profile).not.toHaveProperty("cashCardGuaranteeRequired");
+    expect(profile).not.toHaveProperty("privateContact");
+  });
+
   it("maps delivery zones and Golden partner promotion fields", () => {
     const catalogue = mapPublicCataloguePayload([
       {

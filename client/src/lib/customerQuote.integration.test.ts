@@ -7,6 +7,7 @@ import { checkoutMatchesQuote, quoteReadyForCheckout, validCanonicalQuote } from
 import { customerQuoteExpectationSchema } from "../../../shared/customerQuoteInput";
 import { checkoutResponseAction, hasPersistedCustomerOrderId, isCustomerCheckoutMethodEnabled, runCustomerCheckoutAction } from "./checkoutSafety";
 import { customerOrderPayment } from "./customerOrderTracking";
+import { isRestaurantOrderable } from "../../../shared/catalogAvailability";
 import { basketSubtotalCents, addBasketItem, emptyBasket } from "./customerBasket";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
@@ -47,7 +48,7 @@ function homeHarness(quote = apiQuote(), options: { authenticated?: boolean; cur
   let callbacks: any;
   const toast = Object.assign(vi.fn(), { error: effects.errors, success: effects.success });
   const context = {
-    paymentMethod: options.method ?? "stripe", cashPaymentsEnabled: options.cashEnabled ?? false, cashWithoutCardAvailable: options.cashWithoutCardAvailable ?? false, allowedPaymentMethods: options.allowed ?? ["stripe", "bizum", "cash"], isCustomerCheckoutMethodEnabled, COD_UNAVAILABLE_MESSAGE: "cash blocked", cartRestaurant: { id: "r", name: "R" }, cart: input.items,
+    paymentMethod: options.method ?? "stripe", cashPaymentsEnabled: options.cashEnabled ?? false, cashWithoutCardAvailable: options.cashWithoutCardAvailable ?? false, allowedPaymentMethods: options.allowed ?? ["stripe", "bizum", "cash"], isCustomerCheckoutMethodEnabled, isRestaurantOrderable, scheduledFor: null, COD_UNAVAILABLE_MESSAGE: "cash blocked", cartRestaurant: { id: "r", name: "R" }, cart: input.items,
     quoteReady: options.ready ?? true, checkoutMutation: { isPending: false, mutate: vi.fn((p, c) => { payload = p; callbacks = c; }) },
     quoteReadyForCheckout, quoteQuery: { data: quote, isCurrent: () => current, isFetching: false, isError: false, dataUpdatedAt: Date.now(), refetch: effects.refetch },
     subtotalCents: 1000, deliveryLocation: input.deliveryLocation, basketValid: true, catalogUpdatedAt: 1, quoteMessage: "recotiza", isAuthenticated: options.authenticated ?? true,

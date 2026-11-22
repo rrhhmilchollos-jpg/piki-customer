@@ -1,6 +1,8 @@
 const euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
 export type OrderReceiptData = {
   items: Array<{ name: string; quantity: number; unitPriceCents: number; options: string[] }>;
+  scheduledFor?: string | null;
+  scheduledTimeZone?: string | null;
   subtotalCents: number;
   deliveryFeeCents: number;
   serviceFeeCents: number;
@@ -12,11 +14,20 @@ export type OrderReceiptData = {
 /** Ticket de compra al estilo de un supermercado; el aviso de efectivo vive en la tarjeta de seguimiento. */
 export function OrderReceipt({ receipt, totalCents, restaurant, reference, cashDue, paymentLabel }: { receipt?: OrderReceiptData | null; totalCents?: number | null; restaurant: string; reference?: string | null; cashDue: boolean; paymentLabel?: string }) {
   const total = receipt?.totalCents ?? totalCents ?? null;
+  let scheduledLabel: string | null = null;
+  if (receipt?.scheduledFor) {
+    const scheduled = new Date(receipt.scheduledFor);
+    if (Number.isFinite(scheduled.getTime())) {
+      try { scheduledLabel = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: receipt.scheduledTimeZone || "Europe/Madrid" }).format(scheduled); }
+      catch { scheduledLabel = null; }
+    }
+  }
   const row = (label: string, cents: number, tone?: "green") => <div className={`flex justify-between gap-3 ${tone === "green" ? "text-[#16856f]" : ""}`}><span>{label}</span><span className="shrink-0">{tone === "green" ? "−" : ""}{euros.format(cents / 100)}</span></div>;
   return <div className="mt-3 space-y-3">
     <section aria-label="Ticket de compra" className="rounded-lg border border-dashed border-[#bdb3a4] bg-white p-3 font-mono text-[11px] leading-snug text-[#26231f]">
       <p className="text-center text-xs font-bold tracking-widest">TICKET DE COMPRA</p>
       <p className="mt-0.5 text-center text-[10px] text-[#6c786e]">{restaurant}{reference ? ` · Pedido ${reference}` : ""}</p>
+      {scheduledLabel && <p className="mt-2 rounded bg-[#fff8d9] px-2 py-1 text-center text-[10px] font-bold">PEDIDO PROGRAMADO · HORA LOCAL DEL COMERCIO<br />{scheduledLabel}</p>}
       <div className="my-2 border-t border-dashed border-[#bdb3a4]" />
       {receipt && receipt.items.length > 0 ? <ul className="max-h-40 space-y-1.5 overflow-y-auto pr-1">
         {receipt.items.map((item, index) => <li key={`${item.name}-${index}`} className="grid grid-cols-[2rem_1fr_auto] gap-x-2">

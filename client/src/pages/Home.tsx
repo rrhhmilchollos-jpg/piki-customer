@@ -44,6 +44,7 @@ import type { MenuItem, ModifierSelection, Restaurant } from "../../../server/ca
 import { getRestaurantUnavailableLabel, isRestaurantOrderable } from "@shared/catalogAvailability";
 import { catalogueBrowseFilter, catalogueFounderPriority, filterCatalogue } from "@shared/catalogGeography";
 import { isCustomerVisibleRestaurant } from "@/lib/customerCatalogPolicy";
+import { nextOpeningSlots, publishedHoursLabel } from "@/lib/publishedOpeningHours";
 import {
   ArrowLeft,
   Heart,
@@ -156,48 +157,6 @@ function restaurantUnavailableMessage(restaurant: Restaurant) {
   return getRestaurantUnavailableLabel(restaurant);
 }
 
-function publishedHoursLabel(restaurant: Restaurant): string | null {
-  const openingHours = restaurant.partnerProfile?.openingHours;
-  if (!openingHours) return null;
-
-  const dayAliases = [
-    ["domingo", "sunday"], ["lunes", "monday"], ["martes", "tuesday"],
-    ["miercoles", "wednesday"], ["jueves", "thursday"], ["viernes", "friday"],
-    ["sabado", "saturday"],
-  ];
-  const normalize = (value: string) => value.toLocaleLowerCase("es-ES").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const aliases = dayAliases[new Date().getDay()];
-  const day = Object.entries(openingHours).find(([key]) => aliases.includes(normalize(key)))?.[1];
-  if (!day) return null;
-  if (day.closed) return "Cerrado hoy";
-
-  const nestedSlots = [day.morning, day.afternoon, day.evening].filter((slot) => slot !== undefined);
-  const slots = nestedSlots.length ? nestedSlots : [day];
-  const ranges = slots.flatMap((slot) => !slot.closed && typeof slot.open === "string" && typeof slot.close === "string" ? [`${slot.open}–${slot.close}`] : []);
-  return ranges.length ? `Horario hoy · ${ranges.join(" · ")}` : null;
-}
-
-function nextOpeningSlots(restaurant: Restaurant) {
-  const hours = restaurant.partnerProfile?.openingHours;
-  if (!hours) return [] as Array<{ value: string; label: string }>;
-  const names = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
-  const slots: Array<{ value: string; label: string }> = [];
-  for (let offset = 0; offset < 8 && slots.length < 6; offset += 1) {
-    const date = new Date(); date.setHours(0, 0, 0, 0); date.setDate(date.getDate() + offset);
-    const day = Object.entries(hours).find(([key]) => key.toLocaleLowerCase("es-ES") === names[date.getDay()])?.[1];
-    if (!day) continue;
-    const ranges = [day.morning, day.afternoon, day.evening, day].filter((slot, index, all) => slot && !slot.closed && slot.open && slot.close && all.indexOf(slot) === index);
-    for (const range of ranges) {
-      if (!range?.open || !range.close) continue;
-      const value = new Date(date.getFullYear(), date.getMonth(), date.getDate(), Number(range.open.slice(0, 2)), Number(range.open.slice(3, 5))).toISOString();
-      if (new Date(value).getTime() <= Date.now() + 30 * 60_000) continue;
-      slots.push({ value, label: `${date.toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" })} · ${range.open}–${range.close}` });
-      if (slots.length >= 6) break;
-    }
-  }
-  return slots;
-}
-
 function getFreshPrecisePosition(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
     let attempts = 0;
@@ -300,7 +259,7 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
           </div>
           {orderable ? <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#859087] transition-transform group-hover:translate-x-1" /> : <span className="mt-1 shrink-0 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#a15d43]">{localDirectory ? "Solicitar en PIKI" : unavailableMessage}</span>}
         </div>
-        {schedule && <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-[#57665c]"><Clock3 className="h-3.5 w-3.5 shrink-0 text-[#dc5c35]" /> <span className="truncate">{schedule}</span></p>}
+        <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-[#57665c]"><Clock3 className="h-3.5 w-3.5 shrink-0 text-[#dc5c35]" /> <span className="truncate">{schedule}</span></p>
         {hasDeliveryDetails && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#efe8df] pt-3 text-xs font-semibold text-[#506056]">
             {restaurant.eta && <span className="flex items-center gap-1"><Bike className="h-3.5 w-3.5 text-[#dc5c35]" /> {restaurant.eta}</span>}
@@ -848,7 +807,7 @@ export default function Home() {
       return;
     }
     if (!cartRestaurant || !cart.length) return;
-    if (cartRestaurant?.isOpen === false && !scheduledFor) {
+    if (!isRestaurantOrderable(cartRestaurant) && !scheduledFor) {
       toast.error("Selecciona una franja de apertura", { description: "Este comercio está cerrado y el pedido debe programarse." });
       setSelectedRestaurant(cartRestaurant);
       return;
@@ -1020,7 +979,7 @@ export default function Home() {
           {isLoading ? (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3, 4, 5, 6].map((index) => <div key={index} className="h-[280px] animate-pulse rounded-[1.55rem] bg-[#eee6dd]" />)}</div>
           ) : catalogError ? null : orderedRestaurants?.length ? (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{orderedRestaurants.map((restaurant) => <RestaurantCard key={restaurant.id} restaurant={restaurant} onOpen={setSelectedRestaurant} />)}</div>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{orderedRestaurants.map((restaurant) => <RestaurantCard key={restaurant.id} restaurant={restaurant} onOpen={(nextRestaurant) => { if (selectedRestaurant?.id !== nextRestaurant.id) setScheduledFor(null); setSelectedRestaurant(nextRestaurant); }} />)}</div>
           ) : (
             <div className="piki-season-empty rounded-[1.6rem] border border-dashed border-[#d9d0c5] bg-[#fffcf8] px-6 py-16 text-center">
               <Search className="mx-auto h-8 w-8 text-[#a3afa2]" />
@@ -1110,7 +1069,7 @@ export default function Home() {
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-7">
-              {!isRestaurantOrderable(selectedRestaurant) && <div className="mb-5 rounded-2xl border border-[#eadfce] bg-[#fff8d9] p-4"><p className="text-sm font-extrabold">Cerrado ahora · consulta la carta completa</p><p className="mt-1 text-sm text-[#68746a]">Elige una franja de apertura para programar tu pedido. No se enviará al dispatch antes de esa hora.</p><label className="mt-3 block text-sm font-bold">Programar pedido<select value={scheduledFor ?? ""} onChange={event => setScheduledFor(event.target.value || null)} className="mt-2 w-full rounded-xl border border-[#e5dbd0] bg-white px-3 py-3 text-sm font-bold"><option value="">Selecciona una franja</option>{nextOpeningSlots(selectedRestaurant).map(slot => <option key={slot.value} value={slot.value}>{slot.label}</option>)}</select></label></div>}
+              {!isRestaurantOrderable(selectedRestaurant) && <div className="mb-5 rounded-2xl border border-[#eadfce] bg-[#fff8d9] p-4"><p className="text-sm font-extrabold">Cerrado ahora · consulta la carta completa</p><p className="mt-1 text-sm text-[#68746a]">Elige una franja de apertura para programar tu pedido. No se enviará al dispatch antes de esa hora.</p><label className="mt-3 block text-sm font-bold">Programar pedido<select value={scheduledFor ?? ""} onChange={event => setScheduledFor(event.target.value || null)} className="mt-2 w-full rounded-xl border border-[#e5dbd0] bg-white px-3 py-3 text-sm font-bold"><option value="">Selecciona una franja</option>{nextOpeningSlots(selectedRestaurant).length ? nextOpeningSlots(selectedRestaurant).map(slot => <option key={slot.value} value={slot.value}>{slot.label}</option>) : <option value="" disabled>No hay franjas publicadas futuras</option>}</select></label>{!nextOpeningSlots(selectedRestaurant).length && <p className="mt-2 text-xs text-[#8a4b33]">El horario publicado no ofrece una franja futura reservable. No se inventan horas; el Partner debe actualizar su disponibilidad.</p>}</div>}
               <div className="flex items-start justify-between gap-4">
                 {selectedRestaurant.tagline && (
                   <p className="max-w-2xl text-sm leading-relaxed text-[#647166] sm:text-base">
@@ -1337,7 +1296,7 @@ export default function Home() {
                       message={quoteMessage}
                     />
                     {!quoteReady && <div className="mt-3 flex gap-3 text-xs font-bold"><button type="button" onClick={() => { setCartOpen(false); openAddressDialog(); }} className="underline">Revisar dirección</button><button type="button" onClick={() => void quoteQuery.refetch()} disabled={!basketValid || quoteQuery.isFetching} className="underline">Actualizar importe</button></div>}
-                    {basket.invalidReason && <button type="button" onClick={() => setBasket(emptyBasket)} className="mt-3 text-xs font-bold underline">Vaciar cesta no disponible</button>}
+                    {basket.invalidReason && <button type="button" onClick={() => { setBasket(emptyBasket); setScheduledFor(null); }} className="mt-3 text-xs font-bold underline">Vaciar cesta no disponible</button>}
                   </div>
                   <button
                     onClick={() => {
