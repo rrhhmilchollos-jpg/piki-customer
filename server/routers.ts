@@ -82,7 +82,7 @@ import {
   upsertRiderProfile,
 } from "./db";
 import { confirmOperationalPickup, createCustomerSupportTicket, createOperationalTipCheckout, customerStatusFromOperational, fetchOperationalMessages, fetchOperationalTracking, listCustomerSupportTickets, sendOperationalMessage, syncOperationalOrder, writeCanonicalOrder } from "./operationalSync";
-import { syncCustomerRegistration } from "./customerApiBridge";
+import { callCustomerQuadrant, syncCustomerRegistration, type QuadrantRead } from "./customerApiBridge";
 import { sendPasswordResetEmail } from "./credentialEmail";
 import { storageGetSignedUrl, storagePut } from "./storage";
 import { isFreshRiderLocation, mayShareRiderLocation } from "./deliveryTracking";
@@ -686,6 +686,33 @@ export const appRouter = router({
     }),
   }),
   ops: router({
+    quadrant: router({
+      read: protectedProcedure.input(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })).query(async ({ input, ctx }) => {
+        if (!["admin", "fleet_manager"].includes(ctx.user.role)) throw new TRPCError({ code: "FORBIDDEN", message: "El cuadrante está reservado a Admin y Fleet Manager." });
+        if (!ctx.user.email) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "La cuenta no tiene un email verificado para el bridge del cuadrante." });
+        return callCustomerQuadrant<QuadrantRead>({ operation: "quadrant.read", date: input.date, actorEmail: ctx.user.email, portalRole: ctx.user.role });
+      }),
+      createShift: protectedProcedure.input(z.object({ riderId: z.string().min(1), zoneSlug: z.string().min(1), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), startTime: z.string().regex(/^\d{2}:\d{2}$/), endTime: z.string().regex(/^\d{2}:\d{2}$/), maxConcurrentOrders: z.union([z.literal(1), z.literal(2)]), notes: z.string().trim().max(1000).optional() })).mutation(async ({ input, ctx }) => {
+        if (!["admin", "fleet_manager"].includes(ctx.user.role)) throw new TRPCError({ code: "FORBIDDEN", message: "El cuadrante está reservado a Admin y Fleet Manager." });
+        if (!ctx.user.email) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "La cuenta no tiene un email verificado para el bridge del cuadrante." });
+        return callCustomerQuadrant({ ...input, operation: "shift.create", actorEmail: ctx.user.email, portalRole: ctx.user.role });
+      }),
+      updateShift: protectedProcedure.input(z.object({ shiftId: z.string().min(1), riderId: z.string().min(1), zoneSlug: z.string().min(1), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), startTime: z.string().regex(/^\d{2}:\d{2}$/), endTime: z.string().regex(/^\d{2}:\d{2}$/), maxConcurrentOrders: z.union([z.literal(1), z.literal(2)]), notes: z.string().trim().max(1000).optional() })).mutation(async ({ input, ctx }) => {
+        if (!["admin", "fleet_manager"].includes(ctx.user.role)) throw new TRPCError({ code: "FORBIDDEN", message: "El cuadrante está reservado a Admin y Fleet Manager." });
+        if (!ctx.user.email) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "La cuenta no tiene un email verificado para el bridge del cuadrante." });
+        return callCustomerQuadrant({ ...input, operation: "shift.update", actorEmail: ctx.user.email, portalRole: ctx.user.role });
+      }),
+      cancelShift: protectedProcedure.input(z.object({ shiftId: z.string().min(1) })).mutation(async ({ input, ctx }) => {
+        if (!["admin", "fleet_manager"].includes(ctx.user.role)) throw new TRPCError({ code: "FORBIDDEN", message: "El cuadrante está reservado a Admin y Fleet Manager." });
+        if (!ctx.user.email) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "La cuenta no tiene un email verificado para el bridge del cuadrante." });
+        return callCustomerQuadrant({ ...input, operation: "shift.cancel", actorEmail: ctx.user.email, portalRole: ctx.user.role });
+      }),
+      updateCoverage: protectedProcedure.input(z.object({ riderId: z.string().min(1), updatedAt: z.string().datetime(), zoneSlugs: z.array(z.string().min(1)).max(100) })).mutation(async ({ input, ctx }) => {
+        if (!["admin", "fleet_manager"].includes(ctx.user.role)) throw new TRPCError({ code: "FORBIDDEN", message: "El cuadrante está reservado a Admin y Fleet Manager." });
+        if (!ctx.user.email) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "La cuenta no tiene un email verificado para el bridge del cuadrante." });
+        return callCustomerQuadrant({ ...input, operation: "rider.coverage.update", actorEmail: ctx.user.email, portalRole: ctx.user.role });
+      }),
+    }),
     overview: protectedProcedure.query(async ({ ctx }) => {
       assertOperations(ctx.user.role);
       const [orders, riders, partners, fleets, zones, incidents, documents, locations, sos] = await Promise.all([
