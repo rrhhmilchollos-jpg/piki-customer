@@ -7,6 +7,7 @@ import { checkoutPaymentMessage, hasPersistedCustomerOrderId } from "./checkoutS
 const source = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
 const cardSource = readFileSync(new URL("../components/CustomerTrackingCard.tsx", import.meta.url), "utf8");
 const accountHubSource = readFileSync(new URL("../components/AccountHub.tsx", import.meta.url), "utf8");
+const promotionsSource = readFileSync(new URL("./promotions.ts", import.meta.url), "utf8");
 const ast = ts.createSourceFile("Home.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const effects: string[] = [];
 function visit(node: ts.Node) {
@@ -78,7 +79,17 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
     expect(source).toContain('window.addEventListener("piki:open-order", openOrder)');
     expect(source).toContain('<CustomerTrackingCard');
     expect(source).toContain('<PikiPassBanner');
-    expect(source).toContain('El mejor bocado');
+    expect(source).toContain('Pide lo que quieras');
+    expect(source).toContain('data-home-hero');
+    expect(source).toContain('aria-label="Cómo pedir en PIKI"');
+    expect(source).toContain('launchPromotion.title');
+    expect(source).toContain('Copiar {launchPromotion.code}');
+    expect(source).not.toContain('PIKI5');
+    expect(promotionsSource).toContain('code: "BIENVENIDA"');
+    expect(promotionsSource).toContain('2026-11-22T00:00:00+01:00');
+    expect(promotionsSource).toContain('2027-01-01T00:00:00+01:00');
+    expect(promotionsSource).toContain('5 € de descuento en tu primer pedido');
+    expect(source).not.toContain('El mejor bocado');
     expect(source).toContain('Comercios que te lo acercan');
     expect(source).not.toContain('"¡Lo tenemos!"');
     expect(source).not.toContain('detail.stage || "confirmed"');
