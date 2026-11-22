@@ -50,12 +50,14 @@ describe("customer checkout safety wiring (static regression)", () => {
     expect(breakdown).not.toContain("fetch(");
     expect(breakdown).not.toContain("creditsCents");
   });
-  it("opens payment methods even when the amount needs refreshing", () => {
+  it("refreshes the amount before opening or submitting payment methods", () => {
     expect(home).toContain(">Actualizar importe</button>");
     expect(home).toContain('toast("Actualizando la cotización"');
     expect(home).toContain("void quoteQuery.refetch()");
     expect(home).toContain("Elegir método de pago");
-    expect(home).toContain("disabled={!cart.length}");
+    expect(home).toContain("Actualizar importe antes de pagar");
+    expect(home).toContain("Actualizar cotización para continuar");
+    expect(home).toContain("disabled={!quoteReady || quoteQuery.isFetching || checkoutMutation.isPending");
   });
   it("refreshes once on a strict QUOTE_CHANGED response without opening an old payment", () => {
     expect(home).toContain("QUOTE_CHANGED|cotización ha cambiado|cotización.*tarifa");
