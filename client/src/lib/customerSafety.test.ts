@@ -8,6 +8,7 @@ import { isRestaurantOrderable } from '../../../shared/catalogAvailability';
 import { customerChatAvailable } from '../../../shared/customerChat';
 import { mapPublicCataloguePayload } from '../../../server/publicCatalogAdapter';
 import { matchesCatalogUpdateQuery } from './catalogRealtime';
+import { catalogueBrowseFilter, filterCatalogue } from '../../../shared/catalogGeography';
 import type { Restaurant } from '../../../server/catalog';
 const a: Restaurant = { id: 'a', name: 'A', locality: 'Xàtiva', postalCode: '46800', availabilityStatus: 'available', isActive: true, onboardingStatus: 'approved', listingType: 'official_partner', canOrder: true, menu: [{ id: 'shared-id', name: 'A item', description: '', price: 10, modifierGroups: [{ id: 'extras', name: 'Extras', minSelections: 0, maxSelections: 1, options: [{ id: 'cheese', name: 'Queso', price: 0.1 }] }] }] };
 const b: Restaurant = { ...a, id: 'b', name: 'B', locality: 'Algemesí', postalCode: '46680', menu: [{ id: 'shared-id', name: 'B item', description: '', price: 20 }] };
@@ -119,6 +120,15 @@ describe('quote is the only checkout authority', () => {
 });
 
 describe('national municipalities, structured geocoder and honest announcements', () => {
+  it('opens the catalogue in Xàtiva without requiring a saved delivery address', () => {
+    const home = read('../pages/Home.tsx');
+    expect(home).toContain('useState<Municipality | null>({ code: "46145", name: "Xàtiva"');
+    const filter = catalogueBrowseFilter('', 'Xàtiva', null);
+    expect(filter).toEqual({ locality: 'Xàtiva' });
+    expect(filterCatalogue([a, b], filter).map(item => item.id)).toEqual(['a']);
+    expect(home).toContain('basketQuoteInput(basket, deliveryLocation');
+    expect(home).toContain('if (!quoteReady || checkoutMutation.isPending');
+  });
   it('contains all 8132 official unique codes, including small towns, 52 provinces and no centre coordinates', async () => {
     const items = await loadOfficialMunicipalities();
     expect(items).toHaveLength(8132);
