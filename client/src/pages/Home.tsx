@@ -450,7 +450,9 @@ export default function Home() {
       candidate.name.trim().toLocaleLowerCase("es-ES") === "kazoku xàtiva"
       && (candidate.locality || "").trim().toLocaleLowerCase("es-ES") === "xàtiva",
     );
-    if (!restaurant || restaurant.availabilityStatus !== "available" || !isRestaurantOrderable(restaurant)) return [];
+    // Keep the published showcase visible while Kazoku is closed; the order
+    // path below requires a future slot before a closed-shop item can be added.
+    if (!restaurant || restaurant.availabilityStatus !== "available") return [];
 
     // Curated from Kazoku Xàtiva's live, published menu; never borrow another shop's photos or dishes.
     const featuredIds = ["kazoku-102", "kazoku-111", "kazoku-11", "kazoku-104", "kazoku-109", "kazoku-110"];
@@ -1025,7 +1027,7 @@ export default function Home() {
           <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-3">
             {featuredItems.map(({ restaurant, item }) => <article key={`${restaurant.id}:${item.id}`} className="w-[78vw] max-w-[280px] shrink-0 snap-start overflow-hidden rounded-2xl border border-[#eee4da] bg-white shadow-sm sm:w-auto sm:max-w-none">
               <button type="button" onClick={() => { setSelectedRestaurant(restaurant); setScheduledFor(null); }} className="block w-full text-left"><img src={item.image} alt={item.name} className="h-36 w-full object-cover" loading="lazy" /><div className="p-3"><p className="line-clamp-1 text-[11px] font-bold text-[#778176]">{restaurant.name}</p><h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-extrabold text-[#171715]">{item.name}</h3><p className="mt-2 text-sm font-extrabold">{money.format(item.price)}</p></div></button>
-              <div className="px-3 pb-3"><button type="button" onClick={() => item.modifierGroups?.length ? setCustomizing({ restaurant, item }) : addItem(restaurant, item, [])} className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#FFD72E] px-3 py-2 text-sm font-extrabold text-[#171715] active:scale-[.98]" aria-label={`Añadir ${item.name}`}><Plus className="h-4 w-4" /> Añadir</button></div>
+              <div className="px-3 pb-3"><button type="button" onClick={() => { if (!isRestaurantOrderable(restaurant)) { setSelectedRestaurant(restaurant); setScheduledFor(null); return; } if (item.modifierGroups?.length) setCustomizing({ restaurant, item }); else addItem(restaurant, item, []); }} className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#FFD72E] px-3 py-2 text-sm font-extrabold text-[#171715] active:scale-[.98]" aria-label={`${isRestaurantOrderable(restaurant) ? "Añadir" : "Programar"} ${item.name}`}><Plus className="h-4 w-4" /> {isRestaurantOrderable(restaurant) ? "Añadir" : "Programar"}</button></div>
             </article>)}
           </div>
         </section>}

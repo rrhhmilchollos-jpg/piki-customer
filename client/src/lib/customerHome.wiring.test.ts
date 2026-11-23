@@ -98,9 +98,17 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain("Kazoku Xàtiva");
     expect(homeSource).toContain("Sushi, arroz y tempura");
     expect(homeSource).toContain("Ver carta");
-    expect(homeSource).toContain("Añadir</button>");
+    expect(homeSource).toContain('{isRestaurantOrderable(restaurant) ? "Añadir" : "Programar"}</button>');
     expect(homeSource).toContain("Envío {deliveryFee}");
     expect(homeSource).toContain("publishedDeliveryEstimate(restaurant)");
+  });
+
+  it("keeps the Kazoku showcase visible while closed and routes its CTA to scheduling", () => {
+    expect(homeSource).toContain('if (!restaurant || restaurant.availabilityStatus !== "available") return [];');
+    expect(homeSource).not.toContain('restaurant.availabilityStatus !== "available" || !isRestaurantOrderable(restaurant)');
+    expect(homeSource).toContain('setSelectedRestaurant(restaurant); setScheduledFor(null); return;');
+    expect(homeSource).toContain('isRestaurantOrderable(restaurant) ? "Añadir" : "Programar"');
+    expect(homeSource).toContain('aria-label={`${isRestaurantOrderable(restaurant) ? "Añadir" : "Programar"} ${item.name}`}');
   });
 
   it("offers the existing account flow from checkout while retaining its auth gate", () => {
