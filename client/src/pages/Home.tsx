@@ -559,30 +559,8 @@ export default function Home() {
     let verifiedAddress = query;
     let verifiedMunicipality = draftMunicipality;
     if (!verifiedLocation) {
-      setAddressResolving(true);
-      try {
-        const response = await fetch(`${API_URL}/api/v1/locations/search?q=${encodeURIComponent(query)}`, { headers: { Accept: "application/json" } });
-        if (!response.ok) throw new Error("Geocoder no disponible");
-        const payload = await response.json() as { results?: LocationSuggestion[] };
-        const candidate = (payload.results || []).find(usableDeliverySuggestion);
-        if (!candidate || candidate.latitude === undefined || candidate.longitude === undefined) {
-          toast.error("No hemos podido localizar esa dirección", { description: "Selecciona una sugerencia o añade calle, número y localidad." });
-          return;
-        }
-        verifiedLocation = { latitude: candidate.latitude, longitude: candidate.longitude };
-        setDraftDeliveryLocation(verifiedLocation);
-        verifiedMunicipality = structuredMunicipality(candidate);
-        setDraftMunicipality(verifiedMunicipality);
-        if (candidate.label?.trim()) {
-          verifiedAddress = candidate.label.trim();
-          setAddressDraft(verifiedAddress);
-        }
-      } catch {
-        toast.error("No se pudo verificar la dirección", { description: "Comprueba tu conexión o selecciona una sugerencia del buscador." });
-        return;
-      } finally {
-        setAddressResolving(false);
-      }
+      toast.error("Confirma la ubicación antes de guardar", { description: "Selecciona una sugerencia que coincida con tu localidad y código postal, o confirma el punto con GPS." });
+      return;
     }
     if (!isAuthenticated) { setAddressOpen(false); window.dispatchEvent(new CustomEvent("piki:open-customer-auth")); toast("Inicia sesión para guardar tu dirección", { description: "La conservaremos para tus próximos envíos." }); return; }
     const portal = addressPortal.trim() || typedDetails.portal;
