@@ -15,6 +15,7 @@ import {
 import {
   apiRequiresPikiSecurityUpdate,
   canNavigateToPikiTarget,
+  canUsePikiNetworkUpdateFallback,
   fetchPikiStaticRelease,
   getPikiWebTarget,
   markPikiTargetNavigation,
@@ -477,6 +478,14 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
     return true;
   }, [isSafeToReload]);
 
+  const fallbackToPublishedBuild = useCallback((target: PikiPwaTarget, message: string) => {
+    const safe = canApplyPwaUpdate(isSafeToReload());
+    if (!canUsePikiNetworkUpdateFallback({ target, current: PIKI_RELEASE, online: navigator.onLine, safe })) return false;
+    setUpdateProgress(85);
+    setDetail(message);
+    return navigateToTarget(target, true);
+  }, [isSafeToReload, navigateToTarget]);
+
   const check = useCallback(async (reason: "initial" | "focus" | "visible" | "interval" | "manual") => {
     if (!shouldCheckPikiVersion({ now: Date.now(), lastCheckedAt: lastCheckAtRef.current, visible: document.visibilityState === "visible", reason, needsDeferredActivation: deferredUpdate })) return;
     if (checkInFlightRef.current) return checkInFlightRef.current;
@@ -544,24 +553,34 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
     setUpdating(true); setUpdateProgress(0); setDetail("Actualización 0% · preparando la descarga…");
     try {
       const registration = await getRegistration();
-      if (!registration) throw new Error("Este navegador no puede iniciar la actualización PWA.");
+      if (!registration) {
+        if (fallbackToPublishedBuild(target, "No se pudo iniciar el worker; cargando directamente el build publicado…")) return;
+        throw new Error("Este navegador no puede iniciar la actualización PWA.");
+      }
       setUpdateProgress(15); setDetail("Actualización 15% · comprobando el nuevo build…");
       await Promise.race([registration.update().catch(() => undefined), new Promise<void>((resolve) => window.setTimeout(resolve, 10_000))]);
       setUpdateProgress(40); setDetail("Actualización 40% · descargando los recursos de la aplicación…");
       const waiting = await waitForPikiWaitingWorker(registration, 10_000);
-      if (!waiting) throw new Error("La nueva versión no pudo instalarse por completo. Comprueba la conexión y vuelve a pulsar Actualizar PWA.");
+      if (!waiting) {
+        if (fallbackToPublishedBuild(target, "El worker no terminó de instalarse; voy a cargar directamente el build publicado…")) return;
+        throw new Error("La nueva versión no pudo instalarse por completo. Comprueba la conexión y vuelve a pulsar Actualizar.");
+      }
       // The user may have started checkout while the worker was downloading.
       if (!canApplyPwaUpdate(isSafeToReload())) { setDeferredUpdate(true); setUpdating(false); setDetail("Actualización descargada. Termina la cesta o el checkout antes de activarla."); return; }
       activationRequestedRef.current = true;
       const previous = navigator.serviceWorker.controller;
       const changed = waitForPikiControllerChange(navigator.serviceWorker, previous, 10_000);
       waiting.postMessage({ type: "SKIP_WAITING" });
-      if (!(await changed)) throw new Error("La nueva versión se descargó, pero no pudo activarse. Vuelve a intentarlo.");
+      if (!(await changed)) {
+        activationRequestedRef.current = false;
+        if (fallbackToPublishedBuild(target, "El worker no confirmó la activación; cargando directamente el build publicado…")) return;
+        throw new Error("La nueva versión se descargó, pero el worker no confirmó la activación. Vuelve a intentarlo.");
+      }
       activationRequestedRef.current = false;
       setUpdateProgress(98); setDetail("Actualización 98% · activando la nueva versión…");
       navigateToTarget(target, true);
     } catch (error) { activationRequestedRef.current = false; setUpdating(false); setDetail(error instanceof Error ? error.message : "No se pudo actualizar la PWA."); }
-  }, [getRegistration, isSafeToReload, navigateToTarget, updating]);
+  }, [fallbackToPublishedBuild, getRegistration, isSafeToReload, navigateToTarget, updating]);
 
   useEffect(() => {
     const setSensitiveActivity = (event: Event) => {
@@ -576,5 +595,5 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
 
   if (state === "checking") return <main aria-live="polite" style={{ minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "system-ui", padding: "24px" }}>Comprobando la versión segura de PIKI…</main>;
   if (state === "required" || (state === "available" && nativeSecurityUpdate)) return <main aria-labelledby="piki-update-title" style={{ minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "system-ui", padding: "24px", background: "#f8fafc" }}><section role="dialog" aria-modal="true" style={{ maxWidth: "480px", padding: "28px", background: "white", borderRadius: "16px", boxShadow: "0 12px 40px rgba(15,23,42,.15)" }}><p style={{ fontWeight: 700, color: "#b45309" }}>PIKI · {nativeSecurityUpdate ? "ACTUALIZACIÓN DE APLICACIÓN" : state === "required" ? "ACTUALIZACIÓN NECESARIA" : "ACTUALIZACIÓN DISPONIBLE"}</p><h1 id="piki-update-title">{nativeSecurityUpdate ? "Actualiza la aplicación para continuar" : "Actualiza la PWA"}</h1><p>{nativeSecurityUpdate ? `La versión firmada ${requiredVersion} debe instalarse desde el canal de distribución autorizado por PIKI o Google Play si es el canal configurado. Los recursos embebidos no se actualizan desde una PWA.` : `La versión web ${requiredVersion} está disponible. La actualización conserva la sesión y los datos locales.`}</p>{detail && <p role="alert">{detail}</p>}{!nativeSecurityUpdate && <button type="button" onClick={() => void update()} disabled={updating} style={{ padding: "12px 16px", border: 0, borderRadius: "9px", background: "#111827", color: "white", fontWeight: 700 }}>{updating ? "Preparando actualización…" : "Actualizar PWA"}</button>}</section></main>;
-  return <>{state === "available" && !nativeSecurityUpdate && <div role="status" style={{ position: "fixed", zIndex: 9999, bottom: 16, left: 16, right: 16, maxWidth: 520, margin: "0 auto", padding: "12px 14px", borderRadius: 12, background: "#111827", color: "white", fontSize: 13, display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between", boxShadow: "0 8px 30px rgba(0,0,0,.25)" }}><span>Hay una versión nueva de PIKI lista.</span>{!nativeSecurityUpdate && <button type="button" onClick={() => void update()} disabled={updating} style={{ padding: "8px 12px", border: 0, borderRadius: 8, background: "#f5d43a", color: "#111827", fontWeight: 700 }}>{updating ? "Actualizando…" : "Actualizar"}</button>}</div>}{state === "ready" && deferredUpdate && <div role="status" style={{ position: "fixed", zIndex: 9998, top: 0, left: 0, right: 0, padding: "8px", textAlign: "center", background: "#e8f4e5", color: "#24532b", fontSize: "13px" }}>Hay una nueva versión de la PWA pendiente. Se aplicará al terminar la acción en curso y con conexión.</div>}{children}<PushConsentControl /></>;
+  return <>{state === "available" && !nativeSecurityUpdate && <div role="status" aria-live="polite" style={{ position: "fixed", zIndex: 9999, bottom: 16, left: 16, right: 16, maxWidth: 520, margin: "0 auto", padding: "12px 14px", borderRadius: 12, background: "#111827", color: "white", fontSize: 13, display: "grid", gap: 8, boxShadow: "0 8px 30px rgba(0,0,0,.25)" }}><div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "space-between" }}><span>Hay una versión nueva de PIKI lista.</span>{!nativeSecurityUpdate && <button type="button" onClick={() => void update()} disabled={updating} style={{ padding: "8px 12px", border: 0, borderRadius: 8, background: "#f5d43a", color: "#111827", fontWeight: 700 }}>{updating ? "Actualizando…" : "Actualizar"}</button>}</div>{detail && <span role="alert" style={{ fontSize: 12, lineHeight: 1.4 }}>{detail}</span>}</div>}{state === "ready" && deferredUpdate && <div role="status" style={{ position: "fixed", zIndex: 9998, top: 0, left: 0, right: 0, padding: "8px", textAlign: "center", background: "#e8f4e5", color: "#24532b", fontSize: "13px" }}>Hay una nueva versión de la PWA pendiente. Se aplicará al terminar la acción en curso y con conexión.</div>}{children}<PushConsentControl /></>;
 }

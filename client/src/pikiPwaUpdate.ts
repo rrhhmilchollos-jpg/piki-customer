@@ -148,6 +148,19 @@ export function canNavigateToPikiTarget(input: {
   return input.manualRetry === true || input.storage.getItem(pikiReloadMarker(input.current.surface, input.target.buildId)) !== "1";
 }
 
+/**
+ * If worker installation/activation stalls, a safe online navigation can still
+ * fetch the target build because PIKI serves document navigations network-first.
+ */
+export function canUsePikiNetworkUpdateFallback(input: {
+  target: PikiPwaTarget | null;
+  current: PikiReleaseIdentity;
+  online: boolean;
+  safe: boolean;
+}): boolean {
+  return Boolean(input.target && input.target.buildId !== input.current.buildId && input.online && input.safe);
+}
+
 export function markPikiTargetNavigation(storage: PikiStoragePort, surface: string, targetBuildId: string): void {
   storage.setItem(pikiReloadMarker(surface, targetBuildId), "1");
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canUsePikiNetworkUpdateFallback,
   readPikiUpdateProgress,
   waitForPikiControllerChange,
   waitForPikiWaitingWorker,
@@ -23,6 +24,16 @@ describe("PWA update progress and worker coordination", () => {
     const waiting = worker();
     const registration = { waiting, installing: null };
     await expect(waitForPikiWaitingWorker(registration)).resolves.toBe(waiting);
+  });
+
+  it("allows a safe online network fallback only for a distinct release build", () => {
+    const current = { surface: "customer", version: "0.2.24", buildId: "old" };
+    const target = { version: "0.2.25", buildId: "next" };
+    expect(canUsePikiNetworkUpdateFallback({ target, current, online: true, safe: true })).toBe(true);
+    expect(canUsePikiNetworkUpdateFallback({ target, current, online: false, safe: true })).toBe(false);
+    expect(canUsePikiNetworkUpdateFallback({ target, current, online: true, safe: false })).toBe(false);
+    expect(canUsePikiNetworkUpdateFallback({ target: null, current, online: true, safe: true })).toBe(false);
+    expect(canUsePikiNetworkUpdateFallback({ target: { ...target, buildId: current.buildId }, current, online: true, safe: true })).toBe(false);
   });
 
   it("returns false instead of activating when no worker arrives", async () => {
