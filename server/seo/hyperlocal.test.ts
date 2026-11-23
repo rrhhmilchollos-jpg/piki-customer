@@ -9,6 +9,10 @@ const rows = [pizza, burger];
 const fetchCatalog = (items: unknown[]): typeof fetch => (async () => new Response(JSON.stringify({ restaurants: items }), { status: 200, headers: { "Content-Type": "application/json" } })) as typeof fetch;
 const failure: typeof fetch = (async () => { throw new Error("down"); }) as typeof fetch;
 const historic = ["/comida-a-domicilio-xativa", "/restaurantes-a-domicilio-xativa", "/pizza-a-domicilio-xativa", "/hamburguesas-a-domicilio-xativa", "/sushi-a-domicilio-xativa", "/kebab-a-domicilio-xativa", "/comida-china-a-domicilio-xativa"];
+function graphOf(html: string): any[] {
+  const script = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1];
+  return script ? JSON.parse(script)["@graph"] : [];
+}
 
 describe("SEO hiperlocal serverless", () => {
   it("escapes untrusted data in HTML and JSON-LD, with the historical restaurant canonical", async () => {
@@ -21,11 +25,50 @@ describe("SEO hiperlocal serverless", () => {
     expect(result.body).toContain("Margarita");
     expect(result.body).not.toContain("</script><img");
     expect(result.body).not.toContain('<script>alert(1)</script>');
-    expect(result.body).not.toMatch(/aggregateRating|priceRange|FAQPage|MenuItem/);
-    const script = result.body.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1];
-    expect(script).toBeDefined();
-    expect(JSON.parse(script!)["@graph"].find((x: any) => x["@type"] === "Restaurant").name).toBe(pizza.name);
-    expect(script).toContain("\\u003cscript\\u003e");
+    expect(result.body).not.toMatch(/aggregateRating|priceRange/);
+    const graph = graphOf(result.body);
+    expect(graph.find((x: any) => x["@type"] === "Restaurant").name).toBe(pizza.name);
+    expect(result.body).toContain("\\u003cscript\\u003e");
+    const menu = graph.find((x: any) => x["@type"] === "Restaurant").hasMenu;
+    expect(menu["@type"]).toBe("Menu");
+    const menuItem = menu.hasMenuSection[0].hasMenuItem.find((x: any) => x.name === pizza.menu[1].name);
+    expect(menuItem).toMatchObject({ "@type": "MenuItem", name: "Margarita", offers: { price: "6.00", priceCurrency: "EUR" } });
+    expect(menuItem.description).toBeUndefined();
+    expect(graph.some((x: any) => x["@type"] === "FAQPage")).toBe(true);
+  });
+
+  it("emits Menu and FAQPage only when their public content is present and visibly concordant", async () => {
+    const actual = { ...pizza, menu: [{ id: "dish", name: "Plato & <real>", description: "Descripción pública", price: 12.34 }] };
+    const detail = await renderSeo({ page: "restaurant", slug: actual.slug }, fetchCatalog([actual]));
+    const restaurant = graphOf(detail.body).find((item: any) => item["@type"] === "Restaurant");
+    expect(detail.body).toContain("Plato &amp; &lt;real&gt;");
+    expect(detail.body).toContain("Descripción pública");
+    expect(detail.body).toContain("12,34 €");
+    expect(restaurant.hasMenu.hasMenuSection[0].hasMenuItem[0]).toMatchObject({
+      name: "Plato & <real>", description: "Descripción pública",
+      offers: { "@type": "Offer", price: "12.34", priceCurrency: "EUR" },
+    });
+    const detailFaq = graphOf(detail.body).find((item: any) => item["@type"] === "FAQPage");
+    for (const entry of detailFaq.mainEntity) {
+      expect(detail.body).toContain(`<summary>${entry.name.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</summary>`);
+      expect(detail.body).toContain(entry.acceptedAnswer.text);
+    }
+
+    const requestOnly = { ...actual, menu: [{ id: "request", name: "A consultar", description: "Sin precio público", price: 0, requestOnly: true }] };
+    const noMenu = await renderSeo({ page: "restaurant", slug: actual.slug }, fetchCatalog([requestOnly]));
+    const noMenuRestaurant = graphOf(noMenu.body).find((item: any) => item["@type"] === "Restaurant");
+    expect(noMenuRestaurant.hasMenu).toBeUndefined();
+    expect(noMenu.body).not.toContain("A consultar");
+
+    for (const params of [{ page: "city", slug: "canals" }, { page: "category", segment: "hamburguesas", slug: "canals" }]) {
+      const page = await renderSeo(params, fetchCatalog(rows));
+      const faq = graphOf(page.body).find((item: any) => item["@type"] === "FAQPage");
+      expect(faq.mainEntity.length).toBeGreaterThan(0);
+      for (const entry of faq.mainEntity) {
+        expect(page.body).toContain(entry.name.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"));
+        expect(page.body).toContain(entry.acceptedAnswer.text);
+      }
+    }
   });
 
   it("preserves a published restaurant through paused, empty, missing or non-list menus", async () => {
