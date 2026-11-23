@@ -64,6 +64,8 @@ export type PartnerOpeningHours = {
   timeZone?: string;
   regularHours?: Record<string, OpeningHoursInterval[]>;
   hourOverrides?: OpeningHoursOverride[];
+  /** An upstream schedule contained unreadable data; derived signals must fail closed. */
+  hasInvalidOpeningHours?: boolean;
   cashCardGuaranteeRequired?: boolean;
 };
 

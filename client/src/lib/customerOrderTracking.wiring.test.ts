@@ -83,7 +83,7 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
     expect(source).toContain('data-home-hero');
     expect(source).toContain('aria-label="Cómo pedir en PIKI"');
     expect(source).toContain('launchPromotion.title');
-    expect(source).toContain('Copiar {launchPromotion.code}');
+    expect(source).toContain('<PromotionCopy code={launchPromotion.code} />');
     expect(source).not.toContain('PIKI5');
     expect(promotionsSource).toContain('code: "BIENVENIDA"');
     expect(promotionsSource).toContain('2026-11-22T00:00:00+01:00');

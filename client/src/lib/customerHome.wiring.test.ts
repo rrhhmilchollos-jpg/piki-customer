@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const homeSource = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
+const accountSource = readFileSync(new URL("../components/AccountHub.tsx", import.meta.url), "utf8");
 
 function position(source: string, marker: string) {
   const index = source.indexOf(marker);
@@ -60,16 +61,35 @@ describe("customer Home reference sections", () => {
   });
 
   it("keeps the campaign sourced from active campaigns rather than hardcoded offer copy", () => {
-    expect(homeSource).toContain('activePromotionCampaigns.find((campaign) => campaign.id === "launch-offers")');
-    expect(homeSource).toContain("launchPromotion?.code");
+    expect(homeSource).toContain('getActivePromotionCampaigns(now).find((campaign) => campaign.id === "launch-offers")');
+    expect(homeSource).toContain("launchPromotion.code");
     expect(homeSource).toContain("launchPromotion.finePrint");
     expect(homeSource).toContain("launchPromotion.ctaLabel");
   });
 
-  it("promotes BIENVENIDA with the 15 € minimum and a zero service fee", () => {
-    expect(homeSource).toContain("BIENVENIDA: 5 € de descuento en pedidos desde 15 € + envío gratis desde 12 € (pedido mínimo 15 €)");
-    expect(homeSource).toContain("tasa de servicio: 0 €");
+  it("shows the active campaign and accessible copy, with eligibility confirmed by the quote", () => {
+    expect(homeSource).toContain('{launchPromotion && <div role="region"');
+    expect(homeSource).toContain("launchPromotion.description");
+    expect(homeSource).toContain("<PromotionCopy code={launchPromotion.code} />");
+    expect(homeSource).toContain("La cotización confirma la elegibilidad y el importe");
+    expect(homeSource).not.toContain("envío gratis desde 12 €");
     expect(homeSource).not.toContain("PIKI1");
     expect(homeSource).not.toContain("PIKI5");
+    expect(homeSource).not.toContain("Top ventas");
+    expect(homeSource).not.toContain("{item.popular &&");
+    expect(homeSource).not.toContain("Favorito local");
+  });
+
+  it("offers the existing account flow from checkout while retaining its auth gate", () => {
+    expect(homeSource).toContain("Necesitas una cuenta para confirmar el pedido");
+    expect(homeSource).toContain('detail: { mode: "register" }');
+    expect(homeSource).toContain('detail: { mode: "login" }');
+    expect(accountSource).toContain('mode === "login" || mode === "register"');
+    expect(accountSource).toContain("setAuthMode(mode); setPanel(\"auth\")");
+    expect(accountSource).toContain("utils.auth.me.fetch(undefined, { staleTime: 0 })");
+    expect(homeSource).toContain("Conservamos tu cesta y volveremos a comprobar el importe con tu sesión");
+    const submit = homeSource.slice(homeSource.indexOf("const submitOrder = () =>"), homeSource.indexOf("checkoutMutation.mutate("));
+    expect(submit).toContain("if (!isAuthenticated)");
+    expect(submit).toContain('new CustomEvent("piki:open-customer-auth")');
   });
 });

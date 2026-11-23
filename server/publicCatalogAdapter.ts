@@ -6,6 +6,7 @@ import {
 } from "../shared/catalogAvailability";
 import { normalizeMenuAllergens } from "../shared/menuAllergens";
 import { isPublishedCustomerPartner } from "../shared/customerPartnerPublication";
+import { isPublishedInterval, isPublishedOverride } from "../shared/publishedHoursValidation";
 import type {
   MenuItem,
   MenuModifierGroup,
@@ -95,15 +96,17 @@ function mapOpeningHoursInterval(value: unknown): OpeningHoursInterval | null {
   if (!isRecord(value)) return null;
   const open = stringValue(value.open, 8);
   const close = stringValue(value.close, 8);
-  if (!open || !close) return null;
+  if (!open || !close || (value.endsNextDay !== undefined && typeof value.endsNextDay !== "boolean")) return null;
   const endsNextDay = booleanValue(value.endsNextDay);
   return { open, close, ...(endsNextDay !== undefined ? { endsNextDay } : {}) };
 }
 
 function mapOpeningHoursOverride(value: unknown): OpeningHoursOverride | null {
   if (!isRecord(value) || typeof value.date !== "string" || typeof value.closed !== "boolean" || !Array.isArray(value.intervals)) return null;
-  const intervals = value.intervals.map(mapOpeningHoursInterval).filter((interval): interval is OpeningHoursInterval => interval !== null);
-  return { date: value.date, ...(typeof value.endDate === "string" ? { endDate: value.endDate } : {}), closed: value.closed, intervals };
+  if (value.endDate !== undefined && typeof value.endDate !== "string") return null;
+  const intervals = value.intervals.map(mapOpeningHoursInterval);
+  if (intervals.some((interval) => interval === null)) return null;
+  return { date: value.date, ...(typeof value.endDate === "string" ? { endDate: value.endDate } : {}), closed: value.closed, intervals: intervals as OpeningHoursInterval[] };
 }
 
 function mapPartnerProfile(value: unknown): Restaurant["partnerProfile"] | undefined {
@@ -111,6 +114,12 @@ function mapPartnerProfile(value: unknown): Restaurant["partnerProfile"] | undef
   const rawHours = isRecord(value.openingHours) ? value.openingHours : isRecord(value.deliveryHours) ? value.deliveryHours : undefined;
   const rawRegular = isRecord(value.regularHours) ? value.regularHours : rawHours && isRecord(rawHours.regular) ? rawHours.regular : undefined;
   const rawOverrides = Array.isArray(value.hourOverrides) ? value.hourOverrides : rawHours && Array.isArray(rawHours.overrides) ? rawHours.overrides : [];
+  // Never turn an unreadable override into an apparently ordinary week. Check
+  // both supported locations even when the top-level field takes precedence.
+  const overrideSources = [value.hourOverrides, rawHours?.overrides].filter((source) => source !== undefined);
+  const regularSources = [value.regularHours, rawHours?.regular].filter((source) => source !== undefined);
+  let hasInvalidOpeningHours = regularSources.some((source) => !isRecord(source))
+    || overrideSources.some((source) => !Array.isArray(source) || source.some((entry) => !isPublishedOverride(mapOpeningHoursOverride(entry))));
   const openingHours = Object.entries(rawHours || {})
     .map(([day, rawDay]) => {
       if (!isRecord(rawDay)) return null;
@@ -128,18 +137,24 @@ function mapPartnerProfile(value: unknown): Restaurant["partnerProfile"] | undef
     })
     .filter((entry): entry is readonly [string, OpeningHoursDay] => entry !== null);
   const regularHours = Object.entries(rawRegular || {}).map(([day, rawIntervals]) => {
-    if (!Array.isArray(rawIntervals)) return null;
-    const intervals = rawIntervals.map(mapOpeningHoursInterval).filter((interval): interval is OpeningHoursInterval => interval !== null);
+    if (!Array.isArray(rawIntervals)) {
+      hasInvalidOpeningHours = true;
+      return null;
+    }
+    const mapped = rawIntervals.map(mapOpeningHoursInterval);
+    if (mapped.some((interval) => !isPublishedInterval(interval))) hasInvalidOpeningHours = true;
+    const intervals = mapped.filter((interval): interval is OpeningHoursInterval => interval !== null);
     return [day, intervals] as const;
   }).filter((entry): entry is readonly [string, OpeningHoursInterval[]] => entry !== null);
   const hourOverrides = rawOverrides.map(mapOpeningHoursOverride).filter((entry): entry is OpeningHoursOverride => entry !== null);
   const timeZone = stringValue(value.timeZone, 80) ?? stringValue(rawHours?.timeZone, 80);
-  if (!openingHours.length && !regularHours.length && !hourOverrides.length && !timeZone) return undefined;
+  if (!openingHours.length && !regularHours.length && !hourOverrides.length && !timeZone && !hasInvalidOpeningHours) return undefined;
   return {
     ...(openingHours.length ? { openingHours: Object.fromEntries(openingHours) } : {}),
     ...(timeZone ? { timeZone } : {}),
     ...(regularHours.length ? { regularHours: Object.fromEntries(regularHours) } : {}),
     ...(hourOverrides.length ? { hourOverrides } : {}),
+    ...(hasInvalidOpeningHours ? { hasInvalidOpeningHours: true } : {}),
   };
 }
 

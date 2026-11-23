@@ -1,0 +1,197 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { createServer, type IncomingMessage, type Server } from "node:http";
+import { readFileSync } from "node:fs";
+import handler from "../../api/seo-route/[kind]/[slug]";
+
+const config = JSON.parse(readFileSync("vercel.json", "utf8"));
+const routes: { source: string; destination: string }[] = config.rewrites.filter(
+  (r: { destination: string }) => r.destination.startsWith("/api/seo-route/")
+);
+const expectedRoutes: Record<string, string> = {
+  "/sitemap.xml": "/api/seo-route/sitemap.xml/_",
+  "/zonas": "/api/seo-route/zonas/_",
+  "/comida-a-domicilio/:slug": "/api/seo-route/comida-a-domicilio/:slug",
+  "/pizza-a-domicilio/:slug": "/api/seo-route/pizza-a-domicilio/:slug",
+  "/hamburguesas/:slug": "/api/seo-route/hamburguesas/:slug",
+  "/kebab-a-domicilio/:slug": "/api/seo-route/kebab-a-domicilio/:slug",
+  "/cocina/:category/:slug": "/api/seo-route/cocina~:category/:slug",
+  "/restaurante/:slug": "/api/seo-route/restaurante/:slug",
+  "/restaurantes/:slug": "/api/seo-route/restaurantes/:slug",
+};
+const base = {
+  isActive: true, onboardingStatus: "approved", availabilityStatus: "available",
+  listingType: "official_partner", fulfillmentMode: "partner_delivery",
+  menu: [{ id: "dish", name: "Plato", price: 10 }],
+};
+const rows = [
+  { ...base, _id: "ali", slug: "alibaba-kebab-xativa", name: "Alibaba Kebab", locality: "Xàtiva", category: "Kebab" },
+  { ...base, _id: "rooster", slug: "rooster-kebab-xativa", name: "Mr Rooster", locality: "Xàtiva", category: "Kebab" },
+  { ...base, _id: "pizza", slug: "pizza-canals", name: "Pizza Canals", locality: "Canals", category: "Pizza" },
+  { ...base, _id: "burger", slug: "burger-canals", name: "Burger Canals", locality: "Canals", category: "Hamburguesas" },
+  { ...base, _id: "kebab", slug: "kebab-canals", name: "Kebab Canals", locality: "Canals", category: "Kebab" },
+  { ...base, _id: "tacos", slug: "tacos-canals", name: "Tacos Canals", locality: "Canals", category: "Tacos" },
+];
+const nativeFetch = globalThis.fetch;
+const servers: Server[] = [];
+
+// Model Vercel's rewrite match and the two possible runtime-visible pathnames.
+// req.query is deliberately populated from visitor input, as Vercel Dev does.
+function rewrittenPath(path: string): string | undefined {
+  for (const { source, destination } of routes) {
+    const names: string[] = [];
+    const pattern = source.split("/").map(part => {
+      if (part.startsWith(":")) { names.push(part.slice(1)); return "([^/]+)"; }
+      return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }).join("/");
+    const match = path.match(new RegExp(`^${pattern}/?$`));
+    if (!match) continue;
+    return names.reduce((result, name, i) => result.replace(`:${name}`, match[i + 1]), destination);
+  }
+  return path.startsWith("/api/seo-route/") ? path : undefined;
+}
+
+async function listen(rewritten: boolean): Promise<string> {
+  const server = createServer((req, res) => {
+    const [path, query = ""] = (req.url || "").split("?", 2);
+    const destination = rewrittenPath(path);
+    if (!destination) { res.writeHead(404); res.end(); return; }
+    const params = new URLSearchParams(query);
+    (req as IncomingMessage & { query: Record<string, string | string[]> }).query = {};
+    for (const key of new Set(params.keys())) {
+      const values = params.getAll(key);
+      (req as IncomingMessage & { query: Record<string, string | string[]> }).query[key] = values.length === 1 ? values[0] : values;
+    }
+    if (rewritten) req.url = `${destination}${query ? `?${query}` : ""}`;
+    void handler(req, res);
+  });
+  await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+  servers.push(server);
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("No TCP listener");
+  return `http://127.0.0.1:${address.port}`;
+}
+
+let origins: string[];
+beforeAll(async () => {
+  vi.stubGlobal("fetch", (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input) === "https://api.pikidelivery.com/api/v1/catalog/restaurants") {
+      return new Response(JSON.stringify({ restaurants: rows }), { status: 200 });
+    }
+    return nativeFetch(input, init);
+  }) as typeof fetch);
+  origins = [await listen(false), await listen(true)];
+});
+afterAll(async () => {
+  await Promise.all(servers.map(server => new Promise<void>(resolve => server.close(() => resolve()))));
+  vi.unstubAllGlobals();
+});
+
+const hostile = "?page=restaurant&slug=rooster-kebab-xativa&segment=cocina%2Fsushi&category=sushi&kind=restaurantes&slug=rooster-kebab-xativa";
+const headers = { "x-matched-path": "/api/seo-route/restaurantes/rooster-kebab-xativa", "x-invoke-path": "/restaurantes/rooster-kebab-xativa", "x-original-url": "/restaurantes/rooster-kebab-xativa" };
+
+describe("SEO route identity through rewrites and HTTP", () => {
+  it("places all SEO identity in internal pathnames, never query parameters", () => {
+    expect(Object.fromEntries(routes.map(r => [r.source, r.destination]))).toEqual(expectedRoutes);
+    for (const { destination } of routes) expect(destination).not.toContain("?");
+  });
+
+  it("keeps sitemap XML and the directory despite page/slug/query/header collisions", async () => {
+    for (const origin of origins) {
+      const map = await nativeFetch(`${origin}/sitemap.xml?page=directory&kind=zonas&slug=_`, { headers });
+      expect(map.status).toBe(200);
+      expect(map.headers.get("content-type")).toMatch(/application\/xml/);
+      expect(await map.text()).toContain("<urlset");
+      const directory = await nativeFetch(`${origin}/zonas${hostile}`, { headers });
+      expect(directory.status).toBe(200);
+      const body = await directory.text();
+      expect(body).toContain("<h1>Localidades y restaurantes</h1>");
+      expect(body).toContain('rel="canonical" href="https://pikidelivery.com/zonas"');
+    }
+  });
+
+  it("keeps the restaurant slug and canonical despite conflicting duplicate parameters", async () => {
+    for (const origin of origins) {
+      const response = await nativeFetch(`${origin}/restaurantes/alibaba-kebab-xativa${hostile}`, { headers });
+      expect(response.status).toBe(200);
+      const body = await response.text();
+      expect(body).toContain("<h1>Alibaba Kebab</h1>");
+      expect(body).not.toContain("Mr Rooster");
+      expect(body).toContain('rel="canonical" href="https://pikidelivery.com/restaurantes/alibaba-kebab-xativa"');
+    }
+  });
+
+  it("uses the decoded pathname rather than a colliding dynamic parameter on direct internal requests", async () => {
+    for (const origin of origins) for (const path of [
+      "/restaurantes/%61libaba-kebab-xativa",
+      "/api/seo-route/restaurantes/%61libaba-kebab-xativa",
+    ]) {
+      const response = await nativeFetch(`${origin}${path}${hostile}`, { headers });
+      expect(response.status, path).toBe(200);
+      const body = await response.text();
+      expect(body).toContain("<h1>Alibaba Kebab</h1>");
+      expect(body).not.toContain("Mr Rooster");
+      expect(body).toContain('rel="canonical" href="https://pikidelivery.com/restaurantes/alibaba-kebab-xativa"');
+    }
+  });
+
+  it("preserves city, all category kinds and cocina identities", async () => {
+    const cases = [
+      ["/comida-a-domicilio/canals", "Comida a domicilio en Canals"],
+      ["/pizza-a-domicilio/canals", "Pizza en Canals"],
+      ["/hamburguesas/canals", "Hamburguesas en Canals"],
+      ["/kebab-a-domicilio/canals", "Kebab en Canals"],
+      ["/cocina/tacos/canals", "Tacos en Canals"],
+    ];
+    for (const origin of origins) for (const [path, heading] of cases) {
+      const response = await nativeFetch(`${origin}${path}${hostile}`, { headers });
+      expect(response.status, path).toBe(200);
+      const body = await response.text();
+      expect(body, path).toContain(`<h1>${heading}</h1>`);
+      expect(body, path).toContain(`rel="canonical" href="https://pikidelivery.com${path}"`);
+    }
+  });
+
+  it("keeps redirects on the path-derived identity", async () => {
+    for (const origin of origins) for (const [path, location] of [
+      ["/restaurante/alibaba-kebab-xativa", "/restaurantes/alibaba-kebab-xativa"],
+      ["/comida-a-domicilio/xativa", "/comida-a-domicilio-xativa"],
+      ["/kebab-a-domicilio/xativa", "/kebab-a-domicilio-xativa"],
+    ]) {
+      const response = await nativeFetch(`${origin}${path}${hostile}`, { redirect: "manual", headers });
+      expect(response.status, path).toBe(307);
+      expect(response.headers.get("location"), path).toBe(location);
+    }
+  });
+
+  it("handles trailing slashes, HEAD, rejected methods and malformed path components", async () => {
+    for (const origin of origins) {
+      const slash = await nativeFetch(`${origin}/restaurantes/alibaba-kebab-xativa/${hostile}`, { headers });
+      expect(slash.status).toBe(200);
+      expect(await slash.text()).toContain("<h1>Alibaba Kebab</h1>");
+      const head = await nativeFetch(`${origin}/sitemap.xml?page=directory`, { method: "HEAD" });
+      expect(head.status).toBe(200);
+      expect(head.headers.get("content-type")).toMatch(/application\/xml/);
+      expect(await head.text()).toBe("");
+      const post = await nativeFetch(`${origin}/sitemap.xml?page=directory`, { method: "POST" });
+      expect(post.status).toBe(405);
+      expect(post.headers.get("allow")).toBe("GET, HEAD");
+      for (const path of ["/restaurantes/alibaba%2Frooster", "/restaurantes/%ZZ", "/cocina/tacos%2Fsushi/canals", "/api/seo-route/restaurantes/alibaba%2Frooster"]) {
+        const bad = await nativeFetch(`${origin}${path}${hostile}`, { headers });
+        expect(bad.status, path).toBe(404);
+        expect(bad.headers.get("x-robots-tag"), path).toContain("noindex");
+      }
+    }
+  });
+
+  it("never lets direct internal URLs or unknown slugs use query identity", async () => {
+    for (const origin of origins) for (const path of [
+      "/api/seo-route/restaurantes/inexistente",
+      "/restaurantes/inexistente",
+      "/api/seo-route/desconocido/alibaba-kebab-xativa",
+    ]) {
+      const response = await nativeFetch(`${origin}${path}${hostile}`, { headers });
+      expect(response.status, path).toBe(404);
+      expect(await response.text()).not.toContain("Mr Rooster");
+    }
+  });
+});
