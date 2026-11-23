@@ -192,6 +192,15 @@ describe("strict integer net/expectation/currency contract", () => {
     const pending = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: apiQuote(300), subtotalCents: 1000, ready: false, message: "Pendiente" }));
     expect(pending).not.toContain("Crédito aplicado"); expect(pending).toContain("Pendiente");
   });
+  it("labels only the confirmed promotional amount, without assuming its components", () => {
+    const quote = { ...apiQuote(), promoDiscountCents: 500 };
+    const ready = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote, subtotalCents: 1000, ready: true, message: "" }));
+    const pending = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote, subtotalCents: 1000, ready: false, message: "Pendiente" }));
+    expect(ready).toContain("Descuento promocional");
+    expect(ready).toContain("5,00");
+    expect(ready).not.toContain("envío gratis");
+    expect(pending).not.toContain("Descuento promocional");
+  });
 });
 
 

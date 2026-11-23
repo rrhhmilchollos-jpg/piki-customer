@@ -1,0 +1,244 @@
+import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { renderSeo } from "./hyperlocal";
+
+const base = { isActive: true, onboardingStatus: "approved", availabilityStatus: "available", listingType: "official_partner", fulfillmentMode: "partner_delivery", menu: [{ id: "dish", name: "Plato real", price: 10 }], isOpen: false, canOrder: false, withinHours: false };
+const pizza = { ...base, _id: "pizza-id", slug: "pizzeria-xativa", name: "Pizza & <script>alert(1)</script>", locality: "Xàtiva", category: "Pizza", cuisine: "Italiana", address: "Calle <Mayor> 1", menu: [{ id: "one", name: "</script><img src=x onerror=alert(1)>", price: 5 }, { id: "two", name: "Margarita", price: 6 }] };
+const burger = { ...base, _id: "burger-id", slug: "burger-canals", name: "Burger Canals", locality: "Canals", category: "Hamburguesas", menu: [{ id: "burger", name: "Burger real", price: 8 }] };
+const rows = [pizza, burger];
+const fetchCatalog = (items: unknown[]): typeof fetch => (async () => new Response(JSON.stringify({ restaurants: items }), { status: 200, headers: { "Content-Type": "application/json" } })) as typeof fetch;
+const failure: typeof fetch = (async () => { throw new Error("down"); }) as typeof fetch;
+const historic = ["/comida-a-domicilio-xativa", "/restaurantes-a-domicilio-xativa", "/pizza-a-domicilio-xativa", "/hamburguesas-a-domicilio-xativa", "/sushi-a-domicilio-xativa", "/kebab-a-domicilio-xativa", "/comida-china-a-domicilio-xativa"];
+
+describe("SEO hiperlocal serverless", () => {
+  it("escapes untrusted data in HTML and JSON-LD, with the historical restaurant canonical", async () => {
+    const result = await renderSeo({ page: "restaurant", slug: pizza.slug }, fetchCatalog(rows));
+    expect(result.status).toBe(200);
+    expect(result.body).toContain('<h1>Pizza &amp; &lt;script&gt;alert(1)&lt;/script&gt;</h1>');
+    expect(result.body).toContain('rel="canonical" href="https://pikidelivery.com/restaurantes/pizzeria-xativa"');
+    expect(result.body).toContain('<meta property="og:url" content="https://pikidelivery.com/restaurantes/pizzeria-xativa">');
+    expect(result.body).toContain("Calle &lt;Mayor&gt; 1");
+    expect(result.body).toContain("Margarita");
+    expect(result.body).not.toContain("</script><img");
+    expect(result.body).not.toContain('<script>alert(1)</script>');
+    expect(result.body).not.toMatch(/aggregateRating|priceRange|FAQPage|MenuItem/);
+    const script = result.body.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1];
+    expect(script).toBeDefined();
+    expect(JSON.parse(script!)["@graph"].find((x: any) => x["@type"] === "Restaurant").name).toBe(pizza.name);
+    expect(script).toContain("\\u003cscript\\u003e");
+  });
+
+  it("preserves a published restaurant through paused, empty, missing or non-list menus", async () => {
+    for (const menu of [[{ id: "paused", name: "Producto pausado", price: 10, available: false }], [], null, { malformed: true }, undefined]) {
+      const item = { ...burger, menu };
+      const detail = await renderSeo({ page: "restaurant", slug: burger.slug }, fetchCatalog([item]));
+      expect(detail.status).toBe(200);
+      expect(detail.body).toContain("Burger Canals");
+      expect(detail.body).toContain("No hay productos disponibles para mostrar");
+      expect(detail.body).not.toContain("Producto pausado");
+      expect(detail.body).not.toContain("<ul class=\"menu\">");
+      const map = await renderSeo({ page: "sitemap" }, fetchCatalog([item]));
+      expect(map.status).toBe(200);
+      expect(map.body).toContain("/restaurantes/burger-canals</loc>");
+    }
+    const paused = { ...burger, menu: [{ id: "paused", name: "Agotado", price: 1, available: false }, { id: "active", name: "Disponible", price: 2 }] };
+    const detail = await renderSeo({ page: "restaurant", slug: burger.slug }, fetchCatalog([paused]));
+    expect(detail.body).toContain("Disponible");
+    expect(detail.body).not.toContain("Agotado");
+  });
+
+  it("renders new city and category pages only for catalogue data", async () => {
+    const city = await renderSeo({ page: "city", slug: "canals" }, fetchCatalog(rows));
+    expect(city.status).toBe(200);
+    expect(city.body).toContain("Comida a domicilio en Canals");
+    expect(city.body).toContain('href="/restaurantes/burger-canals"');
+    const category = await renderSeo({ page: "category", segment: "hamburguesas", slug: "canals" }, fetchCatalog(rows));
+    expect(category.status).toBe(200);
+    expect(category.body).toContain("Hamburguesas en Canals");
+    expect(category.body).toContain('https://pikidelivery.com/hamburguesas/canals');
+    expect(category.body).toContain("Burger Canals");
+    expect(category.body).not.toContain("Pizza &amp;");
+  });
+
+  it("does not imply or trigger an unambiguous locality filter for namesakes without codes", async () => {
+    const homonym = { ...burger, locality: "San Martín", category: "Tacos" };
+    for (const params of [{ page: "city", slug: "san-martin" }, { page: "category", slug: "san-martin", segment: "cocina/tacos" }, { page: "restaurant", slug: burger.slug }]) {
+      const page = await renderSeo(params, fetchCatalog([homonym]));
+      expect(page.status).toBe(200);
+      expect(page.body).toContain('href="/#restaurantes"');
+      expect(page.body).not.toMatch(/\?(locality|localityCode|province|provinceCode)=/);
+      expect(page.body).toMatch(/elige tu localidad|selecciona tu municipio/i);
+      expect(page.body).toContain("compartido por varios municipios");
+    }
+  });
+
+  it("keeps all legacy sitemap entries even without any matching city or category", async () => {
+    for (const items of [[], [pizza], rows]) {
+      const result = await renderSeo({ page: "sitemap" }, fetchCatalog(items));
+      expect(result.status).toBe(200);
+      expect(result.headers["Content-Type"]).toMatch(/application\/xml/);
+      for (const path of historic) {
+        const loc = `<loc>https://pikidelivery.com${path}</loc>`;
+        expect(result.body.split(loc)).toHaveLength(2);
+      }
+      expect(result.body).toContain("/noticias/comprobar-cobertura-xativa</loc>");
+      expect(result.body).toContain("/noticias/politica-editorial</loc>");
+      expect(result.body).not.toContain("/comida-a-domicilio/xativa</loc>");
+      expect(result.body).not.toContain("/pizza-a-domicilio/xativa</loc>");
+      expect(result.body).not.toContain("<lastmod>");
+    }
+    const map = await renderSeo({ page: "sitemap" }, fetchCatalog(rows));
+    expect(map.body).toContain("/comida-a-domicilio/canals</loc>");
+    expect(map.body).toContain("/hamburguesas/canals</loc>");
+    expect(map.body).toContain("/restaurantes/burger-canals</loc>");
+    expect(map.body).not.toContain("/restaurante/burger-canals</loc>");
+  });
+
+  it("only redirects equivalent new routes towards existing historical canonicals", async () => {
+    const city = await renderSeo({ page: "city", slug: "xativa" }, fetchCatalog(rows));
+    expect(city.status).toBe(307);
+    expect(city.headers.Location).toBe("/comida-a-domicilio-xativa");
+    expect(city.headers["Cache-Control"]).toBe("no-store");
+    expect(city.headers["Vercel-CDN-Cache-Control"]).toBe("no-store");
+    const category = await renderSeo({ page: "category", segment: "pizza-a-domicilio", slug: "xativa" }, fetchCatalog(rows));
+    expect(category.status).toBe(307);
+    expect(category.headers.Location).toBe("/pizza-a-domicilio-xativa");
+    const old = await renderSeo({ page: "oldRestaurant", slug: pizza.slug }, fetchCatalog(rows));
+    expect(old.status).toBe(307);
+    expect(old.headers.Location).toBe("/restaurantes/pizzeria-xativa");
+    const config = JSON.parse(readFileSync("vercel.json", "utf8"));
+    const bySource = new Map(config.rewrites.map((r: { source: string; destination: string }) => [r.source, r.destination]));
+    expect(bySource.get("/comida-a-domicilio-xativa")).toBe("/comida-a-domicilio-xativa/index.html");
+    expect(bySource.get("/restaurantes-a-domicilio-xativa")).toBe("/restaurantes-a-domicilio-xativa/index.html");
+    for (const path of historic.slice(2)) expect(bySource.get(path)).toBeUndefined();
+    expect(bySource.get("/restaurante/:slug")).toBe("/api/seo-route/restaurante/:slug");
+    expect(bySource.get("/restaurantes/:slug")).toBe("/api/seo-route/restaurantes/:slug");
+    expect(bySource.get("/api/v1/:path*")).toBe("https://api.pikidelivery.com/api/v1/:path*");
+    expect(bySource.get("/api/trpc/:path*")).toBe("https://api.pikidelivery.com/api/trpc/:path*");
+  });
+
+  it("caches only successful anonymous public pages on the targeted CDN", async () => {
+    const privateMarker = "SECRET_INTERNAL_DATA_NEVER_FOR_HTML_OR_XML";
+    const f = fetchCatalog([{ ...burger, internalNotes: privateMarker, customerEmail: privateMarker }]);
+    for (const params of [
+      { page: "directory" },
+      { page: "city", slug: "canals" },
+      { page: "category", segment: "hamburguesas", slug: "canals" },
+      { page: "restaurant", slug: burger.slug },
+      { page: "sitemap" },
+    ]) {
+      const result = await renderSeo(params, f);
+      expect(result.status).toBe(200);
+      expect(result.headers["Cache-Control"]).toBe("public, max-age=0, must-revalidate");
+      expect(result.headers["Vercel-CDN-Cache-Control"]).toBe("public, s-maxage=60, stale-if-error=60");
+      expect(result.headers["Set-Cookie"]).toBeUndefined();
+      expect(result.body).not.toContain(privateMarker);
+    }
+    for (const params of [
+      { page: "unknown" },
+      { page: "restaurant", slug: "../invalido" },
+      { page: "restaurant", slug: "ausente" },
+      { page: "city", slug: "ausente" },
+      { page: "category", segment: "pizza-a-domicilio", slug: "canals" },
+    ]) {
+      const result = await renderSeo(params, f);
+      expect(result.status).toBe(404);
+      expect(result.headers["Cache-Control"]).toBe("no-store");
+      expect(result.headers["Vercel-CDN-Cache-Control"]).toBe("no-store");
+    }
+  });
+
+  it("allows an anonymous catalogue response after 5s and aborts a stalled body at 12s", async () => {
+    vi.useFakeTimers();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException("Timed out", "TimeoutError")), ms);
+      return controller.signal;
+    });
+    try {
+      let requestSignal: AbortSignal | null | undefined;
+      const delayed: typeof fetch = async (url, options) => {
+        expect(String(url)).toBe("https://api.pikidelivery.com/api/v1/catalog/restaurants");
+        expect(options?.headers).toEqual({ Accept: "application/json", "Cache-Control": "no-cache" });
+        expect(options?.cache).toBe("no-store");
+        expect(options?.credentials).toBeUndefined();
+        const signal = options?.signal;
+        requestSignal = signal;
+        await new Promise<void>((resolve, reject) => {
+          const timer = setTimeout(resolve, 6000);
+          signal?.addEventListener("abort", () => { clearTimeout(timer); reject(signal.reason); }, { once: true });
+        });
+        return new Response(JSON.stringify({ restaurants: rows }));
+      };
+      const slowPage = renderSeo({ page: "sitemap" }, delayed);
+      await vi.advanceTimersByTimeAsync(6000);
+      expect((await slowPage).status).toBe(200);
+      expect(requestSignal?.aborted).toBe(false);
+      expect(timeout).toHaveBeenCalledWith(12_000);
+
+      // The fetch has received its headers, but the JSON body never finishes.
+      const stalledBody: typeof fetch = async (_url, options) => {
+        const signal = options?.signal;
+        requestSignal = signal;
+        return { ok: true, json: () => new Promise((_resolve, reject) => {
+          signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+        }) } as Response;
+      };
+      const stalledPage = renderSeo({ page: "sitemap" }, stalledBody);
+      await vi.advanceTimersByTimeAsync(11_999);
+      expect(requestSignal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      const failed = await stalledPage;
+      expect(requestSignal?.aborted).toBe(true);
+      expect(failed.status).toBe(503);
+      expect(failed.body).not.toContain("<urlset");
+      expect(failed.headers["Cache-Control"]).toBe("no-store");
+      expect(failed.headers["Vercel-CDN-Cache-Control"]).toBe("no-store");
+    } finally {
+      vi.clearAllTimers();
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+    }
+  });
+
+  it("returns 503, not an incomplete successful sitemap, on errors and partial corruption", async () => {
+    const invalid: typeof fetch[] = [failure, (async () => new Response("{}")) as typeof fetch, (async () => new Response('{"restaurants":[null]}')) as typeof fetch, (async () => new Response("unavailable", { status: 500 })) as typeof fetch,
+      fetchCatalog([pizza, { ...burger, name: null }]), fetchCatalog([pizza, { ...burger, _id: null }]), fetchCatalog([pizza, { ...burger, menu: [{ id: "bad", name: "Sin precio" }] }]), fetchCatalog([pizza, { ...burger, menu: [null] }]), fetchCatalog([pizza, { ...pizza, _id: "duplicate" }]),
+      fetchCatalog([{ ...burger, localityCode: "11111" }, { ...burger, _id: "other", slug: "other", localityCode: "22222" }])];
+    for (const f of invalid) {
+      const result = await renderSeo({ page: "sitemap" }, f);
+      expect(result.status).toBe(503);
+      expect(result.body).not.toContain("<urlset");
+      expect(result.headers["Cache-Control"]).toBe("no-store");
+      expect(result.headers["Vercel-CDN-Cache-Control"]).toBe("no-store");
+      expect(result.headers["Retry-After"]).toBe("60");
+      expect(result.headers["X-Robots-Tag"]).toMatch(/noindex/);
+    }
+    // A successful invocation does not create a process-local fallback.
+    expect((await renderSeo({ page: "sitemap" }, fetchCatalog(rows))).status).toBe(200);
+    expect((await renderSeo({ page: "sitemap" }, failure)).status).toBe(503);
+    expect((await renderSeo({ page: "restaurant", slug: pizza.slug }, failure)).status).toBe(503);
+  });
+
+  it("never indexes unpublished, private, hidden or invalid route identities", async () => {
+    const exclusions = [
+      { isActive: false }, { internalDemo: true }, { onboardingStatus: "pending_review" }, { availabilityStatus: "coming_soon" },
+      { listingType: "local_directory" }, { fulfillmentMode: "assisted_purchase" }, { isPublic: false }, { isPrivate: true },
+      { isPublished: false }, { visibility: "private" },
+    ].map((fields, i) => ({ ...burger, _id: `excluded-${i}`, slug: `excluded-${i}`, ...fields }));
+    const hidden = { ...burger, _id: "hidden", slug: "nakama-sushi-xativa" };
+    const f = fetchCatalog([pizza, ...exclusions, hidden]);
+    const map = await renderSeo({ page: "sitemap" }, f);
+    expect(map.status).toBe(200);
+    expect(map.body).toContain("/restaurantes/pizzeria-xativa");
+    for (const item of [...exclusions, hidden]) {
+      expect(map.body).not.toContain(item.slug);
+      expect((await renderSeo({ page: "restaurant", slug: item.slug }, f)).status).toBe(404);
+    }
+    for (const params of [{ page: "city", slug: "inexistente" }, { page: "restaurant", slug: "../escape" }, { page: "category", segment: "hamburguesas", slug: "xativa" }]) {
+      const result = await renderSeo(params, fetchCatalog(rows));
+      expect(result.status).toBe(404);
+      expect(result.headers["X-Robots-Tag"]).toMatch(/noindex/);
+    }
+  });
+});

@@ -30,7 +30,9 @@ import { useIsMutating, useQuery } from "@tanstack/react-query";
 import { getMutationKey } from "@trpc/react-query";
 import { PikiPassBanner } from "@/components/PikiPassBanner";
 import { LanguageSelector } from "@/components/LanguageSelector";
-import { activePromotionCampaigns } from "@/lib/promotions";
+import { getActivePromotionCampaigns, promotionCampaigns } from "@/lib/promotions";
+import { PromotionCopy } from "@/components/PromotionCopy";
+import { hasPublishedOrderAvailability, publishedDeliveryEstimate } from "@/lib/customerCardSignals";
 import { customerPollingInterval, isAbortError } from "@/lib/polling";
 import SeasonBanner, { usePikiSeason } from "@/components/SeasonBanner";
 import { isRecentActiveCustomerOrder } from "@/lib/orderVisibility";
@@ -44,7 +46,7 @@ import type { MenuItem, ModifierSelection, Restaurant } from "../../../server/ca
 import { getRestaurantUnavailableLabel, isRestaurantOrderable } from "@shared/catalogAvailability";
 import { catalogueBrowseFilter, catalogueFounderPriority, filterCatalogue } from "@shared/catalogGeography";
 import { isCustomerVisibleRestaurant } from "@/lib/customerCatalogPolicy";
-import { nextOpeningSlots, publishedHoursLabel } from "@/lib/publishedOpeningHours";
+import { nextOpeningSlots, publishedClosingSoon, publishedHoursLabel } from "@/lib/publishedOpeningHours";
 import {
   ArrowLeft,
   Heart,
@@ -58,7 +60,6 @@ import {
   ChevronRight,
   Clock3,
   Coffee,
-  Copy,
   CreditCard,
   Flame,
   Gift,
@@ -216,14 +217,16 @@ function QuantityControl({ quantity, onChange }: { quantity: number; onChange: (
   );
 }
 
-function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen: (restaurant: Restaurant) => void }) {
+function RestaurantCard({ restaurant, onOpen, now }: { restaurant: Restaurant; onOpen: (restaurant: Restaurant) => void; now: number }) {
   const orderable = isRestaurantOrderable(restaurant);
   const localDirectory = restaurant.listingType === "local_directory";
   const clickable = true; // Every published record has an informational detail.
   const unavailableMessage = restaurantUnavailableMessage(restaurant);
   const hasRating = typeof restaurant.rating === "number" && Number.isFinite(restaurant.rating);
-  const hasDeliveryDetails = orderable && Boolean(restaurant.eta);
-  const schedule = publishedHoursLabel(restaurant);
+  const deliveryEstimate = publishedDeliveryEstimate(restaurant);
+  const schedule = publishedHoursLabel(restaurant, new Date(now));
+  const closingSoon = publishedClosingSoon(restaurant, new Date(now));
+  const available = hasPublishedOrderAvailability(restaurant);
 
   const content = (
     <>
@@ -241,7 +244,7 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
         ) : !orderable ? (
           <span className="absolute left-3 top-3 rounded-full bg-[#fff7ed] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#bd4f2e] shadow-sm">{unavailableMessage}</span>
         ) : restaurant.promoted ? (
-          <span className="absolute left-3 top-3 rounded-full bg-[#fff7ed] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#bd4f2e] shadow-sm">Favorito local</span>
+          <span className="absolute left-3 top-3 rounded-full bg-[#fff7ed] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#bd4f2e] shadow-sm">Destacado</span>
         ) : null}
         {hasRating && (
           <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#171715] shadow-sm"><Star className="h-3.5 w-3.5 fill-[#f5aa31] text-[#f5aa31]" /> {restaurant.rating!.toFixed(1)} {typeof restaurant.reviews === "number" && <span className="font-medium text-[#6a746b]">({restaurant.reviews})</span>}</div>
@@ -260,9 +263,11 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
           {orderable ? <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#859087] transition-transform group-hover:translate-x-1" /> : <span className="mt-1 shrink-0 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#a15d43]">{localDirectory ? "Solicitar en PIKI" : unavailableMessage}</span>}
         </div>
         <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-[#57665c]"><Clock3 className="h-3.5 w-3.5 shrink-0 text-[#dc5c35]" /> <span className="truncate">{schedule}</span></p>
-        {hasDeliveryDetails && (
+        {(available || deliveryEstimate || closingSoon) && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#efe8df] pt-3 text-xs font-semibold text-[#506056]">
-            {restaurant.eta && <span className="flex items-center gap-1"><Bike className="h-3.5 w-3.5 text-[#dc5c35]" /> {restaurant.eta}</span>}
+            {available && <span>Admite pedidos · confirma tu dirección</span>}
+            {deliveryEstimate && <span className="flex items-center gap-1"><Bike className="h-3.5 w-3.5 text-[#dc5c35]" /> Entrega estimada: {deliveryEstimate}</span>}
+            {closingSoon && <span>{closingSoon}</span>}
           </div>
         )}
       </div>
@@ -288,7 +293,17 @@ function RestaurantCard({ restaurant, onOpen }: { restaurant: Restaurant; onOpen
 
 export default function Home() {
   const { user, isAuthenticated } = useAuth();
-  const launchPromotion = activePromotionCampaigns.find((campaign) => campaign.id === "launch-offers");
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const nextBoundary = promotionCampaigns.flatMap((campaign) => [campaign.startsAt, campaign.endsAt])
+      .map((value) => value ? Date.parse(value) : NaN).filter((value) => Number.isFinite(value) && value > now)
+      .reduce((next, value) => Math.min(next, value), Infinity);
+    const timeout = window.setTimeout(() => setNow(Date.now()), Math.max(1, Math.min(30_000, 60_000 - now % 60_000, nextBoundary - now)));
+    const refresh = () => setNow(Date.now());
+    document.addEventListener("visibilitychange", refresh);
+    return () => { window.clearTimeout(timeout); document.removeEventListener("visibilitychange", refresh); };
+  }, [now]);
+  const launchPromotion = getActivePromotionCampaigns(now).find((campaign) => campaign.id === "launch-offers");
   const season = usePikiSeason();
   const [category, setCategory] = useState("Todos");
   const [search, setSearch] = useState("");
@@ -296,15 +311,6 @@ export default function Home() {
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
   const [scheduledFor, setScheduledFor] = useState<string | null>(null);
   const [restaurantInfoOpen, setRestaurantInfoOpen] = useState(false);
-  const copyWelcomeCode = async () => {
-    if (!launchPromotion?.code) return;
-    try {
-      await navigator.clipboard.writeText(launchPromotion.code);
-      toast.success(`Código ${launchPromotion.code} copiado`);
-    } catch {
-      toast(`Código: ${launchPromotion.code}`, { description: "Cópialo para usarlo en tu primer pedido." });
-    }
-  };
   const [basket, setBasket] = useState<CustomerBasket>(emptyBasket);
   const cartRestaurant = basket.restaurant;
   const cart = basket.lines;
@@ -898,12 +904,12 @@ export default function Home() {
   return (
     <div className={`piki-app min-h-screen overflow-x-hidden bg-[#FFFDF5] text-[#171715] ${season !== "none" ? "piki-season-page" : ""}`} data-piki-sensitive-activity={cart.length > 0 || checkoutMutation.isPending ? "true" : undefined}><PikiSplash service="delivery" />
       {isAuthenticated && recentActiveOrders.some((order) => order.active) && !tracking && <button onClick={() => { const active = recentActiveOrders.find((order) => order.active); if (active) { setRequestedOrderId(active.id); } }} className="fixed bottom-5 left-5 z-40 rounded-full bg-[#143b2b] px-4 py-3 text-sm font-extrabold text-white shadow-lg">Seguir pedido activo</button>}
-      <div role="region" aria-label="Oferta de bienvenida de PIKI" data-home-campaign-ribbon className="bg-[#FFD72E] px-3 py-2 text-[#171715] sm:px-6">
+      {launchPromotion && <div role="region" aria-label="Oferta de bienvenida de PIKI" data-home-campaign-ribbon className="bg-[#FFD72E] px-3 py-2 text-[#171715] sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-center gap-1 text-center text-xs font-extrabold sm:flex-row sm:gap-3 sm:text-sm">
-          <span>{launchPromotion ? "BIENVENIDA: 5 € de descuento en pedidos desde 15 € + envío gratis desde 12 € (pedido mínimo 15 €). Para clientes nuevos elegibles hasta el 31-12-2026; tasa de servicio: 0 €. Se aplica automáticamente." : "PIKI: pide, recibe y disfruta. Revisa la cobertura antes de pagar."}</span>
-          {launchPromotion?.code && <button type="button" onClick={copyWelcomeCode} className="inline-flex items-center gap-1 underline underline-offset-2"><Copy className="h-3.5 w-3.5" />Copiar {launchPromotion.code}</button>}
+          <span>{launchPromotion.description} Hasta el 31-12-2026. La cotización confirma la elegibilidad y el importe.</span>
+          {launchPromotion.code && <PromotionCopy code={launchPromotion.code} />}
         </div>
-      </div>
+      </div>}
       <header className="sticky top-0 z-30 border-b border-[#ece3d9]/80 bg-[#FFFDF5]/92 backdrop-blur-xl">
         <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <button className="flex items-center gap-2" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Inicio de PIKI">
@@ -967,10 +973,10 @@ export default function Home() {
                   <h2 id="promociones-piki" className="mt-1 font-display text-2xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-3xl">{launchPromotion.title}</h2>
                   <p className="mt-2 text-sm leading-relaxed text-[#665f35]">{launchPromotion.description}</p>
                   <p className="mt-2 text-xs font-semibold leading-relaxed text-[#82753a]">{launchPromotion.finePrint}</p>
-                  {launchPromotion.code && <div className="mt-4 inline-flex items-center gap-3 rounded-xl border border-[#e9d88e] bg-white px-4 py-2.5 text-sm"><span className="font-semibold text-[#665f35]">Código</span><code className="font-extrabold tracking-[0.08em] text-[#171715]">{launchPromotion.code}</code><button type="button" onClick={copyWelcomeCode} className="inline-flex items-center gap-1 font-extrabold text-[#9b7511] underline underline-offset-2"><Copy className="h-3.5 w-3.5" />Copiar</button></div>}
+                  {launchPromotion.code && <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#e9d88e] bg-white px-2 py-1 text-sm"><PromotionCopy code={launchPromotion.code} /></div>}
                 </div>
               </div>
-              <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#171715] px-5 py-3 text-sm font-extrabold text-[#FFD72E] transition hover:bg-black active:scale-[.98]">{launchPromotion.ctaLabel}<ArrowRight className="h-4 w-4" /></button>
+              <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth", { detail: { mode: "register" } }))} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#171715] px-5 py-3 text-sm font-extrabold text-[#FFD72E] transition hover:bg-black active:scale-[.98]">{launchPromotion.ctaLabel}<ArrowRight className="h-4 w-4" /></button>
             </div>
           </div>
         </section>}
@@ -988,7 +994,7 @@ export default function Home() {
           {isLoading ? (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3, 4, 5, 6].map((index) => <div key={index} className="h-[280px] animate-pulse rounded-[1.55rem] bg-[#eee6dd]" />)}</div>
           ) : catalogError ? null : orderedRestaurants?.length ? (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{orderedRestaurants.map((restaurant) => <RestaurantCard key={restaurant.id} restaurant={restaurant} onOpen={(nextRestaurant) => { if (selectedRestaurant?.id !== nextRestaurant.id) setScheduledFor(null); setSelectedRestaurant(nextRestaurant); }} />)}</div>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{orderedRestaurants.map((restaurant) => <RestaurantCard key={restaurant.id} restaurant={restaurant} now={now} onOpen={(nextRestaurant) => { if (selectedRestaurant?.id !== nextRestaurant.id) setScheduledFor(null); setSelectedRestaurant(nextRestaurant); }} />)}</div>
           ) : (
             <div className="piki-season-empty rounded-[1.6rem] border border-dashed border-[#d9d0c5] bg-[#fffcf8] px-6 py-16 text-center">
               <Search className="mx-auto h-8 w-8 text-[#a3afa2]" />
@@ -1062,7 +1068,7 @@ export default function Home() {
                 <h1 className="font-display text-4xl font-semibold leading-none tracking-[-.05em] sm:text-5xl">
                   {selectedRestaurant.name}
                 </h1>
-                {(typeof selectedRestaurant.rating === "number" || selectedRestaurant.eta || typeof selectedRestaurant.fee === "number") && (
+                {(typeof selectedRestaurant.rating === "number" || publishedDeliveryEstimate(selectedRestaurant) || typeof selectedRestaurant.fee === "number") && (
                   <div className="mt-4 flex flex-wrap items-center gap-3 text-sm font-bold">
                     {typeof selectedRestaurant.rating === "number" && (
                       <span className="flex items-center gap-1">
@@ -1071,7 +1077,7 @@ export default function Home() {
                         {typeof selectedRestaurant.reviews === "number" && ` (${selectedRestaurant.reviews})`}
                       </span>
                     )}
-                    {selectedRestaurant.eta && <span>{selectedRestaurant.eta}</span>}
+                    {publishedDeliveryEstimate(selectedRestaurant) && <span>Entrega estimada: {publishedDeliveryEstimate(selectedRestaurant)}</span>}
                     <span>Reparto sujeto a cotización de tu dirección</span>
                   </div>
                 )}
@@ -1141,7 +1147,6 @@ export default function Home() {
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
                                 <h4 className="text-base font-extrabold text-[#263229]">{item.name}</h4>
-                                {item.popular && <span className="rounded-full bg-[#ffe6dc] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#c14f2d]">Top</span>}
                                 {item.vegetarian && <Leaf className="h-3.5 w-3.5 text-[#4f883c]" />}
                               </div>
                               <p className="mt-1 text-sm leading-relaxed text-[#68746a]">{item.description || "Preparado al momento con ingredientes seleccionados."}</p>
@@ -1362,7 +1367,7 @@ export default function Home() {
         </div>
       )}
 
-      {checkoutOpen && <div onInputCapture={checkoutJingle.interrupt} className="fixed inset-0 z-[60] grid place-items-end bg-[#171715]/45 p-0 backdrop-blur-sm sm:place-items-center sm:p-6" data-piki-sensitive-activity="true"><div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[2rem] bg-[#FFFDF5] p-6 pb-28 shadow-2xl sm:max-h-[88dvh] sm:rounded-[2rem] sm:p-8 sm:pb-8"><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#dc5c35]">Revisión final</p><h2 className="font-display text-3xl font-semibold tracking-[-.05em]">Casi en camino</h2></div><button type="button" aria-label="Cerrar checkout" onClick={() => { checkoutJingle.stopPending(); setCheckoutOpen(false); }} className="grid h-9 w-9 place-items-center rounded-full border border-[#e5dbd0] bg-white"><X className="h-4 w-4" /></button></div><div className="piki-season-checkout-note mt-4 flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm"><img src="/season/christmas-bee-badge.png" alt="" aria-hidden="true" width={42} height={42} loading="lazy" decoding="async" /><p><strong>PIKI va en ruta navideña.</strong> Confirma los datos de tu pedido y los comercios disponibles para tu dirección.</p></div><div className="mt-6 space-y-4"><div className="rounded-2xl border border-[#e9dfd5] bg-white p-4"><div className="flex items-center gap-3"><MapPin className="h-5 w-5 text-[#FFD72E]" /><div className="min-w-0 flex-1"><p className="text-xs font-bold text-[#69756a]">Entregar en</p><p className="truncate text-sm font-extrabold">{address}</p></div><button onClick={() => { setCheckoutOpen(false); setAddressOpen(true); }} className="text-xs font-extrabold text-[#171715]">Cambiar</button></div></div><section className="rounded-2xl border border-[#e9dfd5] bg-white p-4"><p className="text-sm font-extrabold text-[#314037]">¿Quién recibirá el pedido?</p><p className="mt-1 text-xs leading-relaxed text-[#718076]">Estos datos son solo para esta comanda; no cambian el titular ni el perfil de la cuenta.</p><label className="mt-3 block text-xs font-bold text-[#69756a]">Nombre de quien recibe<input type="text" autoComplete="name" value={recipientName} onChange={(event) => setRecipientName(event.target.value)} maxLength={160} required className="mt-1 w-full rounded-xl border border-[#e1e7de] bg-[#fbfdf8] px-3 py-2.5 text-sm font-medium text-[#171715] outline-none focus:border-[#FFD72E]" placeholder="Nombre y apellidos" /></label><label className="mt-3 block text-xs font-bold text-[#69756a]">Teléfono de contacto<input type="tel" autoComplete="tel" value={recipientPhone} onChange={(event) => setRecipientPhone(event.target.value)} maxLength={40} required className="mt-1 w-full rounded-xl border border-[#e1e7de] bg-[#fbfdf8] px-3 py-2.5 text-sm font-medium text-[#171715] outline-none focus:border-[#FFD72E]" placeholder="+34 600 000 000" /></label></section><label className="block rounded-2xl border border-[#e9dfd5] bg-white p-4"><span className="block text-sm font-extrabold text-[#314037]">Nota para el Rider <span className="font-semibold text-[#718076]">(opcional)</span></span><span className="mt-1 block text-xs leading-relaxed text-[#718076]">Solo la verá el Rider asignado y Soporte si hay una incidencia.</span><textarea value={deliveryNote} onChange={(event) => setDeliveryNote(event.target.value)} maxLength={500} rows={3} placeholder="Ej.: llamar al timbre, dejar en recepción…" className="mt-3 w-full resize-none rounded-xl border border-[#e1e7de] bg-[#fbfdf8] px-3 py-2.5 text-sm outline-none focus:border-[#FFD72E]" /></label><section className="rounded-2xl border border-[#e9dfd5] bg-white p-4"><div className="mb-3 flex items-center gap-3"><CreditCard className="h-5 w-5 text-[#171715]" /><div><p className="text-xs font-bold text-[#69756a]">Método de pago</p><p className="text-sm font-extrabold">Elige cómo quieres pagar</p></div></div><div className="space-y-2">{([
+      {checkoutOpen && <div onInputCapture={checkoutJingle.interrupt} className="fixed inset-0 z-[60] grid place-items-end bg-[#171715]/45 p-0 backdrop-blur-sm sm:place-items-center sm:p-6" data-piki-sensitive-activity="true"><div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[2rem] bg-[#FFFDF5] p-6 pb-28 shadow-2xl sm:max-h-[88dvh] sm:rounded-[2rem] sm:p-8 sm:pb-8"><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#dc5c35]">Revisión final</p><h2 className="font-display text-3xl font-semibold tracking-[-.05em]">Casi en camino</h2></div><button type="button" aria-label="Cerrar checkout" onClick={() => { checkoutJingle.stopPending(); setCheckoutOpen(false); }} className="grid h-9 w-9 place-items-center rounded-full border border-[#e5dbd0] bg-white"><X className="h-4 w-4" /></button></div><div className="piki-season-checkout-note mt-4 flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm"><img src="/season/christmas-bee-badge.png" alt="" aria-hidden="true" width={42} height={42} loading="lazy" decoding="async" /><p><strong>PIKI va en ruta navideña.</strong> Confirma los datos de tu pedido y los comercios disponibles para tu dirección.</p></div><div className="mt-6 space-y-4">{!isAuthenticated && <section className="rounded-2xl border border-[#e9dfd5] bg-[#fff8d9] p-4"><p className="text-sm font-extrabold text-[#314037]">Necesitas una cuenta para confirmar el pedido</p><p className="mt-1 text-xs leading-relaxed text-[#718076]">Inicia sesión o crea tu cuenta. Conservamos tu cesta y volveremos a comprobar el importe con tu sesión.</p><button type="button" onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth", { detail: { mode: "register" } }))} className="mt-3 rounded-xl bg-[#171715] px-4 py-2.5 text-sm font-extrabold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171715]">Crear cuenta</button><button type="button" onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth", { detail: { mode: "login" } }))} className="ml-2 mt-3 rounded-xl px-3 py-2.5 text-sm font-extrabold underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171715]">Iniciar sesión</button></section>}<div className="rounded-2xl border border-[#e9dfd5] bg-white p-4"><div className="flex items-center gap-3"><MapPin className="h-5 w-5 text-[#FFD72E]" /><div className="min-w-0 flex-1"><p className="text-xs font-bold text-[#69756a]">Entregar en</p><p className="truncate text-sm font-extrabold">{address}</p></div><button onClick={() => { setCheckoutOpen(false); setAddressOpen(true); }} className="text-xs font-extrabold text-[#171715]">Cambiar</button></div></div><section className="rounded-2xl border border-[#e9dfd5] bg-white p-4"><p className="text-sm font-extrabold text-[#314037]">¿Quién recibirá el pedido?</p><p className="mt-1 text-xs leading-relaxed text-[#718076]">Estos datos son solo para esta comanda; no cambian el titular ni el perfil de la cuenta.</p><label className="mt-3 block text-xs font-bold text-[#69756a]">Nombre de quien recibe<input type="text" autoComplete="name" value={recipientName} onChange={(event) => setRecipientName(event.target.value)} maxLength={160} required className="mt-1 w-full rounded-xl border border-[#e1e7de] bg-[#fbfdf8] px-3 py-2.5 text-sm font-medium text-[#171715] outline-none focus:border-[#FFD72E]" placeholder="Nombre y apellidos" /></label><label className="mt-3 block text-xs font-bold text-[#69756a]">Teléfono de contacto<input type="tel" autoComplete="tel" value={recipientPhone} onChange={(event) => setRecipientPhone(event.target.value)} maxLength={40} required className="mt-1 w-full rounded-xl border border-[#e1e7de] bg-[#fbfdf8] px-3 py-2.5 text-sm font-medium text-[#171715] outline-none focus:border-[#FFD72E]" placeholder="+34 600 000 000" /></label></section><label className="block rounded-2xl border border-[#e9dfd5] bg-white p-4"><span className="block text-sm font-extrabold text-[#314037]">Nota para el Rider <span className="font-semibold text-[#718076]">(opcional)</span></span><span className="mt-1 block text-xs leading-relaxed text-[#718076]">Solo la verá el Rider asignado y Soporte si hay una incidencia.</span><textarea value={deliveryNote} onChange={(event) => setDeliveryNote(event.target.value)} maxLength={500} rows={3} placeholder="Ej.: llamar al timbre, dejar en recepción…" className="mt-3 w-full resize-none rounded-xl border border-[#e1e7de] bg-[#fbfdf8] px-3 py-2.5 text-sm outline-none focus:border-[#FFD72E]" /></label><section className="rounded-2xl border border-[#e9dfd5] bg-white p-4"><div className="mb-3 flex items-center gap-3"><CreditCard className="h-5 w-5 text-[#171715]" /><div><p className="text-xs font-bold text-[#69756a]">Método de pago</p><p className="text-sm font-extrabold">Elige cómo quieres pagar</p></div></div><div className="space-y-2">{([
   ["stripe", "Tarjeta", "Pago online seguro mediante Stripe.", CreditCard, true],
   ["bizum", "Bizum", "Solicitud con Bizum pendiente de confirmación por PIKI. No confirma el pago ni el envío.", CreditCard, true],
   ["cash", "Contrarreembolso · efectivo al Rider", cashWithoutCardAvailable ? "Pago en efectivo al recibir, sin garantía con tarjeta según la política publicada de este comercio. El servidor debe aprobar el pedido." : COD_UNAVAILABLE_MESSAGE, Banknote, isCustomerCheckoutMethodEnabled("cash", cashPaymentsEnabled) && cashWithoutCardAvailable],
