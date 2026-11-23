@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { renderSeo } from "../../../server/seo/hyperlocal";
+import { renderSeo } from "../../../server/seo/hyperlocal.js";
 
 const SAFE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const categories = new Set(["pizza-a-domicilio", "hamburguesas", "kebab-a-domicilio"]);

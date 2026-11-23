@@ -1,6 +1,6 @@
-import { isPublishedCustomerPartner } from "../../shared/customerPartnerPublication";
-import blog from "../../shared/blog-posts.json";
-import { mapPublicCatalogueRestaurant } from "../publicCatalogAdapter";
+import { isPublishedCustomerPartner } from "../../shared/customerPartnerPublication.js";
+import blog from "../../shared/blog-posts.json" with { type: "json" };
+import { mapPublicCatalogueRestaurant } from "../publicCatalogAdapter.js";
 
 const ORIGIN = "https://pikidelivery.com";
 const CATALOG = "https://api.pikidelivery.com/api/v1/catalog/restaurants";

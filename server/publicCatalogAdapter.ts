@@ -3,10 +3,10 @@ import {
   catalogOnboardingStatuses,
   type CatalogAvailabilityStatus,
   type CatalogOnboardingStatus,
-} from "../shared/catalogAvailability";
-import { normalizeMenuAllergens } from "../shared/menuAllergens";
-import { isPublishedCustomerPartner } from "../shared/customerPartnerPublication";
-import { isPublishedInterval, isPublishedOverride } from "../shared/publishedHoursValidation";
+} from "../shared/catalogAvailability.js";
+import { normalizeMenuAllergens } from "../shared/menuAllergens.js";
+import { isPublishedCustomerPartner } from "../shared/customerPartnerPublication.js";
+import { isPublishedInterval, isPublishedOverride } from "../shared/publishedHoursValidation.js";
 import type {
   MenuItem,
   MenuModifierGroup,
