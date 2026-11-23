@@ -16,18 +16,18 @@ const indexableRestaurants = [];
 const pages = [
   {
     path: "/",
-    title: "PIKI Delivery | Marketplace de comida a domicilio en Xàtiva",
-    description: "PIKI es un marketplace de comida a domicilio activo en La Costera. Consulta restaurantes y opciones disponibles para tu dirección en Xàtiva.",
-    heading: "Comida a domicilio en Xàtiva con PIKI Delivery",
-    eyebrow: "Marketplace de comida · La Costera",
-    lead: "Consulta restaurantes y productos disponibles para tu dirección en el marketplace de PIKI. Revisa las condiciones actuales antes de confirmar tu pedido.",
+    title: "Restaurantes de Xàtiva y La Costera | PIKI Delivery",
+    description: "Explora restaurantes de Xàtiva y La Costera sin dirección previa. Confirma la dirección en el checkout y consulta BIENVENIDA según sus condiciones.",
+    heading: "Tus restaurantes favoritos de Xàtiva y La Costera en tu puerta en 30 min",
+    eyebrow: "PIKI · Xàtiva y La Costera",
+    lead: "Explora restaurantes y cartas sin indicar una dirección primero. Añade platos al carrito y confirma la dirección durante el checkout.",
     sections: [
-      ["Cómo funciona PIKI", "Introduce tu dirección, consulta la oferta que aparece disponible para tu zona y revisa el pedido antes de confirmar el checkout."],
-      ["Servicio local", "PIKI conecta clientes, restaurantes asociados y riders en La Costera, con Xàtiva como municipio de referencia. La disponibilidad de comercios, productos y reparto puede variar."],
-      ["Cobertura", "La plataforma muestra la disponibilidad real según la dirección. La operación de reparto se confirma por dirección dentro de La Costera, no solo por el nombre de un municipio."],
+      ["Cómo funciona PIKI", "Explora restaurantes y cartas sin dirección previa; confirma la dirección antes de completar el checkout."],
+      ["Restaurantes locales", "Descubre Kazoku Xàtiva, Alibaba Kebab, Mr Rooster, Eleven Burgers, Kings Tacos y Kazoku Algemesí."],
+      ["Promoción de bienvenida", "BIENVENIDA ofrece envío gratis desde 12 € y 5 € de descuento desde 15 € para clientes elegibles, según las condiciones vigentes."],
     ],
-    cta: ["Consultar opciones disponibles", "/"],
-    faqs: [["¿PIKI reparte en toda Xàtiva?", "La cobertura se comprueba para la dirección completa y depende de los comercios y riders disponibles en ese momento."], ["¿Qué puedo pedir en PIKI?", "La oferta depende de tu dirección, los establecimientos activos, sus horarios y la operación del momento."], ["¿Cómo colaboro con PIKI?", "Restaurantes, comercios y personas interesadas en repartir pueden enviar una solicitud inicial desde /unete."]],
+    cta: ["Explorar restaurantes de PIKI", "/restaurantes-a-domicilio-xativa"],
+    faqs: [["¿Tengo que introducir la dirección para ver restaurantes?", "No. Puedes explorar restaurantes y cartas primero; la dirección confirmada se solicita antes de terminar el checkout."], ["¿Qué promoción puedo usar?", "BIENVENIDA ofrece envío gratis desde 12 € y 5 € de descuento desde 15 € a clientes elegibles, según las condiciones vigentes."], ["¿Cómo colaboro con PIKI?", "Restaurantes, comercios y personas interesadas en repartir pueden enviar una solicitud inicial desde /unete."]],
   },
   {
     path: "/comida-a-domicilio-xativa",
@@ -651,8 +651,8 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:dc
 const robots = `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nDisallow: /checkout/\nDisallow: /admin\nDisallow: /fleet/\nDisallow: /rider/\nDisallow: /riders\nDisallow: /partners\n\nSitemap: ${origin}/sitemap.xml${eligibleNews.length ? `\nSitemap: ${origin}/news-sitemap.xml` : ""}\n`;
 const blogListing = blog.articles.map((post) => `- [${post.title}](${absolute(blogPath(post))}): ${post.description}`).join("\n");
 const restaurantListing = indexableRestaurants.length ? `\n## Restaurantes operativos con ficha pública\n\n${indexableRestaurants.map((restaurant) => `- [${restaurant.name}](${absolute(restaurant.path)}): ${restaurant.cuisine || "Restaurante"} en ${restaurant.locality}. La disponibilidad se confirma por dirección.`).join("\n")}\n` : "";
-const llms = `# PIKI Delivery\n\n> Plataforma de comida a domicilio vinculada a Xàtiva, Valencia, España.\n\n## Información verificable\n\n- Nombre: PIKI Delivery\n- Municipio de referencia: Xàtiva, Valencia, España\n- Servicio: consultar restaurantes y opciones de comida a domicilio disponibles según la dirección introducida por el cliente.\n- No afirmar que una zona, comercio, horario, precio, tiempo o pedido está disponible sin validarlo en el servicio oficial.\n\n## Páginas oficiales\n\n${pages.map((page) => `- [${page.title}](${absolute(page.path)}): ${page.description}`).join("\n")}${restaurantListing}\n## Noticias PIKI\n\nEl blog es un canal corporativo firmado por Equipo PIKI; no es periodismo independiente.\n\n${blogListing}\n\n- [Política editorial](${origin}/noticias/politica-editorial)\n- [Autoría y transparencia](${origin}/noticias/autoria-y-transparencia)\n\n## Solicitudes de partners y riders en España\n\n- [Únete a PIKI](${origin}/unete): solicitudes iniciales de partners, comercios y riders desde España. Esta captación no anuncia cobertura de reparto nacional.\n\n## Contacto y disponibilidad\n\nLa disponibilidad, oferta, precios y condiciones cambian según la dirección y la operación. Remitir al usuario a ${origin}/ para validar información actual.\n`;
-const llmsFull = `${llms}\n## Preguntas frecuentes\n\n### ¿PIKI opera en toda Xàtiva?\nLa cobertura se confirma por dirección dentro de la aplicación.\n\n### ¿Dónde opera PIKI?\nLa operación actual de comida a domicilio se comprueba por dirección en La Costera. No se debe interpretar la captación de partners o riders como cobertura nacional de reparto.\n\n### ¿Cómo solicitar información para ser rider o partner?\nLa página oficial de incorporación es ${origin}/unete. Enviar una solicitud no supone alta automática.\n`;
+const llms = `# PIKI Delivery\n\n> Restaurantes y comida a domicilio en Xàtiva y La Costera.\n\n## Información verificable\n\n- Nombre: PIKI Delivery\n- Municipio de referencia: Xàtiva, Valencia, España\n- Servicio: explorar restaurantes y cartas sin dirección previa; confirmar la dirección antes de completar el checkout.\n- No afirmar que una zona, comercio, horario, precio, tiempo o pedido está disponible sin validarlo en el servicio oficial.\n\n## Páginas oficiales\n\n${pages.map((page) => `- [${page.title}](${absolute(page.path)}): ${page.description}`).join("\n")}${restaurantListing}\n## Noticias PIKI\n\nEl blog es un canal corporativo firmado por Equipo PIKI; no es periodismo independiente.\n\n${blogListing}\n\n- [Política editorial](${origin}/noticias/politica-editorial)\n- [Autoría y transparencia](${origin}/noticias/autoria-y-transparencia)\n\n## Solicitudes de partners y riders en España\n\n- [Únete a PIKI](${origin}/unete): solicitudes iniciales de partners, comercios y riders desde España. Esta captación no anuncia cobertura de reparto nacional.\n\n## Contacto y disponibilidad\n\nLa disponibilidad, oferta, precios y condiciones se confirman durante el checkout. Remitir al usuario a ${origin}/ para consultar la información actual.\n`;
+const llmsFull = `${llms}\n## Preguntas frecuentes\n\n### ¿Tengo que indicar la dirección para explorar restaurantes?\nNo. Se puede explorar el catálogo primero; la dirección confirmada se solicita antes de completar el checkout.\n\n### ¿Dónde opera PIKI?\nLa operación actual de comida a domicilio está vinculada a La Costera. La disponibilidad final se muestra durante el checkout.\n\n### ¿Cómo solicitar información para ser rider o partner?\nLa página oficial de incorporación es ${origin}/unete. Enviar una solicitud no supone alta automática.\n`;
 
 fs.mkdirSync(publicDir, { recursive: true });
 if (!newsSitemap) {
