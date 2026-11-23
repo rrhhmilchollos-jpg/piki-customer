@@ -1,17 +1,17 @@
 # PIKI Delivery
 
-> Plataforma de comida a domicilio vinculada a Xàtiva, Valencia, España.
+> Restaurantes y comida a domicilio en Xàtiva y La Costera.
 
 ## Información verificable
 
 - Nombre: PIKI Delivery
 - Municipio de referencia: Xàtiva, Valencia, España
-- Servicio: consultar restaurantes y opciones de comida a domicilio disponibles según la dirección introducida por el cliente.
+- Servicio: explorar restaurantes y cartas sin dirección previa; confirmar la dirección antes de completar el checkout.
 - No afirmar que una zona, comercio, horario, precio, tiempo o pedido está disponible sin validarlo en el servicio oficial.
 
 ## Páginas oficiales
 
-- [PIKI Delivery | Marketplace de comida a domicilio en Xàtiva](https://pikidelivery.com/): PIKI es un marketplace de comida a domicilio activo en La Costera. Consulta restaurantes y opciones disponibles para tu dirección en Xàtiva.
+- [Restaurantes de Xàtiva y La Costera | PIKI Delivery](https://pikidelivery.com/): Explora restaurantes de Xàtiva y La Costera sin dirección previa. Confirma la dirección en el checkout y consulta BIENVENIDA según sus condiciones.
 - [Comida a domicilio en Xàtiva | PIKI Delivery](https://pikidelivery.com/comida-a-domicilio-xativa): Consulta comida a domicilio en Xàtiva con PIKI Delivery: revisa restaurantes, productos y disponibilidad para tu dirección.
 - [Restaurantes a domicilio en Xàtiva | PIKI Delivery](https://pikidelivery.com/restaurantes-a-domicilio-xativa): Explora información sobre restaurantes a domicilio en Xàtiva y comprueba la disponibilidad para tu dirección con PIKI Delivery.
 - [Pizza para llevar y a domicilio en Xàtiva | PIKI Delivery](https://pikidelivery.com/pizza-a-domicilio-xativa): Consulta pizza para llevar y a domicilio en Xàtiva con PIKI Delivery y comprueba la disponibilidad para tu dirección.
@@ -41,4 +41,4 @@ El blog es un canal corporativo firmado por Equipo PIKI; no es periodismo indepe
 
 ## Contacto y disponibilidad
 
-La disponibilidad, oferta, precios y condiciones cambian según la dirección y la operación. Remitir al usuario a https://pikidelivery.com/ para validar información actual.
+La disponibilidad, oferta, precios y condiciones se confirman durante el checkout. Remitir al usuario a https://pikidelivery.com/ para consultar la información actual.

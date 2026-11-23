@@ -42,6 +42,7 @@ try {
   const newsSitemap = read("news-sitemap.xml");
   const rss = read("noticias/rss.xml");
   const home = read("index.html");
+  const llms = read("llms.txt");
   const join = read("unete/index.html");
   const coverage = read("cobertura/index.html");
 
@@ -90,7 +91,14 @@ try {
   assert.doesNotMatch(newsSitemap, /comprobar-cobertura-xativa/);
   assert.doesNotMatch(newsSitemap, /actualizacion-web-y-nativa/);
   assert.equal((newsSitemap.match(/<news:news>/g) || []).length, 1);
-  assert.match(home, /marketplace de comida a domicilio activo en La Costera/i);
+  assert.match(home, /Tus restaurantes favoritos de Xàtiva y La Costera en tu puerta en 30 min/);
+  assert.match(home, /Promoción BIENVENIDA/);
+  assert.match(home, /Kazoku Xàtiva/);
+  assert.match(home, /confirma la dirección durante el checkout/);
+  assert.doesNotMatch(home, /<form[^>]*seo-address|name="address"|¿Dónde te lo llevamos\?|Escribe tu dirección y te mostramos|Comprobamos la cobertura con tu dirección/i);
+  assert.doesNotMatch(home, /las solicitudes de partners y riders se revisan una a una/);
+  assert.match(llms, /Explora restaurantes de Xàtiva y La Costera sin dirección previa/);
+  assert.doesNotMatch(llms, /disponibles según la dirección introducida por el cliente/);
   assert.equal(home, fs.readFileSync(path.join(projectRoot, "client", "index.html"), "utf8"), "the SEO generator must not modify the home template");
   assert.doesNotMatch(home, /"@type": "GeoCircle"/);
   assert.doesNotMatch(home, /"name": "Canals"/);
