@@ -207,6 +207,47 @@ export function nextOpeningSlots(restaurant: Restaurant, now = new Date(), limit
 }
 
 /**
+ * Customer delivery reservations: offer concrete 30-minute delivery starts
+ * inside published intervals, with the same lead time enforced by the API.
+ * Values are ISO instants so DST transitions cannot shift the chosen time.
+ */
+export function nextDeliverySlots(restaurant: Restaurant, now = new Date(), limit = 12) {
+  const profile = restaurant.partnerProfile;
+  if (!reliableHours(profile) || !hasPublishedHours(profile) || !Number.isFinite(now.getTime()) || limit <= 0) return [] as Array<{ value: string; label: string }>;
+  const timeZone = timeZoneOf(profile);
+  if (!timeZone) return [] as Array<{ value: string; label: string }>;
+  const slots: Array<{ value: string; label: string }> = [];
+  const today = localDateParts(now, timeZone);
+  const earliest = now.getTime() + 30 * 60_000;
+  const step = 30 * 60_000;
+  const labelFormatter = new Intl.DateTimeFormat("es-ES", {
+    timeZone, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  });
+  for (let offset = 0; offset < 15 && slots.length < limit; offset += 1) {
+    const local = dateKeyAtOffset(today, offset);
+    const { intervals } = intervalsForDate(profile, local.date, local.weekday);
+    for (const interval of intervals) {
+      const startIso = zonedDateTimeToIso(local.date, interval.open, timeZone);
+      if (!startIso) continue;
+      const endDate = interval.endsNextDay ? dateKeyAtOffset(today, offset + 1).date : local.date;
+      if (interval.endsNextDay && profile?.hourOverrides?.some((entry) => entry.date <= endDate && (entry.endDate || entry.date) >= endDate)) continue;
+      const endIso = zonedDateTimeToIso(endDate, interval.close, timeZone);
+      if (!endIso) continue;
+      const start = Date.parse(startIso);
+      const end = Date.parse(endIso);
+      if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
+      const first = start + Math.max(0, Math.ceil((earliest - start) / step)) * step;
+      for (let candidate = first; candidate < end && slots.length < limit; candidate += step) {
+        const value = new Date(candidate).toISOString();
+        slots.push({ value, label: labelFormatter.format(new Date(candidate)) });
+      }
+      if (slots.length >= limit) break;
+    }
+  }
+  return slots.sort((a, b) => Date.parse(a.value) - Date.parse(b.value)).slice(0, limit);
+}
+
+/**
  * A closing signal is deliberately stricter than a general schedule label:
  * it needs canonical positive availability, Madrid time and unambiguous,
  * complete regular/override intervals. Legacy or ambiguous hours are omitted.

@@ -48,7 +48,7 @@ import { getRestaurantUnavailableLabel, isRestaurantOrderable } from "@shared/ca
 import { catalogueBrowseFilter, catalogueFounderPriority, filterCatalogue } from "@shared/catalogGeography";
 import { isCustomerVisibleRestaurant } from "@/lib/customerCatalogPolicy";
 import { Capacitor } from "@capacitor/core";
-import { nextOpeningSlots, publishedClosingSoon, publishedHoursLabel } from "@/lib/publishedOpeningHours";
+import { nextDeliverySlots, publishedClosingSoon, publishedHoursLabel } from "@/lib/publishedOpeningHours";
 import {
   ArrowLeft,
   Heart,
@@ -1151,7 +1151,7 @@ export default function Home() {
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-7">
-              {!isRestaurantOrderable(selectedRestaurant) && <div className="mb-5 rounded-2xl border border-[#eadfce] bg-[#fff8d9] p-4"><p className="text-sm font-extrabold">Cerrado ahora · consulta la carta completa</p><p className="mt-1 text-sm text-[#68746a]">Elige una franja de apertura para programar tu pedido. No se enviará al dispatch antes de esa hora.</p><label className="mt-3 block text-sm font-bold">Programar pedido<select value={scheduledFor ?? ""} onChange={event => setScheduledFor(event.target.value || null)} className="mt-2 w-full rounded-xl border border-[#e5dbd0] bg-white px-3 py-3 text-sm font-bold"><option value="">Selecciona una franja</option>{nextOpeningSlots(selectedRestaurant).length ? nextOpeningSlots(selectedRestaurant).map(slot => <option key={slot.value} value={slot.value}>{slot.label}</option>) : <option value="" disabled>No hay franjas publicadas futuras</option>}</select></label>{!nextOpeningSlots(selectedRestaurant).length && <p className="mt-2 text-xs text-[#8a4b33]">El horario publicado no ofrece una franja futura reservable. No se inventan horas; el Partner debe actualizar su disponibilidad.</p>}</div>}
+              {!isRestaurantOrderable(selectedRestaurant) && <div className="mb-5 rounded-2xl border border-[#eadfce] bg-[#fff8d9] p-4"><p className="text-sm font-extrabold">Cerrado ahora · consulta la carta completa</p><p className="mt-1 text-sm text-[#68746a]">Elige una hora de entrega disponible según el horario publicado. El pedido no se enviará al dispatch antes de la hora seleccionada.</p><label className="mt-3 block text-sm font-bold">Programar entrega<select value={scheduledFor ?? ""} onChange={event => setScheduledFor(event.target.value || null)} className="mt-2 w-full rounded-xl border border-[#e5dbd0] bg-white px-3 py-3 text-sm font-bold"><option value="">Selecciona hora de entrega</option>{nextDeliverySlots(selectedRestaurant).length ? nextDeliverySlots(selectedRestaurant).map(slot => <option key={slot.value} value={slot.value}>{slot.label}</option>) : <option value="" disabled>No hay franjas publicadas futuras</option>}</select></label>{!nextDeliverySlots(selectedRestaurant).length && <p className="mt-2 text-xs text-[#8a4b33]">El horario publicado no ofrece una franja futura reservable. No se inventan horas; el Partner debe actualizar su disponibilidad.</p>}</div>}
               <div className="flex items-start justify-between gap-4">
                 {selectedRestaurant.tagline && (
                   <p className="max-w-2xl text-sm leading-relaxed text-[#647166] sm:text-base">

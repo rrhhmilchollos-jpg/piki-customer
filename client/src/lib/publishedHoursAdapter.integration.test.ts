@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mapPublicCataloguePayload } from "../../../server/publicCatalogAdapter";
-import { nextOpeningSlots, publishedClosingSoon, publishedHoursLabel } from "./publishedOpeningHours";
+import { nextDeliverySlots, nextOpeningSlots, publishedClosingSoon, publishedHoursLabel } from "./publishedOpeningHours";
 
 const madrid = "Europe/Madrid";
 const baseRegular = {
@@ -25,6 +25,38 @@ const deliveryProfile = (overrides: unknown, regular: unknown = baseRegular) => 
 });
 
 describe("API → adaptador → horario publicado", () => {
+  it("ofrece horas concretas de entrega cada 30 minutos con el horario publicado actual de Kazoku", () => {
+    const liveLikeKazoku = adapted({
+      openingHours: {
+        lunes: { morning: { open: "11:30", close: "16:30", closed: false }, evening: { open: "19:00", close: "00:00", closed: false }, closed: false },
+        martes: { morning: { open: "11:30", close: "16:30", closed: false }, evening: { open: "19:30", close: "00:00", closed: false }, closed: false },
+      },
+      timeZone: madrid,
+      regularHours: {
+        lunes: [{ open: "11:30", close: "16:30" }, { open: "19:00", close: "00:00", endsNextDay: true }],
+        martes: [{ open: "11:30", close: "16:30" }, { open: "19:30", close: "00:00", endsNextDay: true }],
+      },
+      hourOverrides: [],
+    }, { canOrder: false, isOpen: false, withinHours: false });
+    const now = new Date("2026-11-23T23:45:00.000Z"); // martes 00:45 Europe/Madrid
+    const slots = nextDeliverySlots(liveLikeKazoku, now, 4);
+    expect(slots.map((slot) => slot.value)).toEqual([
+      "2026-11-24T10:30:00.000Z",
+      "2026-11-24T11:00:00.000Z",
+      "2026-11-24T11:30:00.000Z",
+      "2026-11-24T12:00:00.000Z",
+    ]);
+    expect(slots.every((slot) => slot.label.includes("mar"))).toBe(true);
+  });
+
+  it("no ofrece horas pasadas, con menos de 30 minutos de margen ni en excepciones cerradas", () => {
+    const restaurant = adapted(deliveryProfile([{ date: "2026-11-22", closed: true, intervals: [] }]));
+    const now = new Date("2026-11-22T10:05:00.000Z");
+    const slots = nextDeliverySlots(restaurant, now, 1);
+    expect(slots[0]?.value).toBe("2026-11-23T11:00:00.000Z");
+    expect(Date.parse(slots[0].value) - now.getTime()).toBeGreaterThanOrEqual(30 * 60_000);
+  });
+
   it("no dice cerrado hoy durante el turno de ayer y conserva la cuenta atrás", () => {
     const restaurant = adapted(deliveryProfile([]));
     expect(publishedHoursLabel(restaurant, overnight)).toBe("Sin aperturas publicadas hoy");
