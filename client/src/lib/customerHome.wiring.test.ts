@@ -90,10 +90,14 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain("Tus restaurantes favoritos de Xàtiva y La Costera en tu puerta en 30 min");
   });
 
-  it("renders photographed, published dishes with a neutral heading and an add action", () => {
-    expect(homeSource).toContain('aria-labelledby="platos-descubrir-titulo"');
+  it("renders only published, photographed Kazoku Xàtiva dishes with a direct add action", () => {
+    expect(homeSource).toContain('aria-labelledby="kazoku-xativa-platos-titulo"');
+    expect(homeSource).toContain('candidate.name.trim().toLocaleLowerCase("es-ES") === "kazoku xàtiva"');
+    expect(homeSource).toContain('"kazoku-102", "kazoku-111", "kazoku-11", "kazoku-104", "kazoku-109", "kazoku-110"');
     expect(homeSource).toContain("item.image?.trim()");
-    expect(homeSource).toContain("Platos para descubrir");
+    expect(homeSource).toContain("Kazoku Xàtiva");
+    expect(homeSource).toContain("Sushi, arroz y tempura");
+    expect(homeSource).toContain("Ver carta");
     expect(homeSource).toContain("Añadir</button>");
     expect(homeSource).toContain("Envío {deliveryFee}");
     expect(homeSource).toContain("publishedDeliveryEstimate(restaurant)");

@@ -444,12 +444,21 @@ export default function Home() {
       return aCategory.localeCompare(bCategory, "es-ES") || a.name.localeCompare(b.name, "es-ES");
     });
   }, [restaurants]);
-  const featuredItems = useMemo(() => (orderedRestaurants || [])
-    .filter((restaurant) => restaurant.availabilityStatus === "available" && isRestaurantOrderable(restaurant))
-    .flatMap((restaurant) => restaurant.menu
-      .filter((item) => Boolean(item.image?.trim()) && isMenuItemOrderable(item))
-      .map((item) => ({ restaurant, item })))
-    .slice(0, 6), [orderedRestaurants]);
+  const featuredItems = useMemo(() => {
+    const restaurant = (publishedRestaurants || []).find((candidate) =>
+      candidate.name.trim().toLocaleLowerCase("es-ES") === "kazoku xàtiva"
+      && (candidate.locality || "").trim().toLocaleLowerCase("es-ES") === "xàtiva",
+    );
+    if (!restaurant || restaurant.availabilityStatus !== "available" || !isRestaurantOrderable(restaurant)) return [];
+
+    // Curated from Kazoku Xàtiva's live, published menu; never borrow another shop's photos or dishes.
+    const featuredIds = ["kazoku-102", "kazoku-111", "kazoku-11", "kazoku-104", "kazoku-109", "kazoku-110"];
+    const menuById = new Map(restaurant.menu.map((item) => [item.id, item]));
+    return featuredIds.flatMap((id) => {
+      const item = menuById.get(id);
+      return item && Boolean(item.image?.trim()) && isMenuItemOrderable(item) ? [{ restaurant, item }] : [];
+    });
+  }, [publishedRestaurants]);
   const checkoutMutation = trpc.order.checkout.useMutation({
     // Hook-level callbacks also run if per-call callbacks are detached on unmount.
     // Stop BEFORE the per-call success handler can open Stripe or tracking.
@@ -1002,10 +1011,10 @@ export default function Home() {
             ))}
           </div>
         </section>
-        {featuredItems.length > 0 && <section aria-labelledby="platos-descubrir-titulo" className="native-featured-dishes mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+        {featuredItems.length > 0 && <section aria-labelledby="kazoku-xativa-platos-titulo" className="native-featured-dishes mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
           <div className="mb-4 flex items-end justify-between gap-3">
-            <div><p className="text-xs font-extrabold uppercase tracking-[.16em] text-[#dc5c35]">Del catálogo publicado</p><h2 id="platos-descubrir-titulo" className="mt-1 font-display text-2xl font-semibold tracking-[-.04em] text-[#171715] sm:text-3xl">Platos para descubrir</h2></div>
-            <button type="button" onClick={() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })} className="shrink-0 text-xs font-extrabold text-[#314b39] underline underline-offset-4">Ver comercios</button>
+            <div><p className="text-xs font-extrabold uppercase tracking-[.16em] text-[#dc5c35]">Kazoku Xàtiva</p><h2 id="kazoku-xativa-platos-titulo" className="mt-1 font-display text-2xl font-semibold tracking-[-.04em] text-[#171715] sm:text-3xl">Sushi, arroz y tempura</h2></div>
+            <button type="button" onClick={() => { const restaurant = featuredItems[0]?.restaurant; if (restaurant) { setSelectedRestaurant(restaurant); setScheduledFor(null); } }} className="shrink-0 text-xs font-extrabold text-[#314b39] underline underline-offset-4">Ver carta</button>
           </div>
           <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-3">
             {featuredItems.map(({ restaurant, item }) => <article key={`${restaurant.id}:${item.id}`} className="w-[78vw] max-w-[280px] shrink-0 snap-start overflow-hidden rounded-2xl border border-[#eee4da] bg-white shadow-sm sm:w-auto sm:max-w-none">
