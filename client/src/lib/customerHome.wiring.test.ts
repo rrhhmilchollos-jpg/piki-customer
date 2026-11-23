@@ -11,29 +11,29 @@ function position(source: string, marker: string) {
 }
 
 describe("customer Home reference sections", () => {
-  it("renders the marketplace flow before the retained banners, how-to and acquisition sections", () => {
+  it("renders the marketplace flow before retained banners, how-to and footer", () => {
     const orderedSections = [
       '<section id="explorar"',
       '<section id="restaurantes"',
       "<SeasonBanner onExplore=",
       '<section id="como-pedir"',
-      '<section id="colabora-con-piki"',
       '<footer id="footer-piki"',
     ].map((marker) => position(homeSource, marker));
 
     expect(orderedSections).toEqual([...orderedSections].sort((a, b) => a - b));
   });
 
-  it("keeps independent how-to steps, partner/rider CTAs, existing routes and the expanded footer", () => {
+  it("keeps independent how-to steps and leaves professional links in the footer", () => {
     expect(homeSource).toContain("Pedir en PIKI es fácil");
     expect(homeSource).toContain("Elige tu dirección");
     expect(homeSource).toContain("Descubre y elige");
-    expect(homeSource).toContain('href="/partners"');
-    expect(homeSource).toContain("¿Tienes un restaurante? Hazte partner de PIKI");
-    expect(homeSource).toContain('href="/riders"');
-    expect(homeSource).toContain("¿Quieres repartir? Trabaja como rider con PIKI");
+    const footer = homeSource.slice(homeSource.indexOf('<footer id="footer-piki"'));
+    expect(footer).toContain('href="/partners"');
+    expect(footer).toContain('href="/riders"');
+    expect(homeSource).not.toContain('id="colabora-con-piki"');
+    expect(homeSource.indexOf('href="/partners"')).toBeGreaterThan(homeSource.indexOf('<footer id="footer-piki"'));
+    expect(homeSource.indexOf('href="/riders"')).toBeGreaterThan(homeSource.indexOf('<footer id="footer-piki"'));
     expect(homeSource).toContain('aria-label="Ayuda"');
-    expect(homeSource).toContain('aria-label="Trabajo y partners"');
     expect(homeSource).toContain('aria-label="Legal"');
   });
 
@@ -78,6 +78,25 @@ describe("customer Home reference sections", () => {
     expect(homeSource).not.toContain("Top ventas");
     expect(homeSource).not.toContain("{item.popular &&");
     expect(homeSource).not.toContain("Favorito local");
+  });
+
+  it("opens the storefront without a preset address and keeps GPS exploration separate from delivery confirmation", () => {
+    expect(homeSource).toContain('useState("");');
+    expect(homeSource).toContain('data-native-customer={nativeCustomer ? "true" : undefined}');
+    expect(homeSource).toContain('aria-label="Detectar mi ubicación para explorar"');
+    expect(homeSource).toContain("setBrowseMunicipality(resolved)");
+    expect(homeSource).toContain("no guarda ni confirma una dirección de entrega");
+    expect(homeSource).toContain('setAddressOpen(true); return;');
+    expect(homeSource).toContain("Tus restaurantes favoritos de Xàtiva y La Costera en tu puerta en 30 min");
+  });
+
+  it("renders photographed, published dishes with a neutral heading and an add action", () => {
+    expect(homeSource).toContain('aria-labelledby="platos-descubrir-titulo"');
+    expect(homeSource).toContain("item.image?.trim()");
+    expect(homeSource).toContain("Platos para descubrir");
+    expect(homeSource).toContain("Añadir</button>");
+    expect(homeSource).toContain("Envío {deliveryFee}");
+    expect(homeSource).toContain("publishedDeliveryEstimate(restaurant)");
   });
 
   it("offers the existing account flow from checkout while retaining its auth gate", () => {

@@ -92,7 +92,9 @@ describe('quote is the only checkout authority', () => {
     expect(home).toContain('{ ...quoteInput, address, deliveryLocation');
     expect(home.indexOf('if (!quoteReady || checkoutMutation.isPending')).toBeLessThan(home.indexOf('checkoutMutation.mutate('));
     expect(home).not.toContain('* 1.23');
-    expect(home).not.toContain('const deliveryFee =');
+    const submitOrderStart = home.indexOf('const submitOrder =');
+    const submitOrder = home.slice(submitOrderStart, home.indexOf('  return (', submitOrderStart));
+    expect(submitOrder).not.toContain('deliveryFee');
     expect(home).not.toContain('setCartRestaurant');
     expect(read('../components/CheckoutBreakdown.tsx')).not.toContain('fetch(');
     expect(read('../components/CheckoutBreakdown.tsx')).not.toContain('creditsCents');

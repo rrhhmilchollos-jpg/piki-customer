@@ -35,6 +35,10 @@ describe("published multi-locality catalogue browsing", () => {
     expect(catalogueBrowseFilter("Calle de prueba, Xàtiva", null)).toEqual({ locality: "Xàtiva" });
   });
 
+  it("keeps every published merchant visible before the customer chooses an address or locality", () => {
+    expect(filterCatalogue(catalogue, catalogueBrowseFilter("", null, null))).toEqual(catalogue);
+  });
+
   it("excludes a synthetic pending founder from partner lists without creating menu or coverage", () => {
     const mapped = mapPublicCataloguePayload({ restaurants: [catalogue[1]] }) ?? [];
     expect(mapped).toEqual([]);
