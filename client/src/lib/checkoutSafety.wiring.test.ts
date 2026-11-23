@@ -12,7 +12,7 @@ describe("customer checkout safety wiring (static regression)", () => {
     expect(submit.indexOf("if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled))")).toBeGreaterThan(-1);
     expect(submit.indexOf("if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled))")).toBeLessThan(submit.indexOf("checkoutMutation.mutate("));
     expect(home).toContain('COD_UNAVAILABLE_MESSAGE, Banknote, isCustomerCheckoutMethodEnabled("cash", cashPaymentsEnabled)');
-    expect(home).toContain("checkoutMutation.isPending || !isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled)");
+    expect(home).toContain("runCustomerCheckoutAction(quoteReady, () => { void refreshQuoteBeforeCheckout(); }, submitOrder)");
   });
   it("does not celebrate or claim receipt of payment on a success URL", () => {
     const start = home.indexOf('if (params.get("checkout") === "success"');
@@ -57,7 +57,7 @@ describe("customer checkout safety wiring (static regression)", () => {
     expect(home).toContain("Elegir método de pago");
     expect(home).toContain("Actualizar importe antes de pagar");
     expect(home).toContain("Actualizar cotización para continuar");
-    expect(home).toContain("disabled={!quoteReady || quoteQuery.isFetching || checkoutMutation.isPending");
+    expect(home).toContain("disabled={quoteQuery.isFetching || checkoutMutation.isPending || !basketValid || (quoteReady &&");
   });
   it("continues to checkout only after the refreshed quote is current and ready", () => {
     const refresh = home.slice(home.indexOf("const refreshQuoteBeforeCheckout = async"), home.indexOf("const submitOrder = () =>"));

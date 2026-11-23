@@ -118,6 +118,42 @@
   ],
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/seo-route/sitemap.xml/_"
+    },
+    {
+      "source": "/zonas",
+      "destination": "/api/seo-route/zonas/_"
+    },
+    {
+      "source": "/comida-a-domicilio/:slug",
+      "destination": "/api/seo-route/comida-a-domicilio/:slug"
+    },
+    {
+      "source": "/pizza-a-domicilio/:slug",
+      "destination": "/api/seo-route/pizza-a-domicilio/:slug"
+    },
+    {
+      "source": "/hamburguesas/:slug",
+      "destination": "/api/seo-route/hamburguesas/:slug"
+    },
+    {
+      "source": "/kebab-a-domicilio/:slug",
+      "destination": "/api/seo-route/kebab-a-domicilio/:slug"
+    },
+    {
+      "source": "/cocina/:category/:slug",
+      "destination": "/api/seo-route/cocina~:category/:slug"
+    },
+    {
+      "source": "/restaurante/:slug",
+      "destination": "/api/seo-route/restaurante/:slug"
+    },
+    {
+      "source": "/restaurantes/:slug",
+      "destination": "/api/seo-route/restaurantes/:slug"
+    },
+    {
       "source": "/piki-club",
       "destination": "/piki-club/index.html"
     },
@@ -176,14 +212,6 @@
     {
       "source": "/restaurantes-a-domicilio-xativa/",
       "destination": "/restaurantes-a-domicilio-xativa/index.html"
-    },
-    {
-      "source": "/restaurantes/:slug",
-      "destination": "/restaurantes/:slug/index.html"
-    },
-    {
-      "source": "/restaurantes/:slug/",
-      "destination": "/restaurantes/:slug/index.html"
     },
     {
       "source": "/hazte-partner-xativa",
@@ -293,12 +321,12 @@
   "redirects": [
     {
       "source": "/partners/",
-      "destination": "https://partner.pikidelivery.com",
+      "destination": "https://partners.pikidelivery.com",
       "permanent": true
     },
     {
       "source": "/partners",
-      "destination": "https://partner.pikidelivery.com",
+      "destination": "https://partners.pikidelivery.com",
       "permanent": true
     },
     {

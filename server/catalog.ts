@@ -57,6 +57,18 @@ export type OpeningHoursDay = OpeningHourSlot & {
   evening?: OpeningHourSlot;
 };
 
+export type OpeningHoursInterval = { open: string; close: string; endsNextDay?: boolean };
+export type OpeningHoursOverride = { date: string; endDate?: string; closed: boolean; intervals: OpeningHoursInterval[] };
+export type PartnerOpeningHours = {
+  openingHours?: Record<string, OpeningHoursDay>;
+  timeZone?: string;
+  regularHours?: Record<string, OpeningHoursInterval[]>;
+  hourOverrides?: OpeningHoursOverride[];
+  /** An upstream schedule contained unreadable data; derived signals must fail closed. */
+  hasInvalidOpeningHours?: boolean;
+  cashCardGuaranteeRequired?: boolean;
+};
+
 /** Public restaurant shape consumed by the customer catalogue API. */
 export type Restaurant = {
   id: string;
@@ -95,7 +107,7 @@ export type Restaurant = {
   address?: string;
   phone?: string;
   /** Partner hours are published by the central catalogue; Customer must not recreate them locally. */
-  partnerProfile?: { openingHours?: Record<string, OpeningHoursDay>; cashCardGuaranteeRequired?: boolean };
+  partnerProfile?: PartnerOpeningHours;
   /** Canonical operational availability published with the public catalogue. */
   isOpen?: boolean;
   withinHours?: boolean;

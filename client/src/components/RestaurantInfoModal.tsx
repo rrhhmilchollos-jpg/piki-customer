@@ -16,8 +16,23 @@ function openingHoursLabel(day: OpeningHoursDay) {
 }
 
 export function RestaurantInfoModal({ restaurant, onClose }: RestaurantInfoModalProps) {
-  const openingHours = restaurant.partnerProfile?.openingHours;
-  const openingEntries = openingHours ? Object.entries(openingHours) : [];
+  const profile = restaurant.partnerProfile;
+  const openingHours = profile?.openingHours;
+  const dayNames = [["lunes", "monday"], ["martes", "tuesday"], ["miércoles", "wednesday"], ["jueves", "thursday"], ["viernes", "friday"], ["sábado", "saturday"], ["domingo", "sunday"]] as const;
+  const normalizeDay = (value: string) => value.toLocaleLowerCase("es-ES").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const openingEntries = dayNames.flatMap(([label, english]) => {
+    const regularKey = Object.keys(profile?.regularHours || {}).find((key) => normalizeDay(key) === normalizeDay(label) || normalizeDay(key) === english);
+    const legacyKey = Object.keys(openingHours || {}).find((key) => {
+      const normalized = normalizeDay(key);
+      return normalized === normalizeDay(label) || normalized === english;
+    });
+    if (regularKey) {
+      const intervals = profile?.regularHours?.[regularKey] || [];
+      return [[label, intervals.length ? intervals.map((interval) => `${interval.open}–${interval.close}`).join(" · ") : "Cerrado"] as const];
+    }
+    const legacy = legacyKey ? openingHours?.[legacyKey] : undefined;
+    return legacy ? [[label, openingHoursLabel(legacy)] as const] : [];
+  });
   const orderable = isRestaurantOrderable(restaurant);
 
   return (
@@ -46,7 +61,9 @@ export function RestaurantInfoModal({ restaurant, onClose }: RestaurantInfoModal
           </div>
           <div className="mt-5 rounded-2xl border border-[#e9dfd5] bg-white p-4">
             <h3 className="font-extrabold text-[#263229]">Horario de apertura</h3>
-            {openingEntries.length ? <div className="mt-3 space-y-2">{openingEntries.map(([day, value]) => <div key={day} className="flex justify-between gap-4 text-sm"><span className="capitalize text-[#68746a]">{day}</span><span className="font-bold text-[#263229]">{openingHoursLabel(value)}</span></div>)}</div> : <p className="mt-2 text-sm leading-relaxed text-[#68746a]">Sin horario publicado. No confirma apertura ni disponibilidad.</p>}
+            {profile?.hasInvalidOpeningHours ? <p className="mt-2 text-sm leading-relaxed text-[#68746a]">Horario no disponible: los datos publicados están incompletos o son ilegibles.</p> : openingEntries.length ? <div className="mt-3 space-y-2">{openingEntries.map(([day, value]) => <div key={day} className="flex justify-between gap-4 text-sm"><span className="capitalize text-[#68746a]">{day}</span><span className="font-bold text-[#263229]">{value}</span></div>)}</div> : <p className="mt-2 text-sm leading-relaxed text-[#68746a]">Horario no publicado. No confirma apertura ni disponibilidad.</p>}
+            {profile?.timeZone && <p className="mt-3 text-xs text-[#68746a]">Zona horaria del comercio: {profile.timeZone}</p>}
+            {!profile?.hasInvalidOpeningHours && profile?.hourOverrides?.length ? <div className="mt-4 border-t border-[#eee8dd] pt-3"><p className="text-xs font-extrabold uppercase tracking-wide text-[#68746a]">Excepciones publicadas</p><div className="mt-2 space-y-1.5">{profile.hourOverrides.map((override) => <p key={`${override.date}-${override.endDate || ""}`} className="text-sm text-[#263229]">{override.date}{override.endDate && override.endDate !== override.date ? ` – ${override.endDate}` : ""}: {override.closed ? "Cerrado" : override.intervals.map((interval) => `${interval.open}–${interval.close}`).join(" · ") || "Sin franjas"}</p>)}</div></div> : null}
           </div>
         </div>
         <footer className="border-t border-[#ece2d8] bg-[#FFFDF5] p-5 sm:p-7"><button onClick={onClose} className="w-full rounded-xl bg-[#171715] py-3.5 text-sm font-extrabold text-white">{orderable ? "Volver a la carta" : "Volver al catálogo"}</button></footer>

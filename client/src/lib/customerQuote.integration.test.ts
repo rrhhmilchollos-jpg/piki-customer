@@ -5,8 +5,9 @@ import ts from "typescript";
 import { z } from "zod";
 import { checkoutMatchesQuote, quoteReadyForCheckout, validCanonicalQuote } from "../../../shared/customerQuote";
 import { customerQuoteExpectationSchema } from "../../../shared/customerQuoteInput";
-import { checkoutResponseAction, hasPersistedCustomerOrderId, isCustomerCheckoutMethodEnabled } from "./checkoutSafety";
+import { checkoutResponseAction, hasPersistedCustomerOrderId, isCustomerCheckoutMethodEnabled, runCustomerCheckoutAction } from "./checkoutSafety";
 import { customerOrderPayment } from "./customerOrderTracking";
+import { isRestaurantOrderable } from "../../../shared/catalogAvailability";
 import { basketSubtotalCents, addBasketItem, emptyBasket } from "./customerBasket";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
@@ -47,12 +48,12 @@ function homeHarness(quote = apiQuote(), options: { authenticated?: boolean; cur
   let callbacks: any;
   const toast = Object.assign(vi.fn(), { error: effects.errors, success: effects.success });
   const context = {
-    paymentMethod: options.method ?? "stripe", cashPaymentsEnabled: options.cashEnabled ?? false, cashWithoutCardAvailable: options.cashWithoutCardAvailable ?? false, allowedPaymentMethods: options.allowed ?? ["stripe", "bizum", "cash"], isCustomerCheckoutMethodEnabled, COD_UNAVAILABLE_MESSAGE: "cash blocked", cartRestaurant: { id: "r", name: "R" }, cart: input.items,
+    paymentMethod: options.method ?? "stripe", cashPaymentsEnabled: options.cashEnabled ?? false, cashWithoutCardAvailable: options.cashWithoutCardAvailable ?? false, allowedPaymentMethods: options.allowed ?? ["stripe", "bizum", "cash"], isCustomerCheckoutMethodEnabled, isRestaurantOrderable, scheduledFor: null, COD_UNAVAILABLE_MESSAGE: "cash blocked", cartRestaurant: { id: "r", name: "R" }, cart: input.items,
     quoteReady: options.ready ?? true, checkoutMutation: { isPending: false, mutate: vi.fn((p, c) => { payload = p; callbacks = c; }) },
     quoteReadyForCheckout, quoteQuery: { data: quote, isCurrent: () => current, isFetching: false, isError: false, dataUpdatedAt: Date.now(), refetch: effects.refetch },
     subtotalCents: 1000, deliveryLocation: input.deliveryLocation, basketValid: true, catalogUpdatedAt: 1, quoteMessage: "recotiza", isAuthenticated: options.authenticated ?? true,
     toast, window: { location: { origin: "https://example.test", assign: effects.assign }, open: effects.open, dispatchEvent: vi.fn() }, CustomEvent: class {},
-    setAddressOpen: vi.fn(), validCanonicalQuote, quoteInput: input, address: "Calle test 1", deliveryNote: "", total: quote.totalCents / 100,
+    setAddressOpen: vi.fn(), validCanonicalQuote, quoteInput: input, address: "Calle test 1", deliveryNote: "", recipientName: "Destinatario QA", recipientPhone: "+34 600 000 000", total: quote.totalCents / 100,
     checkoutMatchesQuote, checkoutResponseAction, setCheckoutOpen: effects.checkout, setTracking: effects.tracking, setBasket: effects.basket,
     hasPersistedCustomerOrderId, customerOrderPayment, emptyBasket, setDeliveryNote: vi.fn(), checkoutJingle: { beginPendingFromGesture: effects.jingle },
   };
@@ -93,6 +94,8 @@ describe("API quote -> real Home submit/callback (AST, mocks; not DOM/E2E)", () 
     expect(h.payload.expectation).toBe(quote.expectation);
     expect(h.payload.items).toBe(h.input.items);
     expect(h.payload.deliveryLocation).toBe(h.input.deliveryLocation);
+    expect(h.payload.recipientName).toBe("Destinatario QA");
+    expect(h.payload.recipientPhone).toBe("+34 600 000 000");
     expect(h.payload.paymentMethod).toBe("stripe");
     expect(h.payload.total).toBe(quote.totalCents / 100);
     h.callbacks.onSuccess({ orderId: "mock-order", checkoutUrl: "https://checkout.stripe.com/c/pay/mock", totalCents: quote.totalCents, creditAppliedCents: quote.creditAppliedCents });
@@ -183,7 +186,38 @@ describe("strict integer net/expectation/currency contract", () => {
   it("shows API net and positive confirmed credit only", () => {
     const html = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: apiQuote(300), subtotalCents: 1000, ready: true, message: "" }));
     expect(html).toContain("Crédito aplicado por PIKI"); expect(html).toContain("10,49"); expect(html).toContain("3,00");
+    const zeroServiceQuote = { ...apiQuote(300), serviceFeeCents: 0, totalCents: 999 };
+    const zeroServiceHtml = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: zeroServiceQuote, subtotalCents: 1000, ready: true, message: "" }));
+    expect(zeroServiceHtml).toContain("Tasa de servicio: 0,00"); expect(zeroServiceHtml).toContain("tasa de servicio 0 €");
     const pending = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: apiQuote(300), subtotalCents: 1000, ready: false, message: "Pendiente" }));
     expect(pending).not.toContain("Crédito aplicado"); expect(pending).toContain("Pendiente");
+  });
+  it("labels only the confirmed promotional amount, without assuming its components", () => {
+    const quote = { ...apiQuote(), promoDiscountCents: 500 };
+    const ready = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote, subtotalCents: 1000, ready: true, message: "" }));
+    const pending = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote, subtotalCents: 1000, ready: false, message: "Pendiente" }));
+    expect(ready).toContain("Descuento promocional");
+    expect(ready).toContain("5,00");
+    expect(ready).not.toContain("envío gratis");
+    expect(pending).not.toContain("Descuento promocional");
+  });
+});
+
+
+describe("primary checkout button action", () => {
+  it("refreshes a stale or missing quote instead of submitting an order", () => {
+    const refreshQuote = vi.fn();
+    const submitOrder = vi.fn();
+    expect(runCustomerCheckoutAction(false, refreshQuote, submitOrder)).toBe("refresh_quote");
+    expect(refreshQuote).toHaveBeenCalledOnce();
+    expect(submitOrder).not.toHaveBeenCalled();
+  });
+
+  it("submits only after the quote is ready", () => {
+    const refreshQuote = vi.fn();
+    const submitOrder = vi.fn();
+    expect(runCustomerCheckoutAction(true, refreshQuote, submitOrder)).toBe("submit_order");
+    expect(submitOrder).toHaveBeenCalledOnce();
+    expect(refreshQuote).not.toHaveBeenCalled();
   });
 });

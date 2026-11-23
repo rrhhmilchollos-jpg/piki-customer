@@ -83,7 +83,7 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
     expect(source).toContain('data-home-hero');
     expect(source).toContain('aria-label="Cómo pedir en PIKI"');
     expect(source).toContain('launchPromotion.title');
-    expect(source).toContain('Copiar {launchPromotion.code}');
+    expect(source).toContain('<PromotionCopy code={launchPromotion.code} />');
     expect(source).not.toContain('PIKI5');
     expect(promotionsSource).toContain('code: "BIENVENIDA"');
     expect(promotionsSource).toContain('2026-11-22T00:00:00+01:00');
@@ -91,6 +91,19 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
     expect(promotionsSource).toContain('5 € de descuento en tu primer pedido');
     expect(source).not.toContain('El mejor bocado');
     expect(source).toContain('Comercios que te lo acercan');
+    expect(source).not.toContain('aria-label="Partners PIKI y fichas del catálogo"');
+    expect(source).not.toContain('Fichas publicadas en esta localidad');
+    expect(source).not.toContain('Llévate la ruta navideña de PIKI');
+    expect(source).not.toContain('Catálogo por localidad');
+    expect(source).not.toContain('¿Dónde te llevamos tu pedido?');
+    expect(source).not.toContain('aria-label="Elegir dirección de entrega"');
+    expect(source).not.toContain('InstallAppBanner');
+    const homeAddressSurface = source.slice(source.indexOf('data-home-campaign-ribbon'), source.indexOf('<main>'));
+    const hero = source.slice(source.indexOf('<section data-home-hero'), source.indexOf('<section id="explorar"'));
+    expect(homeAddressSurface).not.toContain('openAddressDialog');
+    expect(hero).not.toContain('openAddressDialog');
+    expect(hero).not.toContain('Buscar');
+    expect(source).toContain('openAddressDialog();');
     expect(source).not.toContain('"¡Lo tenemos!"');
     expect(source).not.toContain('detail.stage || "confirmed"');
   });

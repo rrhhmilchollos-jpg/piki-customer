@@ -13,26 +13,25 @@ function copy(source, destination) {
   fs.copyFileSync(source, destination);
 }
 
+function assertMeta(html, attribute, key, expected) {
+  const tags = [...html.matchAll(new RegExp(`<meta\\s+${attribute}="${key}"\\s+content="([^"]*)"\\s*\\/?>`, "gi"))];
+  assert.equal(tags.length, 1, `expected exactly one ${key} tag`);
+  assert.equal(tags[0][1], expected, `unexpected ${key} content`);
+}
+
 try {
   copy(path.join(projectRoot, "shared", "blog-posts.json"), path.join(fixture, "shared", "blog-posts.json"));
   copy(path.join(projectRoot, "client", "index.html"), path.join(fixture, "dist", "public", "index.html"));
-  copy(path.join(projectRoot, "scripts", "seo-restaurants.mjs"), path.join(fixture, "scripts", "seo-restaurants.mjs"));
-  copy(path.join(projectRoot, "scripts", "fixtures", "seo-catalog.json"), path.join(fixture, "scripts", "fixtures", "seo-catalog.json"));
-  const catalogFile = path.join(fixture, "scripts", "fixtures", "seo-catalog.json");
-  const catalog = JSON.parse(fs.readFileSync(catalogFile, "utf8"));
-  const valid = catalog.restaurants[0];
-  const excluded = [
-    { listingType: "local_directory" }, { listingType: null }, { listingType: "unknown" },
-    { isActive: false }, { onboardingStatus: "pending_review" }, { onboardingStatus: "draft" },
-    { onboardingStatus: "suspended" }, { onboardingStatus: undefined }, { availabilityStatus: "coming_soon" },
-    { menu: [] }, { internalDemo: true }, { fulfillmentMode: "assisted_purchase" }, { canOrder: false },
-  ].map((fields, index) => ({ ...valid, slug: `excluded-${index}-xativa`, name: `Excluded ${index}`, ...fields }));
-  catalog.restaurants.push(...excluded, { ...valid, slug: "legacy-xativa", name: "Legacy operativo", listingType: "restaurant" });
-  fs.writeFileSync(catalogFile, JSON.stringify(catalog));
+  // Simulate output left by earlier phases/builds; work only in this fixture.
+  fs.writeFileSync(path.join(fixture, "dist", "public", "sitemap.xml"), "stale");
+  fs.mkdirSync(path.join(fixture, "dist", "public", "comida-a-domicilio-xativa"), { recursive: true });
+  fs.writeFileSync(path.join(fixture, "dist", "public", "comida-a-domicilio-xativa", "index.html"), "stale");
+  fs.mkdirSync(path.join(fixture, "dist", "public", "restaurantes", "old"), { recursive: true });
+  fs.writeFileSync(path.join(fixture, "dist", "public", "restaurantes", "old", "index.html"), "stale");
 
   execFileSync(process.execPath, [path.join(projectRoot, "scripts", "generate-seo-static.mjs")], {
     cwd: fixture,
-    env: { ...process.env, PIKI_SEO_ROOT: fixture, PIKI_SEO_NOW: "2026-10-10T00:00:00.000Z", PIKI_SEO_CATALOG_FILE: "scripts/fixtures/seo-catalog.json" },
+    env: { ...process.env, PIKI_SEO_ROOT: fixture, PIKI_SEO_NOW: "2026-10-10T00:00:00.000Z" },
     stdio: "pipe",
   });
 
@@ -40,11 +39,8 @@ try {
   const index = read("noticias/index.html");
   const article = read("noticias/solicitudes-riders-partners-unete/index.html");
   const guide = read("noticias/comprobar-cobertura-xativa/index.html");
-  const sitemap = read("sitemap.xml");
   const newsSitemap = read("news-sitemap.xml");
   const rss = read("noticias/rss.xml");
-  const restaurantDirectory = read("restaurantes-a-domicilio-xativa/index.html");
-  const restaurant = read("restaurantes/casa-piki-xativa/index.html");
   const home = read("index.html");
   const join = read("unete/index.html");
   const coverage = read("cobertura/index.html");
@@ -62,25 +58,31 @@ try {
   assert.match(article, /href="\/unete#partners"/);
   assert.match(article, /no crea un contrato ni activa pedidos o reparto/);
   assert.match(guide, /Cómo comprobar la cobertura de PIKI en Xàtiva/);
-  assert.match(sitemap, /https:\/\/pikidelivery\.com\/noticias\/comprobar-cobertura-xativa/);
-  assert.match(sitemap, /https:\/\/pikidelivery\.com\/noticias\/politica-editorial/);
-  assert.match(sitemap, /https:\/\/pikidelivery\.com\/restaurantes\/casa-piki-xativa/);
-  assert.doesNotMatch(sitemap, /proximamente-xativa/);
-  assert.doesNotMatch(sitemap, /comida-a-domicilio-canals/);
-  assert.doesNotMatch(sitemap, /comida-a-domicilio-alberic/);
-  assert.doesNotMatch(sitemap, /hazte-partner-onteniente/);
-  assert.match(restaurantDirectory, /Restaurantes a domicilio en Xàtiva/);
-  assert.match(restaurantDirectory, /Casa PIKI Xàtiva/);
-  assert.match(restaurant, /<h1>Casa PIKI Xàtiva<\/h1>/);
-  assert.match(restaurant, /"@type":"Restaurant"/);
-  assert.match(restaurant, /Carrer de la Plaça, 12/);
-  assert.match(sitemap, /restaurantes\/legacy-xativa/);
-  assert.match(restaurantDirectory, /Legacy operativo/);
-  for (const row of excluded) {
-    assert.doesNotMatch(sitemap, new RegExp(row.slug));
-    assert.doesNotMatch(restaurantDirectory, new RegExp(row.name));
-    assert.doesNotMatch(home, new RegExp(row.name));
-    assert.equal(fs.existsSync(path.join(fixture, "dist", "public", "restaurantes", row.slug)), false);
+  const historical = [
+    ["comida-a-domicilio-xativa", "Comida a domicilio en Xàtiva"],
+    ["restaurantes-a-domicilio-xativa", "Restaurantes a domicilio en Xàtiva"],
+    ["pizza-a-domicilio-xativa", "Pizza para llevar y a domicilio en Xàtiva"],
+    ["hamburguesas-a-domicilio-xativa", "Hamburguesas a domicilio en Xàtiva"],
+    ["sushi-a-domicilio-xativa", "Sushi a domicilio en Xàtiva"],
+    ["kebab-a-domicilio-xativa", "Kebab a domicilio en Xàtiva"],
+    ["comida-china-a-domicilio-xativa", "Comida china a domicilio en Xàtiva"],
+  ];
+  for (const [slug, heading] of historical) {
+    const html = read(`${slug}/index.html`);
+    assert.ok(html.includes(`<h1>${heading}</h1>`), `${slug} preserves its intent and useful content`);
+    assert.ok(html.includes(`<link rel="canonical" href="https://pikidelivery.com/${slug}">`));
+    assert.match(html, /<meta name="robots" content="index,follow/);
+    assert.doesNotMatch(html, /<meta name="robots" content="noindex/);
+    assert.doesNotMatch(html, /Ahora mismo no hay fichas individuales/);
+  }
+  for (const slug of ["pizza", "hamburguesas", "sushi", "kebab", "comida-china"]) {
+    const html = read(`${slug}-a-domicilio-xativa/index.html`);
+    assert.match(html, /Esta página no garantiza que haya comercios o productos disponibles/);
+    assert.match(html, /Consultar si hay/);
+  }
+  assert.match(read("restaurantes-a-domicilio-xativa/index.html"), /<a href="\/zonas">Explorar localidades y fichas<\/a>/);
+  for (const forbidden of ["sitemap.xml", "restaurantes"]) {
+    assert.equal(fs.existsSync(path.join(fixture, "dist", "public", forbidden)), false, `${forbidden} must not shadow serverless routes`);
   }
   assert.match(rss, /<title>Noticias PIKI<\/title>/);
   assert.match(rss, /Equipo PIKI/);
@@ -89,12 +91,52 @@ try {
   assert.doesNotMatch(newsSitemap, /actualizacion-web-y-nativa/);
   assert.equal((newsSitemap.match(/<news:news>/g) || []).length, 1);
   assert.match(home, /marketplace de comida a domicilio activo en La Costera/i);
+  assert.equal(home, fs.readFileSync(path.join(projectRoot, "client", "index.html"), "utf8"), "the SEO generator must not modify the home template");
   assert.doesNotMatch(home, /"@type": "GeoCircle"/);
   assert.doesNotMatch(home, /"name": "Canals"/);
   assert.match(join, /<link rel="canonical" href="https:\/\/pikidelivery\.com\/unete" \/>/);
+  const joinTitle = "Únete a PIKI | Solicitudes de partners y riders en España";
+  const joinDescription = "Partners, restaurantes, comercios y personas interesadas en repartir desde España pueden enviar una solicitud inicial a PIKI.";
+  const joinImage = "https://pikidelivery.com/piki-mascot.png";
+  const joinImageAlt = "La mascota de PIKI en una moto amarilla de reparto";
+  assert.match(join, /<title>Únete a PIKI \| Solicitudes de partners y riders en España<\/title>/);
+  assertMeta(join, "name", "description", joinDescription);
+  assertMeta(join, "property", "og:type", "website");
+  assertMeta(join, "property", "og:title", joinTitle);
+  assertMeta(join, "property", "og:description", joinDescription);
+  assertMeta(join, "property", "og:url", "https://pikidelivery.com/unete");
+  assertMeta(join, "property", "og:image", joinImage);
+  assertMeta(join, "property", "og:image:alt", joinImageAlt);
+  assertMeta(join, "name", "twitter:card", "summary_large_image");
+  assertMeta(join, "name", "twitter:title", joinTitle);
+  assertMeta(join, "name", "twitter:description", joinDescription);
+  assertMeta(join, "name", "twitter:image", joinImage);
+  assertMeta(join, "name", "twitter:image:alt", joinImageAlt);
   assert.match(join, /<h1>Solicitudes de partners y riders en España<\/h1>/);
   assert.match(join, /La captación de solicitudes desde España no anuncia reparto nacional/);
   assert.match(coverage, /operación actual en La Costera/);
+  assert.match(coverage, /href="\/zonas"/);
+  assertMeta(coverage, "property", "og:title", "Cobertura de PIKI Delivery en La Costera | Comprueba tu dirección");
+  assertMeta(coverage, "property", "og:url", "https://pikidelivery.com/cobertura");
+  assertMeta(coverage, "property", "og:image", "https://pikidelivery.com/piki-hero.webp");
+  assertMeta(coverage, "name", "twitter:title", "Cobertura de PIKI Delivery en La Costera | Comprueba tu dirección");
+  for (const slug of [...historical.map(([slug]) => slug), "comida-para-recoger-xativa", "trabajo-rider-xativa", "hazte-partner-xativa", "cobertura"]) {
+    const html = read(`${slug}/index.html`);
+    const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
+    const description = html.match(/<meta name="description" content="([^"]*)"\s*\/?>/)?.[1];
+    assert.ok(title && description, `${slug} must have a title and description`);
+    assertMeta(html, "property", "og:title", title);
+    assertMeta(html, "property", "og:description", description);
+    assertMeta(html, "property", "og:url", `https://pikidelivery.com/${slug}`);
+    assertMeta(html, "property", "og:image", "https://pikidelivery.com/piki-hero.webp");
+    assertMeta(html, "name", "twitter:title", title);
+    assertMeta(html, "name", "twitter:description", description);
+  }
+  const socialTags = (html) => [...html.matchAll(/<meta\s+(?:name|property)="(?:og|twitter):[^"]*"[^>]*>/gi)].map(([tag]) => tag);
+  for (const slug of ["riders", "partners", "admin", "piki-club"]) {
+    assert.deepEqual(socialTags(read(`${slug}/index.html`)), socialTags(home), `${slug} social metadata must remain unchanged`);
+  }
+  assert.match(read("robots.txt"), /Sitemap: https:\/\/pikidelivery\.com\/sitemap\.xml/);
 
   console.log("SEO static generator checks passed.");
 } finally {

@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { loadIndexableRestaurants, RESTAURANT_DIRECTORY_PATH } from "./seo-restaurants.mjs";
+import { RESTAURANT_DIRECTORY_PATH } from "./seo-restaurants.mjs";
 
 const root = process.env.PIKI_SEO_ROOT || process.cwd();
 const dist = path.join(root, "dist", "public");
@@ -9,7 +9,9 @@ const origin = "https://pikidelivery.com";
 const buildNow = new Date(process.env.PIKI_SEO_NOW || Date.now());
 const lastmod = buildNow.toISOString().slice(0, 10);
 const blog = JSON.parse(fs.readFileSync(path.join(root, "shared", "blog-posts.json"), "utf8"));
-const indexableRestaurants = await loadIndexableRestaurants({ root });
+// Restaurant and locality pages are rendered from the public catalogue at
+// request time. A Vercel build must not depend on catalogue availability.
+const indexableRestaurants = [];
 
 const pages = [
   {
@@ -45,12 +47,12 @@ const pages = [
   {
     path: "/restaurantes-a-domicilio-xativa",
     title: "Restaurantes a domicilio en Xàtiva | PIKI Delivery",
-    description: "Consulta las fichas públicas de restaurantes operativos en Xàtiva y comprueba la disponibilidad para tu dirección con PIKI Delivery.",
+    description: "Explora información sobre restaurantes a domicilio en Xàtiva y comprueba la disponibilidad para tu dirección con PIKI Delivery.",
     heading: "Restaurantes a domicilio en Xàtiva",
     eyebrow: "PIKI Delivery · Xàtiva",
-    lead: "Explora las fichas públicas de los restaurantes operativos que PIKI puede mostrar en Xàtiva. La disponibilidad final se confirma siempre para tu dirección.",
+    lead: "Explora información sobre restaurantes en Xàtiva. Consulta las fichas publicadas y comprueba si hay opciones disponibles para tu dirección en PIKI.",
     sections: [
-      ["Fichas de restaurantes", "Cada ficha enlaza a una página propia con la información pública que PIKI tiene disponible para ese comercio. No se crean URLs para locales próximos o no operativos."],
+      ["Fichas de restaurantes", "Las fichas publicadas muestran la información disponible de cada comercio. Su presencia no garantiza apertura ni reparto; explora las fichas desde Localidades y restaurantes."],
       ["Disponibilidad por dirección", "La carta, los precios, la cobertura y el tiempo estimado dependen de la dirección y del momento. Antes de confirmar, revisa siempre la información del checkout."],
       ["¿Tienes un negocio?", "Si quieres valorar una colaboración, PIKI recibe solicitudes de restaurantes y comercios desde la página de partners."],
     ],
@@ -62,73 +64,73 @@ const pages = [
     description: "Consulta pizza para llevar y a domicilio en Xàtiva con PIKI Delivery y comprueba la disponibilidad para tu dirección.",
     heading: "Pizza para llevar y a domicilio en Xàtiva",
     eyebrow: "Pizza a domicilio · Xàtiva",
-    lead: "Consulta las opciones de pizza que PIKI muestra para tu dirección y revisa horarios, carta, precios y condiciones antes de pedir.",
+    lead: "Comprueba si PIKI muestra opciones de pizza para tu dirección y revisa horarios, carta, precios y condiciones antes de pedir.",
     sections: [
-      ["Pizzerías locales activas", "Consulta las fichas públicas de restaurantes operativos en Xàtiva, sus categorías y la información de carta que PIKI tiene disponible."],
+      ["Consultar pizzerías en Xàtiva", "Si hay fichas públicas de pizzerías, consulta sus categorías y la información de carta que PIKI tenga disponible."],
       ["Pizza a domicilio en el Casco Urbano", "Introduce tu calle y número para comprobar qué pizzerías, horarios y opciones de entrega aparecen disponibles dentro de la geocerca activa."],
       ["Pizza para llevar", "La recogida depende de cada partner. Confirma en la ficha y en el checkout que el restaurante ofrece esa modalidad antes de desplazarte."],
     ],
-    cta: ["Ver opciones de pizza disponibles", "/"],
+    cta: ["Consultar si hay pizza disponible", "/"],
     faqs: [["¿Hay pizza a domicilio en Xàtiva?", "La disponibilidad se comprueba introduciendo la dirección completa; depende de los restaurantes y riders activos."], ["¿Puedo pedir pizza para llevar?", "Sí, cuando el restaurante ofrece recogida. Revisa la modalidad, horarios y condiciones de la ficha."], ["¿Dónde veo el precio final?", "El checkout muestra carta, total, tarifa de 2,99 € cuando aplica y condiciones antes de confirmar."]],
   },
   {
     path: "/hamburguesas-a-domicilio-xativa",
     title: "Hamburguesas a domicilio en Xàtiva | PIKI Delivery",
-    description: "Pide hamburguesas a domicilio en Xàtiva con PIKI. Consulta hamburgueserías locales, precios y disponibilidad para tu dirección en La Costera.",
+    description: "Consulta opciones de hamburguesas a domicilio en Xàtiva y comprueba si hay oferta disponible para tu dirección en PIKI.",
     heading: "Hamburguesas a domicilio en Xàtiva",
     eyebrow: "Hamburguesas · Xàtiva",
-    lead: "Consulta las hamburgueserías que PIKI muestra para tu dirección en Xàtiva y revisa carta, precios y horarios antes de confirmar el pedido.",
+    lead: "Comprueba si PIKI muestra hamburgueserías para tu dirección en Xàtiva y revisa carta, precios y horarios antes de confirmar el pedido.",
     sections: [
       ["Hamburgueserías de Xàtiva", "Consulta las fichas públicas de los establecimientos operativos, sus categorías y la información de carta disponible en PIKI."],
       ["Entrega en el Casco Urbano", "Introduce tu calle y número para comprobar qué locales reparten en tu zona dentro de la geocerca activa de Xàtiva."],
       ["Precio y condiciones", "La carta, el importe del pedido y la tarifa de envío de 2,99 € se muestran en el checkout antes de confirmar."],
     ],
-    cta: ["Ver hamburguesas disponibles", "/"],
-    faqs: [["¿Hay hamburguesas a domicilio en Xàtiva?", "Sí, siempre que haya hamburgueserías activas y cobertura para tu dirección en ese momento."], ["¿Cuánto tarda el reparto?", "El tiempo estimado aparece en la ficha y el checkout según local, horario y riders disponibles."], ["¿Puedo pedir para recoger?", "Depende de cada establecimiento; se indica en su ficha cuando ofrece recogida."]],
+    cta: ["Consultar si hay hamburguesas disponibles", "/"],
+    faqs: [["¿Hay hamburguesas a domicilio en Xàtiva?", "Depende de que haya hamburgueserías activas y cobertura para tu dirección en ese momento."], ["¿Cuánto tarda el reparto?", "El tiempo estimado aparece en la ficha y el checkout según local, horario y riders disponibles."], ["¿Puedo pedir para recoger?", "Depende de cada establecimiento; se indica en su ficha cuando ofrece recogida."]],
   },
   {
     path: "/sushi-a-domicilio-xativa",
     title: "Sushi a domicilio en Xàtiva | PIKI Delivery",
-    description: "Pide sushi a domicilio en Xàtiva con PIKI. Consulta restaurantes japoneses disponibles, horarios y reparto en La Costera.",
+    description: "Consulta opciones de sushi a domicilio en Xàtiva y comprueba si hay oferta disponible para tu dirección en PIKI.",
     heading: "Sushi a domicilio en Xàtiva",
     eyebrow: "Sushi · Xàtiva",
-    lead: "Consulta los restaurantes de sushi que PIKI muestra para tu dirección y comprueba horarios, carta y condiciones de entrega.",
+    lead: "Comprueba si PIKI muestra restaurantes de sushi para tu dirección y consulta horarios, carta y condiciones de entrega.",
     sections: [
-      ["Restaurantes japoneses activos", "Revisa las fichas públicas de los locales operativos y la información de carta que PIKI tiene publicada."],
+      ["Consultar restaurantes japoneses", "Si hay fichas públicas disponibles, revisa la información de carta que PIKI tenga publicada."],
       ["Reparto en Xàtiva", "La cobertura se confirma con la dirección completa. El reparto se limita al Casco Urbano en la fase actual."],
       ["Pedido y pago", "El importe, la tarifa de envío cuando aplica y las condiciones se detallan antes de confirmar el pedido."],
     ],
-    cta: ["Ver sushi disponible", "/"],
+    cta: ["Consultar si hay sushi disponible", "/"],
     faqs: [["¿Hay sushi a domicilio en Xàtiva?", "Depende de los restaurantes activos y de la cobertura para tu dirección en el momento del pedido."], ["¿El sushi llega en frío?", "Cada restaurante indica sus condiciones de preparación y transporte en su ficha."], ["¿Puedo programar el pedido?", "La disponibilidad de programación depende de cada establecimiento y se muestra en el checkout."]],
   },
   {
     path: "/kebab-a-domicilio-xativa",
     title: "Kebab a domicilio en Xàtiva | PIKI Delivery",
-    description: "Pide kebab a domicilio en Xàtiva con PIKI. Consulta locales abiertos, precios y reparto en tu zona de La Costera.",
+    description: "Consulta opciones de kebab a domicilio en Xàtiva y comprueba si hay oferta disponible para tu dirección en PIKI.",
     heading: "Kebab a domicilio en Xàtiva",
     eyebrow: "Kebab · Xàtiva",
-    lead: "Consulta los locales de kebab que PIKI muestra para tu dirección y revisa horarios, precios y condiciones de reparto.",
+    lead: "Comprueba si PIKI muestra locales de kebab para tu dirección y revisa horarios, precios y condiciones de reparto.",
     sections: [
-      ["Locales disponibles", "Consulta las fichas públicas de los establecimientos operativos y su información de carta y horarios."],
+      ["Consultar locales de kebab", "Si hay fichas públicas disponibles, consulta la información de carta y horarios de cada establecimiento."],
       ["Cobertura por dirección", "Introduce la dirección completa para comprobar si tu calle entra dentro de la zona de reparto activa."],
       ["Importe final", "El checkout detalla productos, total y tarifa de envío de 2,99 € cuando corresponde."],
     ],
-    cta: ["Ver kebab disponible", "/"],
-    faqs: [["¿Hay kebab a domicilio en Xàtiva?", "Sí, cuando hay locales activos y tu dirección tiene cobertura en ese momento."], ["¿A qué hora reparten?", "Cada local publica sus horarios; el checkout muestra los que están activos para tu pedido."], ["¿Hay pedido mínimo?", "El mínimo lo fija cada establecimiento y se indica antes de confirmar."]],
+    cta: ["Consultar si hay kebab disponible", "/"],
+    faqs: [["¿Hay kebab a domicilio en Xàtiva?", "Depende de que haya locales activos y cobertura para tu dirección en ese momento."], ["¿A qué hora reparten?", "Cada local publica sus horarios; el checkout muestra los que están activos para tu pedido."], ["¿Hay pedido mínimo?", "El mínimo lo fija cada establecimiento y se indica antes de confirmar."]],
   },
   {
     path: "/comida-china-a-domicilio-xativa",
     title: "Comida china a domicilio en Xàtiva | PIKI Delivery",
-    description: "Pide comida china a domicilio en Xàtiva con PIKI. Consulta restaurantes, menús, precios y reparto en La Costera.",
+    description: "Consulta opciones de comida china a domicilio en Xàtiva y comprueba si hay oferta disponible para tu dirección en PIKI.",
     heading: "Comida china a domicilio en Xàtiva",
     eyebrow: "Comida china · Xàtiva",
-    lead: "Consulta los restaurantes de comida china que PIKI muestra para tu dirección y comprueba menús, precios y horarios de reparto.",
+    lead: "Comprueba si PIKI muestra restaurantes de comida china para tu dirección y consulta menús, precios y horarios de reparto.",
     sections: [
-      ["Restaurantes operativos", "Consulta las fichas públicas y la información de carta publicada por cada establecimiento."],
+      ["Consultar restaurantes de comida china", "Si hay fichas públicas disponibles, consulta la información de carta publicada por cada establecimiento."],
       ["Reparto en el Casco Urbano", "La cobertura se valida con la dirección completa antes de crear el pedido."],
       ["Menús y precios", "Los menús, el importe y la tarifa de envío se detallan en el checkout antes de confirmar."],
     ],
-    cta: ["Ver comida china disponible", "/"],
+    cta: ["Consultar si hay comida china disponible", "/"],
     faqs: [["¿Hay comida china a domicilio en Xàtiva?", "Depende de los restaurantes activos y de la cobertura para tu dirección."], ["¿Hay menús para varias personas?", "Cada restaurante publica sus menús y raciones en su carta."], ["¿Cómo compruebo el reparto?", "Introduciendo tu dirección completa en la portada antes de pedir."]],
   },
   {
@@ -209,6 +211,7 @@ const esc = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;"
 const xmlEsc = esc;
 const absolute = (value) => `${origin}${value === "/" ? "/" : value}`;
 const links = [
+  ["Localidades y restaurantes", "/zonas"],
   ["Comida a domicilio", "/comida-a-domicilio-xativa"],
   ["Pizza a domicilio", "/pizza-a-domicilio-xativa"],
   ["Comida para recoger", "/comida-para-recoger-xativa"],
@@ -349,6 +352,8 @@ function pageHtml(page) {
   const cards = page.sections.map(([title, body]) => `<article><h2>${esc(title)}</h2><p>${esc(body)}</p></article>`).join("\n");
   const faqs = page.faqs ? `<section class="faq"><h2>Preguntas frecuentes</h2>${page.faqs.map(([question, answer]) => `<div><h3>${esc(question)}</h3><p>${esc(answer)}</p></div>`).join("\n")}</section>` : "";
   const nav = links.map(([label, href]) => `<a href="${href}">${esc(label)}</a>`).join("\n");
+  const categoryNotice = ["/pizza-a-domicilio-xativa", "/hamburguesas-a-domicilio-xativa", "/sushi-a-domicilio-xativa", "/kebab-a-domicilio-xativa", "/comida-china-a-domicilio-xativa"].includes(page.path) ? "<p>Esta página no garantiza que haya comercios o productos disponibles en esta categoría. Comprueba la oferta actual para tu dirección en PIKI.</p>" : "";
+  const directoryLink = page.path === RESTAURANT_DIRECTORY_PATH ? `<section class="local"><h2>Fichas de restaurantes publicadas</h2><p>Explora las localidades y las fichas disponibles. Su publicación no garantiza apertura ni entrega.</p><a href="/zonas">Explorar localidades y fichas</a></section>` : "";
   const halloween = page.halloween ? `<aside class="halloween-banner" aria-label="Campaña de Halloween"><span class="pumpkin" aria-hidden="true">🎃</span><div><strong>Especial Halloween PIKI</strong><span>Tu negocio puede ser el próximo en aparecer en la expansión local.</span></div><a href="${page.cta[1]}">Entrar en la lista</a></aside><div class="halloween-modal" role="dialog" aria-label="Únete a la expansión PIKI"><button type="button" aria-label="Cerrar aviso" onclick="this.parentElement.remove()">×</button><p class="modal-kicker">TRUCO O TRATO PARA TU NEGOCIO</p><h2>Que no te pille Halloween sin estar en PIKI</h2><p>Deja tus datos y te contactaremos sobre la llegada de PIKI a ${esc(page.locality || "tu zona")}.</p><a href="${page.cta[1]}">Quiero ser partner</a></div>` : "";
   const showLocalRestaurants = ["/", "/comida-a-domicilio-xativa", "/pizza-a-domicilio-xativa", "/comida-para-recoger-xativa"].includes(page.path);
   const restaurantLinks = showLocalRestaurants && indexableRestaurants.length
@@ -385,7 +390,7 @@ function pageHtml(page) {
 </head>
 <body>
   <header class="wrap"><nav class="nav" aria-label="Navegación principal"><a class="brand" href="/" aria-label="PIKI Delivery, inicio">PIKI<span>.</span></a><div class="links">${nav}</div></nav></header>
-  <main class="wrap">${halloween}<section class="hero"><span class="eyebrow">${esc(page.eyebrow)}</span><h1>${esc(page.heading)}</h1><p class="lead">${esc(page.lead)}</p><a class="cta" href="${page.cta[1]}">${esc(page.cta[0])}</a></section><section class="grid">${cards}</section>${faqs}${restaurantLinks}<section class="local"><h2>Información oficial de PIKI Delivery</h2><p>PIKI Delivery es una plataforma digital vinculada a Xàtiva, Valencia, España. La disponibilidad de comercios, productos, precios y reparto se confirma para cada dirección dentro del servicio.</p><div class="links">${nav}</div></section></main>
+  <main class="wrap">${halloween}<section class="hero"><span class="eyebrow">${esc(page.eyebrow)}</span><h1>${esc(page.heading)}</h1><p class="lead">${esc(page.lead)}</p>${categoryNotice}<a class="cta" href="${page.cta[1]}">${esc(page.cta[0])}</a></section><section class="grid">${cards}</section>${faqs}${directoryLink}${restaurantLinks}<section class="local"><h2>Información oficial de PIKI Delivery</h2><p>PIKI Delivery es una plataforma digital vinculada a Xàtiva, Valencia, España. La disponibilidad de comercios, productos, precios y reparto se confirma para cada dirección dentro del servicio.</p><div class="links">${nav}</div></section></main>
   <footer class="wrap footer">PIKI Delivery · Xàtiva, Valencia, España · <a href="${origin}/">Web oficial</a></footer>
 </body>
 </html>`;
@@ -413,12 +418,32 @@ function joinFallbackHtml() {
 function appShellPage(template, page, robots = "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1", fallbackHtml = "") {
   const pageUrl = absolute(page.path);
   const schema = `<script type="application/ld+json">${jsonLd(page)}</script>`;
-  const withHead = template
+  let withHead = template
     .replace(/<html[^>]*>/i, '<html lang="es-ES">')
     .replace(/<meta name="description" content="[^"]*"\s*\/>/i, `<meta name="description" content="${esc(page.description)}" />`)
     .replace(/<meta name="robots" content="[^"]*"\s*\/>/i, `<meta name="robots" content="${robots}" />`)
     .replace(/<link rel="canonical" href="[^"]*"\s*\/>/i, `<link rel="canonical" href="${pageUrl}" />`)
     .replace(/<title>[^<]*<\/title>/i, `<title>${esc(page.title)}</title>`);
+  if (page.path === "/unete") {
+    const image = `${origin}/piki-mascot.png`;
+    const imageAlt = "La mascota de PIKI en una moto amarilla de reparto";
+    const socialMeta = [
+      ["property", "og:title", page.title],
+      ["property", "og:description", page.description],
+      ["property", "og:url", pageUrl],
+      ["property", "og:image", image],
+      ["property", "og:image:alt", imageAlt],
+      ["name", "twitter:title", page.title],
+      ["name", "twitter:description", page.description],
+      ["name", "twitter:image", image],
+      ["name", "twitter:image:alt", imageAlt],
+    ];
+    for (const [attribute, key, value] of socialMeta) {
+      const matcher = new RegExp(`<meta\\s+${attribute}="${key}"[^>]*>`, "gi");
+      if ([...withHead.matchAll(matcher)].length !== 1) throw new Error(`Expected one ${key} tag in the app template`);
+      withHead = withHead.replace(matcher, () => `<meta ${attribute}="${key}" content="${esc(value)}" />`);
+    }
+  }
   const hreflang = `<link rel="alternate" hreflang="es-ES" href="${pageUrl}" />\n    <link rel="alternate" hreflang="x-default" href="${pageUrl}" />`;
   const withFallback = fallbackHtml
     ? withHead.replace(/<!-- PIKI_SEO_START -->[\s\S]*?<!-- PIKI_SEO_END -->/, `<!-- PIKI_SEO_START -->\n      ${fallbackHtml}\n      <!-- PIKI_SEO_END -->`)
@@ -595,18 +620,14 @@ function isNewsEligible(post) {
 
 fs.mkdirSync(dist, { recursive: true });
 const appTemplate = fs.readFileSync(path.join(dist, "index.html"), "utf8");
+// Historical category/city landing files remain indexable and independent of
+// the catalogue. Remove only old generated restaurant files so the function
+// serves the live canonical /restaurantes/:slug pages instead of stale files.
+fs.rmSync(path.join(dist, "restaurantes"), { recursive: true, force: true });
 for (const page of pages) {
   // Home and onboarding retain their bundles because they contain ordering and application forms.
-  if (page.path === "/" || page.path === "/unete" || page.path === RESTAURANT_DIRECTORY_PATH) continue;
+  if (page.path === "/" || page.path === "/unete") continue;
   writeStatic(path.join(page.path.slice(1), "index.html"), pageHtml(page));
-}
-
-const restaurantDirectory = pages.find((page) => page.path === RESTAURANT_DIRECTORY_PATH);
-if (restaurantDirectory) {
-  writeStatic(path.join(RESTAURANT_DIRECTORY_PATH.slice(1), "index.html"), restaurantDirectoryHtml(restaurantDirectory, indexableRestaurants));
-}
-for (const restaurant of indexableRestaurants) {
-  writeStatic(path.join(restaurant.path.slice(1), "index.html"), restaurantDetailHtml(restaurant));
 }
 
 const joinPage = pages.find((page) => page.path === "/unete");
@@ -624,14 +645,6 @@ writeStatic("noticias/index.html", blogIndexHtml());
 for (const post of blog.articles) writeStatic(path.join("noticias", post.slug, "index.html"), blogArticleHtml(post));
 for (const page of staticBlogPages) writeStatic(path.join(page.path.slice(1), "index.html"), staticBlogPageHtml(page));
 
-const sitemapPages = [
-  ...pages.map((page) => ({ path: page.path, lastmod: lastmod, priority: page.path === "/" ? "1.0" : "0.8" })),
-  ...indexableRestaurants.map((restaurant) => ({ path: restaurant.path, lastmod, priority: "0.7" })),
-  { path: "/noticias", lastmod, priority: "0.8" },
-  ...blog.articles.map((post) => ({ path: blogPath(post), lastmod: post.dateModified, priority: "0.7" })),
-  ...staticBlogPages.map((page) => ({ path: page.path, lastmod, priority: "0.5" })),
-];
-const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPages.map((page) => `  <url><loc>${xmlEsc(absolute(page.path))}</loc><lastmod>${xmlEsc(page.lastmod)}</lastmod><changefreq>weekly</changefreq><priority>${page.priority}</priority></url>`).join("\n")}\n</urlset>\n`;
 const eligibleNews = blog.articles.filter(isNewsEligible);
 const newsSitemap = eligibleNews.length ? `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n${eligibleNews.map((post) => `  <url><loc>${xmlEsc(absolute(blogPath(post)))}</loc><news:news><news:publication><news:name>Noticias PIKI</news:name><news:language>es</news:language></news:publication><news:publication_date>${post.datePublished}T00:00:00+00:00</news:publication_date><news:title>${xmlEsc(post.title)}</news:title></news:news></url>`).join("\n")}\n</urlset>\n` : null;
 const rss = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Noticias PIKI</title><link>${origin}/noticias</link><description>Información corporativa y guías prácticas publicadas por el Equipo PIKI.</description><language>es-es</language><lastBuildDate>${buildNow.toUTCString()}</lastBuildDate>${blog.articles.map((post) => `<item><title>${xmlEsc(post.title)}</title><link>${xmlEsc(absolute(blogPath(post)))}</link><guid isPermaLink="true">${xmlEsc(absolute(blogPath(post)))}</guid><description>${xmlEsc(post.description)}</description><dc:creator>Equipo PIKI</dc:creator><pubDate>${isoDateToRfc822(post.datePublished)}</pubDate><category>${xmlEsc(post.type)}</category></item>`).join("")}</channel></rss>\n`;
@@ -646,7 +659,9 @@ if (!newsSitemap) {
   fs.rmSync(path.join(publicDir, "news-sitemap.xml"), { force: true });
   fs.rmSync(path.join(dist, "news-sitemap.xml"), { force: true });
 }
-const generatedDocuments = { "sitemap.xml": sitemap, "robots.txt": robots, "llms.txt": llms, "llms-full.txt": llmsFull };
+// A static sitemap has filesystem precedence over the serverless rewrite.
+fs.rmSync(path.join(dist, "sitemap.xml"), { force: true });
+const generatedDocuments = { "robots.txt": robots, "llms.txt": llms, "llms-full.txt": llmsFull };
 if (newsSitemap) generatedDocuments["news-sitemap.xml"] = newsSitemap;
 for (const [file, content] of Object.entries(generatedDocuments)) {
   fs.writeFileSync(path.join(publicDir, file), content);

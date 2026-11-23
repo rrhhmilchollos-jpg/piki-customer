@@ -76,9 +76,9 @@ export function CustomerTrackingCard({
         role="dialog"
         aria-modal="true"
         aria-labelledby="customer-tracking-title"
-        className="flex h-full max-h-[min(100dvh,52rem)] w-full max-w-md flex-col overflow-hidden rounded-none bg-[#FFFDF5] shadow-2xl sm:h-auto sm:rounded-[2rem]"
+        className="flex h-full max-h-[min(100dvh,52rem)] w-full max-w-md flex-col overflow-hidden rounded-none bg-[#f8f7f1] shadow-2xl sm:h-auto sm:rounded-[2rem]"
       >
-        <header className="relative shrink-0 overflow-hidden bg-[#171715] p-5 pr-16 text-white">
+        <header className="relative shrink-0 overflow-hidden bg-[#173f2d] p-5 pr-16 text-white">
           <div
             aria-hidden="true"
             className="absolute -right-12 -top-10 h-44 w-44 rounded-full border-[24px] border-white/10"
@@ -91,7 +91,7 @@ export function CustomerTrackingCard({
           >
             <X className="h-4 w-4" />
           </button>
-          <p className="relative text-xs font-bold uppercase tracking-[.16em] text-[#cfe1c8]">
+          <p className="relative text-xs font-bold uppercase tracking-[.16em] text-[#d7e9cf]">
             {reference ? `Pedido ${reference}` : "Pedido en seguimiento"}
           </p>
           <h2
@@ -105,10 +105,10 @@ export function CustomerTrackingCard({
           </p>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        <div className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_top,#fffdf5_0%,#f6f4ec_75%)] p-4">
           <div
             aria-label="Progreso del pedido"
-            className="relative grid grid-cols-6 before:absolute before:left-[8.33%] before:right-[8.33%] before:top-4 before:h-0.5 before:bg-[#dfe6dc]"
+            className="relative grid grid-cols-6 rounded-2xl border border-[#e7e9dd] bg-white/80 px-2 py-3 before:absolute before:left-[8.33%] before:right-[8.33%] before:top-7 before:h-0.5 before:bg-[#dfe6dc]"
           >
             {stage === "cancelled" ? (
               <p role="status" className="col-span-6 rounded-xl border border-[#e7c9c2] bg-[#fff1ed] px-3 py-3 text-center text-sm font-extrabold text-[#8a3d2c]">

@@ -7,7 +7,6 @@ describe("customer expansion wiring without a device or DB", () => {
     const home = read("../pages/Home.tsx");
     expect(home).toContain("trpc.catalog.list.useQuery({},");
     expect(home).toContain("filterCatalogue(publishedRestaurants.filter(isCustomerVisibleRestaurant), currentMunicipality");
-    expect(home).toContain("publishedCatalogueLocalities(");
     expect(home).toContain("isRestaurantOrderable(restaurant)");
     const input = home.slice(home.indexOf("const catalogInput ="), home.indexOf("// Opening/closing"));
     expect(input).toContain("catalogueBrowseFilter(address, browseLocality, deliveryMunicipality)");
@@ -16,8 +15,10 @@ describe("customer expansion wiring without a device or DB", () => {
     expect(home).not.toContain("founderRestaurantPriority");
     expect(home).toContain("<MunicipalityCombobox");
     expect(home).toContain("catalogError || localityContextError ? []");
-    const options = home.slice(home.indexOf("const catalogueLocalities ="), home.indexOf("const restaurants ="));
-    expect(options).not.toContain("isRestaurantOrderable");
+    expect(home).toContain("orderedRestaurants.map((restaurant) => <RestaurantCard");
+    expect(home).not.toContain("publishedCatalogueLocalities(");
+    expect(home).not.toContain("Fichas publicadas en esta localidad");
+    expect(home).not.toContain("Catálogo por localidad");
   });
 
   it("fails closed rather than offering local fallback menus when the canonical catalogue fails", () => {

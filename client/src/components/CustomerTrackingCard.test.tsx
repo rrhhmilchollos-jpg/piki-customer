@@ -34,6 +34,8 @@ describe("CustomerTrackingCard", () => {
     expect(html).toContain("Ya están cocinando");
     expect(html).toContain("Kazoku Xàtiva");
     expect(html).toContain("PIKI-123");
+    expect(html).toContain("bg-[#173f2d]");
+    expect(html).toContain("bg-[radial-gradient(ellipse_at_top,#fffdf5_0%,#f6f4ec_75%)]");
     expect(html).toContain("22,64");
     expect(html).toContain("Pagas en efectivo al recibir");
     expect(html).toContain("IVA incluido · Pago en efectivo al recibir");
@@ -52,6 +54,8 @@ describe("CustomerTrackingCard", () => {
             options: ["Picante"],
           },
         ],
+        scheduledFor: "2026-11-22T10:30:00.000Z",
+        scheduledTimeZone: "Europe/Madrid",
         subtotalCents: 1800,
         deliveryFeeCents: 300,
         serviceFeeCents: 164,
@@ -64,6 +68,8 @@ describe("CustomerTrackingCard", () => {
     expect(html).toContain("Ramen");
     expect(html).toContain("Picante");
     expect(html).toContain("Gastos de gestión");
+    expect(html).toContain("PEDIDO PROGRAMADO · HORA LOCAL DEL COMERCIO");
+    expect(html).toContain("11:30");
     expect(renderCard()).toContain(
       "El detalle de productos no está disponible ahora mismo."
     );
