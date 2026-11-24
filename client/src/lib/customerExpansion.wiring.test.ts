@@ -13,7 +13,8 @@ describe("customer expansion wiring without a device or DB", () => {
     expect(input).not.toContain("addressPostalCode");
     expect(input).not.toContain("addressLocality");
     expect(home).not.toContain("founderRestaurantPriority");
-    expect(home).toContain("<MunicipalityCombobox");
+    expect(home).not.toContain("<MunicipalityCombobox");
+    expect(home).not.toContain('id="customer-catalog-search"');
     expect(home).toContain("catalogError || localityContextError ? []");
     expect(home).toContain("orderedRestaurants.map((restaurant) => <RestaurantCard");
     expect(home).not.toContain("publishedCatalogueLocalities(");

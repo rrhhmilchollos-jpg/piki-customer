@@ -179,6 +179,33 @@ export function publishedHoursLabel(restaurant: Restaurant, now = new Date()): s
   return `Horario hoy · ${today.intervals.map(rangeLabel).join(" · ")}`;
 }
 
+/** Weekly display uses the published recurring schedule, not today's open state or date exceptions. */
+export function publishedWeeklyHoursLabel(restaurant: Restaurant): string | null {
+  const profile = restaurant.partnerProfile;
+  if (!profile || !reliableHours(profile) || !hasPublishedHours(profile) || !timeZoneOf(profile)) return null;
+  const days = [
+    ["lunes", "Lun"], ["martes", "Mar"],
+    ["miércoles", "Mié"], ["jueves", "Jue"],
+    ["viernes", "Vie"], ["sábado", "Sáb"], ["domingo", "Dom"],
+  ] as const;
+  const entries = days.flatMap(([weekday, label]) => {
+    const regularKey = matchingKey(profile.regularHours, weekday);
+    if (regularKey) {
+      const intervals = profile.regularHours?.[regularKey] || [];
+      return [`${label} ${intervals.length ? intervals.map(rangeLabel).join(" · ") : "Cerrado"}`];
+    }
+    const legacyKey = matchingKey(profile.openingHours, weekday);
+    const day = legacyKey ? profile.openingHours?.[legacyKey] as OpeningHoursDay | undefined : undefined;
+    if (!day) return [];
+    if (day.closed) return [`${label} Cerrado`];
+    const slots = [day.morning, day.afternoon, day.evening].filter((slot, index, all) => slot && all.indexOf(slot) === index);
+    const source = slots.length ? slots : [day];
+    const intervals = source.map(intervalFromLegacy).filter((entry): entry is PublishedOpeningInterval => entry !== null && isPublishedInterval(entry));
+    return [`${label} ${intervals.length ? intervals.map(rangeLabel).join(" · ") : "Cerrado"}`];
+  });
+  return entries.length ? `Semana · ${entries.join(" | ")}` : null;
+}
+
 export function nextOpeningSlots(restaurant: Restaurant, now = new Date(), limit = 6) {
   const profile = restaurant.partnerProfile;
   if (!reliableHours(profile) || !hasPublishedHours(profile) || !Number.isFinite(now.getTime()) || limit <= 0) return [] as Array<{ value: string; label: string }>;

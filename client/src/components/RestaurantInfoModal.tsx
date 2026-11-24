@@ -33,6 +33,7 @@ export function RestaurantInfoModal({ restaurant, onClose }: RestaurantInfoModal
     const legacy = legacyKey ? openingHours?.[legacyKey] : undefined;
     return legacy ? [[label, openingHoursLabel(legacy)] as const] : [];
   });
+  const hasReviews = Number(restaurant.reviews) > 0 && typeof restaurant.rating === "number" && Number.isFinite(restaurant.rating);
   const orderable = isRestaurantOrderable(restaurant);
 
   return (
@@ -48,7 +49,7 @@ export function RestaurantInfoModal({ restaurant, onClose }: RestaurantInfoModal
         </header>
         <div className="max-h-[68vh] overflow-y-auto p-5 sm:p-7">
           <div className="grid gap-3 sm:grid-cols-3">
-            {typeof restaurant.rating === "number" && <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e9dfd5]"><Star className="h-5 w-5 fill-[#f5aa31] text-[#f5aa31]" /><p className="mt-3 text-lg font-extrabold">{restaurant.rating.toFixed(1)}</p><p className="text-xs text-[#68746a]">{restaurant.reviews ?? 0} reseñas</p></div>}
+            {hasReviews ? <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e9dfd5]"><Star className="h-5 w-5 fill-[#f5aa31] text-[#f5aa31]" /><p className="mt-3 text-lg font-extrabold">{restaurant.rating!.toFixed(1)}</p><p className="text-xs text-[#68746a]">{restaurant.reviews} reseñas</p></div> : restaurant.reviews === 0 ? <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e9dfd5]"><p className="mt-3 text-sm font-extrabold text-[#315b3f]">Nuevo en PIKI</p><p className="text-xs text-[#68746a]">Aún sin reseñas</p></div> : null}
             {orderable && restaurant.eta && <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e9dfd5]"><Clock3 className="h-5 w-5 text-[#dc5c35]" /><p className="mt-3 text-lg font-extrabold">{restaurant.eta}</p><p className="text-xs text-[#68746a]">Tiempo estimado</p></div>}
             <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e9dfd5]"><Truck className="h-5 w-5 text-[#315b3f]" /><p className="mt-3 text-lg font-extrabold">{orderable ? "Según cotización" : "No disponible"}</p><p className="text-xs text-[#68746a]">El municipio no confirma cobertura de reparto.</p></div>
           </div>

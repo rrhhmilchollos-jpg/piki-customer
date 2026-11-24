@@ -7,9 +7,8 @@ import { latestRiderTracking } from "@shared/customerRiderIdentity";
 import { ProductCustomizer } from "@/components/ProductCustomizer";
 import { ProductAllergens } from "@/components/ProductAllergens";
 import { AnnouncementDetail } from "@/components/KazokuPartners";
-import { MunicipalityCombobox } from "@/components/MunicipalityCombobox";
 import { AddressPinMap } from "@/components/AddressPinMap";
-import { belongsToMunicipality, expansionLocality, loadOfficialMunicipalities, resolveMunicipality, restaurantMunicipality, structuredMunicipality, usableDeliverySuggestion, type LocationSuggestion, type Municipality } from "@/lib/municipalities";
+import { belongsToMunicipality, expansionLocality, loadOfficialMunicipalities, resolveMunicipality, structuredMunicipality, usableDeliverySuggestion, type LocationSuggestion, type Municipality } from "@/lib/municipalities";
 import { loadPartnerInformation, visibleAnnouncements } from "@/lib/customerAnnouncements";
 import { addBasketItem, basketQuoteInput, basketSubtotalCents, changeBasketQuantity, emptyBasket, reconcileBasket, selectionsAreValid, type CustomerBasket } from "@/lib/customerBasket";
 import { checkoutMatchesQuote, quoteReadyForCheckout, validCanonicalQuote } from "@shared/customerQuote";
@@ -48,48 +47,36 @@ import { getRestaurantUnavailableLabel, isRestaurantOrderable } from "@shared/ca
 import { catalogueBrowseFilter, catalogueFounderPriority, filterCatalogue } from "@shared/catalogGeography";
 import { isCustomerVisibleRestaurant } from "@/lib/customerCatalogPolicy";
 import { Capacitor } from "@capacitor/core";
-import { nextDeliverySlots, publishedClosingSoon, publishedHoursLabel } from "@/lib/publishedOpeningHours";
+import { nextDeliverySlots, publishedClosingSoon, publishedHoursLabel, publishedWeeklyHoursLabel } from "@/lib/publishedOpeningHours";
 import {
   ArrowLeft,
   Heart,
   ArrowRight,
   Bike,
   Banknote,
-  Boxes,
-  BriefcaseBusiness,
   Check,
   ChevronDown,
   ChevronRight,
   Clock3,
-  Coffee,
   CreditCard,
-  Flame,
   Gift,
   Home as HomeIcon,
   Info,
   Leaf,
   LogIn,
   MapPin,
-  Hammer,
   MessageCircle,
   Menu,
   Minus,
   Navigation,
   PackageCheck,
-  Pizza,
-  Pill,
-  PawPrint,
   Plus,
-  Salad,
   Search,
   ShoppingBag,
   Sparkles,
   Star,
   Store,
-  ShoppingBasket,
-  Dumbbell,
   Truck,
-  Utensils,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -98,34 +85,8 @@ import { toast } from "sonner";
 type CustomizingProduct = { restaurant: Restaurant; item: MenuItem };
 type TrackingOrder = CustomerOrderPayment & { id: string; shortOrderNumber?: string | null; restaurant: string; eta: string; stage: TrackingStage; totalCents?: number };
 
-const categories = [
-  { label: "Todos", icon: Sparkles, hue: "bg-[#ffe9df] text-[#bd4f2e]" },
-  { label: "Supermercados", icon: ShoppingBasket, hue: "bg-[#e5f1df] text-[#3e733c]" },
-  { label: "Farmacias", icon: Pill, hue: "bg-[#e2f0f4] text-[#246175]" },
-  { label: "Parafarmacia y bienestar", icon: Pill, hue: "bg-[#e2f0f4] text-[#246175]" },
-  { label: "Alimentación y frescos", icon: ShoppingBasket, hue: "bg-[#e5f1df] text-[#3e733c]" },
-  { label: "Panadería y pastelería", icon: Coffee, hue: "bg-[#f6ead4] text-[#9a692b]" },
-  { label: "Fruterías y carnicerías", icon: ShoppingBasket, hue: "bg-[#ffe9df] text-[#bd4f2e]" },
-  { label: "Moda y calzado", icon: Store, hue: "bg-[#f3e4ef] text-[#8b4d79]" },
-  { label: "Informática y electrónica", icon: Store, hue: "bg-[#e5e9ec] text-[#3e5364]" },
-  { label: "Hogar y decoración", icon: HomeIcon, hue: "bg-[#f4e8d5] text-[#8a5a28]" },
-  { label: "Floristería y jardinería", icon: Store, hue: "bg-[#e1f0dd] text-[#4f753c]" },
-  { label: "Ópticas y salud", icon: Pill, hue: "bg-[#dcebef] text-[#245866]" },
-  { label: "Servicios locales", icon: BriefcaseBusiness, hue: "bg-[#e5e9ec] text-[#3e5364]" },
-  { label: "Ferretería y hogar", icon: Hammer, hue: "bg-[#f4e8d5] text-[#8a5a28]" },
-  { label: "Mascotas", icon: PawPrint, hue: "bg-[#f3e4ef] text-[#8b4d79]" },
-  { label: "Deporte", icon: Dumbbell, hue: "bg-[#e8e4f4] text-[#5c4b91]" },
-  { label: "B2B y logística", icon: BriefcaseBusiness, hue: "bg-[#e5e9ec] text-[#3e5364]" },
-  { label: "Paquetería", icon: Boxes, hue: "bg-[#f0e7db] text-[#78583c]" },
-  { label: "Mediterránea", icon: Utensils, hue: "bg-[#e6f0df] text-[#3a633d]" },
-  { label: "Hamburguesas", icon: Flame, hue: "bg-[#ffe8cf] text-[#a44b24]" },
-  { label: "Pizza", icon: Pizza, hue: "bg-[#fae0de] text-[#a44639]" },
-  { label: "Vegana", icon: Leaf, hue: "bg-[#e1f0dd] text-[#4f753c]" },
-  { label: "Japonesa", icon: Salad, hue: "bg-[#dcebef] text-[#245866]" },
-  { label: "Desayuno", icon: Coffee, hue: "bg-[#f6ead4] text-[#9a692b]" },
-];
-
 const money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
+const KAZOKU_FEATURED_ITEM_IDS = ["kazoku-102", "kazoku-111", "kazoku-11", "kazoku-104", "kazoku-109", "kazoku-110"] as const;
 const API_URL = (import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "");
 const MAX_ACCEPTABLE_GPS_ACCURACY_METERS = 100;
 const GPS_RETRY_COUNT = 3;
@@ -224,18 +185,25 @@ function RestaurantCard({ restaurant, onOpen, now }: { restaurant: Restaurant; o
   const localDirectory = restaurant.listingType === "local_directory";
   const clickable = true; // Every published record has an informational detail.
   const unavailableMessage = restaurantUnavailableMessage(restaurant);
-  const hasRating = typeof restaurant.rating === "number" && Number.isFinite(restaurant.rating);
+  const hasRating = typeof restaurant.rating === "number" && Number.isFinite(restaurant.rating) && restaurant.reviews !== 0;
+  const isNewOnPiki = restaurant.reviews === 0;
+  const isKazokuXativa = restaurant.name.trim().toLocaleLowerCase("es-ES") === "kazoku xàtiva"
+    && (restaurant.locality || "").trim().toLocaleLowerCase("es-ES") === "xàtiva";
+  const catalogCoverImage = isKazokuXativa
+    ? restaurant.menu.find((item) => KAZOKU_FEATURED_ITEM_IDS.some((id) => id === item.id) && Boolean(item.image?.trim()))?.image
+    : undefined;
+  const coverImage = restaurant.image?.trim() || catalogCoverImage;
   const deliveryEstimate = publishedDeliveryEstimate(restaurant);
   const deliveryFee = typeof restaurant.fee === "number" && Number.isFinite(restaurant.fee) ? money.format(restaurant.fee) : null;
-  const schedule = publishedHoursLabel(restaurant, new Date(now));
+  const schedule = publishedWeeklyHoursLabel(restaurant) || publishedHoursLabel(restaurant, new Date(now));
   const closingSoon = publishedClosingSoon(restaurant, new Date(now));
   const available = hasPublishedOrderAvailability(restaurant);
 
   const content = (
     <>
       <div className="relative h-40 overflow-hidden bg-[#f1ebe2] sm:h-44">
-        {restaurant.image ? (
-          <img src={restaurant.image} alt={`Productos de ${restaurant.name}`} className={`h-full w-full object-cover transition duration-500 ${orderable ? "group-hover:scale-105" : ""}`} />
+        {coverImage ? (
+          <img src={coverImage} alt={`Productos de ${restaurant.name}`} className={`h-full w-full object-cover transition duration-500 ${orderable ? "group-hover:scale-105" : ""}`} />
         ) : (
           <div className="h-full w-full bg-[radial-gradient(circle_at_top_left,#fff8d6,transparent_48%),linear-gradient(135deg,#e7e0d6,#f8f4ed)]" aria-hidden="true" />
         )}
@@ -260,12 +228,13 @@ function RestaurantCard({ restaurant, onOpen, now }: { restaurant: Restaurant; o
         <div className="mb-2 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-base font-extrabold tracking-[-0.02em] text-[#171715]">{restaurant.name}</h3>
+            {isNewOnPiki && <span className="mt-1 inline-flex rounded-full bg-[#e9f1e4] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#315b3f]">Nuevo en PIKI</span>}
             {(restaurant.goldenFounder || restaurant.goldFounder) && <p className="mt-0.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#9a7417]">Partner Gold fundador de PIKI</p>}
             {(restaurant.category || restaurant.cuisine) && <p className="mt-0.5 text-sm text-[#657066]">{restaurant.category || restaurant.cuisine}</p>}
           </div>
           {orderable ? <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#859087] transition-transform group-hover:translate-x-1" /> : <span className="mt-1 shrink-0 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#a15d43]">{localDirectory ? "Solicitar en PIKI" : unavailableMessage}</span>}
         </div>
-        <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-[#57665c]"><Clock3 className="h-3.5 w-3.5 shrink-0 text-[#dc5c35]" /> <span className="truncate">{schedule}</span></p>
+        <p className="mb-3 flex items-start gap-1.5 text-xs font-semibold text-[#57665c]"><Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#dc5c35]" /> <span className="line-clamp-3">{schedule}</span></p>
         {(available || deliveryEstimate || closingSoon || deliveryFee) && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#efe8df] pt-3 text-xs font-semibold text-[#506056]">
             {available && <span>Admite pedidos · confirma tu dirección</span>}
@@ -428,10 +397,6 @@ export default function Home() {
     void loadOfficialMunicipalities().then(items => { if (active) setOfficialMunicipalities(items); });
     return () => { active = false; };
   }, [Boolean(publishedRestaurants?.length)]);
-  const municipalityOptions = useMemo(() => [...(publishedRestaurants || []).filter(isCustomerVisibleRestaurant).map(r => {
-    const place = restaurantMunicipality(r);
-    return place ? resolveMunicipality(officialMunicipalities, place.code || place.name, r.provinceCode || r.postalCode?.slice(0, 2) || place.province) || place : null;
-  }).filter((p): p is Municipality => p !== null), ...partnerInformation.map(a => resolveMunicipality(officialMunicipalities, a.municipality.name, a.municipality.province) || a.municipality)], [publishedRestaurants, officialMunicipalities, partnerInformation]);
   const announcements = localityContextError ? [] : visibleAnnouncements(publishedRestaurants || [], currentMunicipality, search, category, partnerInformation);
   const restaurants = useMemo(() => catalogError || localityContextError ? [] : publishedRestaurants ? filterCatalogue(publishedRestaurants.filter(isCustomerVisibleRestaurant), currentMunicipality ? { ...catalogInput, locality: undefined, postalCode: undefined } : catalogInput).filter(r => !currentMunicipality || belongsToMunicipality(r, currentMunicipality, officialMunicipalities)) : undefined, [publishedRestaurants, catalogInput, catalogError, currentMunicipality, officialMunicipalities, localityContextError]);
   const orderedRestaurants = useMemo(() => {
@@ -455,9 +420,8 @@ export default function Home() {
     if (!restaurant || restaurant.availabilityStatus !== "available") return [];
 
     // Curated from Kazoku Xàtiva's live, published menu; never borrow another shop's photos or dishes.
-    const featuredIds = ["kazoku-102", "kazoku-111", "kazoku-11", "kazoku-104", "kazoku-109", "kazoku-110"];
     const menuById = new Map(restaurant.menu.map((item) => [item.id, item]));
-    return featuredIds.flatMap((id) => {
+    return KAZOKU_FEATURED_ITEM_IDS.flatMap((id) => {
       const item = menuById.get(id);
       return item && Boolean(item.image?.trim()) && isMenuItemOrderable(item) ? [{ restaurant, item }] : [];
     });
@@ -973,7 +937,7 @@ export default function Home() {
             <Navigation className="h-4 w-4 text-[#dc5c35]" /> {deviceLocationBusy ? "Detectando…" : "📍 Detectar mi ubicación"}
           </button>
           <nav className="hidden items-center gap-7 text-sm font-bold text-[#536056] md:flex">
-            <button onClick={() => document.getElementById("explorar")?.scrollIntoView({ behavior: "smooth" })} className="transition hover:text-[#171715]">Explorar</button>
+            <button onClick={() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })} className="transition hover:text-[#171715]">Explorar</button>
             <button onClick={() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })} className="transition hover:text-[#171715]">Restaurantes</button>
             <button onClick={() => document.getElementById("piki-plus")?.scrollIntoView({ behavior: "smooth" })} className="transition hover:text-[#171715]">PIKI Plus</button>
           </nav>
@@ -986,7 +950,7 @@ export default function Home() {
             <button onClick={() => setMenuOpen(!menuOpen)} className="grid h-10 w-10 place-items-center rounded-full border border-[#e5dbd0] bg-white text-[#171715] md:hidden" aria-label="Abrir menú"><Menu className="h-5 w-5" /></button>
           </div>
         </div>
-        {menuOpen && <div className="border-t border-[#eee3d7] bg-white px-5 py-4 md:hidden"><div className="flex flex-col gap-3 text-sm font-bold"><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("explorar")?.scrollIntoView({ behavior: "smooth" }); }}>Explorar</button><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }}>Restaurantes</button><a className="text-left text-[#16856f]" href="/piki-club">PIKI Club · Ruleta y rachas</a></div></div>}
+        {menuOpen && <div className="border-t border-[#eee3d7] bg-white px-5 py-4 md:hidden"><div className="flex flex-col gap-3 text-sm font-bold"><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }}>Explorar</button><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }}>Restaurantes</button><a className="text-left text-[#16856f]" href="/piki-club">PIKI Club · Ruleta y rachas</a></div></div>}
         {user && <div className="mx-auto max-w-7xl border-t border-[#eee3d7] px-4 py-2 sm:px-6 lg:px-8"><CustomerAccountIdentity /></div>}
       </header>
       <AvailabilityBanner />
@@ -1009,16 +973,6 @@ export default function Home() {
             </div>
           </div>
         </section>
-        <section id="explorar" className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 lg:px-8">
-          <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto border-b border-[#eee8dd] px-5 pb-4 pt-1 sm:mx-0 sm:gap-4 sm:px-1">
-            {categories.map(({ label, icon: Icon, hue }) => (
-              <button key={label} onClick={() => setCategory(label)} aria-pressed={category === label} className="group flex w-[92px] shrink-0 flex-col items-center gap-2.5 text-center transition-transform hover:-translate-y-0.5 sm:w-[100px]">
-                <span className={`grid h-16 w-16 place-items-center rounded-full transition group-active:scale-95 ${hue} ${category === label ? "ring-[3px] ring-[#171715] ring-offset-[3px] ring-offset-[#FFFDF5]" : ""}`}><Icon className="h-6 w-6" /></span>
-                <span className={`text-xs font-extrabold leading-tight ${category === label ? "text-[#171715]" : "text-[#46544a]"}`}>{label}</span>
-              </button>
-            ))}
-          </div>
-        </section>
         {featuredItems.length > 0 && <section aria-labelledby="kazoku-xativa-platos-titulo" className="native-featured-dishes mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
           <div className="mb-4 flex items-end justify-between gap-3">
             <div><p className="text-xs font-extrabold uppercase tracking-[.16em] text-[#dc5c35]">Kazoku Xàtiva</p><h2 id="kazoku-xativa-platos-titulo" className="mt-1 font-display text-2xl font-semibold tracking-[-.04em] text-[#171715] sm:text-3xl">Sushi, arroz y tempura</h2></div>
@@ -1031,33 +985,8 @@ export default function Home() {
             </article>)}
           </div>
         </section>}
-        {!isAuthenticated && launchPromotion && <section aria-labelledby="promociones-piki" className="mx-auto max-w-7xl px-4 pb-4 pt-6 sm:px-6 lg:px-8">
-          <div className="overflow-hidden rounded-[1.8rem] border border-[#ead892] bg-[#fff8d9] p-6 shadow-[0_10px_24px_rgba(120,92,20,.08)] sm:p-8">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex max-w-3xl items-start gap-4">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#FFD72E] text-[#171715]"><Gift className="h-6 w-6" /></div>
-                <div>
-                  <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#9b7511]">{launchPromotion.eyebrow}</p>
-                  <h2 id="promociones-piki" className="mt-1 font-display text-2xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-3xl">{launchPromotion.title}</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-[#665f35]">{launchPromotion.description}</p>
-                  <p className="mt-2 text-xs font-semibold leading-relaxed text-[#82753a]">{launchPromotion.finePrint}</p>
-                  {launchPromotion.code && <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#e9d88e] bg-white px-2 py-1 text-sm"><PromotionCopy code={launchPromotion.code} /></div>}
-                </div>
-              </div>
-              <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth", { detail: { mode: "register" } }))} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#171715] px-5 py-3 text-sm font-extrabold text-[#FFD72E] transition hover:bg-black active:scale-[.98]">{launchPromotion.ctaLabel}<ArrowRight className="h-4 w-4" /></button>
-            </div>
-          </div>
-        </section>}
         <section id="restaurantes" className="mx-auto max-w-7xl px-4 pb-28 pt-2 sm:px-6 lg:px-8">
           <SectionTitle eyebrow="Comercios publicados" title="Elige algo que te apetezca" action="Ver todos" />
-          <div className="mb-4 rounded-2xl border border-[#e9dfd5] bg-[#fff8d9] p-4">
-            <MunicipalityCombobox value={browseMunicipality} published={municipalityOptions} apiUrl={API_URL} onChange={(value) => { setBrowseMunicipality(value); setLocalityContextError(""); setSearch(""); setCategory("Todos"); setSelectedRestaurant(null); setCustomizing(null); setSelectedAnnouncementSlug(null); }} />
-            {localityContextError && <p role="alert" className="mt-3 text-sm">{localityContextError}</p>}
-          </div>
-          <div className="mb-7 flex flex-col gap-3 rounded-2xl border border-[#e9dfd5] bg-white p-3 shadow-[0_8px_20px_rgba(54,42,31,.04)] sm:flex-row sm:items-center">
-            <div className="flex flex-1 items-center gap-3 rounded-xl bg-[#faf6f0] px-3.5 py-3"><Search className="h-5 w-5 text-[#718073]" /><input id="customer-catalog-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Busca un comercio, producto o categoría" className="w-full bg-transparent text-sm font-medium outline-none placeholder:text-[#9aa49b]" aria-label="Buscar comercios" /></div>
-            <button onClick={() => { setSearch(""); setCategory("Todos"); }} className="flex items-center justify-center gap-2 rounded-xl border border-[#e8ded4] px-4 py-3 text-sm font-bold text-[#3a473d] transition hover:bg-[#faf6f0]" aria-label="Buscar en todos los comercios"><Search className="h-4 w-4 text-[#FFD72E]" /> Buscar <ChevronDown className="h-4 w-4" /></button>
-          </div>
           {catalogError && <div role="alert" className="mb-4 rounded-2xl border border-[#e9dfd5] bg-white p-4 text-sm"><p>No se pudo actualizar el catálogo. No podemos confirmar su disponibilidad.</p><button type="button" onClick={() => void refetchCatalogue()} className="mt-2 font-bold underline">Reintentar</button></div>}
           {isLoading ? (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3, 4, 5, 6].map((index) => <div key={index} className="h-[280px] animate-pulse rounded-[1.55rem] bg-[#eee6dd]" />)}</div>
@@ -1087,7 +1016,7 @@ export default function Home() {
 
       {nativeCustomer && <nav aria-label="Navegación principal" className="native-bottom-navigation fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[#e8ded4] bg-[#fffdf5]/96 px-2 pt-2 shadow-[0_-8px_24px_rgba(23,23,21,.08)] backdrop-blur" style={{ paddingBottom: "max(.5rem, env(safe-area-inset-bottom))" }}>
         <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-extrabold text-[#314037]"><HomeIcon className="h-5 w-5" />Inicio</button>
-        <button type="button" onClick={() => { document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); window.setTimeout(() => document.getElementById("customer-catalog-search")?.focus(), 350); }} className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-extrabold text-[#314037]"><Search className="h-5 w-5" />Buscar</button>
+        <button type="button" onClick={() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })} className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-extrabold text-[#314037]"><Store className="h-5 w-5" />Comercios</button>
         <button type="button" onClick={() => setCartOpen(true)} className="relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-extrabold text-[#314037]"><ShoppingBag className="h-5 w-5" />Cesta{cartCount > 0 && <span className="absolute right-5 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-[#dc5c35] px-1 text-[9px] text-white">{cartCount}</span>}</button>
         <button type="button" onClick={() => isAuthenticated ? window.dispatchEvent(new CustomEvent("piki:open-customer-profile")) : window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-extrabold text-[#314037]"><LogIn className="h-5 w-5" />Cuenta</button>
       </nav>}

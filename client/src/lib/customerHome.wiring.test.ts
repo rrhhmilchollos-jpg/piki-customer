@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const homeSource = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
 const accountSource = readFileSync(new URL("../components/AccountHub.tsx", import.meta.url), "utf8");
+const restaurantModalSource = readFileSync(new URL("../components/RestaurantInfoModal.tsx", import.meta.url), "utf8");
 
 function position(source: string, marker: string) {
   const index = source.indexOf(marker);
@@ -13,7 +14,8 @@ function position(source: string, marker: string) {
 describe("customer Home reference sections", () => {
   it("renders the marketplace flow before retained banners, how-to and footer", () => {
     const orderedSections = [
-      '<section id="explorar"',
+      '<section data-home-hero',
+      '<section aria-labelledby="kazoku-xativa-platos-titulo"',
       '<section id="restaurantes"',
       "<SeasonBanner onExplore=",
       '<section id="como-pedir"',
@@ -37,14 +39,16 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain('aria-label="Legal"');
   });
 
-  it("preserves dynamic merchant search/filtering and retained banners while removing the requested panels", () => {
+  it("keeps the storefront and retained banners while removing the selected browse panels and controls", () => {
     expect(homeSource).toContain("filterCatalogue(publishedRestaurants.filter(isCustomerVisibleRestaurant)");
-    expect(homeSource).toContain("value={search} onChange={(event) => setSearch(event.target.value)}");
-    expect(homeSource).toContain("categories.map(({ label, icon: Icon, hue })");
     expect(homeSource).toContain("orderedRestaurants.map((restaurant) => <RestaurantCard");
     expect(homeSource).toContain("<SeasonBanner onExplore=");
     expect(homeSource).toContain("<PikiPassBanner isAuthenticated={isAuthenticated} />");
     expect(homeSource).toContain("<WeatherBanner location={deliveryLocation} />");
+    expect(homeSource).not.toContain("MunicipalityCombobox");
+    expect(homeSource).not.toContain('id="customer-catalog-search"');
+    expect(homeSource).not.toContain("categories.map(({ label, icon: Icon, hue })");
+    expect(homeSource).not.toContain('id="explorar"');
     expect(homeSource).not.toContain('aria-label="Partners PIKI y fichas del catálogo"');
     expect(homeSource).not.toContain("<KazokuPartners");
     expect(homeSource).not.toContain("<InformationalCatalogueLinks");
@@ -54,17 +58,16 @@ describe("customer Home reference sections", () => {
     expect(homeSource).not.toContain("Catálogo por localidad");
     expect(homeSource).not.toContain("¿Dónde te llevamos tu pedido?");
     expect(homeSource).not.toContain('aria-label="Elegir dirección de entrega"');
-    const homeAddressSurface = homeSource.slice(homeSource.indexOf("data-home-campaign-ribbon"), homeSource.indexOf('<section id="explorar"'));
+    const homeAddressSurface = homeSource.slice(homeSource.indexOf("data-home-campaign-ribbon"), homeSource.indexOf('<section data-home-hero'));
     expect(homeAddressSurface).not.toContain("openAddressDialog");
     expect(homeSource).toContain("openAddressDialog();");
     expect(homeSource).not.toContain("PIKI5");
   });
 
-  it("keeps the campaign sourced from active campaigns rather than hardcoded offer copy", () => {
+  it("keeps the campaign sourced from active campaigns and renders its published description and code", () => {
     expect(homeSource).toContain('getActivePromotionCampaigns(now).find((campaign) => campaign.id === "launch-offers")');
-    expect(homeSource).toContain("launchPromotion.code");
-    expect(homeSource).toContain("launchPromotion.finePrint");
-    expect(homeSource).toContain("launchPromotion.ctaLabel");
+    expect(homeSource).toContain("launchPromotion.description");
+    expect(homeSource).toContain("<PromotionCopy code={launchPromotion.code} />");
   });
 
   it("shows the active campaign and accessible copy, with eligibility confirmed by the quote", () => {
@@ -101,6 +104,14 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain('{isRestaurantOrderable(restaurant) ? "Añadir" : "Programar"}</button>');
     expect(homeSource).toContain("Envío {deliveryFee}");
     expect(homeSource).toContain("publishedDeliveryEstimate(restaurant)");
+  });
+
+  it("shows weekly opening hours and a zero-review label without inventing a rating", () => {
+    expect(homeSource).toContain("publishedWeeklyHoursLabel(restaurant)");
+    expect(homeSource).toContain("Nuevo en PIKI");
+    expect(homeSource).toContain("KAZOKU_FEATURED_ITEM_IDS.some((id) => id === item.id)");
+    expect(restaurantModalSource).toContain("restaurant.reviews === 0 ?");
+    expect(restaurantModalSource).toContain("Aún sin reseñas");
   });
 
   it("keeps the Kazoku showcase visible while closed and routes its CTA to scheduling", () => {

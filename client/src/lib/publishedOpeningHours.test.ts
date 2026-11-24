@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Restaurant } from "../../../server/catalog";
-import { nextOpeningSlots, publishedClosingSoon, publishedHoursLabel, type PublishedOpeningInterval } from "./publishedOpeningHours";
+import { nextOpeningSlots, publishedClosingSoon, publishedHoursLabel, publishedWeeklyHoursLabel, type PublishedOpeningInterval } from "./publishedOpeningHours";
 
 const sundayEarly = new Date("2026-11-22T03:30:00.000Z"); // 04:30 en Europe/Madrid
 const schedule = {
@@ -47,6 +47,24 @@ describe("published opening hours", () => {
     expect(nextOpeningSlots(restaurant(undefined), sundayEarly)).toEqual([]);
     expect(publishedHoursLabel(restaurant({ regularHours: schedule.regularHours }), sundayEarly)).toBe("Horario no publicado");
     expect(nextOpeningSlots(restaurant({ regularHours: schedule.regularHours }), sundayEarly)).toEqual([]);
+  });
+
+  it("shows the real recurring week independently of whether the restaurant is open now", () => {
+    const weekly = restaurant({
+      timeZone: "Europe/Madrid",
+      regularHours: {
+        lunes: [{ open: "11:30", close: "16:30" }, { open: "19:30", close: "00:30", endsNextDay: true }],
+        martes: [],
+        miércoles: [{ open: "12:00", close: "16:00" }],
+      },
+      hourOverrides: [],
+    });
+    expect(publishedWeeklyHoursLabel(weekly)).toBe("Semana · Lun 11:30–16:30 · 19:30–00:30 | Mar Cerrado | Mié 12:00–16:00");
+  });
+
+  it("does not invent a weekly schedule when timezone or recurring hours are absent", () => {
+    expect(publishedWeeklyHoursLabel(restaurant({ regularHours: schedule.regularHours }))).toBeNull();
+    expect(publishedWeeklyHoursLabel(restaurant(undefined))).toBeNull();
   });
 });
 
