@@ -428,15 +428,54 @@ export async function fetchPublicCatalogue(): Promise<Restaurant[] | null> {
     if (!response.ok) return null;
     const mapped = mapPublicCataloguePayload(await response.json());
     if (mapped === null) return null;
+    const published = await withPublishedHours(mapped, endpoint);
     if (CACHE_TTL_MS > 0) {
       cachedCatalogue = {
-        restaurants: mapped,
+        restaurants: published,
         expiresAt: Date.now() + CACHE_TTL_MS,
       };
     }
-    return mapped;
+    return published;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Un catálogo configurado puede seguir publicando la versión anterior del
+ * payload, sin `partnerProfile`. Sin ese perfil el cliente no puede validar la
+ * zona horaria y muestra "Horario no publicado" aunque la agenda exista, así
+ * que completamos los horarios desde el catálogo público canónico.
+ */
+async function withPublishedHours(
+  catalogue: Restaurant[],
+  endpoint: string,
+): Promise<Restaurant[]> {
+  if (catalogue.length === 0 || catalogue.some((restaurant) => restaurant.partnerProfile)) {
+    return catalogue;
+  }
+  if (endpoint === DEFAULT_PUBLIC_CATALOG_URL) return catalogue;
+  try {
+    const response = await fetch(DEFAULT_PUBLIC_CATALOG_URL, {
+      headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) return catalogue;
+    const canonical = mapPublicCataloguePayload(await response.json());
+    if (canonical === null) return catalogue;
+    const hoursBySlug = new Map(
+      canonical
+        .filter((restaurant) => restaurant.partnerProfile)
+        .map((restaurant) => [restaurant.slug ?? restaurant.id, restaurant.partnerProfile]),
+    );
+    return catalogue.map((restaurant) => {
+      if (restaurant.partnerProfile) return restaurant;
+      const partnerProfile = hoursBySlug.get(restaurant.slug ?? restaurant.id);
+      return partnerProfile ? { ...restaurant, partnerProfile } : restaurant;
+    });
+  } catch {
+    return catalogue;
   }
 }
 
