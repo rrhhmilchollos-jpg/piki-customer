@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const homeSource = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
+const appSource = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
 const accountSource = readFileSync(new URL("../components/AccountHub.tsx", import.meta.url), "utf8");
 const restaurantModalSource = readFileSync(new URL("../components/RestaurantInfoModal.tsx", import.meta.url), "utf8");
 
@@ -12,23 +13,26 @@ function position(source: string, marker: string) {
 }
 
 describe("customer Home reference sections", () => {
-  it("renders the marketplace flow before retained banners, how-to and footer", () => {
+  it("renders the marketplace before retained banners and the footer", () => {
     const orderedSections = [
       '<section data-home-hero',
       '<section aria-labelledby="kazoku-xativa-platos-titulo"',
       '<section id="restaurantes"',
       "<SeasonBanner onExplore=",
-      '<section id="como-pedir"',
+      "<WeatherBanner location={deliveryLocation} />",
       '<footer id="footer-piki"',
     ].map((marker) => position(homeSource, marker));
 
     expect(orderedSections).toEqual([...orderedSections].sort((a, b) => a - b));
   });
 
-  it("keeps independent how-to steps and leaves professional links in the footer", () => {
-    expect(homeSource).toContain("Pedir en PIKI es fácil");
-    expect(homeSource).toContain("Elige tu dirección");
-    expect(homeSource).toContain("Descubre y elige");
+  it("removes the homepage how-to panel while preserving /piki-pass and professional footer links", () => {
+    expect(homeSource).not.toContain("Pedir en PIKI es fácil");
+    expect(homeSource).not.toContain("Elige tu dirección");
+    expect(homeSource).not.toContain("Descubre y elige");
+    expect(homeSource).not.toContain("Todo en unos pasos");
+    expect(homeSource).not.toContain('id="como-pedir"');
+    expect(appSource).toContain('<Route path="/piki-pass" component={PikiClub} />');
     const footer = homeSource.slice(homeSource.indexOf('<footer id="footer-piki"'));
     expect(footer).toContain('href="/partners"');
     expect(footer).toContain('href="/riders"');
@@ -39,11 +43,11 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain('aria-label="Legal"');
   });
 
-  it("keeps the storefront and retained banners while removing the selected browse panels and controls", () => {
+  it("keeps the storefront and non-Pass banners while removing the selected browse panels and controls", () => {
     expect(homeSource).toContain("filterCatalogue(publishedRestaurants.filter(isCustomerVisibleRestaurant)");
     expect(homeSource).toContain("orderedRestaurants.map((restaurant) => <RestaurantCard");
     expect(homeSource).toContain("<SeasonBanner onExplore=");
-    expect(homeSource).toContain("<PikiPassBanner isAuthenticated={isAuthenticated} />");
+    expect(homeSource).not.toContain("PikiPassBanner");
     expect(homeSource).toContain("<WeatherBanner location={deliveryLocation} />");
     expect(homeSource).not.toContain("MunicipalityCombobox");
     expect(homeSource).not.toContain('id="customer-catalog-search"');

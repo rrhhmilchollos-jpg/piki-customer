@@ -78,7 +78,7 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
     expect(accountHubSource).toContain('new CustomEvent("piki:open-order"');
     expect(source).toContain('window.addEventListener("piki:open-order", openOrder)');
     expect(source).toContain('<CustomerTrackingCard');
-    expect(source).toContain('<PikiPassBanner');
+    expect(source).not.toContain('PikiPassBanner');
     expect(source).toContain('Tus restaurantes favoritos de Xàtiva y La Costera en tu puerta en 30 min');
     expect(source).toContain('data-home-hero');
     expect(source).toContain('aria-label="Cómo pedir en PIKI"');

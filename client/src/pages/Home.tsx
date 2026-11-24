@@ -28,7 +28,6 @@ import { CheckoutSoundControl } from "@/components/CheckoutSoundControl";
 import { useCheckoutJingle } from "@/hooks/useCheckoutJingle";
 import { useIsMutating, useQuery } from "@tanstack/react-query";
 import { getMutationKey } from "@trpc/react-query";
-import { PikiPassBanner } from "@/components/PikiPassBanner";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { getActivePromotionCampaigns, promotionCampaigns } from "@/lib/promotions";
 import { PromotionCopy } from "@/components/PromotionCopy";
@@ -1002,16 +1001,8 @@ export default function Home() {
           )}
         </section>
 
-        <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8"><SeasonBanner onExplore={() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })} /><PikiPassBanner isAuthenticated={isAuthenticated} /><WeatherBanner location={deliveryLocation} /></div>
+        <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8"><SeasonBanner onExplore={() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })} /><WeatherBanner location={deliveryLocation} /></div>
 
-        <section id="como-pedir" aria-labelledby="como-pedir-titulo" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="overflow-hidden rounded-[2rem] border border-[#eee4da] bg-white p-6 shadow-[0_12px_32px_rgba(55,45,35,.06)] sm:p-10">
-            <div className="max-w-2xl"><p className="text-xs font-extrabold uppercase tracking-[.18em] text-[#dc5c35]">Todo en unos pasos</p><h2 id="como-pedir-titulo" className="mt-2 font-display text-3xl font-semibold tracking-[-.04em] text-[#171715] sm:text-4xl">Pedir en PIKI es fácil</h2><p className="mt-3 text-sm leading-relaxed text-[#647067] sm:text-base">Lo que te apetece, de tus comercios de siempre, con la información de entrega clara desde el principio.</p></div>
-            <ol className="mt-8 grid gap-4 md:grid-cols-3">
-              {[{ title: "Elige tu dirección", text: "Consulta qué comercios y opciones aparecen para tu zona.", icon: MapPin }, { title: "Descubre y elige", text: "Explora el catálogo y añade tus favoritos al pedido.", icon: ShoppingBag }, { title: "Recíbelo en casa", text: "Confirma tu pedido y sigue su estado desde PIKI.", icon: Bike }].map(({ title, text, icon: Icon }, index) => <li key={title} className="relative rounded-2xl bg-[#faf7f1] p-5"><div className="flex items-center justify-between"><span className="grid h-10 w-10 place-items-center rounded-xl bg-[#FFD72E] text-[#171715]"><Icon className="h-5 w-5" /></span><span className="font-display text-3xl font-semibold text-[#d9cdbd]">0{index + 1}</span></div><h3 className="mt-5 text-base font-extrabold text-[#171715]">{title}</h3><p className="mt-1 text-sm leading-relaxed text-[#647067]">{text}</p></li>)}
-            </ol>
-          </div>
-        </section>
       </main>
 
       {nativeCustomer && <nav aria-label="Navegación principal" className="native-bottom-navigation fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[#e8ded4] bg-[#fffdf5]/96 px-2 pt-2 shadow-[0_-8px_24px_rgba(23,23,21,.08)] backdrop-blur" style={{ paddingBottom: "max(.5rem, env(safe-area-inset-bottom))" }}>
