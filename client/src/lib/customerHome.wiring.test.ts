@@ -93,7 +93,7 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain('aria-label="Detectar mi ubicación para explorar"');
     expect(homeSource).toContain("setBrowseMunicipality(resolved)");
     expect(homeSource).toContain("no guarda ni confirma una dirección de entrega");
-    expect(homeSource).toContain('setAddressOpen(true); return;');
+    expect(homeSource).toContain('openAddressDialog(); return;');
     expect(homeSource).toContain("Tus restaurantes favoritos de Xàtiva y La Costera en tu puerta en 30 min");
   });
 

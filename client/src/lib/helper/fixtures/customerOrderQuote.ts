@@ -55,7 +55,10 @@ export function customerOrderQuote(input: {
     items: input.items, deliveryPoint: input.deliveryPoint, paymentMethod: input.paymentMethod, amounts,
   };
   const expectation = { ...amounts, quoteToken: createHash("sha256").update(JSON.stringify(stable(state))).digest("hex") };
-  return { ...amounts, needsAddress: false as const, expectation };
+  const minimumOrderCents = Number.isSafeInteger(row.minimumOrderCents) && row.minimumOrderCents >= 0 ? row.minimumOrderCents : 0;
+  const minimumOrderMet = subtotalCents >= minimumOrderCents;
+  const minimumOrderMessage = minimumOrderMet ? "Pedido mínimo cumplido." : `El pedido mínimo de productos es ${(minimumOrderCents / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" })}.`;
+  return { ...amounts, minimumOrderCents, minimumOrderMet, minimumOrderMessage, needsAddress: false as const, expectation };
 }
 export function assertCustomerQuoteExpectation(expected: CustomerQuoteExpectation, actual: CustomerQuoteExpectation) {
   for (const key of Object.keys(actual) as Array<keyof CustomerQuoteExpectation>) {

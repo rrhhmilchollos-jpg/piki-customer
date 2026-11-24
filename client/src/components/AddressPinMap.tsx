@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { MapContainer, Marker, TileLayer, useMapEvents } from "react-leaflet";
+import { useEffect, useMemo } from "react";
+import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import type { LatLngTuple } from "leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -22,6 +22,12 @@ function ClickToPlace({ onChange }: Pick<AddressPinMapProps, "onChange">) {
   return null;
 }
 
+function Recenter({ latitude, longitude }: Pick<AddressPinMapProps, "latitude" | "longitude">) {
+  const map = useMap();
+  useEffect(() => { map.panTo([latitude, longitude]); }, [map, latitude, longitude]);
+  return null;
+}
+
 export function AddressPinMap({ latitude, longitude, onChange }: AddressPinMapProps) {
   const center = useMemo<LatLngTuple>(() => [latitude, longitude], [latitude, longitude]);
   return <div className="overflow-hidden rounded-2xl border border-[#e9dfd5]">
@@ -29,6 +35,7 @@ export function AddressPinMap({ latitude, longitude, onChange }: AddressPinMapPr
     <MapContainer center={center} zoom={16} scrollWheelZoom={false} className="h-52 w-full">
       <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
       <ClickToPlace onChange={onChange} />
+      <Recenter latitude={latitude} longitude={longitude} />
       <Marker position={center} icon={addressPin} draggable eventHandlers={{ dragend: (event) => {
         const point = event.target.getLatLng();
         onChange({ latitude: point.lat, longitude: point.lng });

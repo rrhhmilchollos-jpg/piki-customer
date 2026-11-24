@@ -76,7 +76,7 @@ describe('atomic basket and central cents', () => {
 
 describe('quote is the only checkout authority', () => {
   const amounts = { subtotalCents: 1010, deliveryFeeCents: 299, serviceFeeCents: 50, creditAppliedCents: 0, totalCents: 1359 };
-  const quote = { ...amounts, needsAddress: false, expectation: { ...amounts, quoteToken: 'a'.repeat(64) } };
+  const quote = { ...amounts, minimumOrderCents: 0, minimumOrderMet: true, minimumOrderMessage: 'Pedido mínimo cumplido.', needsAddress: false, expectation: { ...amounts, quoteToken: 'a'.repeat(64) } };
   const ready = { quote, subtotalCents: 1010, hasDeliveryLocation: true, basketValid: true, fetching: false, error: false, dataUpdatedAt: 2000, catalogUpdatedAt: 1000, now: 2001 };
   it('accepts only integer canonical totals with matching current basket subtotal', () => {
     expect(validCanonicalQuote(quote, 1010)).toBe(true);
@@ -85,6 +85,11 @@ describe('quote is the only checkout authority', () => {
   });
   it('blocks missing point, stale result, previous catalogue, background update, failed availability and errors', () => {
     for (const changes of [{ hasDeliveryLocation: false }, { now: 32000 }, { catalogUpdatedAt: 3000 }, { fetching: true }, { error: true }, { basketValid: false }, { quote: undefined }]) expect(quoteReadyForCheckout({ ...ready, ...changes })).toBe(false);
+  });
+  it('blocks checkout under the server-declared product minimum while keeping the quote structurally valid', () => {
+    const underMinimum = { ...quote, minimumOrderCents: 1500, minimumOrderMet: false, minimumOrderMessage: 'El pedido mínimo de productos es 15,00 €.' };
+    expect(validCanonicalQuote(underMinimum, 1010)).toBe(true);
+    expect(quoteReadyForCheckout({ ...ready, quote: underMinimum })).toBe(false);
   });
   it('shares exact items/selections/point between quote and checkout and guards before mutation', () => {
     const home = read('../pages/Home.tsx');
@@ -106,7 +111,8 @@ describe('quote is the only checkout authority', () => {
     expect(draft).not.toContain('setDeliveryLocation(');
     expect(draft).toContain('let verifiedLocation = draftDeliveryLocation');
     expect(home).toContain('basketQuoteInput(basket, deliveryLocation, effectivePaymentMethod)');
-    expect(home).toContain('setDraftDeliveryLocation({ latitude: suggestion.latitude');
+    expect(draft).toContain('setDraftDeliveryLocation(candidate.point)');
+    expect(draft).toContain('addressConfirmationMatches(draftConfirmation, verifiedLocation');
     expect(home).toContain('checkoutMatchesQuote(response, submittedQuote)');
     expect(home).toContain('expectation: submittedQuote.expectation');
   });

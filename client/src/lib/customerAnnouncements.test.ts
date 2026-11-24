@@ -166,7 +166,7 @@ describe("public Kazoku read-only information", () => {
     const home = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
     expect(home).toContain("loadPartnerInformation(API_URL, signal)");
     expect(home).toContain("partnerInformationQuery.isError ? []");
-    expect(home).toContain("visibleAnnouncements(publishedRestaurants || [], currentMunicipality, search, category, partnerInformation)");
+    expect(home).toContain('visibleAnnouncements(publishedRestaurants || [], currentMunicipality, "", undefined, partnerInformation)');
     expect(home).toContain("const selectedAnnouncement = currentInformation.find");
     expect(home).not.toContain("onOpen={announcement => setSelectedAnnouncementSlug(announcement.slug)}");
     expect(home).not.toContain("const catalogueLocalities = useMemo(() => partnerCatalogueLocalities(");

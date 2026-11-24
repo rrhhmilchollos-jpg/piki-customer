@@ -1,4 +1,5 @@
 import { isProfilePhotoDataUrl } from "../shared/profilePhoto";
+import { deliveryCoordinateExpiry, isExpiredGoogleDeliveryCoordinate } from "../shared/customerCoordinateRetention";
 import { publicTrackingIdentity } from "./customerTrackingIdentity";
 import { z } from "zod";
 import { customerQuoteExpectationSchema } from "../shared/customerQuoteInput";
@@ -215,9 +216,10 @@ async function dispatchReadyOrderPush(order: { publicCode: string; restaurantNam
   const candidates = (await listRiderProfiles()).filter((rider) => rider.status === "active" && rider.documentsStatus === "verified" && rider.availability === "available");
   return notifyRidersOfReadyOrder({ orderId: order.publicCode, restaurant: order.restaurantName, address: order.address, riderOpenIds: candidates.map((rider) => rider.riderOpenId) });
 }
-function publicAccount(user: { id: number; name: string | null; photoUrl?: string | null; email: string | null; phone?: string | null; address?: string | null; locality?: string | null; deliveryLatitude?: string | null; deliveryLongitude?: string | null; referralCode?: string | null; referralSharedAt?: Date | null; referralRewardAvailable?: number; role: string; createdAt: Date; lastSignedIn: Date } | null) {
+function publicAccount(user: { id: number; name: string | null; photoUrl?: string | null; email: string | null; phone?: string | null; address?: string | null; locality?: string | null; deliveryLatitude?: string | null; deliveryLongitude?: string | null; deliveryCoordinateSource?: string | null; deliveryCoordinateExpiresAt?: Date | string | null; referralCode?: string | null; referralSharedAt?: Date | null; referralRewardAvailable?: number; role: string; createdAt: Date; lastSignedIn: Date } | null) {
   if (!user) return null;
-  return { id: user.id, name: user.name, photoUrl: user.photoUrl ?? null, email: user.email, phone: user.phone ?? null, address: user.address ?? null, locality: user.locality ?? null, deliveryLocation: user.deliveryLatitude && user.deliveryLongitude ? { latitude: Number(user.deliveryLatitude), longitude: Number(user.deliveryLongitude) } : null, referralCode: user.referralCode ?? null, referralSharedAt: user.referralSharedAt ?? null, referralRewardAvailable: Number(user.referralRewardAvailable || 0) === 1, role: user.role, createdAt: user.createdAt, lastSignedIn: user.lastSignedIn };
+  const deliveryCoordinateExpired = isExpiredGoogleDeliveryCoordinate(user.deliveryCoordinateSource, user.deliveryCoordinateExpiresAt);
+  return { id: user.id, name: user.name, photoUrl: user.photoUrl ?? null, email: user.email, phone: user.phone ?? null, address: user.address ?? null, locality: user.locality ?? null, deliveryLocation: !deliveryCoordinateExpired && user.deliveryLatitude && user.deliveryLongitude ? { latitude: Number(user.deliveryLatitude), longitude: Number(user.deliveryLongitude) } : null, referralCode: user.referralCode ?? null, referralSharedAt: user.referralSharedAt ?? null, referralRewardAvailable: Number(user.referralRewardAvailable || 0) === 1, role: user.role, createdAt: user.createdAt, lastSignedIn: user.lastSignedIn };
 }
 async function setCredentialSession(ctx: { res: any; req: any }, user: { openId: string; name: string | null }) {
   const sessionToken = await sdk.createSessionToken(user.openId, { name: user.name || "Manduca" , expiresInMs: ONE_YEAR_MS });
@@ -290,7 +292,7 @@ export const appRouter = router({
           const duplicate = await getUserByEmail(input.email);
           if (duplicate && duplicate.id !== ctx.user.id) throw new TRPCError({ code: "CONFLICT", message: "Ese correo ya está asociado a otra cuenta." });
         }
-        const updated = await updateCustomerProfile({ userId: ctx.user.id, name: input.name, photoUrl: input.photoUrl, email: input.email, phone: input.phone, address: input.address, locality: input.locality, deliveryLatitude: input.deliveryLocation?.latitude ?? (input.deliveryLocation === null ? null : undefined), deliveryLongitude: input.deliveryLocation?.longitude ?? (input.deliveryLocation === null ? null : undefined) });
+        const updated = await updateCustomerProfile({ userId: ctx.user.id, name: input.name, photoUrl: input.photoUrl, email: input.email, phone: input.phone, address: input.address, locality: input.locality, ...(input.deliveryLocation === null ? { deliveryLatitude: null, deliveryLongitude: null, deliveryCoordinateSource: null, deliveryCoordinateExpiresAt: null } : input.deliveryLocation ? { deliveryLatitude: input.deliveryLocation.latitude, deliveryLongitude: input.deliveryLocation.longitude, deliveryCoordinateSource: "legacy_unknown" as const, deliveryCoordinateExpiresAt: null } : {}) });
         if (!updated) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "No se pudo guardar el perfil." });
         return publicAccount(updated);
       }),
@@ -307,9 +309,35 @@ export const appRouter = router({
       }),
     }),
     deliveryAddress: router({
-      get: protectedProcedure.query(async ({ ctx }) => { const user = (await getUserByOpenId(ctx.user.openId)) || ctx.user; return { saved: Boolean(user.address), address: user.address ?? null, deliveryLocation: user.deliveryLatitude && user.deliveryLongitude ? { latitude: Number(user.deliveryLatitude), longitude: Number(user.deliveryLongitude) } : null, updatedAt: user.updatedAt }; }),
-      save: protectedProcedure.input(z.object({ address: z.string().trim().min(5).max(280), deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }) })).mutation(async ({ input, ctx }) => {
-        const updated = await updateCustomerProfile({ userId: ctx.user.id, address: input.address, deliveryLatitude: input.deliveryLocation.latitude, deliveryLongitude: input.deliveryLocation.longitude, locality: input.address.split(",").at(-1)?.trim() || null });
+      get: protectedProcedure.query(async ({ ctx }) => {
+        const user = (await getUserByOpenId(ctx.user.openId)) || ctx.user;
+        const expired = isExpiredGoogleDeliveryCoordinate(user.deliveryCoordinateSource, user.deliveryCoordinateExpiresAt);
+        const current = expired
+          ? (await updateCustomerProfile({ userId: user.id, deliveryLatitude: null, deliveryLongitude: null, deliveryCoordinateSource: null, deliveryCoordinateExpiresAt: null }) || user)
+          : user;
+        return {
+          saved: Boolean(current.address),
+          address: current.address ?? null,
+          deliveryLocation: !expired && current.deliveryLatitude && current.deliveryLongitude
+            ? { latitude: Number(current.deliveryLatitude), longitude: Number(current.deliveryLongitude) }
+            : null,
+          updatedAt: current.updatedAt,
+        };
+      }),
+      save: protectedProcedure.input(z.object({
+        address: z.string().trim().min(5).max(280),
+        deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }),
+        deliveryCoordinateSource: z.enum(["google_places", "google_geocoding", "non_google"]).default("non_google"),
+      })).mutation(async ({ input, ctx }) => {
+        const updated = await updateCustomerProfile({
+          userId: ctx.user.id,
+          address: input.address,
+          deliveryLatitude: input.deliveryLocation.latitude,
+          deliveryLongitude: input.deliveryLocation.longitude,
+          deliveryCoordinateSource: input.deliveryCoordinateSource,
+          deliveryCoordinateExpiresAt: deliveryCoordinateExpiry(input.deliveryCoordinateSource),
+          locality: input.address.split(",").at(-1)?.trim() || null,
+        });
         if (!updated) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "No se pudo guardar la dirección." });
         return { saved: true as const, address: updated.address, deliveryLocation: { latitude: Number(updated.deliveryLatitude), longitude: Number(updated.deliveryLongitude) }, updatedAt: updated.updatedAt };
       }),

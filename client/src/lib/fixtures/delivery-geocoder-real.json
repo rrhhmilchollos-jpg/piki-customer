@@ -1,0 +1,130 @@
+{
+  "source": "GET https://api.pikidelivery.com/api/v1/locations/search and /reverse, 2026-11-23; public addresses, selected unmodified result fields",
+  "cerdan": {
+    "label": "Carrer Cerdán Tallada, 46800 Xàtiva",
+    "latitude": 38.9913907,
+    "longitude": -0.5227881,
+    "type": "street",
+    "address": {
+      "osm_type": "W",
+      "osm_id": 81458508,
+      "osm_key": "highway",
+      "osm_value": "residential",
+      "type": "street",
+      "name": "Carrer Cerdán Tallada",
+      "locality": "el Carme",
+      "city": "Xàtiva",
+      "postcode": "46800",
+      "countrycode": "ES"
+    }
+  },
+  "montcada": {
+    "label": "Carrer de Montcada 1, 46800 Xàtiva",
+    "latitude": 38.9891782,
+    "longitude": -0.5215934,
+    "type": "house",
+    "address": {
+      "osm_type": "N",
+      "osm_id": 7618265316,
+      "osm_key": "place",
+      "osm_value": "house",
+      "type": "house",
+      "housenumber": "1",
+      "street": "Carrer de Montcada",
+      "locality": "el Carme",
+      "city": "Xàtiva",
+      "postcode": "46800",
+      "countrycode": "ES"
+    }
+  },
+  "reinaSegment": {
+    "label": "Carrer de la Reina, el Carme, Xàtiva, la Costera, València / Valencia, Comunitat Valenciana, 46800, España",
+    "latitude": 38.9889342,
+    "longitude": -0.5259263,
+    "type": "tertiary",
+    "address": {
+      "road": "Carrer de la Reina",
+      "neighbourhood": "el Carme",
+      "town": "Xàtiva",
+      "region": "la Costera",
+      "province": "València / Valencia",
+      "state": "Comunitat Valenciana",
+      "postcode": "46800",
+      "country": "España",
+      "country_code": "es"
+    }
+  },
+  "reina47": {
+    "label": "La Senda del Corredor, 47, Carrer de la Reina, el Carme, Xàtiva, la Costera, València / Valencia, Comunitat Valenciana, 46800, España",
+    "latitude": 38.9887048,
+    "longitude": -0.526345,
+    "type": "sports",
+    "address": {
+      "shop": "La Senda del Corredor",
+      "house_number": "47",
+      "road": "Carrer de la Reina",
+      "neighbourhood": "el Carme",
+      "town": "Xàtiva",
+      "region": "la Costera",
+      "province": "València / Valencia",
+      "state": "Comunitat Valenciana",
+      "postcode": "46800",
+      "country": "España",
+      "country_code": "es"
+    }
+  },
+  "bixquert": {
+    "label": "Bixquert, Llomes de Gonçalvo, Xàtiva, la Costera, València / Valencia, Comunitat Valenciana, 46800, España",
+    "latitude": 38.9635617,
+    "longitude": -0.5296109,
+    "type": "locality",
+    "address": {
+      "locality": "Bixquert",
+      "suburb": "Llomes de Gonçalvo",
+      "town": "Xàtiva",
+      "region": "la Costera",
+      "province": "València / Valencia",
+      "state": "Comunitat Valenciana",
+      "postcode": "46800",
+      "country": "España",
+      "country_code": "es"
+    }
+  },
+  "poi": {
+    "label": "Ajuntament de Xàtiva, 35, Albereda de Jaume I, el Carme, Xàtiva, la Costera, València / Valencia, Comunitat Valenciana, 46800, España",
+    "latitude": 38.9904037,
+    "longitude": -0.5199363,
+    "type": "townhall",
+    "address": {
+      "amenity": "Ajuntament de Xàtiva",
+      "house_number": "35",
+      "road": "Albereda de Jaume I",
+      "neighbourhood": "el Carme",
+      "town": "Xàtiva",
+      "region": "la Costera",
+      "province": "València / Valencia",
+      "state": "Comunitat Valenciana",
+      "postcode": "46800",
+      "country": "España",
+      "country_code": "es"
+    }
+  },
+  "reverse": {
+    "label": "Carrer Portal de Lleó 5, 46800 Xàtiva",
+    "latitude": 38.9895,
+    "longitude": -0.5195,
+    "locality": "Xàtiva",
+    "address": {
+      "house_number": "5",
+      "road": "Carrer Portal de Lleó",
+      "neighbourhood": "el Carme",
+      "town": "Xàtiva",
+      "region": "la Costera",
+      "province": "València / Valencia",
+      "state": "Comunitat Valenciana",
+      "postcode": "46800",
+      "country": "España",
+      "country_code": "es"
+    }
+  }
+}

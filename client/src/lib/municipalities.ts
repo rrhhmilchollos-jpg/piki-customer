@@ -70,7 +70,7 @@ export function belongsToMunicipality(restaurant: Restaurant, place: Municipalit
 export type LocationSuggestion = {
   label: string; latitude: number; longitude: number; type?: string;
   address?: { municipality?: string; city?: string; town?: string; village?: string; postcode?: string; province?: string; state_district?: string; [key: string]: unknown };
-  municipality?: string; locality?: string; localityCode?: string; province?: string; provinceCode?: string;
+  municipality?: string; locality?: string; localityCode?: string; province?: string; provinceCode?: string; country_code?: unknown; countrycode?: unknown;
 };
 export function structuredMunicipality(result: LocationSuggestion): Municipality | null {
   const a = result.address;

@@ -1,0 +1,54 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const home = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
+
+describe("integración de direcciones en Home", () => {
+  it("mantiene candidatos separados de la confirmación explícita y exige esta antes de guardar", () => {
+    const saving = home.slice(home.indexOf("  const saveSelectedAddress ="), home.indexOf("  useEffect(() => {\n    const query = addressSearchQuery("));
+    expect(saving).toContain("isValidSpanishPostalCode(inferredPostalCode)");
+    expect(saving.indexOf("addressConfirmationMatches(")).toBeLessThan(saving.indexOf("saveDeliveryAddress.mutate("));
+    expect(home).toContain("canSearchDeliveryAddress(addressOpen, query, addressLocality, addressPostalCode)");
+    expect(home).toContain("confirmAddressSuggestion(suggestion, officialMunicipalities, addressLocality, addressPostalCode, addressSearchQuery(addressDraft, addressPortal))");
+    expect(home).toContain("confirmMapPoint(mapCandidate, draftDeliveryLocation, addressDraft, addressLocality, addressPostalCode, officialMunicipalities, addressPortal)");
+    expect(home).toContain("Confirmo la dirección y este punto en el mapa");
+    expect(home).toContain("|| !draftConfirmation} className=\"mt-6");
+    expect(home).not.toContain("/^\\\\d{5}$/");
+  });
+  it("invalida búsquedas y respuestas GPS/pin obsoletas al cambiar, cancelar o reabrir", () => {
+    expect(home).toContain("addressLookupVersion.current += 1");
+    expect(home).toContain("suggestionsVersion.current !== addressLookupVersion.current");
+    expect(home).toContain("version === addressLookupVersion.current");
+    expect(home).toContain("version !== addressLookupVersion.current");
+    expect(home).toContain("setAddressDraft(event.target.value); setAmbiguousAddressInstructions(false); invalidateAddressLookup(true)");
+    expect(home).toContain("setAddressPortal(event.target.value); invalidateAddressLookup(true)");
+    expect(home).toContain("setAddressPostalCode(event.target.value); invalidateAddressLookup(true)");
+    expect(home).toContain("setAddressLocality(event.target.value); invalidateAddressLookup(true)");
+    expect(home).toContain("confirmReverseAddress(point, await response.json() as LocationSuggestion, items)");
+    expect(home).toContain("position.coords.accuracy >= 0");
+    expect(home).toContain("position.coords.accuracy <= MAX_ACCEPTABLE_GPS_ACCURACY_METERS");
+    expect(home).toContain("const closeAddressDialog = () => { invalidateAddressLookup(); setAddressOpen(false); }");
+    expect(home.match(/setAddressOpen\(true\)/g)).toHaveLength(1);
+    expect(home).toContain("setCheckoutOpen(false); openAddressDialog();");
+    expect(home).toContain("splitSavedDeliveryAddress(savedInstructions.address)");
+    expect(home).toContain("setAddressPortal(details.portal); setAddressFloor(details.floor); setAddressDoor(details.door)");
+  });
+  it("muestra GPS también en escritorio y distingue zona aproximada de cobertura y dirección exacta", () => {
+    const gps = home.slice(home.indexOf("Usar mi ubicación actual") - 150, home.indexOf("Usar mi ubicación actual") + 150);
+    expect(gps).not.toContain("md:hidden");
+    expect(home).toContain("Encontrarla no confirma cobertura de reparto");
+    expect(home).toContain("No confirman la calle ni el número del punto.");
+    expect(home).not.toContain("Coordenadas verificadas");
+  });
+});
+
+describe("perfil y dirección de entrega", () => {
+  it("no actualiza dirección ni localidad desde el formulario de perfil sin un pin", () => {
+    const account = readFileSync(new URL("../components/AccountHub.tsx", import.meta.url), "utf8");
+    const save = account.slice(account.indexOf("const saveProfile ="), account.indexOf("const activatePasskey ="));
+    expect(save).not.toContain("address: profileAddress");
+    expect(save).not.toContain("locality: profileLocality");
+    expect(account).toContain("value={profileAddress} readOnly");
+    expect(account).toContain("value={profileLocality} readOnly");
+  });
+});

@@ -1,5 +1,6 @@
-import { and, asc, desc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
+import type { DeliveryCoordinateSource } from "../shared/customerCoordinateRetention";
 import {
   deliveryIncidents,
   deliveryZones,
@@ -48,6 +49,8 @@ export async function getDb() {
           "ALTER TABLE `users` ADD COLUMN `locality` varchar(120) NULL",
           "ALTER TABLE `users` ADD COLUMN `deliveryLatitude` varchar(32) NULL",
           "ALTER TABLE `users` ADD COLUMN `deliveryLongitude` varchar(32) NULL",
+          "ALTER TABLE `users` ADD COLUMN `deliveryCoordinateSource` varchar(32) NULL",
+          "ALTER TABLE `users` ADD COLUMN `deliveryCoordinateExpiresAt` timestamp NULL",
         ]) { try { await _db.execute(sql.raw(statement)); } catch { /* La columna ya existe. */ } }
         _customerProfileReady = true;
       }
@@ -68,6 +71,22 @@ export async function getDb() {
   }
   return _db;
 }
+
+async function purgeExpiredDeliveryCoordinates() {
+  const db = await getDb();
+  if (!db || !_customerProfileReady) return;
+  try {
+    await db.update(users).set({ deliveryLatitude: null, deliveryLongitude: null, deliveryCoordinateSource: null, deliveryCoordinateExpiresAt: null })
+      .where(and(inArray(users.deliveryCoordinateSource, ["google_places", "google_geocoding"]), isNotNull(users.deliveryCoordinateExpiresAt), lt(users.deliveryCoordinateExpiresAt, new Date())));
+  } catch {
+    // Retry next interval; expired coordinates are hidden at read time meanwhile.
+  }
+}
+
+// A server-side timer prevents expired Google-derived coordinates from lingering
+// in storage merely because the customer-facing profile has been idle.
+const _deliveryCoordinatePurgeTimer = setInterval(() => { void purgeExpiredDeliveryCoordinates(); }, 60_000);
+_deliveryCoordinatePurgeTimer.unref?.();
 
 export async function upsertUser(user: InsertUser): Promise<void> {
   if (!user.openId) throw new Error("User openId is required for upsert");
@@ -191,7 +210,7 @@ export async function updateLastSignedIn(userId: number) {
   await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.id, userId));
 }
 
-export async function updateCustomerProfile(input: { userId: number; name?: string; photoUrl?: string | null; email?: string | null; phone?: string | null; address?: string | null; locality?: string | null; deliveryLatitude?: number | null; deliveryLongitude?: number | null }) {
+export async function updateCustomerProfile(input: { userId: number; name?: string; photoUrl?: string | null; email?: string | null; phone?: string | null; address?: string | null; locality?: string | null; deliveryLatitude?: number | null; deliveryLongitude?: number | null; deliveryCoordinateSource?: DeliveryCoordinateSource | null; deliveryCoordinateExpiresAt?: Date | null }) {
   const db = await getDb();
   if (!db) return null;
   await db.update(users).set({
@@ -203,6 +222,8 @@ export async function updateCustomerProfile(input: { userId: number; name?: stri
     ...(input.locality === undefined ? {} : { locality: input.locality }),
     ...(input.deliveryLatitude === undefined ? {} : { deliveryLatitude: input.deliveryLatitude == null ? null : String(input.deliveryLatitude) }),
     ...(input.deliveryLongitude === undefined ? {} : { deliveryLongitude: input.deliveryLongitude == null ? null : String(input.deliveryLongitude) }),
+    ...(input.deliveryCoordinateSource === undefined ? {} : { deliveryCoordinateSource: input.deliveryCoordinateSource }),
+    ...(input.deliveryCoordinateExpiresAt === undefined ? {} : { deliveryCoordinateExpiresAt: input.deliveryCoordinateExpiresAt }),
   }).where(eq(users.id, input.userId));
   const rows = await db.select().from(users).where(eq(users.id, input.userId)).limit(1);
   return rows[0] ?? null;

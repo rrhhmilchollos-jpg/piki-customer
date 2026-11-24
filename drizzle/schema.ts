@@ -11,6 +11,8 @@ export const users = mysqlTable("users", {
   locality: varchar("locality", { length: 120 }),
   deliveryLatitude: varchar("deliveryLatitude", { length: 32 }),
   deliveryLongitude: varchar("deliveryLongitude", { length: 32 }),
+  deliveryCoordinateSource: varchar("deliveryCoordinateSource", { length: 32 }),
+  deliveryCoordinateExpiresAt: timestamp("deliveryCoordinateExpiresAt"),
   referralCode: varchar("referralCode", { length: 20 }).unique(),
   referredByCode: varchar("referredByCode", { length: 20 }),
   referralSharedAt: timestamp("referralSharedAt"),

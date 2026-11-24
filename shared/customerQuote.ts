@@ -10,6 +10,9 @@ export type CustomerQuoteExpectation = {
 };
 export type CanonicalOrderQuote = {
   subtotalCents: number;
+  minimumOrderCents: number | null;
+  minimumOrderMet: boolean;
+  minimumOrderMessage: string | null;
   deliveryFeeCents: number | null;
   serviceFeeCents: number | null;
   creditAppliedCents: number;
@@ -29,7 +32,7 @@ const coherentCurrency = (value: { currency?: unknown }) => value.currency === u
 export function validCanonicalQuote(value: unknown, subtotalCents: number): value is CheckoutReadyQuote {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const q = value as CanonicalOrderQuote;
-  if (q.needsAddress !== false || !cents(subtotalCents) || q.subtotalCents !== subtotalCents || !coherentCurrency(q) || !amountKeys.every(key => cents(q[key]))) return false;
+  if (q.needsAddress !== false || !cents(subtotalCents) || q.subtotalCents !== subtotalCents || !cents(q.minimumOrderCents) || typeof q.minimumOrderMet !== "boolean" || q.minimumOrderMet !== (q.subtotalCents >= q.minimumOrderCents) || typeof q.minimumOrderMessage !== "string" || !coherentCurrency(q) || !amountKeys.every(key => cents(q[key]))) return false;
   const gross = q.subtotalCents + q.deliveryFeeCents! + q.serviceFeeCents!;
   const promo = q.promoDiscountCents ?? 0;
   if (q.promoDiscountCents !== undefined && !cents(q.promoDiscountCents)) return false;
@@ -41,8 +44,9 @@ export function validCanonicalQuote(value: unknown, subtotalCents: number): valu
     (("promoDiscountCents" in expected) ? cents(expected.promoDiscountCents) && expected.promoDiscountCents === promo : q.promoDiscountCents === undefined || q.promoDiscountCents === 0));
 }
 export function quoteReadyForCheckout(input: { quote: unknown; subtotalCents: number; hasDeliveryLocation: boolean; basketValid: boolean; fetching: boolean; error: boolean; dataUpdatedAt: number; catalogUpdatedAt: number; now: number }): boolean {
+  const valid = validCanonicalQuote(input.quote, input.subtotalCents);
   return input.basketValid && input.hasDeliveryLocation && !input.fetching && !input.error && input.dataUpdatedAt > 0 && input.dataUpdatedAt >= input.catalogUpdatedAt && input.now >= input.dataUpdatedAt && input.now - input.dataUpdatedAt < 30_000 &&
-    validCanonicalQuote(input.quote, input.subtotalCents);
+    valid && (input.quote as CanonicalOrderQuote).minimumOrderMet;
 }
 /** Match the quote captured at submission, not a subsequent cache refresh. Never accept a lesser net/credit. */
 export function checkoutMatchesQuote(response: unknown, quote: unknown): boolean {
