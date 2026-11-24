@@ -1,3 +1,4 @@
+import { isValidOrderNumber, pickupShortCodeFromOrderNumber } from "@shared/orderReference";
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import type { DeliveryCoordinateSource } from "../shared/customerCoordinateRetention";
@@ -250,10 +251,12 @@ export async function consumeResetToken(tokenHash: string) {
   return token;
 }
 
-export async function createOrderRecord(input: { publicCode: string; restaurantId: string; restaurantName: string; customerOpenId?: string | null; customerName?: string | null; address: string; deliveryNote?: string; itemsJson: string; totalCents: number; prepMinutes?: number | null; paymentState?: "pending" | "paid" | "failed" | "refunded" }) {
+export async function createOrderRecord(input: { publicCode: string; orderNumber: string; restaurantId: string; restaurantName: string; customerOpenId?: string | null; customerName?: string | null; address: string; deliveryNote?: string; itemsJson: string; totalCents: number; prepMinutes?: number | null; paymentState?: "pending" | "paid" | "failed" | "refunded" }) {
+  if (!isValidOrderNumber(input.orderNumber)) throw new Error("API Core debe proporcionar un orderNumber numérico de 12 dígitos");
   const db = await getDb();
   if (!db) return null;
-  const result = await db.insert(orders).values(input);
+  const pickupShortCode = pickupShortCodeFromOrderNumber(input.orderNumber);
+  const result = await db.insert(orders).values({ ...input, pickupShortCode });
   const id = Number(result[0].insertId);
   const rows = await db.select().from(orders).where(eq(orders.id, id)).limit(1);
   return rows[0] ?? null;

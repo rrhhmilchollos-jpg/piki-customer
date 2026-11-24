@@ -5,7 +5,7 @@ import * as jsxRuntime from "react/jsx-runtime";
 import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 import { customerOrderCanTrackFulfillment, customerOrderPayment, customerOrderTrackingMessage } from "./customerOrderTracking";
-import { displayShortOrderNumber } from "../../../shared/orderReference";
+import { orderReference } from "../../../shared/orderReference";
 import { hasPersistedCustomerOrderId } from "./checkoutSafety";
 
 const source = readFileSync(new URL("../components/AccountHub.tsx", import.meta.url), "utf8");
@@ -34,7 +34,7 @@ function evaluate(text: string, context: Record<string, any>, result: string) {
 function harness(data: any, flags: Record<string, boolean> = {}) {
   const useQuery = vi.fn(() => ({ data, isLoading: false, isError: false, ...flags }));
   const context = {
-    customerOrderPayment, customerOrderTrackingMessage, customerOrderCanTrackFulfillment, displayShortOrderNumber,
+    customerOrderPayment, customerOrderTrackingMessage, customerOrderCanTrackFulfillment, orderReference,
     customerPollingInterval: (value: number) => value,
     trpc: { order: { get: { useQuery } } },
     ArrowLeft: () => null, ChevronRight: () => null,
@@ -52,7 +52,7 @@ function buttons(node: ReactNode): ReactElement<any>[] {
   return [...(element.type === "button" ? [element] : []), ...buttons(element.props.children)];
 }
 const order = {
-  id: "mock-order", shortOrderNumber: "12345", restaurant: "Mock", total: 13.49, totalCents: 1349,
+  id: "mock-order", orderNumber: "101842103254", pickupShortCode: "254", shortOrderNumber: "254", restaurant: "Mock", total: 13.49, totalCents: 1349,
   subtotalCents: 1000, deliveryFeeCents: 299, serviceFeeCents: 50, createdAt: 0,
   active: true, operationalStatus: "preparing", status: "preparing", address: "Calle mock 1",
   items: [{ itemId: "p", name: "Producto mock", quantity: 1, unitPriceCents: 1000, selectedOptions: [{ optionName: "Opción mock" }] }],
@@ -75,6 +75,8 @@ describe("real AccountHub detail/list payment truth (AST + SSR; offline, not DOM
     expect(h.html).toContain("no se ha pagado todavía");
     expect(h.html).toContain("sin garantía con tarjeta");
     expect(h.html).toContain("Producto mock");
+    expect(h.html).toContain("Pedido #254");
+    expect(h.html).toContain("101842103254");
     expect(h.html).toContain("Opción mock");
     expect(h.html).toContain("Calle mock 1");
     expect(h.html).toContain("13,49 €");

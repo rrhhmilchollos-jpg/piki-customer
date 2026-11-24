@@ -1,4 +1,4 @@
-import { int, mediumtext, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { int, mediumtext, mysqlEnum, mysqlTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/mysql-core";
 
 export const users = mysqlTable("users", {
   id: int("id").autoincrement().primaryKey(),
@@ -38,6 +38,8 @@ export const passwordResetTokens = mysqlTable("passwordResetTokens", {
 export const orders = mysqlTable("orders", {
   id: int("id").autoincrement().primaryKey(),
   publicCode: varchar("publicCode", { length: 32 }).notNull().unique(),
+  orderNumber: varchar("orderNumber", { length: 12 }).notNull(),
+  pickupShortCode: varchar("pickupShortCode", { length: 3 }).notNull(),
   restaurantId: varchar("restaurantId", { length: 64 }).notNull(),
   restaurantName: varchar("restaurantName", { length: 160 }).notNull(),
   customerOpenId: varchar("customerOpenId", { length: 64 }),
@@ -60,7 +62,9 @@ export const orders = mysqlTable("orders", {
   deliveryVerifiedAt: timestamp("deliveryVerifiedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
+}, (table) => ({
+  orderNumberUnique: uniqueIndex("order_number_unique").on(table.orderNumber),
+}));
 
 /** Private rider/customer messages, scoped to an active order. */
 export const orderMessages = mysqlTable("orderMessages", {

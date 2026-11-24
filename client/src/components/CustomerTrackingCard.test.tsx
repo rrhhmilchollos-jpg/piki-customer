@@ -30,10 +30,11 @@ const renderCard = (
 
 describe("CustomerTrackingCard", () => {
   it("presenta estado, local, importe y aviso real de efectivo", () => {
-    const html = renderCard({ reference: "PIKI-123" });
+    const html = renderCard({ reference: "#254", orderNumber: "101842103254" });
     expect(html).toContain("Ya están cocinando");
     expect(html).toContain("Kazoku Xàtiva");
-    expect(html).toContain("PIKI-123");
+    expect(html).toContain("#254");
+    expect(html).toContain("101842103254");
     expect(html).toContain("bg-[#173f2d]");
     expect(html).toContain("bg-[radial-gradient(ellipse_at_top,#fffdf5_0%,#f6f4ec_75%)]");
     expect(html).toContain("22,64");

@@ -7,6 +7,8 @@ const money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR
 type PikiCheckoutCelebrationProps = {
   open: boolean;
   shortOrderNumber?: string | null;
+  orderNumber?: string | null;
+  pickupShortCode?: string | null;
   totalCents?: number;
   paymentLabel: string;
   onContinue: () => void;
@@ -25,6 +27,8 @@ const confetti = [
 export function PikiCheckoutCelebration({
   open,
   shortOrderNumber,
+  orderNumber,
+  pickupShortCode,
   totalCents,
   paymentLabel,
   onContinue,
@@ -33,6 +37,12 @@ export function PikiCheckoutCelebration({
   const reduceMotion = useReducedMotion();
   const season = usePikiSeason();
   const total = typeof totalCents === "number" ? money.format(totalCents / 100) : null;
+  const canonicalOrderNumber = typeof orderNumber === "string" && /^\d{12}$/.test(orderNumber)
+    ? orderNumber
+    : typeof shortOrderNumber === "string" && /^\d{12}$/.test(shortOrderNumber) ? shortOrderNumber : null;
+  const pickupCode = canonicalOrderNumber?.slice(-3)
+    ?? (typeof pickupShortCode === "string" && /^\d{3}$/.test(pickupShortCode) ? pickupShortCode : null)
+    ?? (typeof shortOrderNumber === "string" && /^\d{3}$/.test(shortOrderNumber) ? shortOrderNumber : null);
 
   return (
     <AnimatePresence>
@@ -83,7 +93,8 @@ export function PikiCheckoutCelebration({
             </div>
 
             <div className="relative mt-6 grid gap-2 rounded-2xl border border-[#e7dfd5] bg-white p-4 text-sm">
-              {shortOrderNumber && <div className="flex items-center justify-between gap-4"><span className="text-[#718076]">Pedido</span><strong className="font-mono text-sm">#{shortOrderNumber}</strong></div>}
+              {pickupCode && <div className="flex items-center justify-between gap-4"><span className="text-[#718076]">Pedido</span><strong className="font-mono text-lg font-black">PIKI #{pickupCode}</strong></div>}
+              {canonicalOrderNumber && <div className="flex items-center justify-between gap-4"><span className="text-[#718076]">Número completo</span><strong className="font-mono text-xs">{canonicalOrderNumber}</strong></div>}
               <div className="flex items-center justify-between gap-4"><span className="text-[#718076]">Pago</span><strong>{paymentLabel}</strong></div>
               {total && <div className="flex items-center justify-between gap-4"><span className="text-[#718076]">Total</span><strong>{total}</strong></div>}
             </div>

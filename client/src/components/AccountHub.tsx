@@ -12,7 +12,7 @@ import { buildReferralUrl, buildWhatsAppReferralUrl } from "@/lib/publicOrigin";
 import { customerPollingInterval } from "@/lib/polling";
 import { isCustomerVisibleRestaurant } from "@/lib/customerCatalogPolicy";
 import { LanguageSelector } from "@/components/LanguageSelector";
-import { displayShortOrderNumber } from "@shared/orderReference";
+import { orderReference } from "@shared/orderReference";
 import { CustomerAccountIdentity } from "./CustomerAccountIdentity";
 import { customerIdentitySession } from "@/lib/customerIdentitySession";
 import { mergeCustomerProfile, normalizeCustomerProfileAck } from "@/lib/customerProfileAck";
@@ -22,7 +22,7 @@ import { customerOrderCanTrackFulfillment, customerOrderPayment, customerOrderTr
 
 const favoriteKey = "piki-favorites";
 const paymentKey = "piki-payment-methods";
-type OrderRecord = CustomerOrderPayment & { id: string; shortOrderNumber?: string | null; restaurant: string; total: number; createdAt: number; status?: string; operationalStatus?: string; active?: boolean; items?: any[]; timeline?: any[] };
+type OrderRecord = CustomerOrderPayment & { id: string; orderNumber?: string | null; pickupShortCode?: string | null; shortOrderNumber?: string | null; restaurant: string; total: number; createdAt: number; status?: string; operationalStatus?: string; active?: boolean; items?: any[]; timeline?: any[] };
 type PaymentMethod = { id: string; type: "card"; label: string; last4?: string };
 type View = "profile" | "orders" | "order-detail" | "account" | "payments" | "plus" | "promos" | "language" | "support" | "map" | "auth" | null;
 type AuthMode = "login" | "register";
@@ -57,9 +57,11 @@ function OrdersPanel({ orders, loading, onBack, onOpen }: { orders: OrderRecord[
     <div className="mt-6">{loading ? <p>Cargando pedidos…</p> : orders.length ? orders.map((order) => {
       const payment = customerOrderPayment(order);
       const message = customerOrderTrackingMessage({ id: order.id, ...payment });
+      const identity = orderReference(order.id, order.orderNumber ?? order.shortOrderNumber);
       return <button type="button" key={order.id} onClick={() => onOpen(order.id)} className="mb-3 flex w-full items-center justify-between gap-3 rounded-2xl border border-[#e8e1d8] bg-white p-4 text-left text-sm shadow-sm transition hover:-translate-y-0.5 hover:border-[#16856f]">
         <span className="min-w-0"><span className="block truncate font-bold">{order.restaurant}</span>
-          {displayShortOrderNumber(order.shortOrderNumber) && <span className="mt-1 block font-mono text-xs font-bold text-[#69766c]">Pedido {displayShortOrderNumber(order.shortOrderNumber)}</span>}
+          <span className="mt-1 block font-mono text-sm font-black text-[#171715]">Pedido #{identity.pickupShortCode}</span>
+          <span className="block font-mono text-[11px] font-semibold text-[#69766c]">{identity.orderNumber}</span>
           <span className="mt-1 block text-xs text-[#69766c]">{message.title}</span>
           <span className="mt-1 block text-xs font-semibold text-[#16856f]">{order.active ? "Ver pedido y seguimiento" : "Ver ficha del pedido"}</span>
         </span><span className="flex shrink-0 items-center gap-2"><b>{order.total.toFixed(2).replace(".", ",")} €</b><ChevronRight className="h-4 w-4 text-[#16856f]" /></span>
@@ -71,6 +73,7 @@ function OrdersPanel({ orders, loading, onBack, onOpen }: { orders: OrderRecord[
 function OrderDetailPanel({ orderId, onBack, onTrack }: { orderId: string; onBack: () => void; onTrack: (order: any) => void }) {
   const query = trpc.order.get.useQuery({ id: orderId }, { refetchInterval: customerPollingInterval(10_000), refetchIntervalInBackground: true, retry: false });
   const order = query.data?.id === orderId ? query.data as any : null;
+  const orderIdentity = order ? orderReference(order.id, order.orderNumber ?? order.shortOrderNumber) : null;
   const payment = { id: order?.id, ...customerOrderPayment(order) };
   const message = customerOrderTrackingMessage(payment);
   const canTrack = customerOrderCanTrackFulfillment(payment);
@@ -81,7 +84,8 @@ function OrderDetailPanel({ orderId, onBack, onTrack }: { orderId: string; onBac
     <button onClick={onBack} className="mb-6 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"><ArrowLeft className="h-4 w-4" /> Pedidos</button>
     {query.isLoading ? <p>Cargando ficha del pedido…</p> : query.isError || !order ? <div className="rounded-2xl border border-dashed p-5 text-sm">No se pudo cargar este pedido. Vuelve a intentarlo.</div> : <>
       <div className="rounded-[1.5rem] bg-[#171715] p-5 text-white">
-        <p className="text-xs font-bold uppercase tracking-[.16em] text-[#cfe1c8]">{order.shortOrderNumber ? `Pedido #${order.shortOrderNumber}` : "Ficha del pedido"}</p>
+        <p className="text-xs font-bold uppercase tracking-[.16em] text-[#cfe1c8]">{orderIdentity ? `Pedido #${orderIdentity.pickupShortCode}` : "Ficha del pedido"}</p>
+        {orderIdentity && <p className="mt-1 font-mono text-xs font-bold tracking-[.12em] text-[#e3efe0]">N.º {orderIdentity.orderNumber}</p>}
         <h2 className="mt-2 text-3xl font-black">{order.restaurant}</h2>
         <p className="mt-2 text-sm font-bold text-[#e3efe0]">{message.title}</p>
         <p className="mt-2 text-sm text-[#e3efe0]">{message.description}</p>

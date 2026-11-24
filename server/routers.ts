@@ -97,7 +97,7 @@ import { notifyPartnersOfNewOrder, notifyRidersOfReadyOrder, partnerPushConfigur
 import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { TRPCError } from "@trpc/server";
-import { shortOrderNumberFromServerId } from "@shared/orderReference";
+import { orderReference } from "@shared/orderReference";
 
 const modifierSelectionInput = z.object({
   groupId: z.string().min(1).max(80),
@@ -194,7 +194,7 @@ function offerForRider(row: Awaited<ReturnType<typeof listOrderRecords>>[number]
   const etaMinutes = Math.max(5, Math.round(5 + distance * 4));
   // Server-side ranking: short arrival time first, then higher payout for fairer dispatch.
   const score = Math.round((100 - Math.min(distance, 12) * 7 + payout * 2) * 100) / 100;
-  return { id: row.publicCode, restaurant: row.restaurantName, address: row.address, total: row.totalCents / 100, payout, status: row.status, distanceKm: Math.round(distance * 10) / 10, etaMinutes, score };
+  return { id: row.publicCode, ...orderReference(row.publicCode, row.orderNumber), restaurant: row.restaurantName, address: row.address, total: row.totalCents / 100, payout, status: row.status, distanceKm: Math.round(distance * 10) / 10, etaMinutes, score };
 }
 function assertPartner(role: string) {
   if (role !== "partner" && role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Esta zona está reservada a cuentas partner verificadas." });
@@ -298,7 +298,7 @@ export const appRouter = router({
       }),
     }),
     orders: router({
-      list: protectedProcedure.query(async ({ ctx }) => (await listCustomerOrderRecords(ctx.user.openId)).map((order) => ({ id: order.publicCode, shortOrderNumber: shortOrderNumberFromServerId(order.id), restaurant: order.restaurantName, status: order.status, total: order.totalCents / 100, createdAt: order.createdAt.getTime(), active: !["delivered", "cancelled"].includes(order.status), paymentState: order.paymentState }))),
+      list: protectedProcedure.query(async ({ ctx }) => (await listCustomerOrderRecords(ctx.user.openId)).map((order) => ({ id: order.publicCode, ...orderReference(order.publicCode, order.orderNumber), restaurant: order.restaurantName, status: order.status, total: order.totalCents / 100, createdAt: order.createdAt.getTime(), active: !["delivered", "cancelled"].includes(order.status), paymentState: order.paymentState }))),
     }),
     support: router({
       list: protectedProcedure.query(async ({ ctx }) => listCustomerSupportTickets({ customerId: ctx.user.openId, customerEmail: ctx.user.email || "" })),
@@ -381,13 +381,13 @@ export const appRouter = router({
       const code = publicCode();
       const canonicalWritten = await writeCanonicalOrder({ publicCode: code, restaurantId: restaurant.id, customerOpenId: ctx.user?.openId ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending", paymentMethod: input.paymentMethod === "cash" ? "cash" : input.paymentMethod === "bizum_manual" ? "bizum_manual" : "stripe", deliveryLocation: input.deliveryLocation });
       if (!canonicalWritten) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "La API central no está disponible; el pedido no se ha confirmado." });
-      const stored = await createOrderRecord({ publicCode: code, restaurantId: restaurant.id, restaurantName: restaurant.name, customerOpenId: ctx.user?.openId ?? null, customerName: input.customerName ?? ctx.user?.name ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents });
+      const stored = await createOrderRecord({ publicCode: code, orderNumber: canonicalWritten.orderNumber, restaurantId: restaurant.id, restaurantName: restaurant.name, customerOpenId: ctx.user?.openId ?? null, customerName: input.customerName ?? ctx.user?.name ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents });
       if (stored) {
         void notifyPartnersOfNewOrder({ orderCode: stored.publicCode, restaurant: stored.restaurantName, address: stored.address, customerName: stored.customerName, totalCents: stored.totalCents });
       }
-      return { id: stored?.publicCode ?? code, shortOrderNumber: shortOrderNumberFromServerId(stored?.id), restaurant: restaurant.name, eta: restaurant.eta, createdAt: stored?.createdAt?.getTime() ?? Date.now(), status: stored?.status ?? "placed", totalCents: quote.totalCents } as const;
+      return { id: stored?.publicCode ?? code, ...orderReference(stored?.publicCode ?? code, stored?.orderNumber ?? canonicalWritten.orderNumber), restaurant: restaurant.name, eta: restaurant.eta, createdAt: stored?.createdAt?.getTime() ?? Date.now(), status: stored?.status ?? "placed", totalCents: quote.totalCents } as const;
     }),
-    checkout: protectedProcedure.input(basketInput.extend({ expectation: customerQuoteExpectationSchema.optional(), total: z.number().nonnegative().optional() }).refine(input => input.expectation !== undefined || input.total === undefined || input.total > 0, "El total legacy debe ser positivo.")).mutation(async ({ input, ctx }): Promise<{ orderId: string; shortOrderNumber?: string | null; checkoutUrl: string | null; totalCents: number; creditAppliedCents?: number; paymentMethod: "cash" | "bizum" | "bizum_manual" | "stripe"; paymentState: string; cashDueAtDelivery: boolean }> => {
+    checkout: protectedProcedure.input(basketInput.extend({ expectation: customerQuoteExpectationSchema.optional(), total: z.number().nonnegative().optional() }).refine(input => input.expectation !== undefined || input.total === undefined || input.total > 0, "El total legacy debe ser positivo.")).mutation(async ({ input, ctx }): Promise<{ orderId: string; orderNumber: string; pickupShortCode: string; shortOrderNumber: string; checkoutUrl: string | null; totalCents: number; creditAppliedCents?: number; paymentMethod: "cash" | "bizum" | "bizum_manual" | "stripe"; paymentState: string; cashDueAtDelivery: boolean }> => {
       // Type bridge only. This SQL handler cannot validate Render's opaque
       // expectation; do not strip it and silently create a legacy order.
       if (input.expectation !== undefined) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "El checkout cotizado debe realizarse en la API central de PIKI." });
@@ -424,7 +424,7 @@ export const appRouter = router({
       const paymentMethod = input.paymentMethod === "cash" ? "cash" : input.paymentMethod === "bizum_manual" ? "bizum_manual" : "stripe";
       const canonicalWritten = await writeCanonicalOrder({ publicCode: code, restaurantId: restaurant.id, customerOpenId: ctx.user?.openId ?? null, address: input.address, deliveryNote: input.deliveryNote, scheduledFor: input.scheduledFor ? new Date(input.scheduledFor) : null, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending", paymentMethod, deliveryLocation: input.deliveryLocation });
       if (!canonicalWritten) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "La API central no está disponible; el pedido no se ha confirmado." });
-      const stored = await createOrderRecord({ publicCode: code, restaurantId: restaurant.id, restaurantName: restaurant.name, customerOpenId: ctx.user?.openId ?? null, customerName: input.customerName ?? ctx.user?.name ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending" });
+      const stored = await createOrderRecord({ publicCode: code, orderNumber: canonicalWritten.orderNumber, restaurantId: restaurant.id, restaurantName: restaurant.name, customerOpenId: ctx.user?.openId ?? null, customerName: input.customerName ?? ctx.user?.name ?? null, address: input.address, deliveryNote: input.deliveryNote, itemsJson: JSON.stringify(input.items), totalCents: quote.totalCents, paymentState: "pending" });
       if (!stored) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "No fue posible guardar el pedido; inténtalo de nuevo." });
       if (customer?.referredByCode) {
         const referrer = await getUserByReferralCode(customer.referredByCode);
@@ -436,7 +436,7 @@ export const appRouter = router({
       if (paymentMethod === "cash" || paymentMethod === "bizum_manual") {
         if (referralRewardApplied) await consumeReferralReward(ctx.user.openId);
         if (!input.scheduledFor) void notifyPartnersOfNewOrder({ orderCode: stored.publicCode, restaurant: stored.restaurantName, address: stored.address, customerName: stored.customerName, totalCents: stored.totalCents });
-        return { orderId: code, shortOrderNumber: shortOrderNumberFromServerId(stored.id), checkoutUrl: null, totalCents: quote.totalCents, paymentMethod: paymentMethod as "cash" | "bizum_manual", paymentState: paymentMethod === "cash" ? "pending_cash_collection" : "pending_bizum_confirmation", cashDueAtDelivery: false };
+        return { orderId: code, ...orderReference(stored.publicCode, stored.orderNumber), checkoutUrl: null, totalCents: quote.totalCents, paymentMethod: paymentMethod as "cash" | "bizum_manual", paymentState: paymentMethod === "cash" ? "pending_cash_collection" : "pending_bizum_confirmation", cashDueAtDelivery: false };
       }
       try {
         const session = await createCheckoutSession({
@@ -454,7 +454,7 @@ export const appRouter = router({
           stripePaymentIntentId: typeof session.payment_intent === "string" ? session.payment_intent : null,
         });
         if (referralRewardApplied) await consumeReferralReward(ctx.user.openId);
-        return { orderId: code, shortOrderNumber: shortOrderNumberFromServerId(stored.id), checkoutUrl: session.url, totalCents: quote.totalCents, paymentMethod: "stripe" as const, paymentState: "pending_payment" as const, cashDueAtDelivery: false };
+        return { orderId: code, ...orderReference(stored.publicCode, stored.orderNumber), checkoutUrl: session.url, totalCents: quote.totalCents, paymentMethod: "stripe" as const, paymentState: "pending_payment" as const, cashDueAtDelivery: false };
       } catch (error) {
         await updateOrderRecord(code, { paymentState: "failed", status: "cancelled" });
         throw new TRPCError({ code: "PRECONDITION_FAILED", message: error instanceof Error ? error.message : "No se pudo iniciar el pago seguro." });
@@ -477,11 +477,13 @@ export const appRouter = router({
         throw new TRPCError({ code: "FORBIDDEN", message: "Solo la cuenta que realizó el pedido puede ver su seguimiento." });
       }
       const live = await fetchOperationalTracking(row.publicCode, row.customerOpenId);
+      const reference = orderReference(row.publicCode, live?.orderNumber ?? row.orderNumber);
+      if (reference.orderNumber !== row.orderNumber || reference.pickupShortCode !== row.pickupShortCode) await updateOrderRecord(row.publicCode, reference);
       const localLiveStatus = customerStatusFromOperational(live?.status);
       if (live && (localLiveStatus !== row.status || live.riderId !== row.riderOpenId || live.riderName !== row.riderName)) await updateOrderRecord(row.publicCode, { status: (localLiveStatus ?? row.status) as typeof row.status, riderName: live?.riderName ?? null, riderOpenId: live?.riderId ?? null });
       const localRider = !live && row.riderOpenId ? await getUserByOpenId(row.riderOpenId) : null;
       const identity = publicTrackingIdentity(row, live, localRider?.photoUrl ?? null);
-      return { ...identity, id: row.publicCode, shortOrderNumber: shortOrderNumberFromServerId(row.id), receipt: live?.receipt ?? null, status: localLiveStatus ?? row.status, operationalStatus: live?.status ?? null, paymentMethod: live?.paymentMethod ?? "cash", paymentState: live?.paymentState ?? row.paymentState, cashDueAtDelivery: live?.cashDueAtDelivery ?? (row.paymentState !== "paid"), tipCents: live?.tipCents ?? row.tipCents ?? 0, tipGivenAt: live?.tipGivenAt ?? null, totalCents: row.totalCents, restaurant: row.restaurantName, address: row.address, deliveryVerificationState: row.deliveryVerificationState, updatedAt: live?.updatedAt ?? row.updatedAt.getTime() };
+      return { ...identity, id: row.publicCode, ...orderReference(row.publicCode, live?.orderNumber ?? row.orderNumber), receipt: live?.receipt ?? null, status: localLiveStatus ?? row.status, operationalStatus: live?.status ?? null, paymentMethod: live?.paymentMethod ?? "cash", paymentState: live?.paymentState ?? row.paymentState, cashDueAtDelivery: live?.cashDueAtDelivery ?? (row.paymentState !== "paid"), tipCents: live?.tipCents ?? row.tipCents ?? 0, tipGivenAt: live?.tipGivenAt ?? null, totalCents: row.totalCents, restaurant: row.restaurantName, address: row.address, deliveryVerificationState: row.deliveryVerificationState, updatedAt: live?.updatedAt ?? row.updatedAt.getTime() };
     }),
     deliveryCredentials: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input, ctx }) => {
       const row = await getOrderRecord(input.id);
@@ -493,6 +495,8 @@ export const appRouter = router({
       const order = await getOrderRecord(input.id);
       if (!order || order.customerOpenId !== ctx.user.openId) throw new TRPCError({ code: "FORBIDDEN", message: "Solo la cuenta que realizó el pedido puede ver su seguimiento." });
       const live = await fetchOperationalTracking(order.publicCode, order.customerOpenId);
+      const reference = orderReference(order.publicCode, live?.orderNumber ?? order.orderNumber);
+      if (reference.orderNumber !== order.orderNumber || reference.pickupShortCode !== order.pickupShortCode) await updateOrderRecord(order.publicCode, reference);
       const localLiveStatus = customerStatusFromOperational(live?.status);
       if (live && (localLiveStatus !== order.status || live.riderId !== order.riderOpenId || live.riderName !== order.riderName)) await updateOrderRecord(order.publicCode, { status: (localLiveStatus ?? order.status) as typeof order.status, riderName: live.riderName ?? null, riderOpenId: live.riderId ?? null });
       const localRider = !live && order.riderOpenId ? await getUserByOpenId(order.riderOpenId) : null;
@@ -537,7 +541,7 @@ export const appRouter = router({
       const rows = ctx.user.role === "partner"
         ? await listPartnerOrders(ctx.user.openId)
         : await listOrderRecords(input?.statuses);
-      return rows.filter((row) => !input?.statuses?.length || input.statuses.includes(row.status)).map((row) => ({ id: row.publicCode, restaurant: row.restaurantName, address: row.address, total: row.totalCents / 100, status: row.status, riderName: row.riderName, createdAt: row.createdAt.getTime() }));
+      return rows.filter((row) => !input?.statuses?.length || input.statuses.includes(row.status)).map((row) => ({ id: row.publicCode, ...orderReference(row.publicCode, row.orderNumber), restaurant: row.restaurantName, address: row.address, total: row.totalCents / 100, status: row.status, riderName: row.riderName, createdAt: row.createdAt.getTime() }));
     }),
     updateStatus: protectedProcedure.input(z.object({ id: z.string(), status: z.enum(orderStatuses), riderName: z.string().optional() })).mutation(async ({ input, ctx }) => {
       const current = await getOrderRecord(input.id);
@@ -690,7 +694,7 @@ export const appRouter = router({
     active: protectedProcedure.query(async ({ ctx }) => {
       assertRider(ctx.user.role);
       const rows = await listOrderRecords(["assigned", "picked_up", "delivering"]);
-      return rows.filter((row) => row.riderOpenId === ctx.user.openId).map((row) => ({ id: row.publicCode, restaurant: row.restaurantName, address: row.address, total: row.totalCents / 100, status: row.status, deliveryVerificationState: row.deliveryVerificationState }));
+      return rows.filter((row) => row.riderOpenId === ctx.user.openId).map((row) => ({ id: row.publicCode, ...orderReference(row.publicCode, row.orderNumber), restaurant: row.restaurantName, address: row.address, total: row.totalCents / 100, status: row.status, deliveryVerificationState: row.deliveryVerificationState }));
     }),
     reportLocation: protectedProcedure.input(z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180), accuracyMeters: z.number().min(0).max(5000).optional() })).mutation(async ({ input, ctx }) => {
       assertRider(ctx.user.role);
@@ -736,7 +740,7 @@ export const appRouter = router({
       }
       const locationByRider = new Map(locations.map((location) => [location.riderOpenId, location]));
       return {
-        orders: orders.map((row) => ({ id: row.publicCode, restaurant: row.restaurantName, address: row.address, total: row.totalCents / 100, status: row.status, paymentState: row.paymentState, riderName: row.riderName, riderOpenId: row.riderOpenId, deliveryVerificationState: row.deliveryVerificationState, createdAt: row.createdAt.getTime() })),
+        orders: orders.map((row) => ({ id: row.publicCode, ...orderReference(row.publicCode, row.orderNumber), restaurant: row.restaurantName, address: row.address, total: row.totalCents / 100, status: row.status, paymentState: row.paymentState, riderName: row.riderName, riderOpenId: row.riderOpenId, deliveryVerificationState: row.deliveryVerificationState, createdAt: row.createdAt.getTime() })),
         riders: riders.map((rider) => ({ ...rider, documents: ["dni", "driver_license", "insurance"].map((type) => latestDocumentByType.get(`${rider.riderOpenId}:${type}`) ?? null), location: locationByRider.get(rider.riderOpenId) ?? null })),
         partners,
         fleets,

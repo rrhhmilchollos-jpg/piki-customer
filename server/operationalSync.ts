@@ -1,5 +1,7 @@
 import { buildOrderQuote } from "./catalog";
 import type { CheckoutLine } from "./catalog";
+import { parseCanonicalOrderIdentity } from "../shared/orderReference";
+import type { CanonicalOrderIdentity } from "../shared/orderReference";
 
 const apiUrl = (process.env.PIKI_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "");
 const syncSecret = () => process.env.PIKI_CUSTOMER_SYNC_SECRET || "";
@@ -23,11 +25,11 @@ export type OperationalOrderInput = {
 export async function syncOperationalOrder(
   order: OperationalOrderInput,
   deliveryLocation?: { latitude: number; longitude: number } | null
-): Promise<boolean> {
+): Promise<CanonicalOrderIdentity | null> {
   const secret = process.env.PIKI_CUSTOMER_SYNC_SECRET;
   if (!secret) {
     console.warn("[OperationalSync] PIKI_CUSTOMER_SYNC_SECRET no configurado");
-    return false;
+    return null;
   }
 
   let requestedItems: CheckoutLine[];
@@ -35,7 +37,7 @@ export async function syncOperationalOrder(
     requestedItems = JSON.parse(order.itemsJson) as CheckoutLine[];
   } catch {
     console.warn(`[OperationalSync] itemsJson inválido para ${order.publicCode}`);
-    return false;
+    return null;
   }
 
   let quoteResult: ReturnType<typeof buildOrderQuote>;
@@ -43,7 +45,7 @@ export async function syncOperationalOrder(
     quoteResult = buildOrderQuote(order.restaurantId, requestedItems);
   } catch (error) {
     console.warn(`[OperationalSync] Opciones no válidas para ${order.publicCode}`, error);
-    return false;
+    return null;
   }
 
   const { restaurant, quote } = quoteResult;
@@ -80,17 +82,22 @@ export async function syncOperationalOrder(
     });
     if (!response.ok) {
       console.warn(`[OperationalSync] API respondió ${response.status} para ${order.publicCode}: ${await response.text()}`);
-      return false;
+      return null;
     }
-    return true;
+    const canonicalIdentity = parseCanonicalOrderIdentity(await response.json().catch(() => null));
+    if (!canonicalIdentity) {
+      console.warn(`[OperationalSync] API no devolvió una identidad numérica canónica para ${order.publicCode}`);
+      return null;
+    }
+    return canonicalIdentity;
   } catch (error) {
     console.warn(`[OperationalSync] Error sincronizando ${order.publicCode}`, error);
-    return false;
+    return null;
   }
 }
 
 /** Canonical write used by the tRPC compatibility layer during the cutover. */
-export async function writeCanonicalOrder(input: OperationalOrderInput & { deliveryLocation?: { latitude: number; longitude: number } | null }): Promise<boolean> {
+export async function writeCanonicalOrder(input: OperationalOrderInput & { deliveryLocation?: { latitude: number; longitude: number } | null }): Promise<CanonicalOrderIdentity | null> {
   return syncOperationalOrder(input, input.deliveryLocation);
 }
 
@@ -112,7 +119,7 @@ export async function listCustomerSupportTickets(input: { customerId: string; cu
 }
 
 export type CustomerOperationalStatus = "placed" | "accepted" | "preparing" | "ready" | "assigned" | "picked_up" | "delivering" | "delivered" | "cancelled";
-export type OperationalTracking = { publicCode: string; status: string; assignmentState: string; paymentMethod?: "stripe" | "cash" | "bizum_manual"; paymentState?: string; cashDueAtDelivery?: boolean; tipCents?: number; tipGivenAt?: string | null; riderId: string | null; riderName: string | null; riderPhotoUrl: string | null; vehicle: string | null; chatAvailable: boolean; locationAvailable: boolean; latitude: number | null; longitude: number | null; updatedAt: number | null; receipt?: OperationalReceipt | null };
+export type OperationalTracking = { publicCode: string; orderNumber?: string; pickupShortCode?: string; status: string; assignmentState: string; paymentMethod?: "stripe" | "cash" | "bizum_manual"; paymentState?: string; cashDueAtDelivery?: boolean; tipCents?: number; tipGivenAt?: string | null; riderId: string | null; riderName: string | null; riderPhotoUrl: string | null; vehicle: string | null; chatAvailable: boolean; locationAvailable: boolean; latitude: number | null; longitude: number | null; updatedAt: number | null; receipt?: OperationalReceipt | null };
 export type OperationalReceipt = { items: Array<{ name: string; quantity: number; unitPriceCents: number; options: string[] }>; subtotalCents: number; deliveryFeeCents: number; serviceFeeCents: number; creditAppliedCents: number; promoDiscountCents: number; totalCents: number };
 
 /**

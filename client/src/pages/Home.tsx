@@ -42,7 +42,7 @@ import { COD_UNAVAILABLE_MESSAGE, checkoutPaymentMessage, checkoutResponseAction
 import { customerOrderCanTrackFulfillment, customerOrderPayment, customerOrderTrackingMessage, customerOrderTrackingStage, type CustomerOrderPayment, type TrackingStage } from "@/lib/customerOrderTracking";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { customerAllowedPaymentMethods, customerCashWithoutCardAvailable, selectCustomerPaymentMethod } from "@/lib/customerPaymentMethods";
-import { displayShortOrderNumber } from "@shared/orderReference";
+import { orderReference } from "@shared/orderReference";
 import QRCode from "qrcode";
 import type { MenuItem, ModifierSelection, Restaurant } from "../../../server/catalog";
 import { getRestaurantUnavailableLabel, isRestaurantOrderable } from "@shared/catalogAvailability";
@@ -97,7 +97,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 type CustomizingProduct = { restaurant: Restaurant; item: MenuItem };
-type TrackingOrder = CustomerOrderPayment & { id: string; shortOrderNumber?: string | null; restaurant: string; eta: string; stage: TrackingStage; totalCents?: number };
+type TrackingOrder = CustomerOrderPayment & { id: string; orderNumber?: string | null; pickupShortCode?: string | null; shortOrderNumber?: string | null; restaurant: string; eta: string; stage: TrackingStage; totalCents?: number };
 
 const money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
 const API_URL = (import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "");
@@ -450,7 +450,8 @@ export default function Home() {
   // Missing canonical paymentState is unknown, not paid.
   const returnPaymentState = liveTracking?.id === checkoutReturnOrderId ? liveTracking.paymentState : undefined;
   const returnPaymentMessage = checkoutPaymentMessage(returnPaymentState);
-  const visibleTrackingReference = displayShortOrderNumber(liveTracking?.shortOrderNumber ?? tracking?.shortOrderNumber);
+  const visibleTrackingIdentity = tracking ? orderReference(tracking.id, liveTracking?.orderNumber ?? tracking.orderNumber ?? liveTracking?.shortOrderNumber ?? tracking.shortOrderNumber) : null;
+  const visibleTrackingReference = visibleTrackingIdentity ? `#${visibleTrackingIdentity.pickupShortCode}` : null;
   const [selectedTipCents, setSelectedTipCents] = useState<number | null>(null);
   const menuSections = useMemo(() => {
     const sections = new Map<string, MenuItem[]>();
@@ -772,7 +773,7 @@ export default function Home() {
   useEffect(() => {
     if (!requestedOrderId || !isAuthenticated || !liveTracking || liveTracking.id !== requestedOrderId) return;
     const payment = customerOrderPayment(liveTracking);
-    setTracking({ id: liveTracking.id, shortOrderNumber: liveTracking.shortOrderNumber, restaurant: liveTracking.restaurant || "Pedido PIKI", eta: "por confirmar", stage: customerOrderTrackingStage(liveTracking.operationalStatus || liveTracking.status, { id: liveTracking.id, ...payment }, liveTracking.assignmentState), ...payment, totalCents: liveTracking.totalCents });
+    setTracking({ id: liveTracking.id, orderNumber: liveTracking.orderNumber, pickupShortCode: liveTracking.pickupShortCode, shortOrderNumber: liveTracking.shortOrderNumber, restaurant: liveTracking.restaurant || "Pedido PIKI", eta: "por confirmar", stage: customerOrderTrackingStage(liveTracking.operationalStatus || liveTracking.status, { id: liveTracking.id, ...payment }, liveTracking.assignmentState), ...payment, totalCents: liveTracking.totalCents });
     setRequestedOrderId(null);
   }, [requestedOrderId, isAuthenticated, liveTracking]);
   useEffect(() => {
@@ -781,7 +782,7 @@ export default function Home() {
     if (!active) return;
     if (trackingDismissedOrderId === active.id) return;
     const payment = customerOrderPayment(active);
-    setTracking({ id: active.id, shortOrderNumber: active.shortOrderNumber, restaurant: active.restaurant || "Pedido PIKI", eta: "por confirmar", stage: customerOrderTrackingStage(active.status, { id: active.id, ...payment }), ...payment, totalCents: Math.round((active.total || 0) * 100) });
+    setTracking({ id: active.id, orderNumber: active.orderNumber, pickupShortCode: active.pickupShortCode, shortOrderNumber: active.shortOrderNumber, restaurant: active.restaurant || "Pedido PIKI", eta: "por confirmar", stage: customerOrderTrackingStage(active.status, { id: active.id, ...payment }), ...payment, totalCents: Math.round((active.total || 0) * 100) });
   }, [recentActiveOrders, isAuthenticated, tracking, trackingDismissedOrderId, requestedOrderId]);
   useEffect(() => {
     if (!liveTracking?.status || liveTracking.id !== tracking?.id) return;
@@ -801,7 +802,7 @@ export default function Home() {
       const rank: Record<TrackingStage, number> = { unverified: -1, confirmed: 0, preparing: 1, ready: 2, assigned: 3, onway: 4, delivered: 5, cancelled: 5 };
       const terminal = serverStage === "delivered" || serverStage === "cancelled";
       const stage = serverStage === "unverified" ? serverStage : terminal ? serverStage : rank[serverStage] < rank[current.stage] ? current.stage : serverStage;
-      return { ...current, paymentMethod: payment.paymentMethod, paymentState: payment.paymentState, cashWithoutCardApproved: payment.cashWithoutCardApproved, shortOrderNumber: liveTracking.shortOrderNumber ?? current.shortOrderNumber, restaurant: liveTracking.restaurant, stage };
+      return { ...current, paymentMethod: payment.paymentMethod, paymentState: payment.paymentState, cashWithoutCardApproved: payment.cashWithoutCardApproved, orderNumber: liveTracking.orderNumber ?? current.orderNumber, pickupShortCode: liveTracking.pickupShortCode ?? current.pickupShortCode, shortOrderNumber: liveTracking.shortOrderNumber ?? current.shortOrderNumber, restaurant: liveTracking.restaurant, stage };
     });
   }, [isAuthenticated, liveTracking, tracking?.id]);
   const trackingLookupFailed = orderTrackingQuery.isError || (orderTrackingQuery.isSuccess && !liveTracking);
@@ -922,7 +923,7 @@ export default function Home() {
       { ...quoteInput, address, deliveryLocation, deliveryNote: deliveryNote.trim(), recipientName: cleanRecipientName, recipientPhone: cleanRecipientPhone, origin: window.location.origin, total, paymentMethod: submittedPaymentMethod, paymentPreference: submittedPaymentMethod === "stripe" ? "card" : undefined, expectation: submittedQuote.expectation },
       {
         onSuccess: (response) => {
-          const { checkoutUrl, orderId, shortOrderNumber, totalCents } = response;
+          const { checkoutUrl, orderId, orderNumber, pickupShortCode, shortOrderNumber, totalCents } = response;
           if (!quoteQuery.isCurrent() || !checkoutMatchesQuote(response, submittedQuote) || (response.paymentMethod !== undefined && response.paymentMethod !== submittedPaymentMethod)) {
             toast.error("El importe ha cambiado", { description: "No se abrirá el pago con un importe distinto de la cotización revisada. Conservamos tu cesta; revisa Mis pedidos o contacta con soporte antes de repetir la solicitud." });
             return;
@@ -938,13 +939,13 @@ export default function Home() {
           }
           setCheckoutOpen(false);
           if (action === "cash_request") {
-            setTracking({ id: orderId, shortOrderNumber, restaurant: cartRestaurant.name, eta: "por confirmar", stage: "confirmed", ...customerOrderPayment(response), totalCents });
+            setTracking({ id: orderId, orderNumber, pickupShortCode, shortOrderNumber, restaurant: cartRestaurant.name, eta: "por confirmar", stage: "confirmed", ...customerOrderPayment(response), totalCents });
             setBasket(emptyBasket); setDeliveryNote("");
             toast("Pedido registrado · efectivo al recibir", { description: "El servidor ha aprobado el pedido sin garantía con tarjeta. El cobro queda pendiente de la entrega y el Rider se confirma por separado." });
             return;
           }
           if (action === "manual_request") {
-            setTracking({ id: orderId, shortOrderNumber, restaurant: cartRestaurant.name, eta: "por confirmar", stage: "unverified", ...customerOrderPayment(response), paymentMethod: "bizum_manual", totalCents });
+            setTracking({ id: orderId, orderNumber, pickupShortCode, shortOrderNumber, restaurant: cartRestaurant.name, eta: "por confirmar", stage: "unverified", ...customerOrderPayment(response), paymentMethod: "bizum_manual", totalCents });
             setBasket(emptyBasket); setDeliveryNote("");
             toast("Solicitud recibida · pendiente de pago", { description: "El servidor registra el Bizum pendiente de confirmación. Consulta Mis pedidos o contacta con PIKI para completarlo; esta pantalla no confirma el pago ni el envío." });
             return;
@@ -1453,6 +1454,7 @@ export default function Home() {
 
       {tracking && <CustomerTrackingCard
         reference={visibleTrackingReference}
+        orderNumber={visibleTrackingIdentity?.orderNumber}
         headline={trackingHeadline}
         restaurant={liveTracking?.restaurant ?? tracking.restaurant}
         statusLabel={trackingLookupFailed || !trackingFulfillmentVerified ? "estado no verificado" : riderAssigned && !["picked_up", "delivering", "on_the_way", "delivered", "cancelled"].includes(currentOperationalStatus) ? "rider asignado" : readyForPickup ? "pendiente de recogida" : ({

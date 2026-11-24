@@ -4,6 +4,7 @@ import type { TrackingStage } from "@/lib/customerOrderTracking";
 
 type Props = {
   reference?: string | null;
+  orderNumber?: string | null;
   headline: string;
   restaurant: string;
   statusLabel: string;
@@ -38,6 +39,7 @@ const euros = new Intl.NumberFormat("es-ES", {
 
 export function CustomerTrackingCard({
   reference,
+  orderNumber,
   headline,
   restaurant,
   statusLabel,
@@ -94,6 +96,7 @@ export function CustomerTrackingCard({
           <p className="relative text-xs font-bold uppercase tracking-[.16em] text-[#d7e9cf]">
             {reference ? `Pedido ${reference}` : "Pedido en seguimiento"}
           </p>
+          {orderNumber && /^\d{12}$/.test(orderNumber) && <p className="relative mt-1 font-mono text-xs font-bold tracking-[.12em] text-[#e3efe0]">N.º {orderNumber}</p>}
           <h2
             id="customer-tracking-title"
             className="relative mt-1 font-display text-2xl font-semibold leading-tight tracking-[-.05em]"
