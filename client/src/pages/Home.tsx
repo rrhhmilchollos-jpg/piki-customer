@@ -267,6 +267,9 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
   const [scheduledFor, setScheduledFor] = useState<string | null>(null);
+  const hasValidScheduledSlot = (restaurant: Restaurant | null | undefined) => Boolean(
+    restaurant && scheduledFor && nextOpeningSlots(restaurant).some(slot => slot.value === scheduledFor)
+  );
   const [restaurantInfoOpen, setRestaurantInfoOpen] = useState(false);
   const [basket, setBasket] = useState<CustomerBasket>(emptyBasket);
   const cartRestaurant = basket.restaurant;
@@ -484,8 +487,8 @@ export default function Home() {
     });
   }, [restaurants, selectedRestaurant, catalogInput]);
   useEffect(() => {
-    if (publishedRestaurants) setBasket(current => reconcileBasket(current, publishedRestaurants));
-  }, [publishedRestaurants]);
+    if (publishedRestaurants) setBasket(current => reconcileBasket(current, publishedRestaurants, hasValidScheduledSlot(current.restaurant)));
+  }, [publishedRestaurants, scheduledFor]);
   useEffect(() => {
     const saved = savedDeliveryAddress.data;
     if (!saved?.saved || !saved.address || !saved.deliveryLocation) return;
@@ -693,7 +696,7 @@ export default function Home() {
 
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0);
   const subtotalCents = basketSubtotalCents(basket);
-  const reconciled = publishedRestaurants ? reconcileBasket(basket, publishedRestaurants) : null;
+  const reconciled = publishedRestaurants ? reconcileBasket(basket, publishedRestaurants, hasValidScheduledSlot(basket.restaurant)) : null;
   const paymentRestaurant = reconciled?.restaurant ?? cartRestaurant;
   const cashPaymentsEnabled = globalCashPaymentsEnabled || paymentRestaurant?.cashPaymentsEnabled === true;
   const cashWithoutCardAvailable = customerCashWithoutCardAvailable(paymentRestaurant, cashPaymentsEnabled);
@@ -702,7 +705,7 @@ export default function Home() {
   // Derive synchronously: do not send a card quote while the selection effect settles.
   const baseQuoteInput = useMemo(() => basketQuoteInput(basket, deliveryLocation, effectivePaymentMethod), [basket, deliveryLocation, effectivePaymentMethod]);
   const quoteInput = useMemo(() => scheduledFor ? { ...baseQuoteInput, scheduledFor } : baseQuoteInput, [baseQuoteInput, scheduledFor]);
-  const basketValid = Boolean(effectivePaymentMethod && cartRestaurant && cartRestaurant.availabilityStatus === "available" && cart.length && !catalogError && reconciled && !reconciled.invalidReason && basketSubtotalCents(reconciled) === subtotalCents && (isRestaurantOrderable(cartRestaurant) || Boolean(scheduledFor)));
+  const basketValid = Boolean(effectivePaymentMethod && cartRestaurant && cartRestaurant.availabilityStatus === "available" && cart.length && !catalogError && reconciled && !reconciled.invalidReason && basketSubtotalCents(reconciled) === subtotalCents && (isRestaurantOrderable(cartRestaurant) || hasValidScheduledSlot(cartRestaurant)));
   const quoteQuery = useCustomerOrderQuote(quoteInput, basketValid);
   useEffect(() => { if (basketValid && catalogUpdatedAt > quoteQuery.dataUpdatedAt) void quoteQuery.refetch(); }, [catalogUpdatedAt, basketValid]);
   const quoteReady = quoteReadyForCheckout({ quote: quoteQuery.data, subtotalCents, hasDeliveryLocation: Boolean(deliveryLocation), basketValid, fetching: quoteQuery.isFetching, error: quoteQuery.isError, dataUpdatedAt: quoteQuery.dataUpdatedAt, catalogUpdatedAt, now: Date.now() });
@@ -820,23 +823,23 @@ export default function Home() {
     quantity = 1,
     silent = false
   ) => {
-    if (restaurant.availabilityStatus !== "available" || (!isRestaurantOrderable(restaurant) && !scheduledFor)) {
+    if (restaurant.availabilityStatus !== "available" || (!isRestaurantOrderable(restaurant) && !hasValidScheduledSlot(restaurant))) {
       setCustomizing(null);
       toast.error("Selecciona una franja de apertura para programar el pedido.");
       return;
     }
     const currentRestaurant = publishedRestaurants?.find(r => r.id === restaurant.id);
     const currentItem = currentRestaurant?.menu.find(p => p.id === item.id);
-    if (!currentRestaurant || currentRestaurant.availabilityStatus !== "available" || !isMenuItemOrderable(currentItem) || catalogError || (!isRestaurantOrderable(currentRestaurant) && !scheduledFor)) { toast.error("Actualiza la carta o selecciona una franja antes de añadir productos."); return; }
+    if (!currentRestaurant || currentRestaurant.availabilityStatus !== "available" || !isMenuItemOrderable(currentItem) || catalogError || (!isRestaurantOrderable(currentRestaurant) && !hasValidScheduledSlot(currentRestaurant))) { toast.error("Actualiza la carta o selecciona una franja antes de añadir productos."); return; }
     if (!selectionsAreValid(currentItem, selections)) { toast.error("Las opciones del producto han cambiado. Revisa la carta antes de añadirlo."); return; }
-    setBasket(current => addBasketItem(current, currentRestaurant, currentItem, selections, quantity));
+    setBasket(current => addBasketItem(current, currentRestaurant, currentItem, selections, quantity, hasValidScheduledSlot(currentRestaurant)));
     if (cartRestaurant && cartRestaurant.id !== restaurant.id) toast("Hemos iniciado una nueva cesta", { description: `Tu pedido ahora será de ${restaurant.name}.` });
     else if (!silent) toast.success(`${item.name} añadido`);
     setCustomizing(null);
   };
 
   const changeQuantity = (lineKey: string, quantity: number) => {
-    setBasket(current => reconcileBasket(changeBasketQuantity(current, lineKey, quantity), publishedRestaurants || []));
+    setBasket(current => reconcileBasket(changeBasketQuantity(current, lineKey, quantity), publishedRestaurants || [], hasValidScheduledSlot(current.restaurant)));
   };
 
   const refreshQuoteBeforeCheckout = async (continueToCheckout = false) => {
@@ -881,7 +884,7 @@ export default function Home() {
       return;
     }
     if (!cartRestaurant || !cart.length) return;
-    if (!isRestaurantOrderable(cartRestaurant) && !scheduledFor) {
+    if (!isRestaurantOrderable(cartRestaurant) && !hasValidScheduledSlot(cartRestaurant)) {
       toast.error("Selecciona una franja de apertura", { description: "Este comercio está cerrado y el pedido debe programarse." });
       setSelectedRestaurant(cartRestaurant);
       return;
@@ -1214,8 +1217,8 @@ export default function Home() {
                             </div>
                             {hasCustomisation ? (
                               <button
-                                disabled={!isMenuItemOrderable(item) || (!isRestaurantOrderable(selectedRestaurant) && !scheduledFor)}
-                                onClick={() => { if (isMenuItemOrderable(item) && (isRestaurantOrderable(selectedRestaurant) || scheduledFor)) setCustomizing({ restaurant: selectedRestaurant, item }); }}
+                                disabled={!isMenuItemOrderable(item) || (!isRestaurantOrderable(selectedRestaurant) && !hasValidScheduledSlot(selectedRestaurant))}
+                                onClick={() => { if (isMenuItemOrderable(item) && (isRestaurantOrderable(selectedRestaurant) || hasValidScheduledSlot(selectedRestaurant))) setCustomizing({ restaurant: selectedRestaurant, item }); }}
                                 className="flex shrink-0 self-center items-center gap-1.5 rounded-xl bg-[#171715] px-3 py-2.5 text-xs font-extrabold text-white transition hover:bg-black active:scale-95"
                                 aria-label={`Personalizar y añadir ${item.name}`}
                               >
@@ -1230,7 +1233,7 @@ export default function Home() {
                               </div>
                             ) : (
                               <button
-                                disabled={!isMenuItemOrderable(item) || (!isRestaurantOrderable(selectedRestaurant) && !scheduledFor)}
+                                disabled={!isMenuItemOrderable(item) || (!isRestaurantOrderable(selectedRestaurant) && !hasValidScheduledSlot(selectedRestaurant))}
                                 onClick={() => addItem(selectedRestaurant, item, [], 1, true)}
                                 className="grid h-9 w-9 shrink-0 self-center place-items-center rounded-full bg-[#FFD72E] text-[#171715] shadow-sm transition hover:bg-[#E8C600] active:scale-95"
                                 aria-label={`Añadir ${item.name}`}

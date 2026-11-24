@@ -1,5 +1,4 @@
 import type { MenuItem, ModifierSelection, Restaurant } from "../../../server/catalog";
-import { isRestaurantOrderable } from "../../../shared/catalogAvailability";
 import { getMenuItemUnitPrice, isMenuItemOrderable, normaliseSelections, selectionKey, selectionMinimum, selectionMaximum } from "./menu";
 import { selectCustomerPaymentMethod, type CanonicalCustomerPaymentMethod } from "./customerPaymentMethods";
 
@@ -17,11 +16,11 @@ export function selectionsAreValid(item: MenuItem, selections: ModifierSelection
       ids.every(id => group.options.some(option => option.id === id && option.available !== false));
   });
 }
-export function addBasketItem(current: CustomerBasket, restaurant: Restaurant, item: MenuItem, selections: ModifierSelection[], quantity = 1): CustomerBasket {
+export function addBasketItem(current: CustomerBasket, restaurant: Restaurant, item: MenuItem, selections: ModifierSelection[], quantity = 1, scheduledReservation = false): CustomerBasket {
   const canonicalItem = restaurant.menu.find(p => p.id === item.id);
   if (!canonicalItem) return current;
   item = canonicalItem;
-  if ((restaurant.availabilityStatus !== undefined && restaurant.availabilityStatus !== "available") || restaurant.canOrder === false || item.available === false || !selectionsAreValid(item, selections) || !Number.isInteger(quantity) || quantity < 1 || quantity > 20 || !Number.isFinite(item.price) || item.price < 0) return current;
+  if ((restaurant.availabilityStatus !== undefined && restaurant.availabilityStatus !== "available") || (restaurant.canOrder === false && !scheduledReservation) || item.available === false || !selectionsAreValid(item, selections) || !Number.isInteger(quantity) || quantity < 1 || quantity > 20 || !Number.isFinite(item.price) || item.price < 0) return current;
   const key = selectionKey(item.id, selections);
   const line: CartLine = { key, item, selections: normaliseSelections(selections), quantity, unitPrice: getMenuItemUnitPrice(item, selections) };
   const lines = current.restaurant?.id === restaurant.id ? current.lines : [];
@@ -34,10 +33,10 @@ export function changeBasketQuantity(current: CustomerBasket, key: string, quant
   const lines = quantity <= 0 ? current.lines.filter(p => p.key !== key) : current.lines.map(p => p.key === key ? { ...p, quantity } : p);
   return lines.length ? { ...current, lines } : emptyBasket;
 }
-export function reconcileBasket(current: CustomerBasket, published: readonly Restaurant[]): CustomerBasket {
+export function reconcileBasket(current: CustomerBasket, published: readonly Restaurant[], scheduledReservation = false): CustomerBasket {
   if (!current.restaurant || !current.lines.length) return current.lines.length ? emptyBasket : current;
   const restaurant = published.find(p => p.id === current.restaurant!.id);
-  if (!restaurant || (restaurant.availabilityStatus !== undefined && restaurant.availabilityStatus !== "available") || restaurant.canOrder === false) return { ...current, restaurant: restaurant || current.restaurant, invalidReason: "El comercio ya no está disponible. Revisa o vacía tu cesta." };
+  if (!restaurant || (restaurant.availabilityStatus !== undefined && restaurant.availabilityStatus !== "available") || (restaurant.canOrder === false && !scheduledReservation)) return { ...current, restaurant: restaurant || current.restaurant, invalidReason: "El comercio ya no está disponible. Revisa o vacía tu cesta." };
   let invalidReason: string | undefined;
   const lines = current.lines.map(line => {
     const item = restaurant.menu.find(p => p.id === line.item.id && p.available !== false);

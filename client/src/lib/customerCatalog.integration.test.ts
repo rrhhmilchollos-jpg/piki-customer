@@ -79,6 +79,27 @@ describe("API menu contract: pause does not lower contractual limits", () => {
     expect(restored.invalidReason).toBeUndefined(); expect(restored.lines[0].item.modifierGroups?.[0].minSelections).toBe(2); expect(restored.lines[0].item.modifierGroups?.[0].maxSelections).toBe(3);
     expect(JSON.stringify(input)).toBe(snapshot);
   });
+  it("scheduled reservation accepts a future-slot basket while restaurant is closed, but immediate ordering remains blocked", () => {
+    const open = mapPublicCataloguePayload(rows([true, true, true]))![0];
+    const closed = { ...open, canOrder: false };
+    const selections = [{ groupId: "g", optionIds: ["o-0", "o-1"] }];
+    expect(addBasketItem(emptyBasket, closed, closed.menu[0], selections)).toBe(emptyBasket);
+    const scheduled = addBasketItem(emptyBasket, closed, closed.menu[0], selections, 1, true);
+    expect(scheduled.lines).toHaveLength(1);
+    expect(reconcileBasket(scheduled, [{ ...closed }]).invalidReason).toBeTruthy();
+    const refreshed = reconcileBasket(scheduled, [{ ...closed }], true);
+    expect(refreshed.invalidReason).toBeUndefined();
+    expect(refreshed.lines).toHaveLength(1);
+  });
+  it("a scheduled reservation still rejects paused products and inactive restaurants", () => {
+    const restaurant = mapPublicCataloguePayload(rows([true, true, true]))![0];
+    const selections = [{ groupId: "g", optionIds: ["o-0", "o-1"] }];
+    const scheduled = addBasketItem(emptyBasket, { ...restaurant, canOrder: false }, restaurant.menu[0], selections, 1, true);
+    const paused = { ...restaurant, canOrder: false, menu: restaurant.menu.map(item => ({ ...item, available: false })) };
+    expect(reconcileBasket(scheduled, [paused], true).invalidReason).toContain("producto");
+    const inactive = { ...restaurant, availabilityStatus: "inactive" } as any;
+    expect(addBasketItem(emptyBasket, inactive, inactive.menu[0], selections, 1, true)).toBe(emptyBasket);
+  });
   it("required legacy min omitted/zero remains required; API absent/vetoed product cannot be selected", () => {
     const raw: any = rows([false], 0, 1); delete raw[0].menu[0].modifiers[0].minSelections;
     expect(mapPublicCataloguePayload(raw)).toEqual([]);
