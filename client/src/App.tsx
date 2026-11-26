@@ -3,8 +3,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { lazy, Suspense } from "react";
-import { Route, Switch } from "wouter";
-import { useEffect } from "react";
+import { Route, Switch, useLocation } from "wouter";
+import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -154,6 +154,27 @@ function RouteAppManifest() {
   return null;
 }
 
+function GoogleAnalyticsPageviews() {
+  const [location] = useLocation();
+  const lastPage = useRef("");
+  useEffect(() => {
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (lastPage.current === currentUrl) return;
+    const googleTag = (window as Window & {
+      gtag?: (command: string, eventName: string, parameters?: Record<string, string>) => void;
+    }).gtag;
+    if (!googleTag) return;
+    googleTag("event", "page_view", {
+      page_title: document.title,
+      page_location: window.location.href,
+      page_path: location,
+      page_referrer: lastPage.current || document.referrer,
+    });
+    lastPage.current = window.location.href;
+  }, [location]);
+  return null;
+}
+
 export default function App() {
   const [splashDone, setSplashDone] = useState(() => {
     try {
@@ -191,6 +212,7 @@ export default function App() {
           <CustomerCatalogRealtimeBridge />
           <CustomerRealtimeBridge />
           <RouteAppManifest />
+          <GoogleAnalyticsPageviews />
           <Router />
           <CookieConsent />
         </TooltipProvider>
