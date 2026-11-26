@@ -7,7 +7,7 @@ import { nanoid } from "nanoid";
 import { compare, hash } from "bcryptjs";
 import { createHash, createHmac, randomBytes, randomInt } from "crypto";
 import { buildOrderQuote, findRestaurant, restaurants } from "./catalog";
-import { fetchPublicCatalogue } from "./publicCatalogAdapter";
+import { fetchPublicCatalogue, fetchPublicCatalogueForDelivery } from "./publicCatalogAdapter";
 import { filterCatalogue } from "../shared/catalogGeography";
 import { safeAppOrigin, trustedCheckoutOrigin } from "./originPolicy";
 import { isOrderTransitionAllowed, type OrderActor, type OrderState } from "./orderStatePolicy";
@@ -156,6 +156,11 @@ async function customerCatalogue() {
   const catalogue = await fetchPublicCatalogue();
   if (catalogue === null) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "No se pudo actualizar el catálogo público. Inténtalo de nuevo." });
   return catalogue;
+}
+async function customerCatalogueForDelivery(deliveryLocation: { latitude: number; longitude: number }) {
+  const scoped = await fetchPublicCatalogueForDelivery(deliveryLocation);
+  if (scoped === null) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "No se pudo verificar la cobertura de reparto. Inténtalo de nuevo." });
+  return scoped;
 }
 function requestOrigin(headers: Record<string, string | string[] | undefined>) {
   return safeAppOrigin(headers.origin);
@@ -344,8 +349,8 @@ export const appRouter = router({
     }),
   }),
   catalog: router({
-    list: publicProcedure.input(z.object({ category: z.string().optional(), query: z.string().optional(), postalCode: z.string().regex(/^\d{5}$/).optional(), locality: z.string().trim().min(2).max(120).optional() })).query(async ({ input }) => {
-      const catalogue = await customerCatalogue();
+    list: publicProcedure.input(z.object({ category: z.string().optional(), query: z.string().optional(), postalCode: z.string().regex(/^\d{5}$/).optional(), locality: z.string().trim().min(2).max(120).optional(), deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).optional() })).query(async ({ input }) => {
+      const catalogue = input.deliveryLocation ? await customerCatalogueForDelivery(input.deliveryLocation) : await customerCatalogue();
       return filterCatalogue(catalogue, input);
     }),
     byId: publicProcedure.input(z.object({ id: z.string() })).query(async ({ input }) => findRestaurant(input.id, await customerCatalogue()) ?? null),
