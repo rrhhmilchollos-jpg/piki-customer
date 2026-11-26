@@ -5,11 +5,12 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf
 describe("customer expansion wiring without a device or DB", () => {
   it("requests published catalogue records and filters locally instead of leaking address drafts", () => {
     const home = read("../pages/Home.tsx");
-    expect(home).toContain("trpc.catalog.list.useQuery({},");
-    expect(home).toContain("filterCatalogue(publishedRestaurants.filter(isCustomerVisibleRestaurant), currentMunicipality");
+    expect(home).toContain("trpc.catalog.list.useQuery(catalogInput,");
+    expect(home).toContain("filterCatalogue(publishedRestaurants.filter(isCustomerVisibleRestaurant), catalogInput)");
     expect(home).toContain("isRestaurantOrderable(restaurant)");
     const input = home.slice(home.indexOf("const catalogInput ="), home.indexOf("// Opening/closing"));
     expect(input).toContain("catalogueBrowseFilter(address, browseLocality, deliveryMunicipality)");
+    expect(input).toContain("deliveryLocation: destination");
     expect(input).not.toContain("addressPostalCode");
     expect(input).not.toContain("addressLocality");
     expect(home).not.toContain("founderRestaurantPriority");

@@ -5,6 +5,7 @@ export type CatalogueFilter = {
   query?: string;
   postalCode?: string;
   locality?: string;
+  deliveryLocation?: { latitude: number; longitude: number };
 };
 
 export function normalizeCatalogueText(value?: string): string {

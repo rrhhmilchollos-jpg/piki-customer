@@ -357,11 +357,14 @@ export default function Home() {
     authenticated: isAuthenticated && !loggingOut,
   });
 
-  const catalogInput = useMemo(() => catalogueBrowseFilter(address, browseLocality, deliveryMunicipality), [address, browseLocality, deliveryMunicipality]);
+  const catalogInput = useMemo(() => {
+    const destination = deliveryLocation || draftDeliveryLocation;
+    return destination ? { deliveryLocation: destination } : catalogueBrowseFilter(address, browseLocality, deliveryMunicipality);
+  }, [address, browseLocality, deliveryMunicipality, deliveryLocation, draftDeliveryLocation]);
   // Opening/closing transitions happen even without a catalogue mutation.
   // Revalidate with the server instead of calculating business hours locally.
   // Browsing includes informational/small localities, never inferred coverage.
-  const { data: publishedRestaurants, dataUpdatedAt: catalogUpdatedAt, isLoading, isError: catalogError, refetch: refetchCatalogue } = trpc.catalog.list.useQuery({}, {
+  const { data: publishedRestaurants, dataUpdatedAt: catalogUpdatedAt, isLoading, isError: catalogError, refetch: refetchCatalogue } = trpc.catalog.list.useQuery(catalogInput, {
     // Canonical public availability stays on a 30-second foreground cadence.
     // React Query coalesces this key with SSE invalidations.
     refetchInterval: customerPollingInterval(30_000),
@@ -388,7 +391,7 @@ export default function Home() {
   }, [Boolean(publishedRestaurants?.length)]);
 
   const announcements = localityContextError ? [] : visibleAnnouncements(publishedRestaurants || [], currentMunicipality, "", undefined, partnerInformation);
-  const restaurants = useMemo(() => catalogError || localityContextError ? [] : publishedRestaurants ? filterCatalogue(publishedRestaurants.filter(isCustomerVisibleRestaurant), currentMunicipality ? { ...catalogInput, locality: undefined, postalCode: undefined } : catalogInput).filter(r => !currentMunicipality || belongsToMunicipality(r, currentMunicipality, officialMunicipalities)) : undefined, [publishedRestaurants, catalogInput, catalogError, currentMunicipality, officialMunicipalities, localityContextError]);
+  const restaurants = useMemo(() => catalogError || localityContextError ? [] : publishedRestaurants ? filterCatalogue(publishedRestaurants.filter(isCustomerVisibleRestaurant), catalogInput).filter(r => !("deliveryLocation" in catalogInput) && currentMunicipality ? belongsToMunicipality(r, currentMunicipality, officialMunicipalities) : true) : undefined, [publishedRestaurants, catalogInput, catalogError, currentMunicipality, officialMunicipalities, localityContextError]);
   const orderedRestaurants = useMemo(() => {
     if (!restaurants) return restaurants;
     return [...restaurants].sort((a, b) => {

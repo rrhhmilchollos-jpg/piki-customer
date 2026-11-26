@@ -479,6 +479,29 @@ async function withPublishedHours(
   }
 }
 
+/** The destination locality must not hide partners located in another town. */
+export async function fetchPublicCatalogueForDelivery(
+  deliveryLocation: { latitude: number; longitude: number },
+): Promise<Restaurant[] | null> {
+  const baseUrl = (process.env.PIKI_API_URL?.trim() || "https://api.pikidelivery.com").replace(/\/$/, "");
+  const url = new URL(`${baseUrl}/api/v1/coverage`);
+  url.searchParams.set("latitude", String(deliveryLocation.latitude));
+  url.searchParams.set("longitude", String(deliveryLocation.longitude));
+  try {
+    const response = await fetch(url, {
+      headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) return null;
+    const payload = await response.json() as unknown;
+    if (!isRecord(payload) || payload.covered !== true) return [];
+    return mapPublicCataloguePayload(payload);
+  } catch {
+    return null;
+  }
+}
+
 /** Test-only cache reset; it is deliberately not exported from application routes. */
 export function clearPublicCatalogueCacheForTests() {
   cachedCatalogue = null;
