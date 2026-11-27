@@ -26,14 +26,12 @@ import CodCardGuarantee from "@/components/CodCardGuarantee";
 import AvailabilityBanner from "@/components/AvailabilityBanner";
 import { PostOrderClub } from "@/components/PostOrderClub";
 import { CheckoutBreakdown } from "@/components/CheckoutBreakdown";
-import { WeatherBanner } from "@/components/WeatherBanner";
 import { CheckoutSoundControl } from "@/components/CheckoutSoundControl";
 import { useCheckoutJingle } from "@/hooks/useCheckoutJingle";
 import { useIsMutating, useQuery } from "@tanstack/react-query";
 import { getMutationKey } from "@trpc/react-query";
 import { LanguageSelector } from "@/components/LanguageSelector";
-import { getActivePromotionCampaigns, promotionCampaigns } from "@/lib/promotions";
-import { PromotionCopy } from "@/components/PromotionCopy";
+import { promotionCampaigns } from "@/lib/promotions";
 import { hasPublishedOrderAvailability, publishedDeliveryEstimate } from "@/lib/customerCardSignals";
 import { customerPollingInterval, isAbortError } from "@/lib/polling";
 import { isRecentActiveCustomerOrder } from "@/lib/orderVisibility";
@@ -187,7 +185,7 @@ function RestaurantCard({ restaurant, onOpen, now }: { restaurant: Restaurant; o
     <>
       <div className="relative h-40 overflow-hidden bg-[#f1ebe2] sm:h-44">
         {coverImage ? (
-          <img src={coverImage} alt={`Productos de ${restaurant.name}`} className={`h-full w-full object-cover transition duration-500 ${orderable ? "group-hover:scale-105" : ""}`} />
+          <img src={coverImage} alt={`Productos de ${restaurant.name}`} loading="lazy" decoding="async" className={`h-full w-full object-cover transition duration-500 ${orderable ? "group-hover:scale-105" : ""}`} />
         ) : (
           <div className="h-full w-full bg-[radial-gradient(circle_at_top_left,#fff8d6,transparent_48%),linear-gradient(135deg,#e7e0d6,#f8f4ed)]" aria-hidden="true" />
         )}
@@ -205,7 +203,7 @@ function RestaurantCard({ restaurant, onOpen, now }: { restaurant: Restaurant; o
           <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#171715] shadow-sm"><Star className="h-3.5 w-3.5 fill-[#f5aa31] text-[#f5aa31]" /> {restaurant.rating!.toFixed(1)} {typeof restaurant.reviews === "number" && <span className="font-medium text-[#6a746b]">({restaurant.reviews})</span>}</div>
         )}
         <div className="absolute -bottom-6 left-4 grid h-12 w-12 place-items-center overflow-hidden rounded-2xl border-2 border-white bg-[#FFD72E] text-sm font-black text-[#171715] shadow-[0_6px_14px_rgba(23,23,21,.16)]">
-          {restaurant.logoUrl ? <img src={restaurant.logoUrl} alt={`Logo de ${restaurant.name}`} className="h-full w-full bg-white object-contain p-1" /> : <img src="/piki-mascot-192.png" alt="PIKI" className="h-9 w-9 object-contain" />}
+          {restaurant.logoUrl ? <img src={restaurant.logoUrl} alt={`Logo de ${restaurant.name}`} loading="lazy" decoding="async" className="h-full w-full bg-white object-contain p-1" /> : <img src="/piki-mascot-192.png" alt="PIKI" className="h-9 w-9 object-contain" />}
         </div>
       </div>
       <div className="p-4 pt-8">
@@ -260,7 +258,6 @@ export default function Home() {
     document.addEventListener("visibilitychange", refresh);
     return () => { window.clearTimeout(timeout); document.removeEventListener("visibilitychange", refresh); };
   }, [now]);
-  const launchPromotion = getActivePromotionCampaigns(now).find((campaign) => campaign.id === "launch-offers");
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
   const [scheduledFor, setScheduledFor] = useState<string | null>(null);
@@ -400,6 +397,23 @@ export default function Home() {
       return aCategory.localeCompare(bCategory, "es-ES") || a.name.localeCompare(b.name, "es-ES");
     });
   }, [restaurants]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const categoryOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const r of orderedRestaurants || []) { const c = (r.category || r.cuisine || "").trim(); if (c) counts.set(c, (counts.get(c) || 0) + 1); }
+    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es-ES")).slice(0, 10).map(([name]) => name);
+  }, [orderedRestaurants]);
+  const visibleRestaurants = useMemo(() => {
+    if (!orderedRestaurants) return orderedRestaurants;
+    const term = searchTerm.trim().toLocaleLowerCase("es-ES");
+    const minutes = (r: Restaurant) => { const m = /\d+/.exec(publishedDeliveryEstimate(r) || ""); return m ? Number(m[0]) : 999; };
+    return orderedRestaurants
+      .filter((r) => (!categoryFilter || (r.category || r.cuisine || "").trim() === categoryFilter)
+        && (!term || [r.name, r.category, r.cuisine].filter(Boolean).join(" ").toLocaleLowerCase("es-ES").includes(term)))
+      // Abiertos primero y, dentro de ellos, los de entrega más rápida.
+      .sort((a, b) => Number(isRestaurantOrderable(b)) - Number(isRestaurantOrderable(a)) || minutes(a) - minutes(b));
+  }, [orderedRestaurants, searchTerm, categoryFilter]);
   const featuredItems = useMemo(() => {
     const restaurant = (publishedRestaurants || []).find((candidate) =>
       candidate.name.trim().toLocaleLowerCase("es-ES") === "kazoku xàtiva"
@@ -426,6 +440,17 @@ export default function Home() {
   const savedDeliveryAddress = trpc.customer.deliveryAddress.get.useQuery(undefined, { enabled: isAuthenticated, retry: false, refetchOnWindowFocus: false });
   const { data: accountOrders = [] } = trpc.customer.orders.list.useQuery(undefined, { enabled: isAuthenticated, refetchInterval: customerPollingInterval(10_000, { pauseWhenHidden: false }), refetchIntervalInBackground: true, retry: false });
   const recentActiveOrders = useMemo(() => accountOrders.filter((order) => isRecentActiveCustomerOrder(order)), [accountOrders]);
+  const reorderCandidates = useMemo(() => {
+    const seen = new Set<string>(); const found: Restaurant[] = [];
+    for (const order of [...accountOrders].sort((a, b) => Number(b.createdAt) - Number(a.createdAt))) {
+      if (order.status !== "delivered" || seen.has(order.restaurant)) continue;
+      seen.add(order.restaurant);
+      const match = (publishedRestaurants || []).find((r) => r.name === order.restaurant && isRestaurantOrderable(r));
+      if (match) found.push(match);
+      if (found.length >= 3) break;
+    }
+    return found;
+  }, [accountOrders, publishedRestaurants]);
   const saveDeliveryAddress = trpc.customer.deliveryAddress.save.useMutation({
     onSuccess: (saved) => {
       if (saved.address) { setAddress(saved.address); setAddressDraft(saved.address); }
@@ -974,12 +999,6 @@ export default function Home() {
   return (
     <div className="piki-app min-h-screen overflow-x-hidden bg-[#FFFDF5] text-[#171715]" data-native-customer={nativeCustomer ? "true" : undefined} data-piki-sensitive-activity={cart.length > 0 || checkoutMutation.isPending ? "true" : undefined}><PikiSplash service="delivery" />
       {isAuthenticated && recentActiveOrders.some((order) => order.active) && !tracking && <button onClick={() => { const active = recentActiveOrders.find((order) => order.active); if (active) { setRequestedOrderId(active.id); } }} className="fixed bottom-5 left-5 z-40 rounded-full bg-[#143b2b] px-4 py-3 text-sm font-extrabold text-white shadow-lg">Seguir pedido activo</button>}
-      {launchPromotion && <div role="region" aria-label="Oferta de bienvenida de PIKI" data-home-campaign-ribbon className="bg-[#FFD72E] px-3 py-2 text-[#171715] sm:px-6">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-center gap-1 text-center text-xs font-extrabold sm:flex-row sm:gap-3 sm:text-sm">
-          <span>{launchPromotion.description} Hasta el 31-12-2026. El descuento se aplica solo en tu carrito al superar los 15 €.</span>
-          {launchPromotion.code && <PromotionCopy code={launchPromotion.code} />}
-        </div>
-      </div>}
       <header className="sticky top-0 z-30 border-b border-[#ece3d9]/80 bg-[#FFFDF5]/92 backdrop-blur-xl">
         <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <button className="flex items-center gap-2" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Inicio de PIKI">
@@ -1013,6 +1032,14 @@ export default function Home() {
           <span className="shrink-0 text-xs font-extrabold text-[#6b5b18]">{address ? "Cambiar" : "Indicar dirección"}</span>
         </button>
       </div>
+      <div className="mx-auto max-w-7xl px-4 pb-1 sm:px-6 lg:px-8" data-home-quick-search>
+        <label className="flex items-center gap-2 rounded-2xl border border-[#e9dfd5] bg-white px-4 py-2.5 shadow-sm"><Search className="h-4 w-4 shrink-0 text-[#859087]" /><input type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} aria-label="Buscar restaurantes o platos" placeholder="Busca restaurantes o tipo de comida" className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none" /></label>
+        {categoryOptions.length > 1 && <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Categorías">
+          <button type="button" onClick={() => setCategoryFilter("")} aria-pressed={!categoryFilter} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-extrabold ${!categoryFilter ? "border-[#171715] bg-[#171715] text-[#FFD72E]" : "border-[#e9dfd5] bg-white text-[#314037]"}`}>Todo</button>
+          {categoryOptions.map((name) => <button key={name} type="button" onClick={() => setCategoryFilter(categoryFilter === name ? "" : name)} aria-pressed={categoryFilter === name} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-extrabold ${categoryFilter === name ? "border-[#171715] bg-[#171715] text-[#FFD72E]" : "border-[#e9dfd5] bg-white text-[#314037]"}`}>{name}</button>)}
+        </div>}
+        {isAuthenticated && reorderCandidates.length > 0 && <div className="mt-2 flex flex-wrap items-center gap-2" data-home-reorder><span className="text-xs font-extrabold text-[#69756a]">Volver a pedir:</span>{reorderCandidates.map((r) => <button key={r.id} type="button" onClick={() => { setScheduledFor(null); setSelectedRestaurant(r); }} className="rounded-full bg-[#FFD72E] px-3 py-1.5 text-xs font-extrabold text-[#171715]">{r.name}</button>)}</div>}
+      </div>
       <AvailabilityBanner />
       {isCheckoutReturn && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{returnPaymentMessage.title}</strong><p>{returnPaymentMessage.description}</p></div>}
       {requestedOrderId && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{!isAuthenticated ? "Inicia sesión para verificar el pedido" : trackingLookupFailed ? "Pedido no verificado" : "Comprobando pedido…"}</strong><p>{trackingLookupFailed ? "No hemos podido localizar esta referencia en tu cuenta. No confirma la existencia del pedido ni el pago. Consulta Mis pedidos o soporte antes de repetir la compra." : "Sólo abriremos el seguimiento cuando el servidor devuelva el pedido de tu cuenta. Un QR o retorno del pago no lo confirma."}</p><button type="button" onClick={() => setRequestedOrderId(null)} className="mt-2 font-bold underline">Cerrar comprobación</button></div>}
@@ -1022,13 +1049,13 @@ export default function Home() {
           <div className="mx-auto grid max-w-7xl overflow-hidden rounded-[22px] border border-[#e8bd49] bg-gradient-to-br from-[#ffdc3f] via-[#ffe77a] to-[#fff1b4] shadow-[0_24px_60px_rgba(99,70,13,.17)] sm:rounded-[30px] lg:grid-cols-[1.02fr_.98fr]">
             <div className="p-4 pb-[18px] text-[#171715] sm:p-7 lg:px-9">
               <div className="brand-spark inline-flex items-center gap-2 rounded-full bg-[#fff3c4] px-2.5 py-[5px] text-[11px] font-extrabold shadow-[0_3px_0_rgba(180,140,20,.25)] sm:px-3.5 sm:py-[7px] sm:text-xs"><Sparkles className="h-3.5 w-3.5 text-[#dc5c35]" /> PIKI: pide, recibe, disfruta.</div>
-              <h1 className="mt-3.5 font-display text-[32px] font-semibold leading-[.95] tracking-[-0.06em] sm:text-5xl lg:text-[56px]">Tus restaurantes favoritos de Xàtiva y La Costera en tu puerta en 30 min</h1>
-              <p className="mt-2 max-w-[430px] text-sm leading-relaxed text-[#2c2b20] sm:mt-3 sm:text-[15px]">Descubre las cartas y añade tus platos favoritos. Confirmamos la entrega y el importe cuando indiques la dirección en el checkout.</p>
-              <div role="group" aria-label="Cómo pedir en PIKI" className="mt-3 grid max-w-[460px] gap-1.5 rounded-[14px] bg-[#fff1b8] px-3 py-[9px] text-xs font-extrabold leading-tight sm:grid-cols-3 sm:gap-2.5 sm:py-2.5">
+              <h1 className="mt-2 font-display text-[26px] font-semibold leading-[.95] tracking-[-0.06em] sm:text-5xl lg:text-[56px]">Tus restaurantes favoritos de Xàtiva y La Costera en tu puerta en 30 min</h1>
+              <p className="mt-2 hidden max-w-[430px] text-sm leading-relaxed text-[#2c2b20] sm:mt-3 sm:block sm:text-[15px]">Descubre las cartas y añade tus platos favoritos. Confirmamos la entrega y el importe cuando indiques la dirección en el checkout.</p>
+              <div role="group" aria-label="Cómo pedir en PIKI" className="mt-3 hidden max-w-[460px] gap-1.5 rounded-[14px] bg-[#fff1b8] px-3 py-[9px] text-xs font-extrabold leading-tight sm:grid-cols-3 sm:gap-2.5 sm:py-2.5">
                 {["Explora los comercios", "Elige tus platos favoritos", "Confirma la dirección al finalizar"].map((step, index) => <div key={step} className="flex items-center gap-2.5"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#171715] text-xs text-[#FFD72E]">{index + 1}</span>{step}</div>)}
               </div>
             </div>
-            <div className="relative min-h-[170px] overflow-hidden bg-[#16150f] sm:min-h-[260px] lg:min-h-[300px]">
+            <div className="relative hidden min-h-[260px] overflow-hidden bg-[#16150f] sm:block lg:min-h-[300px]">
               <img src="/piki-mascot.png" alt="La abeja PIKI montada en una scooter amarilla de reparto" width={1920} height={1920} className={`absolute inset-0 h-full w-full object-contain p-1.5 sm:p-3 lg:px-5`} />
             </div>
           </div>
@@ -1045,31 +1072,14 @@ export default function Home() {
             </article>)}
           </div>
         </section>}
-        {!isAuthenticated && launchPromotion && <section aria-labelledby="promociones-piki" className="mx-auto max-w-7xl px-4 pb-4 pt-6 sm:px-6 lg:px-8">
-          <div className="overflow-hidden rounded-[1.8rem] border border-[#ead892] bg-[#fff8d9] p-6 shadow-[0_10px_24px_rgba(120,92,20,.08)] sm:p-8">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex max-w-3xl items-start gap-4">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#FFD72E] text-[#171715]"><Gift className="h-6 w-6" /></div>
-                <div>
-                  <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#9b7511]">{launchPromotion.eyebrow}</p>
-                  <h2 id="promociones-piki" className="mt-1 font-display text-2xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-3xl">{launchPromotion.title}</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-[#665f35]">{launchPromotion.description}</p>
-                  <p className="mt-2 text-xs font-semibold leading-relaxed text-[#82753a]">{launchPromotion.finePrint}</p>
-                  {launchPromotion.code && <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-[#e9d88e] bg-white px-2 py-1 text-sm"><PromotionCopy code={launchPromotion.code} /></div>}
-                </div>
-              </div>
-              <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth", { detail: { mode: "register" } }))} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#171715] px-5 py-3 text-sm font-extrabold text-[#FFD72E] transition hover:bg-black active:scale-[.98]">{launchPromotion.ctaLabel}<ArrowRight className="h-4 w-4" /></button>
-            </div>
-          </div>
-        </section>}
         <section id="restaurantes" className="mx-auto max-w-7xl px-4 pb-28 pt-2 sm:px-6 lg:px-8">
           <SectionTitle eyebrow="Comercios publicados" title="Elige algo que te apetezca" action="Ver todos" />
           {localityContextError && <p role="alert" className="mb-4 rounded-xl border border-[#ead3c9] bg-white p-3 text-sm">{localityContextError}</p>}
           {catalogError && <div role="alert" className="mb-4 rounded-2xl border border-[#e9dfd5] bg-white p-4 text-sm"><p>No se pudo actualizar el catálogo. No podemos confirmar su disponibilidad.</p><button type="button" onClick={() => void refetchCatalogue()} className="mt-2 font-bold underline">Reintentar</button></div>}
           {isLoading ? (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3, 4, 5, 6].map((index) => <div key={index} className="h-[280px] animate-pulse rounded-[1.55rem] bg-[#eee6dd]" />)}</div>
-          ) : catalogError ? null : orderedRestaurants?.length ? (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{orderedRestaurants.map((restaurant) => <RestaurantCard key={restaurant.id} restaurant={restaurant} now={now} onOpen={(nextRestaurant) => { if (selectedRestaurant?.id !== nextRestaurant.id) setScheduledFor(null); setSelectedRestaurant(nextRestaurant); }} />)}</div>
+          ) : catalogError ? null : visibleRestaurants?.length ? (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{visibleRestaurants!.map((restaurant) => <RestaurantCard key={restaurant.id} restaurant={restaurant} now={now} onOpen={(nextRestaurant) => { if (selectedRestaurant?.id !== nextRestaurant.id) setScheduledFor(null); setSelectedRestaurant(nextRestaurant); }} />)}</div>
           ) : (
             <div className="rounded-[1.6rem] border border-dashed border-[#d9d0c5] bg-[#fffcf8] px-6 py-16 text-center">
               <Search className="mx-auto h-8 w-8 text-[#a3afa2]" />
@@ -1079,7 +1089,6 @@ export default function Home() {
           )}
         </section>
 
-        <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8"><WeatherBanner location={deliveryLocation} /></div>
 
 
       </main>

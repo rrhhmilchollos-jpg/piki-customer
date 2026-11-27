@@ -17,7 +17,7 @@ describe("customer expansion wiring without a device or DB", () => {
     expect(home).not.toContain("<MunicipalityCombobox");
     expect(home).not.toContain('id="customer-catalog-search"');
     expect(home).toContain("catalogError || localityContextError ? []");
-    expect(home).toContain("orderedRestaurants.map((restaurant) => <RestaurantCard");
+    expect(home).toContain("visibleRestaurants!.map((restaurant) => <RestaurantCard");
     expect(home).not.toContain("publishedCatalogueLocalities(");
     expect(home).not.toContain("Fichas publicadas en esta localidad");
     expect(home).not.toContain("Catálogo por localidad");
@@ -37,7 +37,7 @@ describe("customer expansion wiring without a device or DB", () => {
     expect(weather).not.toContain("DEFAULT_POINT");
     expect(weather).toContain("location: WeatherLocation | null");
     expect(weather).toContain("Capacitor.isNativePlatform()");
-    expect(read("../pages/Home.tsx")).toContain("<WeatherBanner location={deliveryLocation} />");
+    expect(read("../pages/Home.tsx")).not.toContain("<WeatherBanner");
   });
 
   it("keeps location/notifications foreground permissions and does not request microphone for playback", () => {

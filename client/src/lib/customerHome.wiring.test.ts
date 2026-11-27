@@ -18,7 +18,6 @@ describe("customer Home reference sections", () => {
       '<section data-home-hero',
       '<section aria-labelledby="kazoku-xativa-platos-titulo"',
       '<section id="restaurantes"',
-      "<WeatherBanner location={deliveryLocation} />",
       '<footer id="footer-piki"',
     ].map((marker) => position(homeSource, marker));
 
@@ -44,9 +43,12 @@ describe("customer Home reference sections", () => {
 
   it("keeps the storefront and non-Pass banners while removing the selected browse panels and controls", () => {
     expect(homeSource).toContain("filterCatalogue(publishedRestaurants.filter(isCustomerVisibleRestaurant)");
-    expect(homeSource).toContain("orderedRestaurants.map((restaurant) => <RestaurantCard");
+    expect(homeSource).toContain("visibleRestaurants!.map((restaurant) => <RestaurantCard");
     expect(homeSource).not.toContain("PikiPassBanner");
-    expect(homeSource).toContain("<WeatherBanner location={deliveryLocation} />");
+    expect(homeSource).not.toContain("<WeatherBanner");
+    expect(homeSource).not.toContain("data-home-campaign-ribbon");
+    expect(homeSource).toContain("data-home-quick-search");
+    expect(homeSource).toContain("data-home-reorder");
     expect(homeSource).not.toContain("MunicipalityCombobox");
     expect(homeSource).not.toContain('id="customer-catalog-search"');
     expect(homeSource).not.toContain("categories.map(({ label, icon: Icon, hue })");
@@ -60,23 +62,16 @@ describe("customer Home reference sections", () => {
     expect(homeSource).not.toContain("Catálogo por localidad");
     expect(homeSource).not.toContain("¿Dónde te llevamos tu pedido?");
     expect(homeSource).not.toContain('aria-label="Elegir dirección de entrega"');
-    const homeAddressSurface = homeSource.slice(homeSource.indexOf("data-home-campaign-ribbon"), homeSource.indexOf('<section data-home-hero'));
-    expect(homeAddressSurface).not.toContain("openAddressDialog");
+    // Cero fricción: la dirección se elige con un toque desde la cabecera de la Home.
+    const homeAddressSurface = homeSource.slice(homeSource.indexOf("</header>"), homeSource.indexOf('<section data-home-hero'));
+    expect(homeAddressSurface).toContain("openAddressDialog");
     expect(homeSource).toContain("openAddressDialog();");
     expect(homeSource).not.toContain("PIKI5");
   });
 
-  it("keeps the campaign sourced from active campaigns and renders its published description and code", () => {
-    expect(homeSource).toContain('getActivePromotionCampaigns(now).find((campaign) => campaign.id === "launch-offers")');
-    expect(homeSource).toContain("launchPromotion.description");
-    expect(homeSource).toContain("<PromotionCopy code={launchPromotion.code} />");
-  });
-
-  it("shows the active campaign with clear cart discount copy", () => {
-    expect(homeSource).toContain('{launchPromotion && <div role="region"');
-    expect(homeSource).toContain("launchPromotion.description");
-    expect(homeSource).toContain("<PromotionCopy code={launchPromotion.code} />");
-    expect(homeSource).toContain("El descuento se aplica solo en tu carrito al superar los 15 €");
+  it("no muestra banners promocionales en la Home (cero fricción)", () => {
+    expect(homeSource).not.toContain("launchPromotion");
+    expect(homeSource).not.toContain('aria-label="Oferta de bienvenida de PIKI"');
     expect(homeSource).not.toContain("envío gratis desde 12 €");
     expect(homeSource).not.toContain("PIKI1");
     expect(homeSource).not.toContain("PIKI5");
