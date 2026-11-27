@@ -1,8 +1,8 @@
-const BUILD_ID = "63088b59b708";
+const BUILD_ID = "02c32848ec6a";
 const CACHE_PREFIX = "piki-customer-";
 const CACHE_NAME = `${CACHE_PREFIX}${BUILD_ID}`;
-const APP_SHELL = ["/","/riders","/partners","/admin","/manifest.json","/manifest-riders.json","/manifest-partners.json","/manifest-admin.json","/piki-mascot-192.png","/piki-mascot-512.png","/piki-hero.webp","/piki-christmas-192.png","/piki-christmas-512.png","/piki-christmas-favicon.png","/season/christmas-bee-hero.png","/season/christmas-bee-badge.png","/season/christmas-snow.png"];
-const CONTROL_PATHS = new Set(["/sw.js", "/release.json", "/manifest.json", "/manifest-riders.json", "/manifest-partners.json", "/manifest-admin.json", "/piki-mascot-192.png", "/piki-mascot-512.png", "/piki-christmas-192.png", "/piki-christmas-512.png", "/piki-christmas-favicon.png"]);
+const APP_SHELL = ["/","/riders","/partners","/admin","/manifest.json","/manifest-riders.json","/manifest-partners.json","/manifest-admin.json","/piki-mascot-192.png","/piki-mascot-512.png","/piki-hero.webp"];
+const CONTROL_PATHS = new Set(["/sw.js", "/release.json", "/manifest.json", "/manifest-riders.json", "/manifest-partners.json", "/manifest-admin.json", "/piki-mascot-192.png", "/piki-mascot-512.png"]);
 
 function isControlRequest(request, url) {
   return CONTROL_PATHS.has(url.pathname)
@@ -117,8 +117,8 @@ self.addEventListener("push", (event) => {
   const path = typeof payload.url === "string" && payload.url.startsWith("/") ? payload.url : "/";
   event.waitUntil(self.registration.showNotification(title, {
     body,
-    icon: "/piki-christmas-192.png",
-    badge: "/piki-christmas-192.png",
+    icon: "/piki-delivery-192.png",
+    badge: "/piki-delivery-192.png",
     tag: typeof payload.tag === "string" ? payload.tag : "piki-notification",
     renotify: Boolean(payload.renotify),
     data: { path },

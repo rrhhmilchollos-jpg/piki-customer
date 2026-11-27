@@ -18,7 +18,6 @@ describe("customer Home reference sections", () => {
       '<section data-home-hero',
       '<section aria-labelledby="kazoku-xativa-platos-titulo"',
       '<section id="restaurantes"',
-      "<SeasonBanner onExplore=",
       "<WeatherBanner location={deliveryLocation} />",
       '<footer id="footer-piki"',
     ].map((marker) => position(homeSource, marker));
@@ -46,7 +45,6 @@ describe("customer Home reference sections", () => {
   it("keeps the storefront and non-Pass banners while removing the selected browse panels and controls", () => {
     expect(homeSource).toContain("filterCatalogue(publishedRestaurants.filter(isCustomerVisibleRestaurant)");
     expect(homeSource).toContain("orderedRestaurants.map((restaurant) => <RestaurantCard");
-    expect(homeSource).toContain("<SeasonBanner onExplore=");
     expect(homeSource).not.toContain("PikiPassBanner");
     expect(homeSource).toContain("<WeatherBanner location={deliveryLocation} />");
     expect(homeSource).not.toContain("MunicipalityCombobox");

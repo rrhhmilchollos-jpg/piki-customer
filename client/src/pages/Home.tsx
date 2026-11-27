@@ -36,7 +36,6 @@ import { getActivePromotionCampaigns, promotionCampaigns } from "@/lib/promotion
 import { PromotionCopy } from "@/components/PromotionCopy";
 import { hasPublishedOrderAvailability, publishedDeliveryEstimate } from "@/lib/customerCardSignals";
 import { customerPollingInterval, isAbortError } from "@/lib/polling";
-import SeasonBanner, { usePikiSeason } from "@/components/SeasonBanner";
 import { isRecentActiveCustomerOrder } from "@/lib/orderVisibility";
 import { COD_UNAVAILABLE_MESSAGE, checkoutPaymentMessage, checkoutResponseAction, hasApprovedCashWithoutCard, hasPersistedCustomerOrderId, hasVerifiedPayment, isCustomerCheckoutMethodEnabled, runCustomerCheckoutAction } from "@/lib/checkoutSafety";
 import { customerOrderCanTrackFulfillment, customerOrderPayment, customerOrderTrackingMessage, customerOrderTrackingStage, type CustomerOrderPayment, type TrackingStage } from "@/lib/customerOrderTracking";
@@ -1080,7 +1079,7 @@ export default function Home() {
           )}
         </section>
 
-        <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8"><SeasonBanner onExplore={() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })} /><WeatherBanner location={deliveryLocation} /></div>
+        <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8"><WeatherBanner location={deliveryLocation} /></div>
 
 
       </main>
