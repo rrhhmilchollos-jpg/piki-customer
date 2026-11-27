@@ -1,7 +1,6 @@
 import { Download, Smartphone, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { usePikiSeason } from "./SeasonBanner";
 
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
@@ -16,8 +15,6 @@ export function InstallAppBanner({ service }: { service: keyof typeof copy }) {
   const [installPrompt, setInstallPrompt] = useState<InstallPrompt | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const item = copy[service];
-  const season = usePikiSeason();
-  const festive = service === "delivery" && season !== "none";
 
   useEffect(() => {
     const handlePrompt = (event: Event) => { event.preventDefault(); setInstallPrompt(event as InstallPrompt); };
@@ -34,5 +31,5 @@ export function InstallAppBanner({ service }: { service: keyof typeof copy }) {
     setInstallPrompt(null);
   };
 
-  return <section className={`piki-install-banner mb-6 flex flex-wrap items-center gap-3 rounded-2xl border p-4 shadow-sm ${festive ? "piki-install-banner--season" : ""}`} style={{ borderColor: festive ? "#c4393a55" : item.accent + "33", background: festive ? "#fff6e8" : item.soft }}><div className="grid h-10 w-10 place-items-center overflow-hidden rounded-xl text-white" style={{ background: item.accent }}>{festive ? <img src="/season/christmas-bee-badge.png" alt="" aria-hidden="true" width={48} height={48} loading="lazy" decoding="async" /> : <Smartphone className="h-5 w-5" />}</div><div className="min-w-0 flex-1"><p className="text-sm font-extrabold text-[#1b2a20]">{festive ? "Llévate la ruta navideña de PIKI contigo" : item.title}</p><p className="mt-0.5 text-xs text-[#617064]">{festive ? "Instala la app para consultar comercios y tu pedido desde la pantalla de inicio." : item.text}</p></div><button onClick={install} className="flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold text-white" style={{ background: festive ? "#b82934" : item.accent }}><Download className="h-3.5 w-3.5" /> Instalar</button><button onClick={() => setDismissed(true)} className="grid h-8 w-8 place-items-center rounded-full text-[#637165]" aria-label="Ocultar invitación de instalación"><X className="h-4 w-4" /></button></section>;
+  return <section className="piki-install-banner mb-6 flex flex-wrap items-center gap-3 rounded-2xl border p-4 shadow-sm" style={{ borderColor: item.accent + "33", background: item.soft }}><div className="grid h-10 w-10 place-items-center overflow-hidden rounded-xl text-white" style={{ background: item.accent }}><Smartphone className="h-5 w-5" /></div><div className="min-w-0 flex-1"><p className="text-sm font-extrabold text-[#1b2a20]">{item.title}</p><p className="mt-0.5 text-xs text-[#617064]">{item.text}</p></div><button onClick={install} className="flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold text-white" style={{ background: item.accent }}><Download className="h-3.5 w-3.5" /> Instalar</button><button onClick={() => setDismissed(true)} className="grid h-8 w-8 place-items-center rounded-full text-[#637165]" aria-label="Ocultar invitación de instalación"><X className="h-4 w-4" /></button></section>;
 }

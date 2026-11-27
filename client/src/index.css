@@ -20,12 +20,6 @@
   --input: 32 28% 85%;
   --ring: 15 96% 61%;
   --radius: 1.1rem;
-  --piki-season-bg: #fffdf5;
-  --piki-season-surface: #fff8ed;
-  --piki-season-red: #b82934;
-  --piki-season-green: #176244;
-  --piki-season-gold: #ffd72e;
-  --piki-season-ink: #171715;
 }
 
 * { box-sizing: border-box; }
@@ -108,102 +102,7 @@ html, body, #root { max-width: 100%; overflow-x: hidden; }
   }
 }
 
-/* Christmas and Three Kings are intentionally additive: core brand colours and
-   readable foregrounds remain stable while the campaign is active. */
-html[data-piki-season="christmas"], html[data-piki-season="three_kings"] {
-  --piki-season-bg: #fff8ed;
-  --piki-season-surface: #fffdf6;
-  --piki-season-red: #ae2533;
-  --piki-season-green: #176244;
-  --piki-season-gold: #ffd72e;
-}
-html[data-piki-season="christmas"] body, html[data-piki-season="three_kings"] body { background: var(--piki-season-bg); }
-.piki-season-overlay { pointer-events: none; position: fixed; inset: 0; z-index: 5; overflow: hidden; opacity: .115; }
-.piki-season-overlay img { position: absolute; top: -8rem; right: -10rem; width: min(42rem, 72vw); max-width: none; transform: rotate(4deg); }
-.piki-season-snowflake { position: absolute; color: var(--piki-season-red); font-size: clamp(.8rem, 1.8vw, 1.4rem); font-weight: 900; opacity: .78; text-shadow: 0 .1rem .35rem rgba(255,255,255,.75); }
-.piki-season-snowflake--one { left: 8%; top: 17%; }
-.piki-season-snowflake--two { left: 24%; top: 5%; color: #b48714; }
-.piki-season-snowflake--three { right: 13%; top: 38%; color: var(--piki-season-green); }
-.piki-season-snowflake--four { right: 36%; top: 72%; color: #b48714; }
-.piki-season-page { background: radial-gradient(circle at 4% 5%, rgba(255,215,46,.16), transparent 24rem), radial-gradient(circle at 94% 20%, rgba(176,37,51,.08), transparent 21rem), var(--piki-season-bg) !important; }
-.piki-season-banner { position: relative; border: 1px solid #2f7958; background: linear-gradient(120deg, #123d2c, #176244 56%, #a52835); }
-.piki-season-banner-mascot { position: absolute; right: -1rem; bottom: -2.6rem; width: 8rem; height: 8rem; object-fit: contain; opacity: .3; transform: rotate(-7deg); }
-.piki-season-hero { border: 2px solid rgba(184,41,52,.18); background: linear-gradient(120deg, #ffd72e 0%, #ffe77f 52%, #f4c92c 100%) !important; }
-.piki-season-hero-motion { transform-origin: 52% 78%; }
-/* Capas independientes de la mascota: el PNG no se recorta ni se rota. */
-.piki-hero-motion-scene {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: auto;
-  height: min(100%, 42rem);
-  max-width: 100%;
-  aspect-ratio: 1;
-  margin: auto;
-}
-.piki-hero-vehicle { position: absolute; inset: 0; z-index: 2; transform-origin: 51% 72%; will-change: transform; }
-.piki-hero-mascot-image { filter: drop-shadow(0 1.25rem 1.35rem rgba(0,0,0,.24)); }
-.piki-hero-speed-lines, .piki-hero-smoke { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-.piki-hero-speed-line { position: absolute; left: 2%; height: 2px; border-radius: 999px; background: rgba(255,244,190,.62); opacity: .22; will-change: transform, opacity; }
-.piki-hero-speed-line--one { top: 64%; width: 23%; animation: piki-hero-speed-line 1.45s ease-out infinite; }
-.piki-hero-speed-line--two { top: 70%; width: 17%; animation: piki-hero-speed-line 1.8s ease-out -.58s infinite; }
-.piki-hero-speed-line--three { top: 75%; width: 27%; animation: piki-hero-speed-line 1.6s ease-out -1.1s infinite; }
-.piki-hero-smoke-puff { position: absolute; left: 15%; top: 65%; width: 10%; aspect-ratio: 1; border-radius: 50%; background: rgba(255,250,227,.83); filter: blur(9px); opacity: .16; will-change: transform, opacity; }
-.piki-hero-smoke-puff--one { animation: piki-hero-smoke 2.8s ease-out infinite; }
-.piki-hero-smoke-puff--two { left: 18%; top: 68%; width: 7%; animation: piki-hero-smoke 2.8s ease-out -.72s infinite; }
-.piki-hero-smoke-puff--three { left: 11%; top: 69%; width: 8%; animation: piki-hero-smoke 2.8s ease-out -1.44s infinite; }
-.piki-hero-smoke-puff--four { left: 20%; top: 63%; width: 6%; animation: piki-hero-smoke 2.8s ease-out -2.12s infinite; }
-.piki-hero-wheel-aura { position: absolute; z-index: 3; left: 13%; top: 59%; width: 27%; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(from 18deg, transparent 0deg 21deg, rgba(255,244,162,.9) 21deg 42deg, transparent 42deg 96deg, rgba(255,255,255,.72) 96deg 117deg, transparent 117deg 185deg, rgba(255,244,162,.88) 185deg 213deg, transparent 213deg 278deg, rgba(255,255,255,.7) 278deg 300deg, transparent 300deg 360deg); -webkit-mask: radial-gradient(circle, transparent 0 53%, #000 56% 68%, transparent 71%); mask: radial-gradient(circle, transparent 0 53%, #000 56% 68%, transparent 71%); opacity: .56; transform-origin: center; will-change: transform; animation: piki-hero-wheel-spin .65s linear infinite; pointer-events: none; }
-@keyframes piki-hero-scooter-rattle { 0%,100% { transform: translate3d(0,0,0) rotate(-.22deg); } 30% { transform: translate3d(1px,-1px,0) rotate(.18deg); } 62% { transform: translate3d(-1px,1px,0) rotate(-.34deg); } 82% { transform: translate3d(2px,0,0) rotate(.12deg); } }
-@keyframes piki-hero-wheel-spin { to { transform: rotate(360deg); } }
-@keyframes piki-hero-smoke { 0% { transform: translate3d(0,0,0) scale(.55); opacity: 0; } 18% { opacity: .45; } 100% { transform: translate3d(-4.25rem,-3rem,0) scale(1.7); opacity: 0; } }
-@keyframes piki-hero-speed-line { 0% { transform: translate3d(2.25rem,0,0); opacity: 0; } 22% { opacity: .5; } 100% { transform: translate3d(-2rem,0,0); opacity: 0; } }
-@media (prefers-reduced-motion: no-preference) { .piki-hero-vehicle { animation: piki-hero-scooter-rattle 1.25s ease-in-out infinite; } }
-@media (prefers-reduced-motion: reduce) { .piki-hero-vehicle, .piki-hero-wheel-aura, .piki-hero-smoke-puff, .piki-hero-speed-line { animation: none !important; } }
-.piki-season-hero-bee { filter: drop-shadow(0 1.25rem 1.35rem rgba(0,0,0,.24)); }
-.piki-season-wing { position: absolute; z-index: 0; display: block; width: 3.4rem; height: 1.55rem; border: 2px solid rgba(255,255,255,.76); background: rgba(255,255,255,.34); border-radius: 100% 20% 100% 20%; filter: blur(.1px); transform-origin: 10% 50%; }
-.piki-season-wing--left { top: 27%; left: 49%; transform: rotate(-31deg); }
-.piki-season-wing--right { top: 31%; left: 53%; transform: scaleX(-1) rotate(-24deg); }
-.piki-season-card-badge { display: none; }
-html[data-piki-season="christmas"] .piki-season-card-badge, html[data-piki-season="three_kings"] .piki-season-card-badge { display: block; position: absolute; z-index: 12; right: .55rem; bottom: .55rem; width: 4.4rem; height: 4.4rem; object-fit: contain; filter: drop-shadow(0 .35rem .5rem rgba(23,23,21,.22)); pointer-events: none; }
-html[data-piki-season="christmas"] .card-lift, html[data-piki-season="three_kings"] .card-lift { border-color: #e9c7ab; box-shadow: 0 .5rem 1.2rem rgba(104,66,34,.09); }
-.piki-season-empty-mascot { display: none; }
-html[data-piki-season="christmas"] .piki-season-empty-mascot, html[data-piki-season="three_kings"] .piki-season-empty-mascot { display: block; margin: 0 auto .5rem; width: 6rem; height: 6rem; object-fit: contain; }
-html[data-piki-season="christmas"] .piki-season-empty-mascot--cart, html[data-piki-season="three_kings"] .piki-season-empty-mascot--cart { position: absolute; inset: -.55rem; margin: 0; width: 5.5rem; height: 5.5rem; }
-html[data-piki-season="christmas"] .piki-season-empty-mascot--cart + svg, html[data-piki-season="three_kings"] .piki-season-empty-mascot--cart + svg { display: none; }
-.piki-season-checkout-note { display: none; }
-html[data-piki-season="christmas"] .piki-season-checkout-note, html[data-piki-season="three_kings"] .piki-season-checkout-note { display: flex; border-color: #e7c37e; background: #fff7dd; color: #3c3624; }
-.piki-install-banner--season { box-shadow: 0 .65rem 1.5rem rgba(184,41,52,.1); }
-.piki-club-season-greeting { border-color: #efcf84; background: linear-gradient(110deg, #fff9df, #fff1d9); }
-.piki-club-season-greeting > img { position: absolute; right: -.5rem; bottom: -1.75rem; width: 7.25rem; height: 7.25rem; object-fit: contain; transform: rotate(-8deg); }
-.piki-club-wallet--season { background: linear-gradient(120deg, #143d2c, #1d6545 58%, #932934); }
-.piki-club-wallet-mascot { position: absolute; right: -.75rem; bottom: -2.25rem; width: 8rem; height: 8rem; object-fit: contain; opacity: .32; transform: rotate(-8deg); }
-.piki-checkout-celebration--season { background: linear-gradient(155deg, #fffdf5 0%, #fff7e5 100%); border: 1px solid #edce88; }
-.piki-checkout-mascot { position: absolute; top: .85rem; right: .85rem; width: 5.75rem; height: 5.75rem; object-fit: contain; opacity: .24; transform: rotate(8deg); pointer-events: none; }
-.piki-splash--christmas { background: radial-gradient(circle at 24% 22%, #fff7b7, transparent 28%), linear-gradient(135deg, #ffd72e 0%, #ffe581 100%) !important; }
-@media (prefers-reduced-motion: no-preference) {
-  .piki-season-overlay img { animation: piki-season-drift 18s ease-in-out infinite alternate; }
-  .piki-season-snowflake { animation: piki-season-snowfall 7s linear infinite; }
-  .piki-season-snowflake--two { animation-delay: -2.1s; animation-duration: 8.5s; }
-  .piki-season-snowflake--three { animation-delay: -4.4s; animation-duration: 9.2s; }
-  .piki-season-snowflake--four { animation-delay: -5.8s; animation-duration: 7.8s; }
-  .piki-season-hero-motion { animation: piki-season-scooter 4.6s cubic-bezier(.43,.02,.37,1) infinite; }
-  .piki-season-wing { animation: piki-season-wingbeat .62s ease-in-out infinite alternate; }
-  .piki-season-wing--right { animation-delay: -.31s; }
-  @keyframes piki-season-drift { from { transform: translate3d(0,0,0) rotate(4deg); } to { transform: translate3d(-1.4rem,1.2rem,0) rotate(1deg); } }
-  @keyframes piki-season-snowfall { 0% { transform: translate3d(0,-.4rem,0) rotate(0deg); opacity: 0; } 16% { opacity: .78; } 84% { opacity: .78; } 100% { transform: translate3d(.9rem,4.5rem,0) rotate(160deg); opacity: 0; } }
-  @keyframes piki-season-scooter { 0%,100% { transform: translate3d(0,0,0) rotate(-1.2deg); } 50% { transform: translate3d(.18rem,-.42rem,0) rotate(1.4deg); } }
-  @keyframes piki-season-wingbeat { from { transform: rotate(-31deg) scaleY(.72); opacity: .42; } to { transform: rotate(-8deg) scaleY(1.12); opacity: .82; } }
-  .piki-season-wing--right { animation-name: piki-season-wingbeat-right; }
-  @keyframes piki-season-wingbeat-right { from { transform: scaleX(-1) rotate(-24deg) scaleY(.72); opacity: .42; } to { transform: scaleX(-1) rotate(-1deg) scaleY(1.12); opacity: .82; } }
-}
-@media (prefers-reduced-motion: reduce) { .piki-season-overlay img, .piki-season-snowflake, .piki-season-hero-motion, .piki-season-wing { animation: none !important; } }
 
-@keyframes piki-snow {
-  0% { transform: translateY(-10vh) scale(.8); opacity: 0; }
-  10% { opacity: 1; }
-  100% { transform: translateY(110vh) scale(1.1); opacity: 0; }
-}
 @keyframes piki-bob {
   0%, 100% { transform: translateY(0) rotate(-1deg); }
   50% { transform: translateY(-8px) rotate(1deg); }

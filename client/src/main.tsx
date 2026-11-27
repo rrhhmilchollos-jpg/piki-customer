@@ -8,7 +8,6 @@ import superjson from "superjson";
 import { getQueryKey } from "@trpc/react-query";
 import { customerIdentitySession, identitySafeFetch } from "./lib/customerIdentitySession";
 import App from "./App";
-import PikiSplash from "./PikiSplash";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { startLogin } from "./const";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -68,4 +67,4 @@ const trpcClient = trpc.createClient({ links: [httpBatchLink({
 const app = <trpc.Provider client={trpcClient} queryClient={queryClient}><QueryClientProvider client={queryClient}><ThemeProvider defaultTheme="light" switchable><AppErrorBoundary><App /></AppErrorBoundary></ThemeProvider></QueryClientProvider></trpc.Provider>;
 const guardedApp = isPublicJoinRoute ? app : <PikiReleaseGate>{app}</PikiReleaseGate>;
 
-createRoot(document.getElementById("root")!).render(<PikiSplash>{guardedApp}</PikiSplash>);
+createRoot(document.getElementById("root")!).render(guardedApp);
