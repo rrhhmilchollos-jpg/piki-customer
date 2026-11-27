@@ -74,11 +74,11 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain("<PromotionCopy code={launchPromotion.code} />");
   });
 
-  it("shows the active campaign and accessible copy, with eligibility confirmed by the quote", () => {
+  it("shows the active campaign with clear cart discount copy", () => {
     expect(homeSource).toContain('{launchPromotion && <div role="region"');
     expect(homeSource).toContain("launchPromotion.description");
     expect(homeSource).toContain("<PromotionCopy code={launchPromotion.code} />");
-    expect(homeSource).toContain("La cotización confirma la elegibilidad y el importe");
+    expect(homeSource).toContain("El descuento se aplica solo en tu carrito al superar los 15 €");
     expect(homeSource).not.toContain("envío gratis desde 12 €");
     expect(homeSource).not.toContain("PIKI1");
     expect(homeSource).not.toContain("PIKI5");

@@ -979,7 +979,7 @@ export default function Home() {
       {isAuthenticated && recentActiveOrders.some((order) => order.active) && !tracking && <button onClick={() => { const active = recentActiveOrders.find((order) => order.active); if (active) { setRequestedOrderId(active.id); } }} className="fixed bottom-5 left-5 z-40 rounded-full bg-[#143b2b] px-4 py-3 text-sm font-extrabold text-white shadow-lg">Seguir pedido activo</button>}
       {launchPromotion && <div role="region" aria-label="Oferta de bienvenida de PIKI" data-home-campaign-ribbon className="bg-[#FFD72E] px-3 py-2 text-[#171715] sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-center gap-1 text-center text-xs font-extrabold sm:flex-row sm:gap-3 sm:text-sm">
-          <span>{launchPromotion.description} Hasta el 31-12-2026. La cotización confirma la elegibilidad y el importe.</span>
+          <span>{launchPromotion.description} Hasta el 31-12-2026. El descuento se aplica solo en tu carrito al superar los 15 €.</span>
           {launchPromotion.code && <PromotionCopy code={launchPromotion.code} />}
         </div>
       </div>}
@@ -989,7 +989,7 @@ export default function Home() {
             <img src="/piki-mascot.png" alt="PIKI" className="h-10 w-10 rounded-[13px] object-cover shadow-[0_7px_15px_rgba(255,215,46,.32)]" />
             <span className="font-display text-2xl font-bold tracking-[-0.06em]">PIKI</span>
           </button>
-          <button type="button" onClick={() => void detectLocationForBrowsing()} disabled={deviceLocationBusy} className="native-location-button inline-flex items-center gap-2 rounded-full border border-[#ded5c9] bg-white px-3 py-2 text-xs font-extrabold text-[#263229] shadow-sm disabled:opacity-60" aria-label="Detectar mi ubicación para explorar">
+          <button type="button" onClick={() => void detectLocationForBrowsing()} disabled={deviceLocationBusy} className="native-location-button order-2 inline-flex items-center gap-2 rounded-full border border-[#e4c83d] bg-[#fff4be] px-3 py-2 text-xs font-extrabold text-[#263229] shadow-sm disabled:opacity-60 sm:order-none" aria-label="Detectar mi ubicación para explorar">
             <Navigation className="h-4 w-4 text-[#dc5c35]" /> {deviceLocationBusy ? "Detectando…" : "📍 Detectar mi ubicación"}
           </button>
           <nav className="hidden items-center gap-7 text-sm font-bold text-[#536056] md:flex">
@@ -998,7 +998,7 @@ export default function Home() {
             <button onClick={() => document.getElementById("piki-plus")?.scrollIntoView({ behavior: "smooth" })} className="transition hover:text-[#171715]">PIKI Plus</button>
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
-            <LanguageSelector compact />
+            <div className="hidden sm:block"><LanguageSelector compact /></div>
             <a href="/piki-club" className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD72E] px-3 py-2 text-sm font-extrabold text-[#171715] shadow-sm transition hover:bg-[#ffe46a]" aria-label="Abrir PIKI Club"><span aria-hidden>🎡</span><span className="hidden sm:inline">PIKI Club</span></a>
             {!isAuthenticated && <button onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="inline-flex items-center gap-2 rounded-full border border-[#e5dbd0] bg-white px-3 py-2 text-sm font-extrabold text-[#304037] shadow-sm transition hover:border-[#FFD72E] hover:bg-[#fff9dd]" aria-label="Iniciar sesión"><LogIn className="h-4 w-4" /><span className="hidden sm:inline">Iniciar sesión</span></button>}
             {isAuthenticated && <CustomerNotificationCenter key={String(user?.id)} authenticated />}
@@ -1009,6 +1009,13 @@ export default function Home() {
         {menuOpen && <div className="border-t border-[#eee3d7] bg-white px-5 py-4 md:hidden"><div className="flex flex-col gap-3 text-sm font-bold"><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("explorar")?.scrollIntoView({ behavior: "smooth" }); }}>Explorar</button><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }}>Restaurantes</button><a className="text-left text-[#16856f]" href="/piki-club">PIKI Club · Ruleta y rachas</a></div></div>}
         {user && <div className="mx-auto max-w-7xl border-t border-[#eee3d7] px-4 py-2 sm:px-6 lg:px-8"><CustomerAccountIdentity /></div>}
       </header>
+      <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6 lg:px-8">
+        <button type="button" onClick={openAddressDialog} className="flex w-full items-center gap-3 rounded-2xl border border-[#e4c83d] bg-[#fff4be] px-4 py-3 text-left shadow-sm transition hover:bg-[#ffef9a]" aria-label="Abrir selector de dirección">
+          <MapPin className="h-5 w-5 shrink-0 text-[#dc5c35]" />
+          <span className="min-w-0 flex-1 truncate text-sm font-extrabold text-[#263229]">{address || "¿Dónde te entregamos?"}</span>
+          <span className="shrink-0 text-xs font-extrabold text-[#6b5b18]">{address ? "Cambiar" : "Indicar dirección"}</span>
+        </button>
+      </div>
       <AvailabilityBanner />
       {isCheckoutReturn && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{returnPaymentMessage.title}</strong><p>{returnPaymentMessage.description}</p></div>}
       {requestedOrderId && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{!isAuthenticated ? "Inicia sesión para verificar el pedido" : trackingLookupFailed ? "Pedido no verificado" : "Comprobando pedido…"}</strong><p>{trackingLookupFailed ? "No hemos podido localizar esta referencia en tu cuenta. No confirma la existencia del pedido ni el pago. Consulta Mis pedidos o soporte antes de repetir la compra." : "Sólo abriremos el seguimiento cuando el servidor devuelva el pedido de tu cuenta. Un QR o retorno del pago no lo confirma."}</p><button type="button" onClick={() => setRequestedOrderId(null)} className="mt-2 font-bold underline">Cerrar comprobación</button></div>}
