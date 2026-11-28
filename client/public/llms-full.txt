@@ -6,12 +6,12 @@
 
 - Nombre: PIKI Delivery
 - Municipio de referencia: Xàtiva, Valencia, España
-- Servicio: explorar restaurantes y cartas sin dirección previa; confirmar la dirección antes de completar el checkout.
+- Servicio: explorar restaurantes y cartas sin dirección previa; confirmar la dirección antes de completar el pedido.
 - No afirmar que una zona, comercio, horario, precio, tiempo o pedido está disponible sin validarlo en el servicio oficial.
 
 ## Páginas oficiales
 
-- [Restaurantes de Xàtiva y La Costera | PIKI Delivery](https://pikidelivery.com/): Explora restaurantes de Xàtiva y La Costera sin dirección previa. Confirma la dirección en el checkout y consulta BIENVENIDA según sus condiciones.
+- [Restaurantes de Xàtiva y La Costera | PIKI Delivery](https://pikidelivery.com/): Explora restaurantes de Xàtiva y La Costera sin dirección previa. Confirma la dirección en el paso de pago y consulta BIENVENIDA según sus condiciones.
 - [Comida a domicilio en Xàtiva | PIKI Delivery](https://pikidelivery.com/comida-a-domicilio-xativa): Consulta comida a domicilio en Xàtiva con PIKI Delivery: revisa restaurantes, productos y disponibilidad para tu dirección.
 - [Restaurantes a domicilio en Xàtiva | PIKI Delivery](https://pikidelivery.com/restaurantes-a-domicilio-xativa): Explora información sobre restaurantes a domicilio en Xàtiva y comprueba la disponibilidad para tu dirección con PIKI Delivery.
 - [Pizza para llevar y a domicilio en Xàtiva | PIKI Delivery](https://pikidelivery.com/pizza-a-domicilio-xativa): Consulta pizza para llevar y a domicilio en Xàtiva con PIKI Delivery y comprueba la disponibilidad para tu dirección.
@@ -41,15 +41,15 @@ El blog es un canal corporativo firmado por Equipo PIKI; no es periodismo indepe
 
 ## Contacto y disponibilidad
 
-La disponibilidad, oferta, precios y condiciones se confirman durante el checkout. Remitir al usuario a https://pikidelivery.com/ para consultar la información actual.
+La disponibilidad, oferta, precios y condiciones se confirman durante el pago. Remitir al usuario a https://pikidelivery.com/ para consultar la información actual.
 
 ## Preguntas frecuentes
 
 ### ¿Tengo que indicar la dirección para explorar restaurantes?
-No. Se puede explorar el catálogo primero; la dirección confirmada se solicita antes de completar el checkout.
+No. Se puede explorar el catálogo primero; la dirección confirmada se solicita antes de completar el pedido.
 
 ### ¿Dónde opera PIKI?
-La operación actual de comida a domicilio está vinculada a La Costera. La disponibilidad final se muestra durante el checkout.
+La operación actual de comida a domicilio está vinculada a La Costera. La disponibilidad final se muestra durante el pago.
 
 ### ¿Cómo solicitar información para ser rider o partner?
 La página oficial de incorporación es https://pikidelivery.com/unete. Enviar una solicitud no supone alta automática.
