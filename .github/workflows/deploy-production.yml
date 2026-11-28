@@ -80,6 +80,11 @@ jobs:
         if: ${{ github.event.inputs.skip_checks != 'true' }}
         run: pnpm test
 
+      - name: Link Vercel project
+        run: pnpm dlx vercel@latest link --yes --project="$VERCEL_PROJECT_ID" --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
       - name: Pull Vercel environment
         run: pnpm dlx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
         env:
