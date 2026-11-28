@@ -4,7 +4,7 @@ import { getActivePromotionCampaigns, isPromotionActive, promotionCampaigns } fr
 const welcome = promotionCampaigns.find((campaign) => campaign.id === "launch-offers")!;
 
 describe("promoción de bienvenida", () => {
-  it("publica solo el código y condiciones conocidas, sin prometer el umbral de 12 €", () => {
+  it("publica solo el código y condiciones conocidas, con beneficio desde el mínimo de 15 €", () => {
     expect(welcome.code).toBe("BIENVENIDA");
     const text = `${welcome.title} ${welcome.description} ${welcome.finePrint} ${welcome.eyebrow}`;
     expect(text).toContain("Tu primera cena con 5 € de regalo");

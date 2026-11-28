@@ -24,10 +24,10 @@ const pages = [
     sections: [
       ["Cómo funciona PIKI", "Explora restaurantes y cartas sin registrarte; escribe tu calle y comprueba al momento si llegamos a tu puerta."],
       ["Restaurantes locales", "Descubre Kazoku Xàtiva, Alibaba Kebab, Mr Rooster, Eleven Burgers, Kings Tacos y Kazoku Algemesí."],
-      ["Promoción de bienvenida", "BIENVENIDA ofrece envío gratis desde 12 € y 5 € de descuento desde 15 € en tu primer pedido, según las condiciones vigentes."],
+      ["Promoción de bienvenida", "BIENVENIDA ofrece 5 € de regalo y envío gratis en tu primer pedido desde 15 €, según las condiciones vigentes."],
     ],
     cta: ["Explorar restaurantes de PIKI", "/restaurantes-a-domicilio-xativa"],
-    faqs: [["¿Tengo que introducir la dirección para ver restaurantes?", "No. Puedes explorar restaurantes y cartas primero; la dirección confirmada se solicita antes de terminar el pedido."], ["¿Qué promoción puedo usar?", "BIENVENIDA ofrece envío gratis desde 12 € y 5 € de descuento desde 15 € en tu primer pedido, según las condiciones vigentes."], ["¿Cómo colaboro con PIKI?", "Restaurantes, comercios y personas interesadas en repartir pueden enviar una solicitud inicial desde /unete."]],
+    faqs: [["¿Tengo que introducir la dirección para ver restaurantes?", "No. Puedes explorar restaurantes y cartas primero; la dirección confirmada se solicita antes de terminar el pedido."], ["¿Qué promoción puedo usar?", "BIENVENIDA ofrece 5 € de regalo y envío gratis en tu primer pedido desde 15 €, según las condiciones vigentes."], ["¿Cómo colaboro con PIKI?", "Restaurantes, comercios y personas interesadas en repartir pueden enviar una solicitud inicial desde /unete."]],
   },
   {
     path: "/comida-a-domicilio-xativa",
@@ -39,10 +39,10 @@ const pages = [
     sections: [
       ["Restaurantes locales y horarios", "Consulta restaurantes de Xàtiva, sus cartas y los horarios que aparecen activos para tu dirección. La disponibilidad puede cambiar según el establecimiento y el momento."],
       ["Repartimos en el casco urbano", "Repartimos en el casco urbano de Xàtiva. Escribe tu calle y número y comprueba si llegamos a tu puerta."],
-      ["Tarifa y tiempo de entrega", "La tarifa estándar en tu zona es de 2,99 € por pedido. El tiempo estimado se muestra según restaurante, horario y disponibilidad de riders."],
+      ["Tarifa y tiempo de entrega", "La tarifa estándar en el casco urbano de Xàtiva es de 3,99 € por pedido. El tiempo estimado se muestra según restaurante, horario y disponibilidad de riders."],
     ],
     cta: ["Consultar restaurantes disponibles", "/"],
-    faqs: [["¿PIKI reparte en todo Xàtiva?", "Repartimos en el casco urbano de Xàtiva. Escribe tu calle y número y comprueba si llegamos a tu puerta."], ["¿Cuánto cuesta el envío?", "La tarifa estándar en tu zona es de 2,99 € por pedido."], ["¿Cuánto tarda el pedido?", "El tiempo estimado aparece según restaurante, horario y disponibilidad de riders."], ["¿Qué restaurantes puedo pedir?", "La página de restaurantes muestra únicamente fichas públicas de comercios operativos y con información suficiente."]],
+    faqs: [["¿PIKI reparte en todo Xàtiva?", "Repartimos en el casco urbano de Xàtiva. Escribe tu calle y número y comprueba si llegamos a tu puerta."], ["¿Cuánto cuesta el envío?", "La tarifa estándar en el casco urbano de Xàtiva es de 3,99 € por pedido."], ["¿Cuánto tarda el pedido?", "El tiempo estimado aparece según restaurante, horario y disponibilidad de riders."], ["¿Qué restaurantes puedo pedir?", "La página de restaurantes muestra únicamente fichas públicas de comercios operativos y con información suficiente."]],
   },
   {
     path: "/restaurantes-a-domicilio-xativa",
@@ -71,7 +71,7 @@ const pages = [
       ["Pizza para llevar", "La recogida depende de cada partner. Confirma en la ficha y en el paso de pago que el restaurante ofrece esa modalidad antes de desplazarte."],
     ],
     cta: ["Consultar si hay pizza disponible", "/"],
-    faqs: [["¿Hay pizza a domicilio en Xàtiva?", "La disponibilidad se comprueba introduciendo la dirección completa; depende de los restaurantes y riders activos."], ["¿Puedo pedir pizza para llevar?", "Sí, cuando el restaurante ofrece recogida. Revisa la modalidad, horarios y condiciones de la ficha."], ["¿Dónde veo el precio final?", "El paso de pago muestra carta, total, tarifa de 2,99 € cuando aplica y condiciones antes de confirmar."]],
+    faqs: [["¿Hay pizza a domicilio en Xàtiva?", "La disponibilidad se comprueba introduciendo la dirección completa; depende de los restaurantes y riders activos."], ["¿Puedo pedir pizza para llevar?", "Sí, cuando el restaurante ofrece recogida. Revisa la modalidad, horarios y condiciones de la ficha."], ["¿Dónde veo el precio final?", "El paso de pago muestra carta, total, tarifa de 3,99 € cuando aplica y condiciones antes de confirmar."]],
   },
   {
     path: "/hamburguesas-a-domicilio-xativa",
@@ -83,7 +83,7 @@ const pages = [
     sections: [
       ["Hamburgueserías de Xàtiva", "Consulta las fichas públicas de los establecimientos operativos, sus categorías y la información de carta disponible en PIKI."],
       ["Entrega en Xàtiva", "Introduce tu calle y número para comprobar qué locales reparten en tu zona de Xàtiva."],
-      ["Precio y condiciones", "La carta, el importe del pedido y la tarifa de envío de 2,99 € se muestran en el paso de pago antes de confirmar."],
+      ["Precio y condiciones", "La carta, el importe del pedido y la tarifa de envío de 3,99 € se muestran en el paso de pago antes de confirmar."],
     ],
     cta: ["Consultar si hay hamburguesas disponibles", "/"],
     faqs: [["¿Hay hamburguesas a domicilio en Xàtiva?", "Depende de que haya hamburgueserías activas y cobertura para tu dirección en ese momento."], ["¿Cuánto tarda el reparto?", "El tiempo estimado aparece en la ficha y el paso de pago según local, horario y riders disponibles."], ["¿Puedo pedir para recoger?", "Depende de cada establecimiento; se indica en su ficha cuando ofrece recogida."]],
@@ -113,7 +113,7 @@ const pages = [
     sections: [
       ["Consultar locales de kebab", "Si hay fichas públicas disponibles, consulta la información de carta y horarios de cada establecimiento."],
       ["Cobertura por dirección", "Introduce la dirección completa para comprobar si tu calle entra dentro de la zona de reparto activa."],
-      ["Importe final", "El paso de pago detalla productos, total y tarifa de envío de 2,99 € cuando corresponde."],
+      ["Importe final", "El paso de pago detalla productos, total y tarifa de envío de 3,99 € cuando corresponde."],
     ],
     cta: ["Consultar si hay kebab disponible", "/"],
     faqs: [["¿Hay kebab a domicilio en Xàtiva?", "Depende de que haya locales activos y cobertura para tu dirección en ese momento."], ["¿A qué hora reparten?", "Cada local publica sus horarios; el paso de pago muestra los que están activos para tu pedido."], ["¿Hay pedido mínimo?", "El mínimo lo fija cada establecimiento y se indica antes de confirmar."]],
@@ -146,7 +146,7 @@ const pages = [
       ["Información actualizada", "Los productos, precios, horarios y modalidades pueden cambiar. La ficha y el paso de pago son la referencia válida para tu pedido."],
     ],
     cta: ["Ver restaurantes de Xàtiva", "/restaurantes-a-domicilio-xativa"],
-    faqs: [["¿Todos los restaurantes ofrecen recogida?", "No. La recogida depende de cada partner y debe confirmarse en su ficha o en el paso de pago."], ["¿Puedo recoger pizza en Xàtiva?", "Puedes consultar las pizzerías activas y comprobar si ofrecen pizza para llevar."], ["¿La tarifa de 2,99 € se aplica a la recogida?", "La tarifa fija de 2,99 € corresponde a pedidos con entrega en tu zona; la recogida depende de las condiciones del partner."]],
+    faqs: [["¿Todos los restaurantes ofrecen recogida?", "No. La recogida depende de cada partner y debe confirmarse en su ficha o en el paso de pago."], ["¿Puedo recoger pizza en Xàtiva?", "Puedes consultar las pizzerías activas y comprobar si ofrecen pizza para llevar."], ["¿La tarifa de 3,99 € se aplica a la recogida?", "La tarifa fija de 3,99 € corresponde a pedidos con entrega en el casco urbano de Xàtiva; la recogida depende de las condiciones del partner."]],
   },
   {
     path: "/trabajo-rider-xativa",

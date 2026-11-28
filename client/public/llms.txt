@@ -6,12 +6,12 @@
 
 - Nombre: PIKI Delivery
 - Municipio de referencia: Xàtiva, Valencia, España
-- Servicio: explorar restaurantes y cartas sin dirección previa; confirmar la dirección antes de completar el pedido.
+- Servicio: explorar restaurantes y cartas sin registrarte; escribir la calle para comprobar al momento si llegamos a la puerta del cliente.
 - No afirmar que una zona, comercio, horario, precio, tiempo o pedido está disponible sin validarlo en el servicio oficial.
 
 ## Páginas oficiales
 
-- [Restaurantes de Xàtiva y La Costera | PIKI Delivery](https://pikidelivery.com/): Explora restaurantes de Xàtiva y La Costera sin dirección previa. Confirma la dirección en el paso de pago y consulta BIENVENIDA según sus condiciones.
+- [Restaurantes de Xàtiva y La Costera | PIKI Delivery](https://pikidelivery.com/): Mira los restaurantes de Xàtiva y La Costera sin registrarte. Escribe tu calle y te confirmamos al momento si llegamos a tu puerta.
 - [Comida a domicilio en Xàtiva | PIKI Delivery](https://pikidelivery.com/comida-a-domicilio-xativa): Consulta comida a domicilio en Xàtiva con PIKI Delivery: revisa restaurantes, productos y disponibilidad para tu dirección.
 - [Restaurantes a domicilio en Xàtiva | PIKI Delivery](https://pikidelivery.com/restaurantes-a-domicilio-xativa): Explora información sobre restaurantes a domicilio en Xàtiva y comprueba la disponibilidad para tu dirección con PIKI Delivery.
 - [Pizza para llevar y a domicilio en Xàtiva | PIKI Delivery](https://pikidelivery.com/pizza-a-domicilio-xativa): Consulta pizza para llevar y a domicilio en Xàtiva con PIKI Delivery y comprueba la disponibilidad para tu dirección.
