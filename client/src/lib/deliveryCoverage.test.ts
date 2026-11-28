@@ -5,7 +5,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("cobertura de reparto por punto exacto", () => {
   it("lee el veredicto de la API central y la tarifa oficial", () => {
-    expect(parseCoveragePayload({ covered: true, reason: "COVERED", localityName: "Xàtiva", deliveryFeeCents: 299, minimumOrderCents: 0 })).toEqual({ covered: true, reason: "COVERED", localityName: "Xàtiva", deliveryFeeCents: 299, minimumOrderCents: 0 });
+    expect(parseCoveragePayload({ covered: true, reason: "COVERED", localityName: "Xàtiva", deliveryFeeCents: 399, minimumOrderCents: 800 })).toEqual({ covered: true, reason: "COVERED", localityName: "Xàtiva", deliveryFeeCents: 399, minimumOrderCents: 800 });
     expect(parseCoveragePayload({ covered: false, reason: "OUTSIDE_XATIVA_RADIUS", deliveryFeeCents: null }).covered).toBe(false);
   });
 

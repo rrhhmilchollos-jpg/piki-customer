@@ -87,9 +87,9 @@ describe('quote is the only checkout authority', () => {
     for (const changes of [{ hasDeliveryLocation: false }, { now: 32000 }, { catalogUpdatedAt: 3000 }, { fetching: true }, { error: true }, { basketValid: false }, { quote: undefined }]) expect(quoteReadyForCheckout({ ...ready, ...changes })).toBe(false);
   });
   it('blocks checkout under the server-declared product minimum while keeping the quote structurally valid', () => {
-    const underMinimum = { ...quote, minimumOrderCents: 1500, minimumOrderMet: false, minimumOrderMessage: 'El pedido mínimo de productos es 15,00 €.' };
-    expect(validCanonicalQuote(underMinimum, 1010)).toBe(true);
-    expect(quoteReadyForCheckout({ ...ready, quote: underMinimum })).toBe(false);
+    const underMinimum = { ...quote, subtotalCents: 799, totalCents: 1148, minimumOrderCents: 800, minimumOrderMet: false, minimumOrderMessage: 'El pedido mínimo de productos es 8,00 €.', expectation: { ...quote.expectation, subtotalCents: 799, totalCents: 1148 } };
+    expect(validCanonicalQuote(underMinimum, 799)).toBe(true);
+    expect(quoteReadyForCheckout({ ...ready, subtotalCents: 799, quote: underMinimum })).toBe(false);
   });
   it('shares exact items/selections/point between quote and checkout and guards before mutation', () => {
     const home = read('../pages/Home.tsx');

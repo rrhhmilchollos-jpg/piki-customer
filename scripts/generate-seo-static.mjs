@@ -24,10 +24,10 @@ const pages = [
     sections: [
       ["Cómo funciona PIKI", "Explora restaurantes y cartas sin registrarte; escribe tu calle y comprueba al momento si llegamos a tu puerta."],
       ["Restaurantes locales", "Descubre Kazoku Xàtiva, Alibaba Kebab, Mr Rooster, Eleven Burgers, Kings Tacos y Kazoku Algemesí."],
-      ["Promoción de bienvenida", "BIENVENIDA ofrece 5 € de regalo y envío gratis en tu primer pedido desde 15 €, según las condiciones vigentes."],
+      ["Promoción de bienvenida", "BIENVENIDA ofrece 5 € de regalo y envío gratis en tu primer pedido desde 8 €, según las condiciones vigentes."],
     ],
     cta: ["Explorar restaurantes de PIKI", "/restaurantes-a-domicilio-xativa"],
-    faqs: [["¿Tengo que introducir la dirección para ver restaurantes?", "No. Puedes explorar restaurantes y cartas primero; la dirección confirmada se solicita antes de terminar el pedido."], ["¿Qué promoción puedo usar?", "BIENVENIDA ofrece 5 € de regalo y envío gratis en tu primer pedido desde 15 €, según las condiciones vigentes."], ["¿Cómo colaboro con PIKI?", "Restaurantes, comercios y personas interesadas en repartir pueden enviar una solicitud inicial desde /unete."]],
+    faqs: [["¿Tengo que introducir la dirección para ver restaurantes?", "No. Puedes explorar restaurantes y cartas primero; la dirección confirmada se solicita antes de terminar el pedido."], ["¿Qué promoción puedo usar?", "BIENVENIDA ofrece 5 € de regalo y envío gratis en tu primer pedido desde 8 €, según las condiciones vigentes."], ["¿Cómo colaboro con PIKI?", "Restaurantes, comercios y personas interesadas en repartir pueden enviar una solicitud inicial desde /unete."]],
   },
   {
     path: "/comida-a-domicilio-xativa",

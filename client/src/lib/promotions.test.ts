@@ -4,12 +4,12 @@ import { getActivePromotionCampaigns, isPromotionActive, promotionCampaigns } fr
 const welcome = promotionCampaigns.find((campaign) => campaign.id === "launch-offers")!;
 
 describe("promoción de bienvenida", () => {
-  it("publica solo el código y condiciones conocidas, con beneficio desde el mínimo de 15 €", () => {
+  it("publica solo el código y condiciones conocidas, con beneficio desde el mínimo de 8 €", () => {
     expect(welcome.code).toBe("BIENVENIDA");
     const text = `${welcome.title} ${welcome.description} ${welcome.finePrint} ${welcome.eyebrow}`;
     expect(text).toContain("Tu primera cena con 5 € de regalo");
-    expect(text).toContain("5 € de regalo y envío gratis en pedidos desde 15 €");
-    expect(text).toContain("Pedido mínimo vigente: 15 €");
+    expect(text).toContain("5 € de regalo y envío gratis en pedidos desde 8 €");
+    expect(text).toContain("Pedido mínimo vigente: 8 €");
     expect(text).toContain("se aplica solo al pagar");
     expect(text).toContain("sin pedidos previos");
     expect(text).toContain("31-12-2026");
