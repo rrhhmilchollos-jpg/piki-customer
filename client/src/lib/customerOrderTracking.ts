@@ -39,13 +39,13 @@ export function customerOrderTrackingStage(status: unknown, order: CanonicalCust
 
 export function customerOrderTrackingMessage(order: CanonicalCustomerOrderPayment | null | undefined): { title: string; description: string } {
   if (hasApprovedCashWithoutCard(order)) {
-    return { title: "Pedido registrado · efectivo al recibir", description: "El servidor ha aprobado este pedido en efectivo sin garantía con tarjeta. El cobro está pendiente de la entrega; no se ha pagado todavía. La asignación de Rider se confirma por separado." };
+    return { title: "Pedido registrado · efectivo al recibir", description: "Hemos aceptado este pedido en efectivo sin garantía con tarjeta. El cobro está pendiente de la entrega; no se ha pagado todavía. La asignación de Rider se confirma por separado." };
   }
   if (order?.paymentMethod === "cash" && !hasVerifiedPayment(order.paymentState)) {
-    return { title: "Garantía pendiente de verificación", description: "El servidor no ha corroborado una garantía con tarjeta ni una excepción para este pedido. El cobro tampoco está confirmado. Consulta soporte antes de repetirlo." };
+    return { title: "Garantía pendiente de verificación", description: "No hemos podido comprobar una garantía con tarjeta para este pedido. El cobro tampoco está confirmado. Consulta soporte antes de repetirlo." };
   }
   if ((order?.paymentMethod === "bizum" || order?.paymentMethod === "bizum_manual") && order.paymentState === "pending_bizum_confirmation") {
-    return { title: "Solicitud pendiente de pago", description: "El servidor registra el Bizum pendiente de confirmación. Esta pantalla no confirma el pago ni el envío." };
+    return { title: "Solicitud pendiente de pago", description: "Hemos registrado tu Bizum pendiente de confirmación. Esta pantalla no confirma el pago ni el envío." };
   }
   return checkoutPaymentMessage(order?.paymentState);
 }

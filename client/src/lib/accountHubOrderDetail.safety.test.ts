@@ -112,7 +112,7 @@ describe("real AccountHub detail/list payment truth (AST + SSR; offline, not DOM
   it("authorized card allows operations without claiming a collected total", () => {
     const data = { ...order, paymentMethod: "stripe", paymentState: "authorized" };
     const h = harness(data);
-    expect(h.html).toContain("Autorización confirmada por el servidor");
+    expect(h.html).toContain("Autorización confirmada");
     expect(h.html).not.toContain("Total abonado");
     expect(h.orderTimeline(data.operationalStatus, data)[0].completed).toBe(false);
     expect(h.orderTimeline(data.operationalStatus, data)[1].completed).toBe(true);

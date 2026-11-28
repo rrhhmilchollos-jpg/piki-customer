@@ -132,7 +132,7 @@ function localityFaq(l: Locality, category?: Category): [string, string][] {
   return [
     [`¿Puedo pedir ${subject}?`, "La presencia de comercios en esta página no garantiza cobertura ni disponibilidad. Comprueba tu dirección completa, el horario y las opciones en PIKI antes de confirmar."],
     ["¿Cómo se confirma el reparto?", "La disponibilidad se comprueba en PIKI para la dirección completa y puede depender del comercio, el horario y la operación del momento."],
-    ["¿Los precios y productos de esta página son definitivos?", "Consulta la carta y la cotización actuales en PIKI. El comercio puede actualizar sus productos y condiciones."],
+    ["¿Los precios y productos de esta página son definitivos?", "Consulta la carta y los precios actuales en PIKI. El restaurante puede actualizar sus productos y condiciones."],
   ];
 }
 // Never preselect a municipality from a potentially ambiguous catalogue label.
@@ -160,7 +160,7 @@ function detailHtml(r: Restaurant, l: Locality): string {
   const faqs = faqMarkup([
     [`¿Cómo consulto la carta de ${r.name}?`, "La selección publicada en esta ficha es informativa. Consulta en PIKI la carta, disponibilidad, precios y condiciones vigentes antes de confirmar."],
     [`¿${r.name} reparte en mi dirección?`, "La cobertura se valida para la dirección completa en PIKI. Esta ficha no garantiza que el comercio esté abierto ni que reparta en todos los domicilios de la localidad."],
-    ["¿Los productos y precios de esta ficha están garantizados?", "No. El comercio puede actualizar la carta y la disponibilidad. La cotización que muestra PIKI antes de confirmar es la referencia vigente."],
+    ["¿Los productos y precios de esta ficha están garantizados?", "No. El comercio puede actualizar la carta y la disponibilidad. El importe que muestra PIKI antes de confirmar es el vigente."],
   ]);
   const body = `<p class="breadcrumbs"><a href="/zonas">Localidades</a> / <a href="${cityPath(l)}">${escape(l.name)}</a></p><section class="hero"><span class="badge">Restaurante · ${escape(r.locality)}</span><h1>${escape(r.name)}</h1><p class="lead">Consulta la información publicada y comprueba las opciones disponibles para tu dirección en PIKI.</p><p>En PIKI elige tu localidad y busca el restaurante; el nombre de una localidad puede ser compartido por varios municipios.</p><a class="cta" href="${purchaseLink()}">Ir a PIKI y buscar restaurante</a></section><section class="panel"><h2>Información del restaurante</h2><p><strong>Localidad:</strong> ${escape(r.locality)}</p>${r.address ? `<p><strong>Dirección:</strong> ${escape(r.address)}</p>` : ""}${r.cuisine ? `<p><strong>Cocina:</strong> ${escape(r.cuisine)}</p>` : ""}${r.category ? `<p><strong>Categoría:</strong> ${escape(r.category)}</p>` : ""}<p>La apertura, los productos y el reparto dependen del momento y de la dirección. Compruébalos en la aplicación.</p></section>${menu}${faqs.html}`;
   const graph: unknown[] = [breadcrumb([["PIKI", "/"], ["Localidades", "/zonas"], [l.name, cityPath(l)], [r.name, path]])];
@@ -174,7 +174,7 @@ function detailHtml(r: Restaurant, l: Locality): string {
 function directoryHtml(localities: Locality[]): string {
   const title = "Localidades y restaurantes | PIKI Delivery";
   const description = "Explora las localidades y restaurantes publicados en PIKI y comprueba la disponibilidad para tu dirección.";
-  const body = `<section class="hero"><span class="badge">Explorar PIKI</span><h1>Localidades y restaurantes</h1><p class="lead">${escape(description)}</p><p>Los nombres proceden de comercios publicados y no garantizan cobertura ni identifican necesariamente un municipio único. En PIKI elige tu localidad y comprueba tu dirección.</p><a class="cta" href="/">Ir a PIKI</a></section><section class="panel"><h2>Localidades con comercios publicados</h2>${localities.length ? `<ul>${localities.map(l => `<li><a href="${cityPath(l)}">${escape(l.name)}</a></li>`).join("")}</ul>` : "<p>En este momento no hay localidades con fichas publicadas.</p>"}</section>`;
+  const body = `<section class="hero"><span class="badge">Explorar PIKI</span><h1>Localidades y restaurantes</h1><p class="lead">${escape(description)}</p><p>Elige tu localidad y escribe tu calle para comprobar si llegamos a tu puerta.</p><a class="cta" href="/">Ir a PIKI</a></section><section class="panel"><h2>Localidades con restaurantes en PIKI</h2>${localities.length ? `<ul>${localities.map(l => `<li><a href="${cityPath(l)}">${escape(l.name)}</a></li>`).join("")}</ul>` : "<p>Estamos sumando restaurantes. Vuelve pronto.</p>"}</section>`;
   return shell("/zonas", title, description, body, [breadcrumb([["PIKI", "/"], ["Localidades", "/zonas"]])]);
 }
 function sitemap(catalogue: Catalogue): string {

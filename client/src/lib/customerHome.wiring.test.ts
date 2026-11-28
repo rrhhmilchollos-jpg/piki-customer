@@ -31,6 +31,25 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain("<CheckoutSoundControl");
   });
 
+  it("usa lenguaje comercial en los textos visibles del cliente", () => {
+    const visibleSources = [
+      homeSource,
+      languageSource,
+      accountSource,
+      restaurantModalSource,
+      readFileSync(new URL("../lib/promotions.ts", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//, ""),
+      readFileSync(new URL("../lib/checkoutSafety.ts", import.meta.url), "utf8"),
+      readFileSync(new URL("../lib/customerOrderTracking.ts", import.meta.url), "utf8"),
+      readFileSync(new URL("../pages/LocalSeoPage.tsx", import.meta.url), "utf8"),
+      readFileSync(new URL("../components/KazokuPartners.tsx", import.meta.url), "utf8"),
+      readFileSync(new URL("../components/KazokuFeaturedDishes.tsx", import.meta.url), "utf8"),
+    ].join("\n");
+    for (const phrase of ["La API confirma", "no se presupone", "Fase 1", "Comercios publicados", "Elige algo que te apetezca", "geocerca", "catálogo operativo", "por el servidor", "El servidor ", "primer pedido elegible", "cuenta es elegible"]) {
+      expect(visibleSources, phrase).not.toContain(phrase);
+    }
+    expect(homeSource).toContain('eyebrow="Cerca de ti" title="Restaurantes de Xàtiva"');
+  });
+
   it("renders the marketplace before retained banners and the footer", () => {
     const orderedSections = [
       '<section data-home-hero',

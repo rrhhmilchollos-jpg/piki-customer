@@ -21,7 +21,7 @@ export const promotionCampaigns: PromotionCampaign[] = [
     active: true,
     eyebrow: "PIKI · Bienvenida · hasta el 31-12-2026",
     title: "5 € de descuento en tu primer pedido",
-    description: "En tu primer pedido elegible: envío gratis y 5 € de descuento a partir de 15 € de pedido. Se aplica automáticamente si la cuenta es elegible.",
+    description: "Tu primera cena con 5 € de regalo y envío gratis en pedidos desde 15 €. Si es tu primer pedido, el descuento se aplica solo al pagar.",
     finePrint: "Pedido mínimo vigente: 15 €. Un único uso para cuentas creadas entre el 22-11-2026 y el 31-12-2026, sin pedidos previos. El descuento se aplica solo en tu carrito al superar los 15 €.",
     ctaLabel: "Crear cuenta y pedir",
     code: "BIENVENIDA",

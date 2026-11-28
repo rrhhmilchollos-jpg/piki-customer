@@ -15,7 +15,7 @@ const renderCard = (
       fulfillmentVerified: true,
       paymentTitle: "Pedido registrado · efectivo al recibir",
       paymentDescription:
-        "Pagas en efectivo al recibir. El servidor todavía no registra el cobro.",
+        "Pagas en efectivo al recibir. Todavía no hemos registrado el cobro.",
       paymentLabel: "Pagas en efectivo al rider",
       receiptPaymentLabel: "Pago en efectivo al recibir",
       totalCents: 2264,

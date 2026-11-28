@@ -36,17 +36,17 @@ describe("checkout return is not payment evidence", () => {
   });
   it("uses the actual paid response rather than a query parameter", () => {
     expect(hasVerifiedPayment("paid")).toBe(true);
-    expect(checkoutPaymentMessage("paid").title).toBe("Pago confirmado por el servidor");
+    expect(checkoutPaymentMessage("paid").title).toBe("Pago confirmado");
   });
   it("distinguishes authorization from money received or Rider dispatch", () => {
     expect(hasVerifiedPayment("authorized")).toBe(true);
     const message = checkoutPaymentMessage("authorized");
-    expect(message.title).toBe("Autorización confirmada por el servidor");
+    expect(message.title).toBe("Autorización confirmada");
     expect(message.description).toContain("no equivale necesariamente a un cargo definitivo");
     expect(message.description).toContain("oferta Rider");
   });
   it.each(["failed", "cancelled", "refunded"])("does not mark %s as a valid payment", (state) => {
     expect(hasVerifiedPayment(state)).toBe(false);
-    expect(checkoutPaymentMessage(state).title).not.toBe("Pago confirmado por el servidor");
+    expect(checkoutPaymentMessage(state).title).not.toBe("Pago confirmado");
   });
 });

@@ -709,12 +709,12 @@ export default function Home() {
       if (resolved) {
         setBrowseMunicipality(resolved);
         setLocalityContextError("");
-        toast.success(`Explorando comercios de ${resolved.name}`, { description: "El GPS solo ajusta el catálogo; no guarda ni confirma una dirección de entrega." });
+        toast.success(`Explorando comercios de ${resolved.name}`, { description: "Usamos el GPS solo para mostrarte restaurantes cercanos; no guarda ni confirma una dirección de entrega." });
       } else {
-        toast("Ubicación detectada", { description: "No hemos podido asociarla a una localidad publicada. El escaparate sigue abierto; confirma la dirección en el checkout." });
+        toast("Ubicación detectada", { description: "No hemos podido situarte en una zona de reparto. Puedes seguir viendo restaurantes; indica tu dirección al pagar." });
       }
     } catch (error) {
-      toast.error("No se pudo detectar tu ubicación", { description: error instanceof Error ? error.message : "Inténtalo de nuevo o explora el catálogo." });
+      toast.error("No se pudo detectar tu ubicación", { description: error instanceof Error ? error.message : "Inténtalo de nuevo o explora los restaurantes." });
     } finally {
       setDeviceLocationBusy(false);
     }
@@ -736,7 +736,7 @@ export default function Home() {
   useEffect(() => { if (basketValid && catalogUpdatedAt > quoteQuery.dataUpdatedAt) void quoteQuery.refetch(); }, [catalogUpdatedAt, basketValid]);
   const quoteReady = quoteReadyForCheckout({ quote: quoteQuery.data, subtotalCents, hasDeliveryLocation: Boolean(deliveryLocation), basketValid, fetching: quoteQuery.isFetching, error: quoteQuery.isError, dataUpdatedAt: quoteQuery.dataUpdatedAt, catalogUpdatedAt, now: Date.now() });
   const total = quoteReady ? quoteQuery.data!.totalCents! / 100 : subtotalCents / 100;
-  const quoteMessage = basket.invalidReason || (!effectivePaymentMethod ? paymentMethod === "cash" ? "El efectivo seleccionado ya no está disponible. Elige explícitamente otro método publicado para continuar; conservamos tu cesta." : "Este comercio no tiene un método de pago disponible en este checkout. Actualiza la carta o contacta con PIKI; conservamos tu cesta." : !basketValid ? "No podemos confirmar la disponibilidad de la cesta." : !deliveryLocation ? "Selecciona una dirección verificada para cotizar el reparto." : quoteQuery.isError ? quoteQuery.error.message : quoteQuery.isFetching ? "Actualizando la cotización…" : quoteQuery.data && !quoteQuery.data.needsAddress && !quoteQuery.data.minimumOrderMet ? quoteQuery.data.minimumOrderMessage || "El importe de productos no alcanza el mínimo del comercio." : "La cotización ha cambiado o caducado. Actualízala antes de pagar.");
+  const quoteMessage = basket.invalidReason || (!effectivePaymentMethod ? paymentMethod === "cash" ? "El efectivo seleccionado ya no está disponible. Elige explícitamente otro método publicado para continuar; conservamos tu cesta." : "Este comercio no tiene un método de pago disponible en este checkout. Actualiza la carta o contacta con PIKI; conservamos tu cesta." : !basketValid ? "No podemos confirmar la disponibilidad de la cesta." : !deliveryLocation ? "Selecciona una dirección verificada para cotizar el reparto." : quoteQuery.isError ? quoteQuery.error.message : quoteQuery.isFetching ? "Actualizando el importe…" : quoteQuery.data && !quoteQuery.data.needsAddress && !quoteQuery.data.minimumOrderMet ? quoteQuery.data.minimumOrderMessage || "El importe de productos no alcanza el mínimo del comercio." : "El importe ha cambiado o ha caducado. Actualízalo antes de pagar.");
   const checkoutQuoteContextRef = useRef({ quoteInput, basketValid, subtotalCents, hasDeliveryLocation: Boolean(deliveryLocation), catalogUpdatedAt });
   checkoutQuoteContextRef.current = { quoteInput, basketValid, subtotalCents, hasDeliveryLocation: Boolean(deliveryLocation), catalogUpdatedAt };
 
@@ -874,7 +874,7 @@ export default function Home() {
       return;
     }
     if (quoteQuery.isFetching) return;
-    toast("Actualizando la cotización", { description: "Comprobamos de nuevo el importe y la disponibilidad antes de pagar." });
+    toast("Actualizando el importe", { description: "Comprobamos de nuevo el importe y la disponibilidad antes de pagar." });
     const requestedInput = quoteInput;
     const refreshed = await quoteQuery.refetch();
     if (!continueToCheckout) return;
@@ -918,15 +918,15 @@ export default function Home() {
     }
     const submittedPaymentMethod = quoteInput.paymentMethod;
     if (!submittedPaymentMethod || submittedPaymentMethod !== paymentMethod || !allowedPaymentMethods.includes(submittedPaymentMethod)) {
-      toast.error("Revisa el método de pago", { description: "Selecciona uno de los métodos publicados para este comercio y actualiza la cotización." });
+      toast.error("Revisa el método de pago", { description: "Selecciona uno de los métodos de pago disponibles en este restaurante y actualiza el importe." });
       return;
     }
     if (!quoteReady || checkoutMutation.isPending || !quoteReadyForCheckout({ quote: quoteQuery.data, subtotalCents, hasDeliveryLocation: Boolean(deliveryLocation), basketValid, fetching: quoteQuery.isFetching, error: quoteQuery.isError, dataUpdatedAt: quoteQuery.dataUpdatedAt, catalogUpdatedAt, now: Date.now() })) {
       if (basketValid && !quoteQuery.isFetching) {
-        toast("Actualizando la cotización", { description: "El importe puede haber cambiado. Revisa el nuevo desglose antes de continuar." });
+        toast("Actualizando el importe", { description: "El importe puede haber cambiado. Revisa el nuevo desglose antes de continuar." });
         void quoteQuery.refetch();
       } else {
-        toast.error("Revisa la cotización antes de pagar", { description: quoteMessage });
+        toast.error("Revisa el importe antes de pagar", { description: quoteMessage });
       }
       return;
     }
@@ -951,29 +951,29 @@ export default function Home() {
         onSuccess: (response) => {
           const { checkoutUrl, orderId, orderNumber, pickupShortCode, shortOrderNumber, totalCents } = response;
           if (!quoteQuery.isCurrent() || !checkoutMatchesQuote(response, submittedQuote) || (response.paymentMethod !== undefined && response.paymentMethod !== submittedPaymentMethod)) {
-            toast.error("El importe ha cambiado", { description: "No se abrirá el pago con un importe distinto de la cotización revisada. Conservamos tu cesta; revisa Mis pedidos o contacta con soporte antes de repetir la solicitud." });
+            toast.error("El importe ha cambiado", { description: "No se abrirá el pago con un importe distinto del importe revisado. Conservamos tu cesta; revisa Mis pedidos o contacta con soporte antes de repetir la solicitud." });
             return;
           }
           if (!hasPersistedCustomerOrderId(orderId)) {
-            toast.error("Pedido no verificado", { description: "No recibimos una referencia persistida del servidor. Conservamos tu cesta; revisa Mis pedidos antes de repetir la solicitud." });
+            toast.error("Pedido no verificado", { description: "No hemos podido confirmar tu pedido. Conservamos tu cesta; revisa Mis pedidos antes de repetir la solicitud." });
             return;
           }
           const action = checkoutResponseAction(submittedPaymentMethod, checkoutUrl, response.paymentMethod === submittedPaymentMethod ? response.paymentState : undefined, cashPaymentsEnabled, response);
           if (action === "blocked" || action === "missing_payment_url") {
-            toast.error("Pago no iniciado", { description: "No se recibió una URL de pago válida. No se ha confirmado el pago ni se ha vaciado tu cesta. Revisa Mis pedidos o soporte antes de reintentar; el servidor podría haber creado el pedido." });
+            toast.error("Pago no iniciado", { description: "No se recibió una URL de pago válida. No se ha confirmado el pago ni se ha vaciado tu cesta. Revisa Mis pedidos o soporte antes de reintentar; es posible que el pedido sí se haya creado." });
             return;
           }
           setCheckoutOpen(false);
           if (action === "cash_request") {
             setTracking({ id: orderId, orderNumber, pickupShortCode, shortOrderNumber, restaurant: cartRestaurant.name, eta: "por confirmar", stage: "confirmed", ...customerOrderPayment(response), totalCents });
             setBasket(emptyBasket); setDeliveryNote("");
-            toast("Pedido registrado · efectivo al recibir", { description: "El servidor ha aprobado el pedido sin garantía con tarjeta. El cobro queda pendiente de la entrega y el Rider se confirma por separado." });
+            toast("Pedido registrado · efectivo al recibir", { description: "Hemos aceptado tu pedido sin garantía con tarjeta. El cobro queda pendiente de la entrega y el Rider se confirma por separado." });
             return;
           }
           if (action === "manual_request") {
             setTracking({ id: orderId, orderNumber, pickupShortCode, shortOrderNumber, restaurant: cartRestaurant.name, eta: "por confirmar", stage: "unverified", ...customerOrderPayment(response), paymentMethod: "bizum_manual", totalCents });
             setBasket(emptyBasket); setDeliveryNote("");
-            toast("Solicitud recibida · pendiente de pago", { description: "El servidor registra el Bizum pendiente de confirmación. Consulta Mis pedidos o contacta con PIKI para completarlo; esta pantalla no confirma el pago ni el envío." });
+            toast("Solicitud recibida · pendiente de pago", { description: "Hemos registrado tu Bizum pendiente de confirmación. Consulta Mis pedidos o contacta con PIKI para completarlo; esta pantalla no confirma el pago ni el envío." });
             return;
           }
           if (!checkoutUrl) return;
@@ -984,11 +984,11 @@ export default function Home() {
         onError: (error) => {
           const message = error.message || "";
           if (/QUOTE_CHANGED|cotización ha cambiado|cotización.*tarifa/i.test(message)) {
-            toast("La cotización se ha actualizado", { description: "El importe vigente se ha vuelto a cargar. Revisa el desglose y pulsa continuar al pago otra vez." });
+            toast("El importe se ha actualizado", { description: "El importe vigente se ha vuelto a cargar. Revisa el desglose y pulsa continuar al pago otra vez." });
             if (basketValid && !quoteQuery.isFetching) void quoteQuery.refetch();
             return;
           }
-          toast.error("No se pudo iniciar el pago", { description: message || "No podemos comprobar si el servidor creó el pedido. Revisa Mis pedidos o soporte antes de reintentarlo." });
+          toast.error("No se pudo iniciar el pago", { description: message || "No podemos comprobar si el pedido se creó. Revisa Mis pedidos o soporte antes de reintentarlo." });
         },
       },
     );
@@ -1041,7 +1041,7 @@ export default function Home() {
         {isAuthenticated && reorderCandidates.length > 0 && <div className="mt-2 flex flex-wrap items-center gap-2" data-home-reorder><span className="text-xs font-extrabold text-[#69756a]">Volver a pedir:</span>{reorderCandidates.map((r) => <button key={r.id} type="button" onClick={() => { setScheduledFor(null); setSelectedRestaurant(r); }} className="rounded-full bg-[#FFD72E] px-3 py-1.5 text-xs font-extrabold text-[#171715]">{r.name}</button>)}</div>}
       </div>
       {isCheckoutReturn && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{returnPaymentMessage.title}</strong><p>{returnPaymentMessage.description}</p></div>}
-      {requestedOrderId && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{!isAuthenticated ? "Inicia sesión para verificar el pedido" : trackingLookupFailed ? "Pedido no verificado" : "Comprobando pedido…"}</strong><p>{trackingLookupFailed ? "No hemos podido localizar esta referencia en tu cuenta. No confirma la existencia del pedido ni el pago. Consulta Mis pedidos o soporte antes de repetir la compra." : "Sólo abriremos el seguimiento cuando el servidor devuelva el pedido de tu cuenta. Un QR o retorno del pago no lo confirma."}</p><button type="button" onClick={() => setRequestedOrderId(null)} className="mt-2 font-bold underline">Cerrar comprobación</button></div>}
+      {requestedOrderId && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{!isAuthenticated ? "Inicia sesión para verificar el pedido" : trackingLookupFailed ? "Pedido no verificado" : "Comprobando pedido…"}</strong><p>{trackingLookupFailed ? "No hemos podido localizar esta referencia en tu cuenta. No confirma la existencia del pedido ni el pago. Consulta Mis pedidos o soporte antes de repetir la compra." : "Sólo abriremos el seguimiento cuando encontremos el pedido en tu cuenta. Un QR o retorno del pago no lo confirma."}</p><button type="button" onClick={() => setRequestedOrderId(null)} className="mt-2 font-bold underline">Cerrar comprobación</button></div>}
 
       <main>
         <section data-home-hero className="hidden px-4 pb-1 pt-4 sm:block sm:px-6 lg:px-8 lg:pt-6">
@@ -1072,9 +1072,9 @@ export default function Home() {
           </div>
         </section>}
         <section id="restaurantes" className="mx-auto max-w-7xl px-4 pb-28 pt-2 sm:px-6 lg:px-8">
-          <SectionTitle eyebrow="Comercios publicados" title="Elige algo que te apetezca" action="Ver todos" />
+          <SectionTitle eyebrow="Cerca de ti" title="Restaurantes de Xàtiva" action="Ver todos" />
           {localityContextError && <p role="alert" className="mb-4 rounded-xl border border-[#ead3c9] bg-white p-3 text-sm">{localityContextError}</p>}
-          {catalogError && <div role="alert" className="mb-4 rounded-2xl border border-[#e9dfd5] bg-white p-4 text-sm"><p>No se pudo actualizar el catálogo. No podemos confirmar su disponibilidad.</p><button type="button" onClick={() => void refetchCatalogue()} className="mt-2 font-bold underline">Reintentar</button></div>}
+          {catalogError && <div role="alert" className="mb-4 rounded-2xl border border-[#e9dfd5] bg-white p-4 text-sm"><p>No hemos podido actualizar los restaurantes. Reintenta para ver qué está abierto ahora.</p><button type="button" onClick={() => void refetchCatalogue()} className="mt-2 font-bold underline">Reintentar</button></div>}
           {isLoading ? (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3, 4, 5, 6].map((index) => <div key={index} className="h-[280px] animate-pulse rounded-[1.55rem] bg-[#eee6dd]" />)}</div>
           ) : catalogError ? null : visibleRestaurants?.length ? (
@@ -1082,8 +1082,8 @@ export default function Home() {
           ) : (
             <div className="rounded-[1.6rem] border border-dashed border-[#d9d0c5] bg-[#fffcf8] px-6 py-16 text-center">
               <Search className="mx-auto h-8 w-8 text-[#a3afa2]" />
-              <h3 className="mt-4 text-lg font-extrabold">{announcements.length ? "Fichas informativas disponibles" : "No hay comercios publicados en esta zona"}</h3>
-              <p className="mt-1 text-sm text-[#68746a]">Vuelve a intentarlo más tarde; seguiremos mostrando aquí los comercios que se incorporen.</p>
+              <h3 className="mt-4 text-lg font-extrabold">{announcements.length ? "Pronto habrá más sitios para pedir" : "Todavía no repartimos en esta zona"}</h3>
+              <p className="mt-1 text-sm text-[#68746a]">Estamos sumando restaurantes. Vuelve pronto o prueba con otra zona.</p>
             </div>
           )}
         </section>
@@ -1098,7 +1098,7 @@ export default function Home() {
         <button type="button" onClick={() => setCartOpen(true)} className="relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-extrabold text-[#314037]"><ShoppingBag className="h-5 w-5" />Cesta{cartCount > 0 && <span className="absolute right-5 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-[#dc5c35] px-1 text-[9px] text-white">{cartCount}</span>}</button>
         <button type="button" onClick={() => isAuthenticated ? window.dispatchEvent(new CustomEvent("piki:open-customer-profile")) : window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-extrabold text-[#314037]"><LogIn className="h-5 w-5" />Cuenta</button>
       </nav>}
-      {cartCount > 0 && <div className="native-cart-dock fixed bottom-0 left-0 right-0 z-20 border-t border-[#e8ded4] bg-[#FFFDF5]/95 px-4 py-3 backdrop-blur lg:hidden"><div className="flex gap-2 rounded-xl bg-[#171715] p-1.5 text-white shadow-lg"><button onClick={() => setCartOpen(true)} className="flex min-w-0 flex-1 items-center justify-between rounded-lg px-3 py-2.5 text-left transition hover:bg-white/10"><span className="flex min-w-0 items-center gap-2 text-sm font-bold"><ShoppingBag className="h-4 w-4 shrink-0" /><span className="truncate">{cartCount ? `${cartCount} en tu cesta` : "Tu cesta está vacía"}</span></span><span className="ml-2 shrink-0 text-sm font-extrabold">{cartCount ? (quoteReady ? money.format(total) : "Pendiente de cotización") : "Ver cesta"}</span></button>{!isAuthenticated && <button onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#FFD72E] px-3 py-2.5 text-sm font-extrabold text-[#171715] transition hover:bg-[#ffe46a]" aria-label="Iniciar sesión"><LogIn className="h-4 w-4" /><span className="hidden xs:inline">Acceder</span></button>}</div></div>}
+      {cartCount > 0 && <div className="native-cart-dock fixed bottom-0 left-0 right-0 z-20 border-t border-[#e8ded4] bg-[#FFFDF5]/95 px-4 py-3 backdrop-blur lg:hidden"><div className="flex gap-2 rounded-xl bg-[#171715] p-1.5 text-white shadow-lg"><button onClick={() => setCartOpen(true)} className="flex min-w-0 flex-1 items-center justify-between rounded-lg px-3 py-2.5 text-left transition hover:bg-white/10"><span className="flex min-w-0 items-center gap-2 text-sm font-bold"><ShoppingBag className="h-4 w-4 shrink-0" /><span className="truncate">{cartCount ? `${cartCount} en tu cesta` : "Tu cesta está vacía"}</span></span><span className="ml-2 shrink-0 text-sm font-extrabold">{cartCount ? (quoteReady ? money.format(total) : "Importe por confirmar") : "Ver cesta"}</span></button>{!isAuthenticated && <button onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#FFD72E] px-3 py-2.5 text-sm font-extrabold text-[#171715] transition hover:bg-[#ffe46a]" aria-label="Iniciar sesión"><LogIn className="h-4 w-4" /><span className="hidden xs:inline">Acceder</span></button>}</div></div>}
 
       {selectedAnnouncement && <AnnouncementDetail announcement={selectedAnnouncement} onClose={() => setSelectedAnnouncementSlug(null)} />}
       {selectedRestaurant && isCustomerVisibleRestaurant(selectedRestaurant) && (
@@ -1154,7 +1154,7 @@ export default function Home() {
                       </span>
                     )}
                     {publishedDeliveryEstimate(selectedRestaurant) && <span>Entrega estimada: {publishedDeliveryEstimate(selectedRestaurant)}</span>}
-                    <span>Reparto sujeto a cotización de tu dirección</span>
+                    <span>Envío según tu dirección</span>
                   </div>
                 )}
               </div>
@@ -1445,18 +1445,18 @@ export default function Home() {
       {checkoutOpen && <div onInputCapture={checkoutJingle.interrupt} className="fixed inset-0 z-[60] grid place-items-end bg-[#171715]/45 p-0 backdrop-blur-sm sm:place-items-center sm:p-6" data-piki-sensitive-activity="true"><div className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-[2rem] bg-[#FFFDF5] p-6 pb-28 shadow-2xl sm:max-h-[88dvh] sm:rounded-[2rem] sm:p-8 sm:pb-8"><div className="flex items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#dc5c35]">Revisión final</p><h2 className="font-display text-3xl font-semibold tracking-[-.05em]">Casi en camino</h2></div><button type="button" aria-label="Cerrar checkout" onClick={() => { checkoutJingle.stopPending(); setCheckoutOpen(false); }} className="grid h-9 w-9 place-items-center rounded-full border border-[#e5dbd0] bg-white"><X className="h-4 w-4" /></button></div><div className="mt-6 space-y-4">{!isAuthenticated && <section className="rounded-2xl border border-[#e9dfd5] bg-[#fff8d9] p-4"><p className="text-sm font-extrabold text-[#314037]">Necesitas una cuenta para confirmar el pedido</p><p className="mt-1 text-xs leading-relaxed text-[#718076]">Inicia sesión o crea tu cuenta. Conservamos tu cesta y volveremos a comprobar el importe con tu sesión.</p><button type="button" onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth", { detail: { mode: "register" } }))} className="mt-3 rounded-xl bg-[#171715] px-4 py-2.5 text-sm font-extrabold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171715]">Crear cuenta</button><button type="button" onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth", { detail: { mode: "login" } }))} className="ml-2 mt-3 rounded-xl px-3 py-2.5 text-sm font-extrabold underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#171715]">Iniciar sesión</button></section>}<div className="rounded-2xl border border-[#e9dfd5] bg-white p-4"><div className="flex items-center gap-3"><MapPin className="h-5 w-5 text-[#FFD72E]" /><div className="min-w-0 flex-1"><p className="text-xs font-bold text-[#69756a]">Entregar en</p><p className="truncate text-sm font-extrabold">{address}</p></div><button onClick={() => { setCheckoutOpen(false); openAddressDialog(); }} className="text-xs font-extrabold text-[#171715]">Cambiar</button></div></div><section className="rounded-2xl border border-[#e9dfd5] bg-white p-4"><p className="text-sm font-extrabold text-[#314037]">¿Quién recibirá el pedido?</p><p className="mt-1 text-xs leading-relaxed text-[#718076]">Estos datos son solo para esta comanda; no cambian el titular ni el perfil de la cuenta.</p><label className="mt-3 block text-xs font-bold text-[#69756a]">Nombre de quien recibe<input type="text" autoComplete="name" value={recipientName} onChange={(event) => setRecipientName(event.target.value)} maxLength={160} required className="mt-1 w-full rounded-xl border border-[#e1e7de] bg-[#fbfdf8] px-3 py-2.5 text-sm font-medium text-[#171715] outline-none focus:border-[#FFD72E]" placeholder="Nombre y apellidos" /></label><label className="mt-3 block text-xs font-bold text-[#69756a]">Teléfono de contacto<input type="tel" autoComplete="tel" value={recipientPhone} onChange={(event) => setRecipientPhone(event.target.value)} maxLength={40} required className="mt-1 w-full rounded-xl border border-[#e1e7de] bg-[#fbfdf8] px-3 py-2.5 text-sm font-medium text-[#171715] outline-none focus:border-[#FFD72E]" placeholder="+34 600 000 000" /></label></section><label className="block rounded-2xl border border-[#e9dfd5] bg-white p-4"><span className="block text-sm font-extrabold text-[#314037]">Nota para el Rider <span className="font-semibold text-[#718076]">(opcional)</span></span><span className="mt-1 block text-xs leading-relaxed text-[#718076]">Solo la verá el Rider asignado y Soporte si hay una incidencia.</span><textarea value={deliveryNote} onChange={(event) => setDeliveryNote(event.target.value)} maxLength={500} rows={3} placeholder="Ej.: llamar al timbre, dejar en recepción…" className="mt-3 w-full resize-none rounded-xl border border-[#e1e7de] bg-[#fbfdf8] px-3 py-2.5 text-sm outline-none focus:border-[#FFD72E]" /></label><section className="rounded-2xl border border-[#e9dfd5] bg-white p-4"><div className="mb-3 flex items-center gap-3"><CreditCard className="h-5 w-5 text-[#171715]" /><div><p className="text-xs font-bold text-[#69756a]">Método de pago</p><p className="text-sm font-extrabold">Elige cómo quieres pagar</p></div></div><div className="space-y-2">{([
   ["stripe", "Tarjeta", "Pago online seguro mediante Stripe.", CreditCard, true],
   ["bizum", "Bizum", "Solicitud con Bizum pendiente de confirmación por PIKI. No confirma el pago ni el envío.", CreditCard, true],
-  ["cash", "Contrarreembolso · efectivo al Rider", cashWithoutCardAvailable ? "Pago en efectivo al recibir, sin garantía con tarjeta según la política publicada de este comercio. El servidor debe aprobar el pedido." : COD_UNAVAILABLE_MESSAGE, Banknote, isCustomerCheckoutMethodEnabled("cash", cashPaymentsEnabled) && cashWithoutCardAvailable],
+  ["cash", "Contrarreembolso · efectivo al Rider", cashWithoutCardAvailable ? "Pago en efectivo al recibir, sin garantía con tarjeta según la política de este restaurante. PIKI debe aceptar el pedido." : COD_UNAVAILABLE_MESSAGE, Banknote, isCustomerCheckoutMethodEnabled("cash", cashPaymentsEnabled) && cashWithoutCardAvailable],
   ] as const).filter(([method]) => allowedPaymentMethods.includes(method)).map(([method, title, note, Icon, enabled]) => <button type="button" key={method} disabled={!enabled} onClick={() => enabled && setPaymentMethod(method)} className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${effectivePaymentMethod === method ? "border-[#171715] bg-[#FFF4BE] shadow-sm" : "border-[#ebe3da]"} ${enabled ? "hover:border-[#c6b8a9]" : "cursor-not-allowed opacity-55"}`}><span className={`mt-0.5 grid h-5 w-5 place-items-center rounded-full border-2 ${effectivePaymentMethod === method ? "border-[#171715] bg-[#171715]" : "border-[#b9b2a9] bg-white"}`}>{effectivePaymentMethod === method && <Check className="h-3 w-3 text-white" />}</span><Icon className="mt-0.5 h-4 w-4 shrink-0" /><span><span className="block text-sm font-extrabold">{title}{!enabled && <span className="ml-2 text-[10px] uppercase tracking-wide text-[#a04b35]">No disponible</span>}</span><span className="mt-0.5 block text-xs leading-relaxed text-[#68756a]">{note}</span></span></button>)}</div>{!effectivePaymentMethod && <p role="status" className="mt-3 text-xs text-[#a04b35]">Elige uno de los métodos disponibles para continuar.</p>}</section><div className="flex items-center justify-between rounded-xl bg-[#f3eee7] px-4 py-3"><span className="text-sm font-bold">{quoteReady ? "Total del pedido" : "Importe en preparación"}</span><span className="text-lg font-extrabold">{quoteReady ? money.format(total) : "—"}</span></div></div><CheckoutSoundControl soundEnabled={checkoutJingle.soundEnabled} soundUnavailable={checkoutJingle.soundUnavailable} onToggle={checkoutJingle.toggleSoundFromGesture} /><button
   type="button"
   disabled={!releaseCheckoutReady || quoteQuery.isFetching || checkoutMutation.isPending || !basketValid || (quoteReady && (!isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled) || (paymentMethod === "cash" && !cashWithoutCardAvailable) || !effectivePaymentMethod))}
   onClick={() => runCustomerCheckoutAction(quoteReady, () => { void refreshQuoteBeforeCheckout(); }, submitOrder)}
-  aria-label={quoteReady ? "Continuar al pago" : "Actualizar cotización para continuar"}
+  aria-label={quoteReady ? "Continuar al pago" : "Actualizar importe para continuar"}
   className="fixed inset-x-0 bottom-0 z-20 flex w-full items-center justify-center gap-2 rounded-xl bg-[#FFD72E] px-6 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] text-sm font-extrabold text-[#171715] shadow-[0_-8px_24px_rgba(23,23,21,.16)] transition hover:bg-[#E8C600] disabled:opacity-60 sm:absolute sm:inset-x-8 sm:bottom-0 sm:w-auto sm:px-3 sm:pb-3.5"
 >
-  {!releaseCheckoutReady ? "Preparando el pago seguro…" : checkoutMutation.isPending ? "Iniciando checkout…" : quoteQuery.isFetching ? "Actualizando importe…" : !quoteReady ? "Actualizar cotización para continuar" : !effectivePaymentMethod ? "Elige un método de pago" : effectivePaymentMethod === "stripe" ? "Continuar al pago seguro" : effectivePaymentMethod === "bizum" ? "Solicitar pedido con Bizum" : cashPaymentsEnabled ? "Confirmar pedido en efectivo" : "Efectivo temporalmente no disponible"}
+  {!releaseCheckoutReady ? "Preparando el pago seguro…" : checkoutMutation.isPending ? "Iniciando checkout…" : quoteQuery.isFetching ? "Actualizando importe…" : !quoteReady ? "Actualizar importe para continuar" : !effectivePaymentMethod ? "Elige un método de pago" : effectivePaymentMethod === "stripe" ? "Continuar al pago seguro" : effectivePaymentMethod === "bizum" ? "Solicitar pedido con Bizum" : cashPaymentsEnabled ? "Confirmar pedido en efectivo" : "Efectivo temporalmente no disponible"}
   <ArrowRight className="h-4 w-4" />
 </button>
-<p className="mt-3 text-center text-xs leading-relaxed text-[#7b857d]">{!quoteReady ? "Actualiza la cotización para comprobar importe y disponibilidad; esta acción no crea el pedido ni inicia el pago. " : effectivePaymentMethod === "cash" && cashWithoutCardAvailable ? "Pagarás en efectivo al recibir. No se solicitará una tarjeta para este pedido si el servidor aprueba la política publicada. " : "El importe se verifica automáticamente antes de confirmar. "}Sólo se ofrecen métodos publicados para este comercio y su modalidad de entrega.</p></div></div>}
+<p className="mt-3 text-center text-xs leading-relaxed text-[#7b857d]">{!quoteReady ? "Actualiza el importe para comprobar precio y disponibilidad; esta acción no crea el pedido ni inicia el pago. " : effectivePaymentMethod === "cash" && cashWithoutCardAvailable ? "Pagarás en efectivo al recibir. No se solicitará una tarjeta para este pedido si PIKI acepta el pedido. " : "El importe se verifica automáticamente antes de confirmar. "}Sólo se ofrecen métodos publicados para este comercio y su modalidad de entrega.</p></div></div>}
 
       {addressOpen && googleAddressMode && <GoogleDeliveryAddressFlow initialAddress={address} saving={saveDeliveryAddress.isPending} getPosition={getFreshPrecisePosition} onClose={closeAddressDialog} onFallback={() => { invalidateAddressLookup(); setGoogleAddressMode(false); }} onSave={(nextAddress, point, municipality, coordinateSource) => {
         if (!isAuthenticated) { closeAddressDialog(); window.dispatchEvent(new CustomEvent("piki:open-customer-auth")); toast("Inicia sesión para guardar tu dirección"); return; }
@@ -1482,7 +1482,7 @@ export default function Home() {
         paymentDescription={trackingLookupFailed
           ? "No se pudo verificar este pedido con tu cuenta. La referencia no confirma su existencia ni el pago; consulta Mis pedidos o soporte antes de repetir la compra."
           : cashWithoutCardApproved && trackingPayment?.paymentState !== "paid"
-            ? "Pagas en efectivo al recibir. El servidor todavía no registra el cobro."
+            ? "Pagas en efectivo al recibir. Todavía no hemos registrado el cobro."
             : trackingPaymentMessage.description}
         paymentLabel={cashWithoutCardApproved && trackingPayment?.paymentState !== "paid"
           ? "Pagas en efectivo al rider"
@@ -1496,7 +1496,7 @@ export default function Home() {
         receiptPaymentLabel={cashWithoutCardApproved && trackingPayment?.paymentState !== "paid"
           ? "Pago en efectivo al recibir"
           : trackingPayment?.paymentState === "paid"
-            ? "Pago confirmado por el servidor"
+            ? "Pago confirmado"
             : trackingPayment?.paymentState === "authorized"
               ? "Tarjeta autorizada; cargo definitivo pendiente"
               : isCashTracking

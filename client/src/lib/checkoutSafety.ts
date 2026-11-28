@@ -2,7 +2,7 @@ export type CustomerCheckoutMethod = "cash" | "stripe" | "bizum" | "bizum_manual
 
 /** Legacy COD remains closed until a real card authorization flow is integrated. */
 export const COD_UNAVAILABLE_MESSAGE =
-  "El pago en efectivo está temporalmente deshabilitado para este comercio: requiere una garantía con tarjeta y verificación bancaria que aún no están integradas de forma segura. Selecciona otro método publicado para continuar.";
+  "El pago en efectivo está temporalmente deshabilitado para este comercio: requiere una garantía con tarjeta y verificación bancaria que aún no están integradas de forma segura. Elige otro método de pago para continuar.";
 
 export function isCustomerCheckoutMethodEnabled(method: CustomerCheckoutMethod, cashPaymentsEnabled = false): boolean {
   return method !== "cash" || cashPaymentsEnabled;
@@ -65,19 +65,19 @@ export function hasVerifiedPayment(paymentState: unknown): boolean {
 /** Only pass an owner-scoped server response here, never URL parameters. */
 export function checkoutPaymentMessage(paymentState: unknown): { title: string; description: string } {
   if (paymentState === "paid") {
-    return { title: "Pago confirmado por el servidor", description: "El servidor registra el pedido como pagado. Consulta el seguimiento para conocer el estado del reparto." };
+    return { title: "Pago confirmado", description: "Tu pedido figura como pagado. Consulta el seguimiento para conocer el estado del reparto." };
   }
   if (paymentState === "authorized") {
-    return { title: "Autorización confirmada por el servidor", description: "El servidor registra una autorización de tarjeta; no equivale necesariamente a un cargo definitivo ni a una oferta Rider." };
+    return { title: "Autorización confirmada", description: "Hemos registrado una autorización de tarjeta; no equivale necesariamente a un cargo definitivo ni a una oferta Rider." };
   }
   if (paymentState === "failed" || paymentState === "cancelled") {
-    return { title: "Pago no confirmado", description: "El servidor indica que el pago falló o se canceló. No repitas el pedido sin revisar antes el anterior." };
+    return { title: "Pago no confirmado", description: "El pago falló o se canceló. No repitas el pedido sin revisar antes el anterior." };
   }
   if (paymentState === "refunded") {
-    return { title: "Pago reembolsado", description: "El servidor registra un reembolso. Consulta el estado de tu pedido antes de volver a comprar." };
+    return { title: "Pago reembolsado", description: "Hemos registrado un reembolso. Consulta el estado de tu pedido antes de volver a comprar." };
   }
   return {
     title: "Pago pendiente de verificación",
-    description: "Volver de Stripe no confirma el pago. Este pedido todavía no tiene un pago corroborado en esta pantalla; si el servidor no comunica su estado de pago, no podemos verificarlo aquí. Consulta Mis pedidos o soporte antes de repetir la compra.",
+    description: "Volver de Stripe no confirma el pago. Este pedido todavía no tiene un pago corroborado en esta pantalla; si todavía no nos llega el estado del pago, no podemos verificarlo aquí. Consulta Mis pedidos o soporte antes de repetir la compra.",
   };
 }

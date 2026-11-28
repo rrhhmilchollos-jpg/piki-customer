@@ -7,10 +7,10 @@ describe("promoción de bienvenida", () => {
   it("publica solo el código y condiciones conocidas, sin prometer el umbral de 12 €", () => {
     expect(welcome.code).toBe("BIENVENIDA");
     const text = `${welcome.title} ${welcome.description} ${welcome.finePrint} ${welcome.eyebrow}`;
-    expect(text).toContain("primer pedido elegible");
-    expect(text).toContain("envío gratis y 5 € de descuento a partir de 15 €");
+    expect(text).toContain("Tu primera cena con 5 € de regalo");
+    expect(text).toContain("5 € de regalo y envío gratis en pedidos desde 15 €");
     expect(text).toContain("Pedido mínimo vigente: 15 €");
-    expect(text).toContain("automáticamente si la cuenta es elegible");
+    expect(text).toContain("se aplica solo al pagar");
     expect(text).toContain("sin pedidos previos");
     expect(text).toContain("31-12-2026");
     expect(text).not.toMatch(/12 €|PIKI1/);

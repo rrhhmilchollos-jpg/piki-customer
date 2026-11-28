@@ -96,7 +96,7 @@ describe("Kazoku Customer cards", () => {
     expect(html).toContain("Algemesí");
     expect(html).toContain("Carta activa");
     expect(html).toContain("Ver carta de Kazoku Algemesí · Algemesí");
-    expect(html).toContain("Las sedes con carta activa admiten pedidos");
+    expect(html).toContain("Pide en los locales con carta activa");
     expect(html).not.toContain("Próximamente");
     expect(html).not.toContain("próxima apertura");
   });

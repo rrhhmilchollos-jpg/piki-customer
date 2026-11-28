@@ -61,9 +61,9 @@ export function KazokuFeaturedDishes({
         <div>
           <p className="mb-1 inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.16em] text-[#bd4f2e]"><Store className="h-3.5 w-3.5" aria-hidden="true" /> Kazoku Xàtiva</p>
           <h2 id="kazoku-featured-title" className="font-display text-2xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-3xl">Sushi de fruta y tempuras</h2>
-          <p className="mt-1 text-sm text-[#68746a]">Platos seleccionados de la carta publicada de Kazoku.</p>
+          <p className="mt-1 text-sm text-[#68746a]">Platos seleccionados de la carta de Kazoku.</p>
         </div>
-        {!orderable && <p role="status" className="max-w-lg rounded-xl bg-white px-3 py-2 text-xs font-semibold text-[#79533a]">La carta y las fotos están publicadas, pero Kazoku no admite pedidos ahora. Añadir se habilitará cuando el catálogo operativo confirme la compra.</p>}
+        {!orderable && <p role="status" className="max-w-lg rounded-xl bg-white px-3 py-2 text-xs font-semibold text-[#79533a]">Kazoku no admite pedidos ahora mismo. Podrás añadir platos cuando vuelva a abrir.</p>}
       </div>
       <div className="-mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3">
         {items.map(item => {

@@ -24,10 +24,10 @@ const pages = [
     sections: [
       ["Cómo funciona PIKI", "Explora restaurantes y cartas sin dirección previa; confirma la dirección antes de completar el checkout."],
       ["Restaurantes locales", "Descubre Kazoku Xàtiva, Alibaba Kebab, Mr Rooster, Eleven Burgers, Kings Tacos y Kazoku Algemesí."],
-      ["Promoción de bienvenida", "BIENVENIDA ofrece envío gratis desde 12 € y 5 € de descuento desde 15 € para clientes elegibles, según las condiciones vigentes."],
+      ["Promoción de bienvenida", "BIENVENIDA ofrece envío gratis desde 12 € y 5 € de descuento desde 15 € en tu primer pedido, según las condiciones vigentes."],
     ],
     cta: ["Explorar restaurantes de PIKI", "/restaurantes-a-domicilio-xativa"],
-    faqs: [["¿Tengo que introducir la dirección para ver restaurantes?", "No. Puedes explorar restaurantes y cartas primero; la dirección confirmada se solicita antes de terminar el checkout."], ["¿Qué promoción puedo usar?", "BIENVENIDA ofrece envío gratis desde 12 € y 5 € de descuento desde 15 € a clientes elegibles, según las condiciones vigentes."], ["¿Cómo colaboro con PIKI?", "Restaurantes, comercios y personas interesadas en repartir pueden enviar una solicitud inicial desde /unete."]],
+    faqs: [["¿Tengo que introducir la dirección para ver restaurantes?", "No. Puedes explorar restaurantes y cartas primero; la dirección confirmada se solicita antes de terminar el checkout."], ["¿Qué promoción puedo usar?", "BIENVENIDA ofrece envío gratis desde 12 € y 5 € de descuento desde 15 € en tu primer pedido, según las condiciones vigentes."], ["¿Cómo colaboro con PIKI?", "Restaurantes, comercios y personas interesadas en repartir pueden enviar una solicitud inicial desde /unete."]],
   },
   {
     path: "/comida-a-domicilio-xativa",
@@ -38,11 +38,11 @@ const pages = [
     lead: "PIKI conecta clientes con restaurantes locales de Xàtiva y muestra la oferta, los horarios y la cobertura disponibles para cada dirección.",
     sections: [
       ["Restaurantes locales y horarios", "Consulta restaurantes de Xàtiva, sus cartas y los horarios que aparecen activos para tu dirección. La disponibilidad puede cambiar según el establecimiento y el momento."],
-      ["Cobertura en el Casco Urbano", "La Fase 1 de PIKI está restringida al Casco Urbano de Xàtiva. Introduce tu dirección completa para comprobar la cobertura antes de crear el pedido."],
-      ["Tarifa y tiempo de entrega", "La tarifa estándar dentro de la geocerca activa es de 2,99 € por pedido. El tiempo estimado se muestra según restaurante, horario y disponibilidad de riders."],
+      ["Repartimos en el casco urbano", "Repartimos en el casco urbano de Xàtiva. Escribe tu calle y número y comprueba si llegamos a tu puerta."],
+      ["Tarifa y tiempo de entrega", "La tarifa estándar en tu zona es de 2,99 € por pedido. El tiempo estimado se muestra según restaurante, horario y disponibilidad de riders."],
     ],
     cta: ["Consultar restaurantes disponibles", "/"],
-    faqs: [["¿PIKI reparte en todo Xàtiva?", "La Fase 1 está restringida al Casco Urbano. La cobertura se confirma introduciendo la dirección completa."], ["¿Cuánto cuesta el envío?", "La tarifa estándar dentro de la geocerca activa es de 2,99 € por pedido."], ["¿Cuánto tarda el pedido?", "El tiempo estimado aparece según restaurante, horario y disponibilidad de riders."], ["¿Qué restaurantes puedo pedir?", "La página de restaurantes muestra únicamente fichas públicas de comercios operativos y con información suficiente."]],
+    faqs: [["¿PIKI reparte en todo Xàtiva?", "Repartimos en el casco urbano de Xàtiva. Escribe tu calle y número y comprueba si llegamos a tu puerta."], ["¿Cuánto cuesta el envío?", "La tarifa estándar en tu zona es de 2,99 € por pedido."], ["¿Cuánto tarda el pedido?", "El tiempo estimado aparece según restaurante, horario y disponibilidad de riders."], ["¿Qué restaurantes puedo pedir?", "La página de restaurantes muestra únicamente fichas públicas de comercios operativos y con información suficiente."]],
   },
   {
     path: "/restaurantes-a-domicilio-xativa",
@@ -50,9 +50,9 @@ const pages = [
     description: "Explora información sobre restaurantes a domicilio en Xàtiva y comprueba la disponibilidad para tu dirección con PIKI Delivery.",
     heading: "Restaurantes a domicilio en Xàtiva",
     eyebrow: "PIKI Delivery · Xàtiva",
-    lead: "Explora información sobre restaurantes en Xàtiva. Consulta las fichas publicadas y comprueba si hay opciones disponibles para tu dirección en PIKI.",
+    lead: "Descubre los restaurantes de Xàtiva y escribe tu calle para ver cuáles llegan a tu puerta.",
     sections: [
-      ["Fichas de restaurantes", "Las fichas publicadas muestran la información disponible de cada comercio. Su presencia no garantiza apertura ni reparto; explora las fichas desde Localidades y restaurantes."],
+      ["Restaurantes en PIKI", "Cada restaurante muestra su información, su carta y su horario. Mira si está abierto ahora y elige tu restaurante desde Localidades y restaurantes."],
       ["Disponibilidad por dirección", "La carta, los precios, la cobertura y el tiempo estimado dependen de la dirección y del momento. Antes de confirmar, revisa siempre la información del checkout."],
       ["¿Tienes un negocio?", "Si quieres valorar una colaboración, PIKI recibe solicitudes de restaurantes y comercios desde la página de partners."],
     ],
@@ -67,7 +67,7 @@ const pages = [
     lead: "Comprueba si PIKI muestra opciones de pizza para tu dirección y revisa horarios, carta, precios y condiciones antes de pedir.",
     sections: [
       ["Consultar pizzerías en Xàtiva", "Si hay fichas públicas de pizzerías, consulta sus categorías y la información de carta que PIKI tenga disponible."],
-      ["Pizza a domicilio en el Casco Urbano", "Introduce tu calle y número para comprobar qué pizzerías, horarios y opciones de entrega aparecen disponibles dentro de la geocerca activa."],
+      ["Pizza a domicilio en Xàtiva", "Introduce tu calle y número para comprobar qué pizzerías, horarios y opciones de entrega aparecen disponibles en tu zona."],
       ["Pizza para llevar", "La recogida depende de cada partner. Confirma en la ficha y en el checkout que el restaurante ofrece esa modalidad antes de desplazarte."],
     ],
     cta: ["Consultar si hay pizza disponible", "/"],
@@ -82,7 +82,7 @@ const pages = [
     lead: "Comprueba si PIKI muestra hamburgueserías para tu dirección en Xàtiva y revisa carta, precios y horarios antes de confirmar el pedido.",
     sections: [
       ["Hamburgueserías de Xàtiva", "Consulta las fichas públicas de los establecimientos operativos, sus categorías y la información de carta disponible en PIKI."],
-      ["Entrega en el Casco Urbano", "Introduce tu calle y número para comprobar qué locales reparten en tu zona dentro de la geocerca activa de Xàtiva."],
+      ["Entrega en Xàtiva", "Introduce tu calle y número para comprobar qué locales reparten en tu zona de Xàtiva."],
       ["Precio y condiciones", "La carta, el importe del pedido y la tarifa de envío de 2,99 € se muestran en el checkout antes de confirmar."],
     ],
     cta: ["Consultar si hay hamburguesas disponibles", "/"],
@@ -97,7 +97,7 @@ const pages = [
     lead: "Comprueba si PIKI muestra restaurantes de sushi para tu dirección y consulta horarios, carta y condiciones de entrega.",
     sections: [
       ["Consultar restaurantes japoneses", "Si hay fichas públicas disponibles, revisa la información de carta que PIKI tenga publicada."],
-      ["Reparto en Xàtiva", "La cobertura se confirma con la dirección completa. El reparto se limita al Casco Urbano en la fase actual."],
+      ["Reparto en Xàtiva", "Repartimos en el casco urbano de Xàtiva. Escribe tu calle y número y comprueba si llegamos a tu puerta."],
       ["Pedido y pago", "El importe, la tarifa de envío cuando aplica y las condiciones se detallan antes de confirmar el pedido."],
     ],
     cta: ["Consultar si hay sushi disponible", "/"],
@@ -127,7 +127,7 @@ const pages = [
     lead: "Comprueba si PIKI muestra restaurantes de comida china para tu dirección y consulta menús, precios y horarios de reparto.",
     sections: [
       ["Consultar restaurantes de comida china", "Si hay fichas públicas disponibles, consulta la información de carta publicada por cada establecimiento."],
-      ["Reparto en el Casco Urbano", "La cobertura se valida con la dirección completa antes de crear el pedido."],
+      ["Reparto en Xàtiva", "Escribe tu calle y número y comprueba si llegamos a tu puerta."],
       ["Menús y precios", "Los menús, el importe y la tarifa de envío se detallan en el checkout antes de confirmar."],
     ],
     cta: ["Consultar si hay comida china disponible", "/"],
@@ -146,7 +146,7 @@ const pages = [
       ["Información actualizada", "Los productos, precios, horarios y modalidades pueden cambiar. La ficha y el checkout son la referencia válida para tu pedido."],
     ],
     cta: ["Ver restaurantes de Xàtiva", "/restaurantes-a-domicilio-xativa"],
-    faqs: [["¿Todos los restaurantes ofrecen recogida?", "No. La recogida depende de cada partner y debe confirmarse en su ficha o en el checkout."], ["¿Puedo recoger pizza en Xàtiva?", "Puedes consultar las pizzerías activas y comprobar si ofrecen pizza para llevar."], ["¿La tarifa de 2,99 € se aplica a la recogida?", "La tarifa fija de 2,99 € corresponde a pedidos con entrega dentro de la geocerca activa; la recogida depende de las condiciones del partner."]],
+    faqs: [["¿Todos los restaurantes ofrecen recogida?", "No. La recogida depende de cada partner y debe confirmarse en su ficha o en el checkout."], ["¿Puedo recoger pizza en Xàtiva?", "Puedes consultar las pizzerías activas y comprobar si ofrecen pizza para llevar."], ["¿La tarifa de 2,99 € se aplica a la recogida?", "La tarifa fija de 2,99 € corresponde a pedidos con entrega en tu zona; la recogida depende de las condiciones del partner."]],
   },
   {
     path: "/trabajo-rider-xativa",
@@ -353,7 +353,7 @@ function pageHtml(page) {
   const faqs = page.faqs ? `<section class="faq"><h2>Preguntas frecuentes</h2>${page.faqs.map(([question, answer]) => `<div><h3>${esc(question)}</h3><p>${esc(answer)}</p></div>`).join("\n")}</section>` : "";
   const nav = links.map(([label, href]) => `<a href="${href}">${esc(label)}</a>`).join("\n");
   const categoryNotice = ["/pizza-a-domicilio-xativa", "/hamburguesas-a-domicilio-xativa", "/sushi-a-domicilio-xativa", "/kebab-a-domicilio-xativa", "/comida-china-a-domicilio-xativa"].includes(page.path) ? "<p>Esta página no garantiza que haya comercios o productos disponibles en esta categoría. Comprueba la oferta actual para tu dirección en PIKI.</p>" : "";
-  const directoryLink = page.path === RESTAURANT_DIRECTORY_PATH ? `<section class="local"><h2>Fichas de restaurantes publicadas</h2><p>Explora las localidades y las fichas disponibles. Su publicación no garantiza apertura ni entrega.</p><a href="/zonas">Explorar localidades y fichas</a></section>` : "";
+  const directoryLink = page.path === RESTAURANT_DIRECTORY_PATH ? `<section class="local"><h2>Restaurantes en PIKI</h2><p>Explora las localidades y los restaurantes disponibles. Comprueba su horario antes de pedir.</p><a href="/zonas">Explorar localidades y restaurantes</a></section>` : "";
   const halloween = page.halloween ? `<aside class="halloween-banner" aria-label="Campaña de Halloween"><span class="pumpkin" aria-hidden="true">🎃</span><div><strong>Especial Halloween PIKI</strong><span>Tu negocio puede ser el próximo en aparecer en la expansión local.</span></div><a href="${page.cta[1]}">Entrar en la lista</a></aside><div class="halloween-modal" role="dialog" aria-label="Únete a la expansión PIKI"><button type="button" aria-label="Cerrar aviso" onclick="this.parentElement.remove()">×</button><p class="modal-kicker">TRUCO O TRATO PARA TU NEGOCIO</p><h2>Que no te pille Halloween sin estar en PIKI</h2><p>Deja tus datos y te contactaremos sobre la llegada de PIKI a ${esc(page.locality || "tu zona")}.</p><a href="${page.cta[1]}">Quiero ser partner</a></div>` : "";
   const showLocalRestaurants = ["/", "/comida-a-domicilio-xativa", "/pizza-a-domicilio-xativa", "/comida-para-recoger-xativa"].includes(page.path);
   const restaurantLinks = showLocalRestaurants && indexableRestaurants.length

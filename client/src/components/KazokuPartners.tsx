@@ -20,9 +20,9 @@ function KazokuPublishedRestaurantCard({ restaurant, onOpen }: { restaurant: Res
         <p className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD72E] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#171715]"><Sparkles className="h-3 w-3" aria-hidden="true" /> Partner PIKI · {locality}</p>
         <h3 className="mt-4 font-display text-3xl font-semibold tracking-[-0.04em]">{restaurant.name}</h3>
         <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-white/85"><MapPin className="h-4 w-4 text-[#FFD72E]" aria-hidden="true" /> {locality}</p>
-        <span className="mt-3 inline-flex rounded-full border border-[#FFD72E]/55 bg-[#FFD72E]/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#FFE88A]">{orderable ? "Carta activa" : "Ficha publicada"}</span>
+        <span className="mt-3 inline-flex rounded-full border border-[#FFD72E]/55 bg-[#FFD72E]/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#FFE88A]">{orderable ? "Carta activa" : "Próximamente"}</span>
       </div>
-      <div className="flex items-start gap-3 p-5 sm:p-6"><Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-[#b95231]" aria-hidden="true" /><div><p className="text-sm leading-relaxed text-[#536055]">{orderable ? "Consulta la carta. La entrega se confirma según tu dirección y el horario." : "Ficha publicada; los pedidos dependen del estado operativo del local."}</p><p className="mt-2 text-sm font-bold">{orderable ? "Ver carta" : "Ver ficha"}</p></div></div>
+      <div className="flex items-start gap-3 p-5 sm:p-6"><Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-[#b95231]" aria-hidden="true" /><div><p className="text-sm leading-relaxed text-[#536055]">{orderable ? "Consulta la carta. La entrega se confirma según tu dirección y el horario." : "Mira la información del local. Los pedidos se activan cuando el restaurante abre su carta en PIKI."}</p><p className="mt-2 text-sm font-bold">{orderable ? "Ver carta" : "Ver ficha"}</p></div></div>
     </button>
   </article>;
 }
@@ -46,9 +46,9 @@ export function KazokuPartners({ announcements, activeRestaurants = [], onOpen, 
   const title = localities.length ? `Kazoku · ${localities.join(" y ")}` : "Kazoku";
   const description = orderableCount > 0
     ? visibleAnnouncements.length
-      ? "Las sedes con carta activa admiten pedidos; las fichas informativas no habilitan compras. La entrega se confirma según la dirección."
-      : "Consulta las cartas activas. La cobertura de entrega se confirma según la dirección."
-    : "La información de esta ficha es de consulta. Los pedidos solo se habilitan desde el catálogo operativo publicado.";
+      ? "Pide en los locales con carta activa. Los demás aparecen solo como información."
+      : "Elige una carta y empieza tu pedido."
+    : "Ahora mismo este local no admite pedidos. Puedes consultar su información.";
 
   return <section aria-labelledby="kazoku-partners-title" className="mb-12">
     <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">

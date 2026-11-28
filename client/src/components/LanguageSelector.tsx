@@ -110,8 +110,7 @@ export function LanguageSelector({
             ))}
         </div>
         <p className="px-2 pb-1 pt-3 text-[11px] leading-relaxed text-[#778178]">
-          La preferencia se guarda en este dispositivo. Las secciones sin
-          traducción publicada siguen mostrándose en español.
+          Guardamos tu idioma en este dispositivo. Lo que aún no está traducido se mostrará en español.
         </p>
       </div>
     </details>
