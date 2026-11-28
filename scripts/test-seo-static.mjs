@@ -81,7 +81,7 @@ try {
     assert.match(html, /Esta página no garantiza que haya comercios o productos disponibles/);
     assert.match(html, /Consultar si hay/);
   }
-  assert.match(read("restaurantes-a-domicilio-xativa/index.html"), /<a href="\/zonas">Explorar localidades y fichas<\/a>/);
+  assert.match(read("restaurantes-a-domicilio-xativa/index.html"), /<a href="\/zonas">Explorar localidades y restaurantes<\/a>/);
   for (const forbidden of ["sitemap.xml", "restaurantes"]) {
     assert.equal(fs.existsSync(path.join(fixture, "dist", "public", forbidden)), false, `${forbidden} must not shadow serverless routes`);
   }
@@ -94,10 +94,10 @@ try {
   assert.match(home, /Tus restaurantes favoritos de Xàtiva y La Costera en tu puerta en 30 min/);
   assert.match(home, /Promoción BIENVENIDA/);
   assert.match(home, /Kazoku Xàtiva/);
-  assert.match(home, /confirma la dirección durante el checkout/);
+  assert.match(home, /comprueba que llegamos a tu puerta/);
   assert.doesNotMatch(home, /<form[^>]*seo-address|name="address"|¿Dónde te lo llevamos\?|Escribe tu dirección y te mostramos|Comprobamos la cobertura con tu dirección/i);
   assert.doesNotMatch(home, /las solicitudes de partners y riders se revisan una a una/);
-  assert.match(llms, /Explora restaurantes de Xàtiva y La Costera sin dirección previa/);
+  assert.match(llms, /escribir la calle para comprobar al momento si llegamos/);
   assert.doesNotMatch(llms, /disponibles según la dirección introducida por el cliente/);
   assert.equal(home, fs.readFileSync(path.join(projectRoot, "client", "index.html"), "utf8"), "the SEO generator must not modify the home template");
   assert.doesNotMatch(home, /"@type": "GeoCircle"/);

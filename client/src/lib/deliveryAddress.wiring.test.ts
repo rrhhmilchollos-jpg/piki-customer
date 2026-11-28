@@ -36,7 +36,10 @@ describe("integración de direcciones en Home", () => {
   it("muestra GPS también en escritorio y distingue zona aproximada de cobertura y dirección exacta", () => {
     const gps = home.slice(home.indexOf("Usar mi ubicación actual") - 150, home.indexOf("Usar mi ubicación actual") + 150);
     expect(gps).not.toContain("md:hidden");
-    expect(home).toContain("Encontrarla no confirma cobertura de reparto");
+    expect(home).toContain("Te decimos al momento si llegamos a tu puerta");
+    expect(home).toContain("<CoverageNotice state={coverage} />");
+    expect(home).toContain("fetchDeliveryCoverage(API_URL");
+    expect(home).toContain("{!addressOpen && <CoverageNotice state={coverage} />}");
     expect(home).toContain("No confirman la calle ni el número del punto.");
     expect(home).not.toContain("Coordenadas verificadas");
   });
