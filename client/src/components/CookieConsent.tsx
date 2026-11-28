@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const COOKIE_CONSENT_KEY = "piki-cookie-consent-v1";
 
 export default function CookieConsent() {
   const [visible, setVisible] = useState(false);
+  const noticeRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     try {
@@ -12,6 +13,24 @@ export default function CookieConsent() {
       setVisible(true);
     }
   }, []);
+
+  useEffect(() => {
+    if (!visible || !noticeRef.current) return;
+    const notice = noticeRef.current;
+    const reserveSpace = () => {
+      const bounds = notice.getBoundingClientRect();
+      if (bounds.height > 0) document.documentElement.style.setProperty("--piki-cookie-clearance", `${Math.max(0, window.innerHeight - bounds.top + 12)}px`);
+    };
+    reserveSpace();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(reserveSpace) : null;
+    observer?.observe(notice);
+    window.addEventListener("resize", reserveSpace);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", reserveSpace);
+      document.documentElement.style.removeProperty("--piki-cookie-clearance");
+    };
+  }, [visible]);
 
   const choose = (value: "accepted" | "rejected") => {
     try {
@@ -25,7 +44,7 @@ export default function CookieConsent() {
   if (!visible) return null;
 
   return (
-    <aside className="piki-cookie-notice fixed inset-x-2 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[35] mx-auto max-w-2xl rounded-xl border border-[#e4d9ca] bg-[#171715] px-3 py-2 text-white shadow-lg lg:bottom-3" aria-label="Preferencias de cookies">
+    <aside ref={noticeRef} className="piki-cookie-notice fixed inset-x-2 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-[35] mx-auto max-w-2xl rounded-xl border border-[#e4d9ca] bg-[#171715] px-3 py-2 text-white shadow-lg lg:bottom-3" aria-label="Preferencias de cookies">
       <div className="flex items-center gap-2 sm:gap-3">
         <p className="min-w-0 flex-1 text-[11px] leading-snug text-white/85">
           Cookies para tu sesión y privacidad. <a href="/legal/cookies" className="font-semibold underline underline-offset-2">Más info</a>

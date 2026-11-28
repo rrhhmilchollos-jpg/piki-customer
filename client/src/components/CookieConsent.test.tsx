@@ -20,6 +20,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 async function renderNotice() {
@@ -27,6 +28,15 @@ async function renderNotice() {
 }
 
 describe("aviso de cookies sin bloqueo de la Home", () => {
+  it("reserva el espacio medido para los controles flotantes y lo libera al cerrar", async () => {
+    vi.stubGlobal("innerHeight", 812);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(8, 746, 344, 58));
+    await renderNotice();
+    expect(document.documentElement.style.getPropertyValue("--piki-cookie-clearance")).toBe(`${812 - 746 + 12}px`);
+    await act(async () => container.querySelector("button")!.click());
+    expect(document.documentElement.style.getPropertyValue("--piki-cookie-clearance")).toBe("");
+  });
+
   it("muestra un aviso compacto, no un modal, con acceso a su política", async () => {
     await renderNotice();
     expect(container.querySelector("aside")).not.toBeNull();
