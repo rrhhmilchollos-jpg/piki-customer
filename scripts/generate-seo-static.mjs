@@ -17,17 +17,17 @@ const pages = [
   {
     path: "/",
     title: "Restaurantes de Xàtiva y La Costera | PIKI Delivery",
-    description: "Explora restaurantes de Xàtiva y La Costera sin dirección previa. Confirma la dirección en el checkout y consulta BIENVENIDA según sus condiciones.",
+    description: "Explora restaurantes de Xàtiva y La Costera sin dirección previa. Confirma la dirección en el paso de pago y consulta BIENVENIDA según sus condiciones.",
     heading: "Tus restaurantes favoritos de Xàtiva y La Costera en tu puerta en 30 min",
     eyebrow: "PIKI · Xàtiva y La Costera",
-    lead: "Explora restaurantes y cartas sin indicar una dirección primero. Añade platos al carrito y confirma la dirección durante el checkout.",
+    lead: "Explora restaurantes y cartas sin indicar una dirección primero. Añade platos al carrito y confirma la dirección durante el pago.",
     sections: [
-      ["Cómo funciona PIKI", "Explora restaurantes y cartas sin dirección previa; confirma la dirección antes de completar el checkout."],
+      ["Cómo funciona PIKI", "Explora restaurantes y cartas sin dirección previa; confirma la dirección antes de completar el pedido."],
       ["Restaurantes locales", "Descubre Kazoku Xàtiva, Alibaba Kebab, Mr Rooster, Eleven Burgers, Kings Tacos y Kazoku Algemesí."],
       ["Promoción de bienvenida", "BIENVENIDA ofrece envío gratis desde 12 € y 5 € de descuento desde 15 € en tu primer pedido, según las condiciones vigentes."],
     ],
     cta: ["Explorar restaurantes de PIKI", "/restaurantes-a-domicilio-xativa"],
-    faqs: [["¿Tengo que introducir la dirección para ver restaurantes?", "No. Puedes explorar restaurantes y cartas primero; la dirección confirmada se solicita antes de terminar el checkout."], ["¿Qué promoción puedo usar?", "BIENVENIDA ofrece envío gratis desde 12 € y 5 € de descuento desde 15 € en tu primer pedido, según las condiciones vigentes."], ["¿Cómo colaboro con PIKI?", "Restaurantes, comercios y personas interesadas en repartir pueden enviar una solicitud inicial desde /unete."]],
+    faqs: [["¿Tengo que introducir la dirección para ver restaurantes?", "No. Puedes explorar restaurantes y cartas primero; la dirección confirmada se solicita antes de terminar el pedido."], ["¿Qué promoción puedo usar?", "BIENVENIDA ofrece envío gratis desde 12 € y 5 € de descuento desde 15 € en tu primer pedido, según las condiciones vigentes."], ["¿Cómo colaboro con PIKI?", "Restaurantes, comercios y personas interesadas en repartir pueden enviar una solicitud inicial desde /unete."]],
   },
   {
     path: "/comida-a-domicilio-xativa",
@@ -68,10 +68,10 @@ const pages = [
     sections: [
       ["Consultar pizzerías en Xàtiva", "Si hay fichas públicas de pizzerías, consulta sus categorías y la información de carta que PIKI tenga disponible."],
       ["Pizza a domicilio en Xàtiva", "Introduce tu calle y número para comprobar qué pizzerías, horarios y opciones de entrega aparecen disponibles en tu zona."],
-      ["Pizza para llevar", "La recogida depende de cada partner. Confirma en la ficha y en el checkout que el restaurante ofrece esa modalidad antes de desplazarte."],
+      ["Pizza para llevar", "La recogida depende de cada partner. Confirma en la ficha y en el paso de pago que el restaurante ofrece esa modalidad antes de desplazarte."],
     ],
     cta: ["Consultar si hay pizza disponible", "/"],
-    faqs: [["¿Hay pizza a domicilio en Xàtiva?", "La disponibilidad se comprueba introduciendo la dirección completa; depende de los restaurantes y riders activos."], ["¿Puedo pedir pizza para llevar?", "Sí, cuando el restaurante ofrece recogida. Revisa la modalidad, horarios y condiciones de la ficha."], ["¿Dónde veo el precio final?", "El checkout muestra carta, total, tarifa de 2,99 € cuando aplica y condiciones antes de confirmar."]],
+    faqs: [["¿Hay pizza a domicilio en Xàtiva?", "La disponibilidad se comprueba introduciendo la dirección completa; depende de los restaurantes y riders activos."], ["¿Puedo pedir pizza para llevar?", "Sí, cuando el restaurante ofrece recogida. Revisa la modalidad, horarios y condiciones de la ficha."], ["¿Dónde veo el precio final?", "El paso de pago muestra carta, total, tarifa de 2,99 € cuando aplica y condiciones antes de confirmar."]],
   },
   {
     path: "/hamburguesas-a-domicilio-xativa",
@@ -83,10 +83,10 @@ const pages = [
     sections: [
       ["Hamburgueserías de Xàtiva", "Consulta las fichas públicas de los establecimientos operativos, sus categorías y la información de carta disponible en PIKI."],
       ["Entrega en Xàtiva", "Introduce tu calle y número para comprobar qué locales reparten en tu zona de Xàtiva."],
-      ["Precio y condiciones", "La carta, el importe del pedido y la tarifa de envío de 2,99 € se muestran en el checkout antes de confirmar."],
+      ["Precio y condiciones", "La carta, el importe del pedido y la tarifa de envío de 2,99 € se muestran en el paso de pago antes de confirmar."],
     ],
     cta: ["Consultar si hay hamburguesas disponibles", "/"],
-    faqs: [["¿Hay hamburguesas a domicilio en Xàtiva?", "Depende de que haya hamburgueserías activas y cobertura para tu dirección en ese momento."], ["¿Cuánto tarda el reparto?", "El tiempo estimado aparece en la ficha y el checkout según local, horario y riders disponibles."], ["¿Puedo pedir para recoger?", "Depende de cada establecimiento; se indica en su ficha cuando ofrece recogida."]],
+    faqs: [["¿Hay hamburguesas a domicilio en Xàtiva?", "Depende de que haya hamburgueserías activas y cobertura para tu dirección en ese momento."], ["¿Cuánto tarda el reparto?", "El tiempo estimado aparece en la ficha y el paso de pago según local, horario y riders disponibles."], ["¿Puedo pedir para recoger?", "Depende de cada establecimiento; se indica en su ficha cuando ofrece recogida."]],
   },
   {
     path: "/sushi-a-domicilio-xativa",
@@ -101,7 +101,7 @@ const pages = [
       ["Pedido y pago", "El importe, la tarifa de envío cuando aplica y las condiciones se detallan antes de confirmar el pedido."],
     ],
     cta: ["Consultar si hay sushi disponible", "/"],
-    faqs: [["¿Hay sushi a domicilio en Xàtiva?", "Depende de los restaurantes activos y de la cobertura para tu dirección en el momento del pedido."], ["¿El sushi llega en frío?", "Cada restaurante indica sus condiciones de preparación y transporte en su ficha."], ["¿Puedo programar el pedido?", "La disponibilidad de programación depende de cada establecimiento y se muestra en el checkout."]],
+    faqs: [["¿Hay sushi a domicilio en Xàtiva?", "Depende de los restaurantes activos y de la cobertura para tu dirección en el momento del pedido."], ["¿El sushi llega en frío?", "Cada restaurante indica sus condiciones de preparación y transporte en su ficha."], ["¿Puedo programar el pedido?", "La disponibilidad de programación depende de cada establecimiento y se muestra en el paso de pago."]],
   },
   {
     path: "/kebab-a-domicilio-xativa",
@@ -113,10 +113,10 @@ const pages = [
     sections: [
       ["Consultar locales de kebab", "Si hay fichas públicas disponibles, consulta la información de carta y horarios de cada establecimiento."],
       ["Cobertura por dirección", "Introduce la dirección completa para comprobar si tu calle entra dentro de la zona de reparto activa."],
-      ["Importe final", "El checkout detalla productos, total y tarifa de envío de 2,99 € cuando corresponde."],
+      ["Importe final", "El paso de pago detalla productos, total y tarifa de envío de 2,99 € cuando corresponde."],
     ],
     cta: ["Consultar si hay kebab disponible", "/"],
-    faqs: [["¿Hay kebab a domicilio en Xàtiva?", "Depende de que haya locales activos y cobertura para tu dirección en ese momento."], ["¿A qué hora reparten?", "Cada local publica sus horarios; el checkout muestra los que están activos para tu pedido."], ["¿Hay pedido mínimo?", "El mínimo lo fija cada establecimiento y se indica antes de confirmar."]],
+    faqs: [["¿Hay kebab a domicilio en Xàtiva?", "Depende de que haya locales activos y cobertura para tu dirección en ese momento."], ["¿A qué hora reparten?", "Cada local publica sus horarios; el paso de pago muestra los que están activos para tu pedido."], ["¿Hay pedido mínimo?", "El mínimo lo fija cada establecimiento y se indica antes de confirmar."]],
   },
   {
     path: "/comida-china-a-domicilio-xativa",
@@ -128,7 +128,7 @@ const pages = [
     sections: [
       ["Consultar restaurantes de comida china", "Si hay fichas públicas disponibles, consulta la información de carta publicada por cada establecimiento."],
       ["Reparto en Xàtiva", "Escribe tu calle y número y comprueba si llegamos a tu puerta."],
-      ["Menús y precios", "Los menús, el importe y la tarifa de envío se detallan en el checkout antes de confirmar."],
+      ["Menús y precios", "Los menús, el importe y la tarifa de envío se detallan en el paso de pago antes de confirmar."],
     ],
     cta: ["Consultar si hay comida china disponible", "/"],
     faqs: [["¿Hay comida china a domicilio en Xàtiva?", "Depende de los restaurantes activos y de la cobertura para tu dirección."], ["¿Hay menús para varias personas?", "Cada restaurante publica sus menús y raciones en su carta."], ["¿Cómo compruebo el reparto?", "Introduciendo tu dirección completa en la portada antes de pedir."]],
@@ -143,10 +143,10 @@ const pages = [
     sections: [
       ["Recogida según cada restaurante", "La opción de recoger depende de cada partner. Consulta la ficha del restaurante y confirma que la modalidad esté disponible antes de desplazarte."],
       ["Pizza para llevar", "Si buscas pizza para llevar en Xàtiva, revisa las cartas, categorías y horarios de los restaurantes que aparecen activos en PIKI."],
-      ["Información actualizada", "Los productos, precios, horarios y modalidades pueden cambiar. La ficha y el checkout son la referencia válida para tu pedido."],
+      ["Información actualizada", "Los productos, precios, horarios y modalidades pueden cambiar. La ficha y el paso de pago son la referencia válida para tu pedido."],
     ],
     cta: ["Ver restaurantes de Xàtiva", "/restaurantes-a-domicilio-xativa"],
-    faqs: [["¿Todos los restaurantes ofrecen recogida?", "No. La recogida depende de cada partner y debe confirmarse en su ficha o en el checkout."], ["¿Puedo recoger pizza en Xàtiva?", "Puedes consultar las pizzerías activas y comprobar si ofrecen pizza para llevar."], ["¿La tarifa de 2,99 € se aplica a la recogida?", "La tarifa fija de 2,99 € corresponde a pedidos con entrega en tu zona; la recogida depende de las condiciones del partner."]],
+    faqs: [["¿Todos los restaurantes ofrecen recogida?", "No. La recogida depende de cada partner y debe confirmarse en su ficha o en el paso de pago."], ["¿Puedo recoger pizza en Xàtiva?", "Puedes consultar las pizzerías activas y comprobar si ofrecen pizza para llevar."], ["¿La tarifa de 2,99 € se aplica a la recogida?", "La tarifa fija de 2,99 € corresponde a pedidos con entrega en tu zona; la recogida depende de las condiciones del partner."]],
   },
   {
     path: "/trabajo-rider-xativa",
@@ -326,7 +326,7 @@ function restaurantDetailHtml(restaurant) {
   const title = restaurantTitle(restaurant);
   const description = restaurantDescription(restaurant);
   const menu = restaurant.menu.length
-    ? `<section class="menu" id="carta"><p class="eyebrow">Carta informativa</p><h2>Productos publicados por ${esc(restaurant.name)}</h2><p>Los productos y precios pueden cambiar. Revisa el catálogo y el checkout antes de confirmar el pedido.</p><div class="menu-grid">${restaurant.menu.map((item) => `<article><h3>${esc(item.name)}</h3>${item.description ? `<p>${esc(item.description)}</p>` : ""}${item.price !== null ? `<strong>${new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(item.price)}</strong>` : ""}</article>`).join("\n")}</div></section>`
+    ? `<section class="menu" id="carta"><p class="eyebrow">Carta informativa</p><h2>Productos publicados por ${esc(restaurant.name)}</h2><p>Los productos y precios pueden cambiar. Revisa el catálogo y el paso de pago antes de confirmar el pedido.</p><div class="menu-grid">${restaurant.menu.map((item) => `<article><h3>${esc(item.name)}</h3>${item.description ? `<p>${esc(item.description)}</p>` : ""}${item.price !== null ? `<strong>${new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(item.price)}</strong>` : ""}</article>`).join("\n")}</div></section>`
     : "";
   const image = restaurant.image ? `<img class="hero-image" src="${esc(restaurant.image)}" alt="${esc(restaurant.name)}">` : "";
   return `<!doctype html>
@@ -651,8 +651,8 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:dc
 const robots = `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nDisallow: /checkout/\nDisallow: /admin\nDisallow: /fleet/\nDisallow: /rider/\nDisallow: /riders\nDisallow: /partners\n\nSitemap: ${origin}/sitemap.xml${eligibleNews.length ? `\nSitemap: ${origin}/news-sitemap.xml` : ""}\n`;
 const blogListing = blog.articles.map((post) => `- [${post.title}](${absolute(blogPath(post))}): ${post.description}`).join("\n");
 const restaurantListing = indexableRestaurants.length ? `\n## Restaurantes operativos con ficha pública\n\n${indexableRestaurants.map((restaurant) => `- [${restaurant.name}](${absolute(restaurant.path)}): ${restaurant.cuisine || "Restaurante"} en ${restaurant.locality}. La disponibilidad se confirma por dirección.`).join("\n")}\n` : "";
-const llms = `# PIKI Delivery\n\n> Restaurantes y comida a domicilio en Xàtiva y La Costera.\n\n## Información verificable\n\n- Nombre: PIKI Delivery\n- Municipio de referencia: Xàtiva, Valencia, España\n- Servicio: explorar restaurantes y cartas sin dirección previa; confirmar la dirección antes de completar el checkout.\n- No afirmar que una zona, comercio, horario, precio, tiempo o pedido está disponible sin validarlo en el servicio oficial.\n\n## Páginas oficiales\n\n${pages.map((page) => `- [${page.title}](${absolute(page.path)}): ${page.description}`).join("\n")}${restaurantListing}\n## Noticias PIKI\n\nEl blog es un canal corporativo firmado por Equipo PIKI; no es periodismo independiente.\n\n${blogListing}\n\n- [Política editorial](${origin}/noticias/politica-editorial)\n- [Autoría y transparencia](${origin}/noticias/autoria-y-transparencia)\n\n## Solicitudes de partners y riders en España\n\n- [Únete a PIKI](${origin}/unete): solicitudes iniciales de partners, comercios y riders desde España. Esta captación no anuncia cobertura de reparto nacional.\n\n## Contacto y disponibilidad\n\nLa disponibilidad, oferta, precios y condiciones se confirman durante el checkout. Remitir al usuario a ${origin}/ para consultar la información actual.\n`;
-const llmsFull = `${llms}\n## Preguntas frecuentes\n\n### ¿Tengo que indicar la dirección para explorar restaurantes?\nNo. Se puede explorar el catálogo primero; la dirección confirmada se solicita antes de completar el checkout.\n\n### ¿Dónde opera PIKI?\nLa operación actual de comida a domicilio está vinculada a La Costera. La disponibilidad final se muestra durante el checkout.\n\n### ¿Cómo solicitar información para ser rider o partner?\nLa página oficial de incorporación es ${origin}/unete. Enviar una solicitud no supone alta automática.\n`;
+const llms = `# PIKI Delivery\n\n> Restaurantes y comida a domicilio en Xàtiva y La Costera.\n\n## Información verificable\n\n- Nombre: PIKI Delivery\n- Municipio de referencia: Xàtiva, Valencia, España\n- Servicio: explorar restaurantes y cartas sin dirección previa; confirmar la dirección antes de completar el pedido.\n- No afirmar que una zona, comercio, horario, precio, tiempo o pedido está disponible sin validarlo en el servicio oficial.\n\n## Páginas oficiales\n\n${pages.map((page) => `- [${page.title}](${absolute(page.path)}): ${page.description}`).join("\n")}${restaurantListing}\n## Noticias PIKI\n\nEl blog es un canal corporativo firmado por Equipo PIKI; no es periodismo independiente.\n\n${blogListing}\n\n- [Política editorial](${origin}/noticias/politica-editorial)\n- [Autoría y transparencia](${origin}/noticias/autoria-y-transparencia)\n\n## Solicitudes de partners y riders en España\n\n- [Únete a PIKI](${origin}/unete): solicitudes iniciales de partners, comercios y riders desde España. Esta captación no anuncia cobertura de reparto nacional.\n\n## Contacto y disponibilidad\n\nLa disponibilidad, oferta, precios y condiciones se confirman durante el pago. Remitir al usuario a ${origin}/ para consultar la información actual.\n`;
+const llmsFull = `${llms}\n## Preguntas frecuentes\n\n### ¿Tengo que indicar la dirección para explorar restaurantes?\nNo. Se puede explorar el catálogo primero; la dirección confirmada se solicita antes de completar el pedido.\n\n### ¿Dónde opera PIKI?\nLa operación actual de comida a domicilio está vinculada a La Costera. La disponibilidad final se muestra durante el pago.\n\n### ¿Cómo solicitar información para ser rider o partner?\nLa página oficial de incorporación es ${origin}/unete. Enviar una solicitud no supone alta automática.\n`;
 
 fs.mkdirSync(publicDir, { recursive: true });
 if (!newsSitemap) {

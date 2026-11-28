@@ -44,7 +44,7 @@ const pages: Record<PageKey, LocalPage> = {
     sections: [
       { title: "Recogida según cada restaurante", body: "La opción de recoger depende de cada partner. Consulta la ficha del restaurante y confirma que la modalidad esté disponible antes de desplazarte." },
       { title: "Pizza para llevar", body: "Si buscas pizza para llevar en Xàtiva, revisa las cartas, horarios y condiciones de los restaurantes que aparecen activos en PIKI." },
-      { title: "Información actualizada", body: "Los productos, precios, horarios y modalidades pueden cambiar. La información visible en la ficha y el checkout es la referencia válida para tu pedido." },
+      { title: "Información actualizada", body: "Los productos, precios, horarios y modalidades pueden cambiar. La información visible en la ficha y el paso de pago es la referencia válida para tu pedido." },
     ],
     primaryHref: "/pizza-a-domicilio-xativa",
     primaryLabel: "Ver pizza para llevar y a domicilio",
@@ -115,7 +115,7 @@ const pages: Record<PageKey, LocalPage> = {
     description: "Consulta si PIKI muestra opciones de comida y reparto para una dirección concreta de Alberic.",
     sections: [
       { title: "Consulta la cobertura real", body: "Introduce la dirección completa en PIKI para comprobar qué opciones aparecen disponibles para ese punto y momento." },
-      { title: "Antes de confirmar", body: "Revisa restaurante, carta, precio total, tarifa y tiempo estimado en el checkout. La disponibilidad puede variar según la operación." },
+      { title: "Antes de confirmar", body: "Revisa restaurante, carta, precio total, tarifa y tiempo estimado en el paso de pago. La disponibilidad puede variar según la operación." },
       { title: "Expansión responsable", body: "Alberic es una localidad objetivo de expansión local. La mención de esta zona no equivale a una promesa de reparto activo." },
     ],
     primaryHref: "/",
@@ -128,7 +128,7 @@ const pages: Record<PageKey, LocalPage> = {
     sections: [
       { title: "Kazoku Algemesí", body: "La sede de Kazoku en Algemesí está en preparación. La carta, los precios y la disponibilidad aparecerán únicamente cuando el catálogo central publique la ficha activa del partner." },
       { title: "Comprueba tu dirección", body: "Introduce la dirección completa en PIKI para consultar qué comercios, productos y modalidades aparecen disponibles para tu zona en cada momento." },
-      { title: "Pedidos con información real", body: "PIKI no crea pedidos con una ficha pendiente ni muestra productos inventados. La pantalla de cliente habilitará el carrito y el checkout cuando Kazoku Algemesí esté publicado como pedido disponible." },
+      { title: "Pedidos con información real", body: "PIKI no crea pedidos con una ficha pendiente ni muestra productos inventados. La pantalla de cliente habilitará el carrito y el paso de pago cuando Kazoku Algemesí esté publicado como pedido disponible." },
     ],
     primaryHref: "/",
     primaryLabel: "Consultar disponibilidad en PIKI",
