@@ -43,7 +43,7 @@ on:
         default: "completed"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   android:
@@ -148,6 +148,7 @@ jobs:
         # PR proves compilation; only main/manual builds retain artifacts.
         # Do not exhaust shared storage with duplicate PR bundles.
         if: github.event_name != 'pull_request'
+        continue-on-error: true
         with:
           name: piki-customer-release-aab
           path: |
@@ -155,6 +156,23 @@ jobs:
             ${{ runner.temp }}/aab.sha256
           retention-days: 30
           if-no-files-found: error
+
+      - name: Publish AAB as GitHub release asset
+        if: github.event_name == 'workflow_dispatch' && inputs.publish == false
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ inputs.version_code }}
+        run: |
+          set -euo pipefail
+          TAG="customer-v${VERSION_NAME:-1.2.1}-${VERSION_CODE:-19}"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "PIKI Clientes ${VERSION_NAME:-1.2.1} (${VERSION_CODE:-19})" \
+              --notes "AAB de producción firmado para com.pikidelivery.customer. Commit: $GITHUB_SHA"
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" \
+            android/app/build/outputs/bundle/release/app-release.aab \
+            "$RUNNER_TEMP/aab.sha256" --clobber
 
       - name: Play credentials preflight
         if: ${{ inputs.publish }}
