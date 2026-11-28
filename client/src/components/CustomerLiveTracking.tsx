@@ -4,8 +4,8 @@ import { IdentityPhoto } from "./IdentityPhoto";
 import { MapView } from "./Map";
 
 export type CustomerTrackingView = CustomerRiderIdentityInput & { available?: boolean; vehicle?: string | null; phase?: string; etaMinutes?: number | null; latitude?: number | null; longitude?: number | null; accuracyMeters?: number | null; updatedAt?: number | null };
-export function CustomerLiveTracking({ isAuthenticated, tracking, loading }: { isAuthenticated: boolean; tracking?: CustomerTrackingView | null; loading: boolean }) {
-  if (!isAuthenticated) return <div className="mt-4 rounded-2xl border bg-[#f5f8f3] p-4 text-xs">Inicia sesión con la cuenta que realizó el pedido para ver su seguimiento.</div>;
+export function CustomerLiveTracking({ isAuthenticated, guestAccessVerified = false, tracking, loading }: { isAuthenticated: boolean; guestAccessVerified?: boolean; tracking?: CustomerTrackingView | null; loading: boolean }) {
+  if (!isAuthenticated && !guestAccessVerified) return <div className="mt-4 rounded-2xl border bg-[#f5f8f3] p-4 text-xs">Usa el acceso invitado guardado en este dispositivo o la cuenta que realizó el pedido para ver su seguimiento.</div>;
   const rider = customerRiderIdentity(tracking);
   if (loading && !tracking) return <div aria-label="Cargando seguimiento" className="mt-4 h-28 animate-pulse rounded-2xl bg-[#edf2ea]" />;
   if (!rider) return <div className="mt-4 rounded-2xl border bg-[#f5f8f3] p-4 text-xs text-[#647166]">Todavía no hay un rider asignado confirmado para este pedido.</div>;

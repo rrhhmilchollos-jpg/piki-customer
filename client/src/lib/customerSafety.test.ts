@@ -105,10 +105,12 @@ describe('quote is the only checkout authority', () => {
     expect(read('../components/CheckoutBreakdown.tsx')).not.toContain('fetch(');
     expect(read('../components/CheckoutBreakdown.tsx')).not.toContain('creditsCents');
   });
-  it('never uses draft GPS/suggestion coordinates for payment until the address save succeeds', () => {
+  it('never uses draft GPS/suggestion coordinates for payment until explicit address confirmation', () => {
     const home = read('../pages/Home.tsx');
     const draft = home.slice(home.indexOf('const openAddressDialog'), home.indexOf('const cartCount'));
-    expect(draft).not.toContain('setDeliveryLocation(');
+    const selection = draft.slice(0, draft.indexOf('const saveSelectedAddress'));
+    expect(selection).not.toContain('setDeliveryLocation(');
+    expect(draft.indexOf('addressConfirmationMatches(')).toBeLessThan(draft.indexOf('setDeliveryLocation(verifiedLocation)'));
     expect(draft).toContain('let verifiedLocation = draftDeliveryLocation');
     expect(home).toContain('basketQuoteInput(basket, deliveryLocation, effectivePaymentMethod)');
     expect(draft).toContain('setDraftDeliveryLocation(candidate.point)');
@@ -208,7 +210,7 @@ describe('release and chat safety wiring', () => {
     // Al entregar o cancelar, el chat se cierra y desaparece; el siguiente pedido abre uno nuevo.
     for (const status of ['delivered', 'cancelled']) expect(customerChatFinished(status)).toBe(true);
     for (const status of ['picked_up', 'on_the_way', 'assigned', undefined]) expect(customerChatFinished(status)).toBe(false);
-    expect(read('../pages/Home.tsx')).toContain('{!customerChatFinished(liveTracking?.status) && <button onClick={() => setChatOpen(true)}');
+    expect(read('../pages/Home.tsx')).toContain('{isAuthenticated && !customerChatFinished(liveTracking?.status) && <button onClick={() => setChatOpen(true)}');
     expect(read('../pages/Home.tsx')).toContain('{chatOpen && !customerChatFinished(liveTracking?.status) && <OrderChat');
     expect(read('../pages/Home.tsx')).toContain('toast.error("Mensaje no enviado"');
   });

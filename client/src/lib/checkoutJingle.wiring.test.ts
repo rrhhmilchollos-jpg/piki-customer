@@ -12,7 +12,7 @@ describe("checkout jingle wiring · static regressions (not E2E)", () => {
     const submit = home.slice(home.indexOf("const submitOrder = () =>"), home.indexOf("  return (", home.indexOf("const submitOrder = () =>")));
     const start = submit.indexOf("checkoutJingle.beginPendingFromGesture()");
     expect(start).toBeGreaterThan(submit.indexOf("checkoutMutation.mutate("));
-    for (const guard of ["if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled))", "if (!cartRestaurant || !cart.length)", "if (!quoteReady || checkoutMutation.isPending", "if (!isAuthenticated)", "if (!deliveryLocation)"]) {
+    for (const guard of ["if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled))", "if (!cartRestaurant || !cart.length)", "if (!quoteReady || checkoutMutation.isPending", "if (!deliveryAddressReviewed", "if (!guestPaymentAllowed)", "if (!recipient)", "if (!deliveryLocation)"]) {
       expect(submit.indexOf(guard)).toBeGreaterThan(-1);
       expect(submit.indexOf(guard)).toBeLessThan(start);
     }

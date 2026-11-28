@@ -46,6 +46,8 @@ queryClient.getMutationCache().subscribe((event) => {
 });
 const trpcClient = trpc.createClient({ links: [httpBatchLink({
   url: `${trpcApiOrigin}/api/trpc`, transformer: superjson,
+  // Guest order credentials must stay in the request body, never in a GET URL.
+  methodOverride: "POST",
   headers() {
     identitySession.checkCredentials();
     const headers: Record<string, string> = { "X-PIKI-Surface": PIKI_RELEASE.surface, "X-PIKI-Client-Version": PIKI_RELEASE.version, "X-PIKI-Client-Build": PIKI_RELEASE.buildId };

@@ -392,7 +392,7 @@ export const appRouter = router({
       }
       return { id: stored?.publicCode ?? code, ...orderReference(stored?.publicCode ?? code, stored?.orderNumber ?? canonicalWritten.orderNumber), restaurant: restaurant.name, eta: restaurant.eta, createdAt: stored?.createdAt?.getTime() ?? Date.now(), status: stored?.status ?? "placed", totalCents: quote.totalCents } as const;
     }),
-    checkout: protectedProcedure.input(basketInput.extend({ expectation: customerQuoteExpectationSchema.optional(), total: z.number().nonnegative().optional() }).refine(input => input.expectation !== undefined || input.total === undefined || input.total > 0, "El total legacy debe ser positivo.")).mutation(async ({ input, ctx }): Promise<{ orderId: string; orderNumber: string; pickupShortCode: string; shortOrderNumber: string; checkoutUrl: string | null; totalCents: number; creditAppliedCents?: number; paymentMethod: "cash" | "bizum" | "bizum_manual" | "stripe"; paymentState: string; cashDueAtDelivery: boolean }> => {
+    checkout: protectedProcedure.input(basketInput.extend({ expectation: customerQuoteExpectationSchema.optional(), total: z.number().nonnegative().optional() }).refine(input => input.expectation !== undefined || input.total === undefined || input.total > 0, "El total legacy debe ser positivo.")).mutation(async ({ input, ctx }): Promise<{ orderId: string; orderNumber: string; pickupShortCode: string; shortOrderNumber: string; checkoutUrl: string | null; totalCents: number; creditAppliedCents?: number; guestToken?: string; paymentMethod: "cash" | "bizum" | "bizum_manual" | "stripe"; paymentState: string; cashDueAtDelivery: boolean }> => {
       // Type bridge only. This SQL handler cannot validate Render's opaque
       // expectation; do not strip it and silently create a legacy order.
       if (input.expectation !== undefined) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "El checkout cotizado debe realizarse en la API central de PIKI." });
@@ -475,7 +475,8 @@ export const appRouter = router({
       if (!checkout?.checkoutUrl) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "No se pudo iniciar el pago seguro de la propina." });
       return checkout;
     }),
-    get: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input, ctx }) => {
+    // guestToken is a type bridge for Render; local SQL never authorizes guests.
+    get: protectedProcedure.input(z.object({ id: z.string().min(1), guestToken: z.string().min(16).max(2048).optional() })).query(async ({ input, ctx }) => {
       const row = await getOrderRecord(input.id);
       if (!row) return null;
       if (row.customerOpenId !== ctx.user.openId) {
@@ -490,13 +491,13 @@ export const appRouter = router({
       const identity = publicTrackingIdentity(row, live, localRider?.photoUrl ?? null);
       return { ...identity, id: row.publicCode, ...orderReference(row.publicCode, live?.orderNumber ?? row.orderNumber), receipt: live?.receipt ?? null, status: localLiveStatus ?? row.status, operationalStatus: live?.status ?? null, paymentMethod: live?.paymentMethod ?? "cash", paymentState: live?.paymentState ?? row.paymentState, cashDueAtDelivery: live?.cashDueAtDelivery ?? (row.paymentState !== "paid"), tipCents: live?.tipCents ?? row.tipCents ?? 0, tipGivenAt: live?.tipGivenAt ?? null, totalCents: row.totalCents, restaurant: row.restaurantName, address: row.address, deliveryVerificationState: row.deliveryVerificationState, updatedAt: live?.updatedAt ?? row.updatedAt.getTime() };
     }),
-    deliveryCredentials: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input, ctx }) => {
+    deliveryCredentials: protectedProcedure.input(z.object({ id: z.string().min(1), guestToken: z.string().min(16).max(2048).optional() })).query(async ({ input, ctx }) => {
       const row = await getOrderRecord(input.id);
       if (!row || row.customerOpenId !== ctx.user.openId) throw new TRPCError({ code: "FORBIDDEN", message: "Solo la cuenta que realizó el pedido puede ver sus credenciales de entrega." });
       if (!["assigned", "picked_up", "delivering"].includes(row.status)) return { available: false as const, pin: null, qrToken: null, state: row.deliveryVerificationState };
       return { available: true as const, pin: deliveryPin(row.publicCode), qrToken: deliveryQrToken(row.publicCode), state: row.deliveryVerificationState };
     }),
-    customerTracking: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input, ctx }) => {
+    customerTracking: protectedProcedure.input(z.object({ id: z.string().min(1), guestToken: z.string().min(16).max(2048).optional() })).query(async ({ input, ctx }) => {
       const order = await getOrderRecord(input.id);
       if (!order || order.customerOpenId !== ctx.user.openId) throw new TRPCError({ code: "FORBIDDEN", message: "Solo la cuenta que realizó el pedido puede ver su seguimiento." });
       const live = await fetchOperationalTracking(order.publicCode, order.customerOpenId);

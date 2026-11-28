@@ -27,4 +27,10 @@ describe("customer rider public identity without GPS", () => {
   it("renders only the new rider after reassignment and hides all on session loss", () => {
     const html = render({ ...assigned, riderId: "r-2", riderName: "Bea S.", riderPhotoUrl: null }); expect(html).toContain("Bea S."); expect(html).not.toContain("María G."); expect(render(assigned, false)).not.toContain("María G.");
   });
+  it("renders verified guest tracking without a customer account, but not from an unverified access", () => {
+    const verified = renderToStaticMarkup(createElement(CustomerLiveTracking, { isAuthenticated: false, guestAccessVerified: true, tracking: assigned, loading: false }));
+    expect(verified).toContain("María G."); expect(verified).not.toContain("Inicia sesión");
+    const unverified = render(assigned, false);
+    expect(unverified).not.toContain("María G."); expect(unverified).toContain("acceso invitado guardado");
+  });
 });

@@ -13,6 +13,7 @@ import type { DeliveryCoordinateSource } from "@shared/customerCoordinateRetenti
 type Props = {
   initialAddress: string;
   saving: boolean;
+  guest?: boolean;
   getPosition: () => Promise<GeolocationPosition>;
   onSave: (address: string, point: DeliveryPoint, municipality: Municipality, coordinateSource: Exclude<DeliveryCoordinateSource, "legacy_unknown">) => void;
   onClose: () => void;
@@ -20,7 +21,7 @@ type Props = {
 };
 
 /** Google text and the non-Google map are never rendered in the same view. */
-export function GoogleDeliveryAddressFlow({ initialAddress, saving, getPosition, onSave, onClose, onFallback }: Props) {
+export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = false, getPosition, onSave, onClose, onFallback }: Props) {
   const savedInstructions = splitDeliveryInstructions(initialAddress);
   const initial = splitSavedDeliveryAddress(savedInstructions.address);
   const [places, setPlaces] = useState<google.maps.PlacesLibrary | null>(null);
@@ -159,8 +160,8 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, getPosition,
         {error && <p role="alert" className="mt-3 text-xs font-semibold text-red-700">{error}</p>}
         <button type="button" onClick={enterMap} disabled={!selected || busy} className="mt-4 w-full rounded-xl border border-[#171715] py-3 text-sm font-bold disabled:opacity-50">{mapConfirmed ? "Revisar el punto" : "Continuar"}</button>
         {mapConfirmed && <label className="mt-3 flex items-start gap-2 text-xs"><input type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)} />He revisado la dirección y confirmado el punto de entrega.</label>}
-        <button type="button" onClick={save} disabled={!selected || !mapConfirmed || !reviewed || busy || saving} className="mt-4 w-full rounded-xl bg-[#171715] py-3 text-sm font-extrabold text-white disabled:opacity-50">{saving ? "Guardando…" : "Guardar esta dirección"}</button>
-        <p className="mt-2 text-center text-xs text-[#68746a]">La guardaremos para próximos envíos. La disponibilidad se comprueba después.</p>
+        <button type="button" onClick={save} disabled={!selected || !mapConfirmed || !reviewed || busy || saving} className="mt-4 w-full rounded-xl bg-[#171715] py-3 text-sm font-extrabold text-white disabled:opacity-50">{saving ? "Guardando…" : guest ? "Usar esta dirección" : "Guardar esta dirección"}</button>
+        <p className="mt-2 text-center text-xs text-[#68746a]">{guest ? "La usaremos solo para este pedido, sin crear una cuenta." : "La guardaremos para próximos envíos."} La disponibilidad se comprueba después.</p>
         <button type="button" onClick={onFallback} disabled={saving} className="mt-4 w-full text-center text-xs font-bold underline">Usar búsqueda alternativa y ajustar el pin en el mapa</button>
       </fieldset>
     </div>

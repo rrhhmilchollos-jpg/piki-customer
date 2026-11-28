@@ -184,16 +184,19 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain('aria-label={`${isRestaurantOrderable(restaurant) ? "Añadir" : "Programar"} ${item.name}`}');
   });
 
-  it("offers the existing account flow from checkout while retaining its auth gate", () => {
-    expect(homeSource).toContain("Necesitas una cuenta para confirmar el pedido");
-    expect(homeSource).toContain('detail: { mode: "register" }');
-    expect(homeSource).toContain('detail: { mode: "login" }');
+  it("offers optional account access while the final checkout has no registration gate", () => {
+    const recipientSource = readFileSync(new URL("../components/CheckoutRecipientFields.tsx", import.meta.url), "utf8");
+    expect(homeSource).not.toContain("Necesitas una cuenta para confirmar el pedido");
+    expect(homeSource).toContain("<GuestCheckoutNotice />");
+    expect(recipientSource).toContain('detail: { mode: "login" }');
     expect(accountSource).toContain('mode === "login" || mode === "register"');
     expect(accountSource).toContain("setAuthMode(mode); setPanel(\"auth\")");
     expect(accountSource).toContain("utils.auth.me.fetch(undefined, { staleTime: 0 })");
-    expect(homeSource).toContain("Conservamos tu cesta y volveremos a comprobar el importe con tu sesión");
+    expect(homeSource).toContain("Pedir ahora");
     const submit = homeSource.slice(homeSource.indexOf("const submitOrder = () =>"), homeSource.indexOf("checkoutMutation.mutate("));
-    expect(submit).toContain("if (!isAuthenticated)");
-    expect(submit).toContain('new CustomEvent("piki:open-customer-auth")');
+    expect(submit).not.toContain("if (!isAuthenticated)");
+    expect(submit).not.toContain('new CustomEvent("piki:open-customer-auth")');
+    expect(submit).toContain("if (!deliveryAddressReviewed");
+    expect(submit).toContain("checkoutRecipient(recipientName, recipientPhone)");
   });
 });

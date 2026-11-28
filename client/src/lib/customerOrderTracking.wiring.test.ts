@@ -27,14 +27,15 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
     const setTracking = vi.fn(); const setRequestedOrderId = vi.fn();
     runEffect('const orderId = params.get("order_id")', {
       URLSearchParams, hasPersistedCustomerOrderId, checkoutPaymentMessage, setTracking, setRequestedOrderId, setCheckoutReturnOrderId: vi.fn(),
+      readGuestOrderAccess: () => null, setGuestAccess: vi.fn(),
       window: { location: { search, pathname: "/" }, history: { replaceState: vi.fn() } }, toast: Object.assign(vi.fn(), { success: vi.fn() }),
     });
     expect(setRequestedOrderId).toHaveBeenCalledOnce(); expect(setTracking).not.toHaveBeenCalled();
   });
   it.each([undefined, null, { id: "different", status: "preparing" }])("missing/mismatched lookup %j does not open requested order", liveTracking => {
     const setTracking = vi.fn();
-    runEffect('if (!requestedOrderId || !isAuthenticated || !liveTracking', {
-      requestedOrderId: "mock", isAuthenticated: true, liveTracking, setTracking, setRequestedOrderId: vi.fn(), customerOrderPayment, customerOrderTrackingStage,
+    runEffect('if (!requestedOrderId || !canReadTracking || !liveTracking', {
+      requestedOrderId: "mock", canReadTracking: true, liveTracking, setTracking, setRequestedOrderId: vi.fn(), customerOrderPayment, customerOrderTrackingStage,
     });
     expect(setTracking).not.toHaveBeenCalled();
   });
@@ -66,14 +67,14 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
   });
   it("owner-scoped get opens approved cash without inventing a paid state", () => {
     const setTracking = vi.fn(); const liveTracking = { id: "mock", status: "pending", paymentMethod: "cash", paymentState: "pending_cash_collection", cashWithoutCardApproved: true, totalCents: 1349 };
-    runEffect('if (!requestedOrderId || !isAuthenticated || !liveTracking', {
-      requestedOrderId: "mock", isAuthenticated: true, liveTracking, setTracking, setRequestedOrderId: vi.fn(), customerOrderPayment, customerOrderTrackingStage,
+    runEffect('if (!requestedOrderId || !canReadTracking || !liveTracking', {
+      requestedOrderId: "mock", canReadTracking: true, liveTracking, setTracking, setRequestedOrderId: vi.fn(), customerOrderPayment, customerOrderTrackingStage,
     });
     expect(setTracking).toHaveBeenCalledWith(expect.objectContaining({ stage: "confirmed", paymentState: "pending_cash_collection", cashWithoutCardApproved: true }));
   });
   it("missing/error UI cannot celebrate a list or callback confirmation", () => {
     expect(source).toContain('orderTrackingQuery.isError || (orderTrackingQuery.isSuccess && !liveTracking)');
-    expect(source).toContain('trackingLookupFailed || !isAuthenticated ? undefined');
+    expect(source).toContain('trackingLookupFailed || !canReadTracking ? undefined');
     expect(cardSource).toContain('const active = fulfillmentVerified && stageRank[stage] >= index');
     expect(accountHubSource).toContain('new CustomEvent("piki:open-order"');
     expect(source).toContain('window.addEventListener("piki:open-order", openOrder)');

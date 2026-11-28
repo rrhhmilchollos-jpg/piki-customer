@@ -50,12 +50,12 @@ describe("customer checkout safety wiring (static regression)", () => {
     expect(breakdown).not.toContain("fetch(");
     expect(breakdown).not.toContain("creditsCents");
   });
-  it("refreshes the amount before opening or submitting payment methods", () => {
+  it("refreshes the amount before submitting, with the final step available without an address", () => {
     expect(home).toContain(">Actualizar importe</button>");
     expect(home).toContain('toast("Actualizando el importe"');
     expect(home).toContain("await quoteQuery.refetch()");
-    expect(home).toContain("Elegir método de pago");
-    expect(home).toContain("Actualizar importe antes de pagar");
+    expect(home).toContain("Pedir ahora");
+    expect(home).toContain("setCheckoutOpen(true)");
     expect(home).toContain("Actualizar importe para continuar");
     expect(home).toContain("disabled={!releaseCheckoutReady || quoteQuery.isFetching || checkoutMutation.isPending || !basketValid || (quoteReady &&");
   });
@@ -66,7 +66,7 @@ describe("customer checkout safety wiring (static regression)", () => {
     expect(refresh).toContain("quoteReadyForCheckout({");
     expect(refresh.indexOf("if (!ready)")).toBeLessThan(refresh.indexOf("setCheckoutOpen(true)"));
     expect(refresh).toContain("No se ha iniciado ningún pago.");
-    expect(home).toContain("void refreshQuoteBeforeCheckout(true)");
+    expect(home).toContain("runCustomerCheckoutAction(quoteReady, () => { void refreshQuoteBeforeCheckout(); }, submitOrder)");
   });
   it("refreshes once on a strict QUOTE_CHANGED response without opening an old payment", () => {
     expect(home).toContain("QUOTE_CHANGED|cotización ha cambiado|cotización.*tarifa");

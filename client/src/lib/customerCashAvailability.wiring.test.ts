@@ -30,7 +30,7 @@ describe("Home cash availability revocation (real AST; offline, no DOM/E2E)", ()
     expect(effectiveSource).not.toBe(""); expect(selectionEffect).not.toBe("");
     const cashPaymentsEnabled = revoked.cashPaymentsEnabled === true;
     const cashWithoutCardAvailable = customerCashWithoutCardAvailable(revoked, cashPaymentsEnabled);
-    const context = { paymentMethod: "cash", paymentRestaurant: revoked, cashPaymentsEnabled, cashWithoutCardAvailable, selectCustomerPaymentMethod };
+    const context = { isAuthenticated: true, guestPaymentAllowed: true, paymentMethod: "cash", paymentRestaurant: revoked, cashPaymentsEnabled, cashWithoutCardAvailable, selectCustomerPaymentMethod };
     const effectivePaymentMethod = evaluate(effectiveSource, context);
     expect(effectivePaymentMethod).toBeNull();
     expect(basketQuoteInput({ restaurant: revoked, lines: [] }, null, effectivePaymentMethod).paymentMethod).toBeUndefined();
@@ -42,8 +42,13 @@ describe("Home cash availability revocation (real AST; offline, no DOM/E2E)", ()
     expect(source).toContain("Elige explícitamente otro método publicado para continuar; conservamos tu cesta.");
   });
   it("still allows explicitly approved cash without selecting a card", () => {
-    const effective = evaluate(effectiveSource, { paymentMethod: "cash", paymentRestaurant: restaurant, cashPaymentsEnabled: true, cashWithoutCardAvailable: true, selectCustomerPaymentMethod });
+    const effective = evaluate(effectiveSource, { isAuthenticated: true, guestPaymentAllowed: true, paymentMethod: "cash", paymentRestaurant: restaurant, cashPaymentsEnabled: true, cashWithoutCardAvailable: true, selectCustomerPaymentMethod });
     expect(effective).toBe("cash");
     expect(basketQuoteInput({ restaurant, lines: [] }, null, effective).paymentMethod).toBe("cash");
+  });
+  it("never falls back to cash for a guest when the merchant lists cash first", () => {
+    const paymentRestaurant = { ...restaurant, paymentMethods: ["cash", "bizum"] };
+    const effective = evaluate(effectiveSource, { isAuthenticated: false, guestPaymentAllowed: true, paymentMethod: "stripe", paymentRestaurant, allowedPaymentMethods: ["cash", "bizum"], cashPaymentsEnabled: true, cashWithoutCardAvailable: true, selectCustomerPaymentMethod });
+    expect(effective).toBe("bizum");
   });
 });

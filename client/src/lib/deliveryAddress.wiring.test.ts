@@ -29,7 +29,8 @@ describe("integración de direcciones en Home", () => {
     expect(home).toContain("position.coords.accuracy <= MAX_ACCEPTABLE_GPS_ACCURACY_METERS");
     expect(home).toContain("const closeAddressDialog = () => { invalidateAddressLookup(); setAddressOpen(false); }");
     expect(home.match(/setAddressOpen\(true\)/g)).toHaveLength(1);
-    expect(home).toContain("setCheckoutOpen(false); openAddressDialog();");
+    expect(home).toContain("openAddressDialog();");
+    expect(home).not.toContain("setCheckoutOpen(false); openAddressDialog();");
     expect(home).toContain("splitSavedDeliveryAddress(savedInstructions.address)");
     expect(home).toContain("setAddressPortal(details.portal); setAddressFloor(details.floor); setAddressDoor(details.door)");
   });
