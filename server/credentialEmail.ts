@@ -1,3 +1,5 @@
+import { PASSWORD_RESET_TTL_MINUTES } from "./passwordResetPolicy";
+
 type ResetEmailInput = {
   to: string;
   recipientName: string;
@@ -23,8 +25,8 @@ export async function sendPasswordResetEmail(input: ResetEmailInput) {
     body: JSON.stringify({
       from,
       to: [input.to],
-      subject: "Restablece tu contraseña de Manduca",
-      html: `<div style="font-family:Arial,sans-serif;line-height:1.5;color:#171715"><h2>Hola ${input.recipientName || ""},</h2><p>Hemos recibido una solicitud para restablecer tu contraseña de Manduca.</p><p><a href="${input.resetUrl}" style="display:inline-block;padding:12px 18px;background:#FFD72E;color:#fff;text-decoration:none;border-radius:8px;font-weight:700">Crear una nueva contraseña</a></p><p>Este enlace caduca en 30 minutos. Si no has solicitado este cambio, puedes ignorar este email.</p></div>`,
+      subject: "Restablece tu contraseña de PIKI",
+      html: `<div style="font-family:Arial,sans-serif;line-height:1.5;color:#171715"><h2>Hola ${input.recipientName || ""},</h2><p>Hemos recibido una solicitud para restablecer tu contraseña de PIKI.</p><p><a href="${input.resetUrl}" style="display:inline-block;padding:12px 18px;background:#FFD72E;color:#fff;text-decoration:none;border-radius:8px;font-weight:700">Crear una nueva contraseña</a></p><p>Este enlace caduca en ${PASSWORD_RESET_TTL_MINUTES} minutos. Si no has solicitado este cambio, puedes ignorar este email.</p></div>`,
     }),
   });
   return response.ok;

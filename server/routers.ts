@@ -11,6 +11,7 @@ import { fetchPublicCatalogue, fetchPublicCatalogueForDelivery } from "./publicC
 import { filterCatalogue } from "../shared/catalogGeography";
 import { safeAppOrigin, trustedCheckoutOrigin } from "./originPolicy";
 import { isOrderTransitionAllowed, type OrderActor, type OrderState } from "./orderStatePolicy";
+import { passwordResetExpiry } from "./passwordResetPolicy";
 import {
   addPartnerMenuItem,
   adminUpdatePartnerStore,
@@ -272,7 +273,7 @@ export const appRouter = router({
       const user = await getUserByEmail(input.email);
       if (!user?.passwordHash) return { accepted: true, previewToken: null };
       const plainToken = randomBytes(32).toString("base64url");
-      await createResetToken({ userId: user.id, tokenHash: tokenHash(plainToken), expiresAt: new Date(Date.now() + 30 * 60 * 1000) });
+      await createResetToken({ userId: user.id, tokenHash: tokenHash(plainToken), expiresAt: passwordResetExpiry() });
       const resetUrl = `${requestOrigin(ctx.req.headers)}/?reset_token=${encodeURIComponent(plainToken)}`;
       const delivered = await sendPasswordResetEmail({ to: user.email || input.email, recipientName: user.name || "", resetUrl });
       // Preview-only token makes QA possible until transactional email credentials are configured.
