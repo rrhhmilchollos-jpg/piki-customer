@@ -52,6 +52,32 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain('eyebrow="Cerca de ti" title="Restaurantes de Xàtiva"');
   });
 
+  it("quita los botones flotantes Mapa/Acceder y deja el acceso en la cabecera", () => {
+    expect(accountSource).not.toContain("piki-account-launcher");
+    expect(accountSource).not.toContain('setPanel("map")');
+    const header = homeSource.slice(homeSource.indexOf("<header"), homeSource.indexOf("</header>"));
+    expect(header).toContain('aria-label="Iniciar sesión"');
+    expect(header).toContain('aria-label="Abrir mi perfil"');
+  });
+
+  it("los corazones guardan favoritos con estado visible y la cuenta los muestra", () => {
+    expect(homeSource).toContain("useFavoriteIds()");
+    expect(homeSource).toContain("aria-pressed={isFavorite}");
+    expect(homeSource).toContain('fill-red-600 text-red-600');
+    expect(homeSource).not.toContain('localStorage.getItem(key)');
+    expect(accountSource).toContain('panel === "favorites"');
+    expect(accountSource).toContain('["Favoritos", onFavorites]');
+    expect(accountSource).toContain("Aún no tienes favoritos");
+    expect(homeSource).toContain('"piki:open-restaurant"');
+  });
+
+  it("la cesta se restaura al recargar y solo se vacía cuando el cliente la vacía", () => {
+    expect(homeSource).toContain("readStoredBasket()");
+    expect(homeSource).toContain("restoreStoredBasket(stored, publishedRestaurants)");
+    expect(homeSource).toContain("writeStoredBasket(basket)");
+    expect(homeSource).toContain("skipBasketWrite");
+  });
+
   it("renders the marketplace before retained banners and the footer", () => {
     const orderedSections = [
       '<section data-home-hero',

@@ -16,7 +16,7 @@ export function registerCustomerRealtime(app: Express) {
     try {
       user = await sdk.authenticateRequest(request);
     } catch {
-      response.setHeader("WWW-Authenticate", 'Bearer realm="PIKI Customer"');
+      response.setHeader("WWW-Authenticate", 'Bearer realm="PIKI Cliente"');
       response.status(401).json({ error: "AUTHENTICATION_REQUIRED" });
       return;
     }

@@ -13,6 +13,8 @@ import { googleAddressEnabled } from "@/lib/googlePlacesLoader";
 import { belongsToMunicipality, expansionLocality, loadOfficialMunicipalities, resolveMunicipality, restaurantMunicipality, structuredMunicipality, type LocationSuggestion, type Municipality } from "@/lib/municipalities";
 import { addressConfirmationMatches, addressHasStreetNumber, addressSearchQuery, addressWithGeography, canSearchDeliveryAddress, composeDeliveryAddress, composeDeliveryInstructions, confirmAddressSuggestion, confirmMapPoint, confirmReverseAddress, hasEmbeddedPostalCode, isValidAddressLocality, isValidDeliveryPoint, isSpecificUnnumberedStreet, isValidSpanishPostalCode, splitDeliveryInstructions, splitSavedDeliveryAddress, type AddressCandidate, type AddressConfirmation } from "@/lib/deliveryAddress";
 import { loadPartnerInformation, visibleAnnouncements } from "@/lib/customerAnnouncements";
+import { toggleFavoriteId, useFavoriteIds } from "@/lib/favorites";
+import { readStoredBasket, restoreStoredBasket, writeStoredBasket } from "@/lib/basketPersistence";
 import { addBasketItem, basketQuoteInput, basketSubtotalCents, changeBasketQuantity, emptyBasket, reconcileBasket, selectionsAreValid, type CustomerBasket } from "@/lib/customerBasket";
 import { checkoutMatchesQuote, quoteReadyForCheckout, validCanonicalQuote } from "@shared/customerQuote";
 import { useCustomerOrderQuote } from "@/hooks/useCustomerOrderQuote";
@@ -49,6 +51,7 @@ import { nextOpeningSlots, publishedClosingSoon, publishedHoursLabel, publishedW
 import {
   ArrowLeft,
   Heart,
+  UserRound,
   ArrowRight,
   Bike,
   Banknote,
@@ -165,6 +168,8 @@ function QuantityControl({ quantity, onChange }: { quantity: number; onChange: (
 }
 
 function RestaurantCard({ restaurant, onOpen, now }: { restaurant: Restaurant; onOpen: (restaurant: Restaurant) => void; now: number }) {
+  const favoriteIds = useFavoriteIds();
+  const isFavorite = favoriteIds.includes(restaurant.id);
   const orderable = isRestaurantOrderable(restaurant);
   const localDirectory = restaurant.listingType === "local_directory";
   const clickable = true; // Every published record has an informational detail.
@@ -239,7 +244,7 @@ function RestaurantCard({ restaurant, onOpen, now }: { restaurant: Restaurant; o
           {content}
         </div>
       )}
-      {clickable && <button onClick={() => { const key = "piki-favorites"; const saved = JSON.parse(localStorage.getItem(key) || "[]") as string[]; const next = saved.includes(restaurant.id) ? saved.filter((id) => id !== restaurant.id) : [...saved, restaurant.id]; localStorage.setItem(key, JSON.stringify(next)); toast.success(next.includes(restaurant.id) ? "Guardado en favoritos" : "Eliminado de favoritos"); }} aria-label="Guardar restaurante" className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/95 text-[#d95737] shadow-sm transition hover:scale-105"><Heart className="h-4 w-4" /></button>}
+      {clickable && <button type="button" onClick={(event) => { event.stopPropagation(); const nowFavorite = toggleFavoriteId(restaurant.id); if (nowFavorite === isFavorite) { toast.error("No se pudo guardar en este dispositivo", { description: "Revisa que el navegador permita guardar datos." }); return; } toast.success(nowFavorite ? "Guardado en favoritos" : "Quitado de favoritos"); }} aria-pressed={isFavorite} aria-label={isFavorite ? `Quitar ${restaurant.name} de favoritos` : `Guardar ${restaurant.name} en favoritos`} className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/95 text-[#d95737] shadow-sm transition hover:scale-105 active:scale-95"><Heart className={`h-4 w-4 transition ${isFavorite ? "fill-red-600 text-red-600" : ""}`} /></button>}
     </article>
   );
 }
@@ -515,6 +520,35 @@ export default function Home() {
   useEffect(() => {
     if (publishedRestaurants) setBasket(current => reconcileBasket(current, publishedRestaurants, hasValidScheduledSlot(current.restaurant)));
   }, [publishedRestaurants, scheduledFor]);
+  useEffect(() => {
+    const openRestaurant = (event: Event) => {
+      const id = (event as CustomEvent<{ id?: string }>).detail?.id;
+      const target = publishedRestaurants?.find(candidate => candidate.id === id);
+      if (!target) { toast("Este restaurante no está disponible ahora", { description: "Prueba de nuevo en unos minutos." }); return; }
+      if (selectedRestaurant?.id !== target.id) setScheduledFor(null);
+      setSelectedRestaurant(target);
+    };
+    window.addEventListener("piki:open-restaurant", openRestaurant);
+    return () => window.removeEventListener("piki:open-restaurant", openRestaurant);
+  }, [publishedRestaurants, selectedRestaurant?.id]);
+  // La cesta sobrevive a recargas y al segundo plano: se restaura con el catálogo actual y solo se vacía si el cliente la vacía.
+  const basketHydrated = useRef(false);
+  const skipBasketWrite = useRef(false);
+  useEffect(() => {
+    if (basketHydrated.current || !publishedRestaurants) return;
+    if (basket.lines.length) { basketHydrated.current = true; return; }
+    const stored = readStoredBasket();
+    if (!stored) { basketHydrated.current = true; return; }
+    const restored = restoreStoredBasket(stored, publishedRestaurants);
+    if (restored.status === "waiting") return;
+    basketHydrated.current = true;
+    if (restored.status === "restored") { skipBasketWrite.current = true; setBasket(restored.basket); }
+    else writeStoredBasket(emptyBasket);
+  }, [publishedRestaurants, basket.lines.length]);
+  useEffect(() => {
+    if (skipBasketWrite.current) { skipBasketWrite.current = false; return; }
+    if (basketHydrated.current) writeStoredBasket(basket);
+  }, [basket]);
   useEffect(() => {
     const saved = savedDeliveryAddress.data;
     if (!saved?.saved || !saved.address || !saved.deliveryLocation) return;
@@ -1018,6 +1052,7 @@ export default function Home() {
             <a href="/piki-club" className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD72E] px-3 py-2 text-sm font-extrabold text-[#171715] shadow-sm transition hover:bg-[#ffe46a]" aria-label="Abrir PIKI Club"><span aria-hidden>🎡</span><span className="hidden sm:inline">PIKI Club</span></a>
             {!isAuthenticated && <button onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="inline-flex items-center gap-2 rounded-full border border-[#e5dbd0] bg-white px-3 py-2 text-sm font-extrabold text-[#304037] shadow-sm transition hover:border-[#FFD72E] hover:bg-[#fff9dd]" aria-label="Iniciar sesión"><LogIn className="h-4 w-4" /><span className="hidden sm:inline">Iniciar sesión</span></button>}
             {isAuthenticated && <CustomerNotificationCenter key={String(user?.id)} authenticated />}
+            {isAuthenticated && <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-profile"))} className="grid h-10 w-10 place-items-center rounded-full border border-[#e5dbd0] bg-white text-[#171715] shadow-sm transition hover:border-[#FFD72E] hover:bg-[#fff9dd]" aria-label="Abrir mi perfil"><UserRound className="h-4 w-4" /></button>}
             <button onClick={() => setCartOpen(true)} className="relative grid h-10 w-10 place-items-center rounded-full bg-[#171715] text-white transition hover:bg-[#171715] active:scale-95" aria-label="Abrir cesta"><ShoppingBag className="h-4.5 w-4.5" />{cartCount > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#FFD72E] px-1 text-[10px] font-extrabold">{cartCount}</span>}</button>
             <button onClick={() => setMenuOpen(!menuOpen)} className="grid h-10 w-10 place-items-center rounded-full border border-[#e5dbd0] bg-white text-[#171715] md:hidden" aria-label="Abrir menú"><Menu className="h-5 w-5" /></button>
           </div>

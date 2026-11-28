@@ -191,7 +191,6 @@ html, body, #root { max-width: 100%; overflow-x: hidden; }
 body:not(:has(.native-cart-dock, .native-bottom-navigation)) .piki-cookie-notice {
   bottom: max(.5rem, env(safe-area-inset-bottom));
 }
-.piki-account-launcher { bottom: max(1.25rem, var(--piki-cookie-clearance, 0px)); }
 @media (max-width: 1023px) and (max-height: 500px) {
   .piki-app [data-home-hero] { display: none; }
   .piki-app header > div:first-child { height: 48px; }
