@@ -73,7 +73,7 @@ function cloneGroups(groups: CustomerModifierGroup[]) {
 }
 
 /**
- * Converts persisted partner modifiers to the customer contract. Legacy modifiers
+ * Converts persisted partner modifiers to the cliente contract. Legacy modifiers
  * with string options remain readable: their group price is applied to each option.
  */
 export function modifierGroupsForItem(item: unknown, useReferenceFallback = false): CustomerModifierGroup[] {

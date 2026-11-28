@@ -9,7 +9,7 @@ export type CustomerRegistrationSync = {
 };
 
 /**
- * Best-effort bridge from the Customer MySQL account to the central API/Admin
+ * Best-effort bridge from the Cliente MySQL account to the central API/Admin
  * account directory. Only public profile fields are sent; password material is
  * deliberately never included in this request.
  */

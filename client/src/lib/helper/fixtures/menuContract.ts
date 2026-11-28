@@ -61,7 +61,7 @@ function canonicalOptions(group: PartnerMenuItem["modifiers"][number]): Modifier
 /**
  * Keep both menu representations in storage during the migration. This makes
  * old menus readable while ensuring Partner's per-option prices and switches
- * survive the next save and reach Customer unchanged.
+ * survive the next save and reach Cliente unchanged.
  */
 export function normalizePartnerMenuItems(items: PartnerMenuItem[]): PartnerMenuItem[] {
   return items.map((item) => ({

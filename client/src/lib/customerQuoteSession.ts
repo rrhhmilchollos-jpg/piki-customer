@@ -7,7 +7,7 @@ const sessionMethods = new Set(["login", "logout", "register", "resetPassword"])
 export function isSessionMutationKey(key: QueryKey | undefined): boolean {
   return Boolean(key && Array.isArray(key[0]) && key[0][0] === "auth" && sessionMethods.has(key[0][1]));
 }
-/** Only local epochs enter query keys. Credentials and customer IDs are never sent in quote input. */
+/** Only local epochs enter query keys. Credentials and cliente IDs are never sent in quote input. */
 export function createCustomerQuoteSession(client: QueryClient, meKey: QueryKey, readCredentials: () => string = () => "") {
   let epoch = 0;
   let credentials = readCredentials();

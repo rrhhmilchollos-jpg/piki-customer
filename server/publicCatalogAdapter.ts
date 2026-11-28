@@ -23,7 +23,7 @@ const DEFAULT_PUBLIC_CATALOG_URL =
 // snapshot after a Partner publication or the PWA SSE invalidation.
 const CACHE_TTL_MS = 0;
 
-// Estos partners han sido retirados del frontend customer. Se mantienen sus
+// Estos partners han sido retirados del frontend cliente. Se mantienen sus
 // registros en la API para conservar trazabilidad, pero no deben publicarse en
 // ninguna lista ni ficha pública del cliente.
 const HIDDEN_CUSTOMER_PARTNER_SLUGS = new Set([
@@ -387,7 +387,7 @@ export function mapPublicCatalogueRestaurant(
     ...(booleanValue(value.freeDeliveryEligible) !== undefined ? { freeDeliveryEligible: booleanValue(value.freeDeliveryEligible) } : {}),
     ...(Number.isInteger(numberValue(value.freeDeliveryOrdersRemaining)) && numberValue(value.freeDeliveryOrdersRemaining)! >= 0 ? { freeDeliveryOrdersRemaining: numberValue(value.freeDeliveryOrdersRemaining) } : {}),
     // Cash is an explicit partner capability from the API. Preserve it so
-    // Customer can offer cash only for partners authorised by PIKI.
+    // Cliente can offer cash only for partners authorised by PIKI.
     ...(cashPaymentsEnabled !== undefined ? { cashPaymentsEnabled } : {}),
   };
 }

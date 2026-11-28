@@ -14,7 +14,7 @@ function buildId() {
   try { return execFileSync("git", ["rev-parse", "--short=12", "HEAD"], { cwd: root, encoding: "utf8" }).trim(); }
   catch { return `local-${version}`; }
 }
-// Customer Android releases are distributed through Google Play. A changed web
+// Cliente Android releases are distributed through Google Play. A changed web
 // build must not block the browser or open the Play Store; enable this only for
 // an explicitly requested web compatibility gate.
 // UI-only releases remain compatible with installed native packages.

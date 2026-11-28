@@ -123,8 +123,8 @@ export type OperationalTracking = { publicCode: string; orderNumber?: string; pi
 export type OperationalReceipt = { items: Array<{ name: string; quantity: number; unitPriceCents: number; options: string[] }>; subtotalCents: number; deliveryFeeCents: number; serviceFeeCents: number; creditAppliedCents: number; promoDiscountCents: number; totalCents: number };
 
 /**
- * Customer and the central operational API use deliberately different state
- * vocabularies. Keep this adapter at the boundary so Customer never exposes
+ * Cliente and the central operational API use deliberately different state
+ * vocabularies. Keep this adapter at the boundary so Cliente never exposes
  * raw kitchen states or mistakes them for "en ruta".
  */
 export function customerStatusFromOperational(status?: string | null): CustomerOperationalStatus | null {

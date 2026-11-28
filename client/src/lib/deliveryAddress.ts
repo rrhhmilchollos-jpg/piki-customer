@@ -189,7 +189,7 @@ export function splitSavedDeliveryAddress(value: string): ReturnType<typeof spli
   if (!match || !match[1].trim() || !isValidAddressLocality(match[3])) return { ...details, postalCode: "", locality: "" };
   return { ...details, street: match[1].trim(), postalCode: match[2], locality: match[3].trim() };
 }
-/** A leftover plausible CP is ambiguous, even without commas: ask the customer to resolve it. */
+/** A leftover plausible CP is ambiguous, even without commas: ask the cliente to resolve it. */
 export function hasEmbeddedPostalCode(street: string): boolean {
   return /(?:^|[^\d])(?:0[1-9]|[1-4]\d|5[0-2])\d{3}(?!\d)/.test(street);
 }

@@ -91,7 +91,7 @@ function CustomerRealtimeBridge() {
   useEffect(() => {
     if (!isAuthenticated) return;
     // /unete is a public recruitment/onboarding page. Order lifecycle toasts
-    // from a previous customer session must never cover its forms.
+    // from a previous cliente session must never cover its forms.
     if (window.location.pathname === "/unete") return;
     const scope = session.scope();
     return connectCustomerRealtime((event) => {
@@ -108,7 +108,7 @@ function CustomerCatalogRealtimeBridge() {
   const queryClient = useQueryClient();
   useEffect(() => {
     // This bundle also serves operational surfaces. Only the anonymous/public
-    // customer catalogue needs the public event stream.
+    // cliente catalogue needs the public event stream.
     if (window.location.pathname !== "/") return;
 
     const revalidateCatalogue = () => {

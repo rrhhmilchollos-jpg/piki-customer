@@ -20,7 +20,7 @@ import { readStoredBasket, restoreStoredBasket, writeStoredBasket } from "@/lib/
 import { addBasketItem, basketQuoteInput, basketSubtotalCents, changeBasketQuantity, emptyBasket, reconcileBasket, selectionsAreValid, type CustomerBasket } from "@/lib/customerBasket";
 import { checkoutMatchesQuote, quoteReadyForCheckout, validCanonicalQuote } from "@shared/customerQuote";
 import { useCustomerOrderQuote } from "@/hooks/useCustomerOrderQuote";
-import { customerChatAvailable } from "@shared/customerChat";
+import { customerChatAvailable, customerChatFinished } from "@shared/customerChat";
 import { RestaurantInfoModal } from "@/components/RestaurantInfoModal";
 import { isMenuItemOrderable, selectedOptionNames, selectionKey } from "@/lib/menu";
 import { MapView } from "@/components/Map";
@@ -871,7 +871,7 @@ export default function Home() {
     // lleva su pedido en ruta.
     const becameAvailable = customerChatAvailable(status) && !customerChatAvailable(previousDeliveryStatus.current || "");
     if (becameAvailable && isAuthenticated) setChatOpen(true);
-    if (!customerChatAvailable(status)) setChatOpen(false);
+    if (!customerChatAvailable(status) || customerChatFinished(status)) setChatOpen(false);
     previousDeliveryStatus.current = status;
     setTracking((current) => {
       if (!current) return current;
@@ -1567,9 +1567,9 @@ export default function Home() {
         <CustomerLiveTracking isAuthenticated={isAuthenticated} tracking={riderTracking} loading={customerTracking.isLoading && orderTrackingQuery.isLoading} />
         {liveTracking?.status === "delivered" && <section className="mt-5 rounded-2xl border border-[#f0df9f] bg-[#fff9dc] p-4"><p className="text-xs font-extrabold uppercase tracking-[.14em] text-[#8b7110]">Reconoce a tu Rider</p><h3 className="mt-1 text-lg font-extrabold text-[#314037]">¿Quieres dejarle una propina?</h3><p className="mt-1 text-xs leading-relaxed text-[#69756a]">El 100% va para el Rider. El pago se procesa de forma segura con Stripe y no se añade a la tarjeta del pedido.</p><div className="mt-3 grid grid-cols-4 gap-2">{[100, 200, 300, 500].map((tip) => <button key={tip} type="button" disabled={Boolean(liveTracking.tipCents) || tipCheckoutMutation.isPending} onClick={() => { setSelectedTipCents(tip); tipCheckoutMutation.mutate({ id: tracking.id, tipCents: tip }); }} className={`rounded-xl border px-2 py-2 text-sm font-extrabold ${selectedTipCents === tip ? "border-[#171715] bg-[#171715] text-white" : "border-[#e5dba8] bg-white text-[#314037]"}`}>{money.format(tip / 100)}</button>)}</div>{Boolean(liveTracking.tipCents) && <p className="mt-3 text-xs font-bold text-[#35683b]">Propina enviada · gracias por apoyar a tu Rider.</p>}</section>}
         {trackingFulfillmentVerified && tracking?.id && <PostOrderClub orderId={String(tracking.id)} />}
-        {chatOpen && <OrderChat orderId={tracking.id} isAuthenticated={isAuthenticated} onClose={() => setChatOpen(false)} />}
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <button onClick={() => setChatOpen(true)} disabled={!isAuthenticated || !customerChatAvailable(liveTracking?.status)} title="El chat se activa cuando el rider recoge tu pedido" className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#d8e4d3] bg-white py-3 text-sm font-extrabold text-[#314037] disabled:cursor-not-allowed disabled:opacity-50"><MessageCircle className="h-4 w-4" /> Chat con tu rider</button>
+        {chatOpen && !customerChatFinished(liveTracking?.status) && <OrderChat orderId={tracking.id} isAuthenticated={isAuthenticated} onClose={() => setChatOpen(false)} />}
+        <div className={`mt-4 grid gap-2 ${customerChatFinished(liveTracking?.status) ? "grid-cols-1" : "grid-cols-2"}`}>
+          {!customerChatFinished(liveTracking?.status) && <button onClick={() => setChatOpen(true)} disabled={!isAuthenticated || !customerChatAvailable(liveTracking?.status)} title="El chat se activa cuando el rider recoge tu pedido" className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#d8e4d3] bg-white py-3 text-sm font-extrabold text-[#314037] disabled:cursor-not-allowed disabled:opacity-50"><MessageCircle className="h-4 w-4" /> Chat con tu rider</button>}
           <button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); closeTracking(); }} className="w-full rounded-xl border border-[#ded5cb] bg-white py-3 text-sm font-extrabold text-[#314037]">Seguir explorando</button>
         </div>
       </CustomerTrackingCard>}

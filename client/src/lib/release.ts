@@ -58,7 +58,7 @@ export function parseCustomerRelease(value: unknown): ServedRelease | null {
   };
 }
 
-/** A newer advertised build alone does not interrupt customers; only a newer minimum does. */
+/** A newer advertised build alone does not interrupt clientes; only a newer minimum does. */
 export function requiresCustomerUpdate(release: ServedRelease): boolean {
   const minimumComparison = compareVersions(release.minimumVersion, CUSTOMER_RELEASE.version);
   return minimumComparison !== null && minimumComparison > 0;

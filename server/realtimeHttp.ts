@@ -9,7 +9,7 @@ function writeEvent(response: Response, event: { id: string; type: string; paylo
   response.write(`data: ${JSON.stringify(event)}\n\n`);
 }
 
-/** Authenticated Customer SSE endpoint. Must be registered before serveStatic(). */
+/** Authenticated Cliente SSE endpoint. Must be registered before serveStatic(). */
 export function registerCustomerRealtime(app: Express) {
   app.get("/api/v1/realtime/events", async (request: Request, response: Response) => {
     let user;

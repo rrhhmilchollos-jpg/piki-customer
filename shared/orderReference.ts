@@ -1,4 +1,4 @@
-/** Stable numeric order references shown to customers; publicCode remains operational. */
+/** Stable numeric order references shown to clientes; publicCode remains operational. */
 export function isValidOrderNumber(value: unknown): value is string {
   return typeof value === "string" && /^\d{12}$/.test(value);
 }

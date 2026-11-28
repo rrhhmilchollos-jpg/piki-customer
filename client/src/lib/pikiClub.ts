@@ -1,9 +1,9 @@
 /**
  * PIKI Club client.
  *
- * Everything the Customer app needs to talk to the loyalty endpoints: the
+ * Everything the Cliente app needs to talk to the loyalty endpoints: the
  * wallet, the post-order wheel, the streak/badge panel and the PIKI Pass.
- * The session travels exactly like the rest of the Customer app: cookies plus
+ * The session travels exactly like the rest of the Cliente app: cookies plus
  * the `X-PIKI-Session` header that the native shell stores in localStorage.
  */
 

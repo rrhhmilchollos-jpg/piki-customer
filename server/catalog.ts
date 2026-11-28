@@ -69,7 +69,7 @@ export type PartnerOpeningHours = {
   cashCardGuaranteeRequired?: boolean;
 };
 
-/** Public restaurant shape consumed by the customer catalogue API. */
+/** Public restaurant shape consumed by the cliente catalogue API. */
 export type Restaurant = {
   id: string;
   name: string;
@@ -106,7 +106,7 @@ export type Restaurant = {
   accent?: string;
   address?: string;
   phone?: string;
-  /** Partner hours are published by the central catalogue; Customer must not recreate them locally. */
+  /** Partner hours are published by the central catalogue; Cliente must not recreate them locally. */
   partnerProfile?: PartnerOpeningHours;
   /** Canonical operational availability published with the public catalogue. */
   isOpen?: boolean;

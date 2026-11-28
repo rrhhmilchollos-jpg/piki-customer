@@ -57,14 +57,14 @@ export function isValidReleasePolicy(value: ReleasePolicy, surface: string): val
     && (value.playVersion === undefined || (typeof value.playVersion === "string" && versionParts(value.playVersion) !== null));
 }
 
-/** A Customer web build never opens Google Play by itself. */
+/** A Cliente web build never opens Google Play by itself. */
 export function hasPlayStoreUpdate(policy: ValidReleasePolicy): boolean {
   return policy.playUpdateAvailable === true;
 }
 
 /**
  * A changed build is mandatory only when the server explicitly enables the
- * force-update gate. This lets an installed Customer recover from a stale
+ * force-update gate. This lets an installed Cliente recover from a stale
  * service-worker shell while avoiding a loop on compatible builds.
  */
 export function requiresMandatoryPwaUpdate(policy: ValidReleasePolicy, current: ReleaseIdentity): boolean {

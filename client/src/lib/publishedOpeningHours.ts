@@ -234,7 +234,7 @@ export function nextOpeningSlots(restaurant: Restaurant, now = new Date(), limit
 }
 
 /**
- * Customer delivery reservations: offer concrete 30-minute delivery starts
+ * Cliente delivery reservations: offer concrete 30-minute delivery starts
  * inside published intervals, with the same lead time enforced by the API.
  * Values are ISO instants so DST transitions cannot shift the chosen time.
  */

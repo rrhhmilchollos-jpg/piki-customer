@@ -3,7 +3,7 @@ import { fetchWheelState, type WheelState } from "@/lib/pikiClub";
 import { PikiWheel } from "@/components/PikiWheel";
 
 /**
- * Shows the prize wheel right where the Customer has just received the order.
+ * Shows the prize wheel right where the Cliente has just received the order.
  * It only renders when the API confirms this exact order still has its spin
  * available, so the wheel never appears twice or on a cancelled order.
  */

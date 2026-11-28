@@ -149,7 +149,7 @@ function publicCode() {
 }
 
 /**
- * Public customer data must come from the canonical API, never local example menus.
+ * Public cliente data must come from the canonical API, never local example menus.
  * A failed request is not evidence of active partners, prices or city coverage.
  */
 async function customerCatalogue() {

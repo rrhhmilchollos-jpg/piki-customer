@@ -32,7 +32,7 @@ export async function createCheckoutSession(input: {
   ];
   return stripe.checkout.sessions.create({
     mode: "payment",
-    // Stripe handles Bizum's customer identification; PIKI never stores or
+    // Stripe handles Bizum's cliente identification; PIKI never stores or
     // displays the merchant's phone number in the checkout form.
     payment_method_types: input.preferredPaymentMethod === "bizum" ? ["bizum"] : ["card", "bizum"],
     line_items: lineItems,
