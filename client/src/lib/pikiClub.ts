@@ -11,6 +11,8 @@ export type WheelPrizeKind = "free_order" | "credit" | "free_delivery" | "coupon
 
 export type WheelState = {
   canSpin: boolean;
+  eligibleOrders: number;
+  requiredOrders: number;
   order: { id: string; publicCode: string; subtotalCents: number; deliveredAt: string | null } | null;
   prizes: Array<{ kind: WheelPrizeKind; weight: number; label: string }>;
   creditsCents: number;

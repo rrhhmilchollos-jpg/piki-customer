@@ -7,19 +7,19 @@ import { formatEuros, launchConfetti, spinWheel, type SpinResult, type WheelPriz
  *
  * The server owns the outcome: the wheel only animates towards the prize the
  * API returned. The slices are decoration; the real odds live server-side, are
- * weighted towards the cheap credit and gate the big prizes behind streaks and
- * sharing, so the wheel can never cost more than the budget allows.
+ * weighted towards the cheap credit and gate the big prizes behind verified
+ * history and sharing, so the wheel can never cost more than the budget allows.
  */
 
 type Segment = { kind: WheelPrizeKind; label: string; start: number; end: number; fill: string; text: string };
 
-// Decorative geometry: the 1 % prize gets a visible slice so the wheel can be
-// read, while the server still applies the real 1/60/39 distribution.
+// Decorative geometry only; the server decides the outcome and applies current
+// customer-specific odds. The visible slices are not probability indicators.
 const SEGMENTS: Segment[] = [
   { kind: "free_order", label: "Pedido gratis", start: 0, end: 16, fill: "#FF8A3D", text: "#171715" },
   { kind: "challenge", label: "Sobre sorpresa", start: 16, end: 46, fill: "#8B5CF6", text: "#ffffff" },
   { kind: "coupon", label: "Cupón 5 %", start: 46, end: 106, fill: "#22A06B", text: "#ffffff" },
-  { kind: "free_delivery", label: "Envío gratis", start: 106, end: 186, fill: "#16856f", text: "#ffffff" },
+  { kind: "free_delivery", label: "Envío gratis 3,99 €", start: 106, end: 186, fill: "#16856f", text: "#ffffff" },
   { kind: "coupon", label: "Cupón 5 %", start: 186, end: 236, fill: "#48B98A", text: "#171715" },
   { kind: "credit", label: "Crédito", start: 236, end: 360, fill: "#FFD72E", text: "#171715" },
 ];
@@ -58,7 +58,11 @@ export function PikiWheel({ orderId, onFinished, compact = false }: { orderId: s
       }, 4_300);
     } catch (caught: any) {
       setSpinning(false);
-      setError(caught?.message === "ORDER_ALREADY_SPUN" ? "Ya has girado la ruleta de este pedido." : "No hemos podido girar la ruleta. Inténtalo de nuevo.");
+      setError(caught?.message === "ORDER_ALREADY_SPUN"
+        ? "Ya has girado la ruleta de este pedido."
+        : caught?.message === "WHEEL_REQUIRES_VERIFIED_ORDERS"
+          ? "La ruleta se desbloquea después de 10 pedidos pagados online y con entrega verificada."
+          : "No hemos podido girar la ruleta. Inténtalo de nuevo.");
     }
   }, [onFinished, orderId, result, spinning]);
 
@@ -98,7 +102,7 @@ export function PikiWheel({ orderId, onFinished, compact = false }: { orderId: s
 
         <div className="mt-4 grid grid-cols-3 gap-2 text-center text-[10px] font-bold text-[#69766c]">
           <span className="rounded-xl bg-[#fff2e6] px-2 py-1.5">Pedido gratis</span>
-          <span className="rounded-xl bg-[#eef7f4] px-2 py-1.5">Envío gratis</span>
+          <span className="rounded-xl bg-[#eef7f4] px-2 py-1.5">Envío gratis · 3,99 €</span>
           <span className="rounded-xl bg-[#fff8d9] px-2 py-1.5">1,50 € crédito</span>
         </div>
 

@@ -126,6 +126,17 @@ export default function PikiClub() {
           </section>
         )}
 
+        {wheel && !wheel.canSpin && wheel.eligibleOrders < wheel.requiredOrders && (
+          <section className="mt-6 rounded-3xl border border-[#ffe28c] bg-[#fffdf5] p-5">
+            <p className="text-sm font-black text-[#16856f]">Ruleta PIKI</p>
+            <p className="mt-1 text-xs leading-relaxed text-[#69766c]">Se desbloquea al completar {wheel.requiredOrders} pedidos pagados online y con entrega verificada.</p>
+            <p className="mt-3 text-xs font-bold text-[#171715]">Progreso: {Math.min(wheel.eligibleOrders, wheel.requiredOrders)} / {wheel.requiredOrders}</p>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#efe8c9]">
+              <div className="h-full rounded-full bg-[#16856f] transition-all" style={{ width: `${Math.min(100, Math.round(wheel.eligibleOrders / wheel.requiredOrders * 100))}%` }} />
+            </div>
+          </section>
+        )}
+
         {(engagement?.challenges?.length || 0) > 0 && (
           <section className="mt-6 rounded-3xl border border-[#d9c8ff] bg-[#f7f2ff] p-5">
             <p className="flex items-center gap-2 text-[11px] font-black uppercase text-[#6b46c1]"><Gift className="h-4 w-4" /> Sobres sorpresa</p>
