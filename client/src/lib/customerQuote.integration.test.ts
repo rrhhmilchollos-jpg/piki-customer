@@ -40,7 +40,7 @@ function visit(node: ts.Node) {
   ts.forEachChild(node, visit);
 }
 visit(ast);
-function homeHarness(quote = apiQuote(), options: { authenticated?: boolean; current?: boolean; ready?: boolean; method?: "stripe" | "bizum" | "cash"; allowed?: string[]; cashEnabled?: boolean; cashWithoutCardAvailable?: boolean } = {}) {
+function homeHarness(quote = apiQuote(), options: { releaseReady?: boolean; authenticated?: boolean; current?: boolean; ready?: boolean; method?: "stripe" | "bizum" | "cash"; allowed?: string[]; cashEnabled?: boolean; cashWithoutCardAvailable?: boolean } = {}) {
   let current = options.current ?? true;
   const effects = { errors: vi.fn(), success: vi.fn(), open: vi.fn(() => ({})), assign: vi.fn(), basket: vi.fn(), checkout: vi.fn(), tracking: vi.fn(), refetch: vi.fn(), jingle: vi.fn() };
   const input = { restaurantId: "r", items: [{ id: "p", quantity: 1, selections: [] }], deliveryLocation: { latitude: 38.99, longitude: -0.5 }, paymentMethod: options.method ?? "stripe" };
@@ -48,6 +48,7 @@ function homeHarness(quote = apiQuote(), options: { authenticated?: boolean; cur
   let callbacks: any;
   const toast = Object.assign(vi.fn(), { error: effects.errors, success: effects.success });
   const context = {
+    releaseCheckoutReady: options.releaseReady ?? true,
     paymentMethod: options.method ?? "stripe", cashPaymentsEnabled: options.cashEnabled ?? false, cashWithoutCardAvailable: options.cashWithoutCardAvailable ?? false, allowedPaymentMethods: options.allowed ?? ["stripe", "bizum", "cash"], isCustomerCheckoutMethodEnabled, isRestaurantOrderable, scheduledFor: null, COD_UNAVAILABLE_MESSAGE: "cash blocked", cartRestaurant: { id: "r", name: "R" }, cart: input.items,
     quoteReady: options.ready ?? true, checkoutMutation: { isPending: false, mutate: vi.fn((p, c) => { payload = p; callbacks = c; }) },
     quoteReadyForCheckout, quoteQuery: { data: quote, isCurrent: () => current, isFetching: false, isError: false, dataUpdatedAt: Date.now(), refetch: effects.refetch },
@@ -64,6 +65,14 @@ function homeHarness(quote = apiQuote(), options: { authenticated?: boolean; cur
 afterEach(() => vi.unstubAllGlobals());
 
 describe("API quote -> real Home submit/callback (AST, mocks; not DOM/E2E)", () => {
+  it("impide crear el pedido y activar el jingle mientras se comprueba la versión", () => {
+    const h = homeHarness(apiQuote(), { releaseReady: false });
+    h.submit();
+    expect(h.payload).toBeUndefined();
+    expect(h.effects.jingle).not.toHaveBeenCalled();
+    expect(h.effects.basket).not.toHaveBeenCalled();
+  });
+
   it("Bizum uses its own quote expectation with zero card-only credits", () => {
     const stripe = apiQuote(300); const bizum = apiQuote(300, false, "A", "bizum");
     expect(bizum.creditAppliedCents).toBe(0); expect(bizum.totalCents).toBe(1349);

@@ -186,3 +186,11 @@ html, body, #root { max-width: 100%; overflow-x: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .piki-app[data-native-customer="true"] .card-lift { transition: none; }
 }
+
+/* First viewport: no empty cart dock; cookies stay clear of real navigation. */
+body:not(:has(.native-cart-dock, .native-bottom-navigation)) .piki-cookie-notice {
+  bottom: max(.5rem, env(safe-area-inset-bottom));
+}
+@media (max-width: 1023px) and (max-height: 500px) {
+  .piki-app [data-home-hero] { display: none; }
+}

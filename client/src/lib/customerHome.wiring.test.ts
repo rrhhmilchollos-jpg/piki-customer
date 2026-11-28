@@ -13,6 +13,21 @@ function position(source: string, marker: string) {
 }
 
 describe("customer Home reference sections", () => {
+  it("abre la Home sin bienvenida, sonido inicial ni avisos superpuestos", () => {
+    expect(homeSource).not.toContain("PikiSplash");
+    expect(homeSource).not.toContain("AvailabilityBanner");
+    expect(homeSource).not.toContain("Activar sonido PIKI");
+    expect(homeSource).not.toContain("data-home-campaign-ribbon");
+    expect(homeSource).not.toContain("WeatherBanner");
+    const header = homeSource.slice(homeSource.indexOf("<header"), homeSource.indexOf("</header>"));
+    expect(header).not.toContain("LanguageSelector");
+    const footer = homeSource.slice(homeSource.indexOf('<footer id="footer-piki"'));
+    expect(footer).toContain('<LanguageSelector placement="top" />');
+    expect(homeSource).toContain('data-home-hero className="hidden');
+    expect(homeSource).toContain('fetchPriority={index === 0 ? "high" : "auto"}');
+    expect(homeSource).toContain("<CheckoutSoundControl");
+  });
+
   it("renders the marketplace before retained banners and the footer", () => {
     const orderedSections = [
       '<section data-home-hero',

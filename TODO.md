@@ -1,5 +1,9 @@
 # TODO — PIKI Customer Cero Fricción
 
+## Auditoría PDF — ejecución secuencial (28-11-2026)
+- [ ] Punto 1: eliminar el pop-up de Navidad y las capas de bienvenida de la Home, incluido «Activar sonido PIKI»; mover el selector de idiomas al pie de página y dejar un banner de cookies fino que no tape la navegación. En los primeros 3 segundos, la pantalla del móvil debe mostrar comida y restaurantes. No pasar al punto 2 hasta comprobar y verificar este resultado en producción; la prueba física 4G/5G se distinguirá de la comprobación en navegador.
+  - Implementado: Home sin splash de 4 segundos ni aviso genérico, idioma en footer, hero fuera de la primera pantalla móvil, aviso de cookies compacto y cesta inferior solo con productos. El catálogo público se monta durante la consulta de versión; el checkout se bloquea durante esa consulta y ante una actualización obligatoria aunque se difiera para conservar la cesta. Pendiente: publicación, verificación final del build y tiempo de primera carga; el punto 2 no se ha iniciado.
+
 ## Portada y catálogo de cliente
 - [x] Abrir el escaparate sin pedir dirección previa. Mostrar comercios reales publicados con foto, nombre, ETA cuando esté publicado y coste de envío publicado; permitir abrir su carta y añadir productos. Confirmar la dirección solo en checkout. Añadir arriba el botón «📍 Detectar mi ubicación» como acción opcional de exploración, sin tratar el GPS como dirección confirmada. La prueba geográfica confirma catálogo completo sin dirección/localidad.
 - [x] Mantener la promoción activa `BIENVENIDA` y su botón de copiar en un toque. No crear ni anunciar `PIKI1`; no afirmar que el código está aplicado automáticamente a todos cuando el servidor decide elegibilidad.

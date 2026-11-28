@@ -57,7 +57,7 @@ describe("customer checkout safety wiring (static regression)", () => {
     expect(home).toContain("Elegir método de pago");
     expect(home).toContain("Actualizar importe antes de pagar");
     expect(home).toContain("Actualizar cotización para continuar");
-    expect(home).toContain("disabled={quoteQuery.isFetching || checkoutMutation.isPending || !basketValid || (quoteReady &&");
+    expect(home).toContain("disabled={!releaseCheckoutReady || quoteQuery.isFetching || checkoutMutation.isPending || !basketValid || (quoteReady &&");
   });
   it("continues to checkout only after the refreshed quote is current and ready", () => {
     const refresh = home.slice(home.indexOf("const refreshQuoteBeforeCheckout = async"), home.indexOf("const submitOrder = () =>"));

@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 type LanguageSelectorProps = {
   compact?: boolean;
   panel?: boolean;
+  placement?: "top" | "bottom";
 };
 
 const allLanguages = [...primaryPikiLanguages, ...additionalPikiLanguages];
@@ -19,6 +20,7 @@ const allLanguages = [...primaryPikiLanguages, ...additionalPikiLanguages];
 export function LanguageSelector({
   compact = false,
   panel = false,
+  placement = "bottom",
 }: LanguageSelectorProps) {
   const [language, setLanguage] = useState(getPikiLanguage);
   const [showMore, setShowMore] = useState(false);
@@ -66,8 +68,8 @@ export function LanguageSelector({
         {!compact && <ChevronDown className="h-3.5 w-3.5" />}
       </summary>
       <div
-        className={`absolute z-[100] mt-2 overflow-hidden rounded-2xl border border-[#e8ded4] bg-[#FFFDF5] p-2 shadow-xl ${
-          panel ? "left-0 right-0" : "right-0 w-[248px]"
+        className={`absolute z-[100] max-h-[min(28rem,70dvh)] overflow-y-auto rounded-2xl border border-[#e8ded4] bg-[#FFFDF5] p-2 shadow-xl ${placement === "top" ? "bottom-full mb-2" : "top-full mt-2"} ${
+          panel ? "left-0 right-0" : placement === "top" ? "left-0 w-[248px]" : "right-0 w-[248px]"
         }`}
       >
         <p className="px-2 pb-2 pt-1 text-[10px] font-extrabold uppercase tracking-[.14em] text-[#718076]">
