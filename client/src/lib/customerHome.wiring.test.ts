@@ -5,6 +5,7 @@ const homeSource = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "
 const appSource = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
 const accountSource = readFileSync(new URL("../components/AccountHub.tsx", import.meta.url), "utf8");
 const restaurantModalSource = readFileSync(new URL("../components/RestaurantInfoModal.tsx", import.meta.url), "utf8");
+const languageSource = readFileSync(new URL("../components/LanguageSelector.tsx", import.meta.url), "utf8");
 
 function position(source: string, marker: string) {
   const index = source.indexOf(marker);
@@ -23,6 +24,8 @@ describe("customer Home reference sections", () => {
     expect(header).not.toContain("LanguageSelector");
     const footer = homeSource.slice(homeSource.indexOf('<footer id="footer-piki"'));
     expect(footer).toContain('<LanguageSelector placement="top" />');
+    expect(languageSource).toContain("max-w-[calc(100vw-6rem)]");
+    expect(languageSource).toContain("max-h-[min(28rem,70dvh)] overflow-y-auto");
     expect(homeSource).toContain('data-home-hero className="hidden');
     expect(homeSource).toContain('fetchPriority={index === 0 ? "high" : "auto"}');
     expect(homeSource).toContain("<CheckoutSoundControl");

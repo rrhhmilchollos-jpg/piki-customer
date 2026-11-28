@@ -68,7 +68,7 @@ export function LanguageSelector({
         {!compact && <ChevronDown className="h-3.5 w-3.5" />}
       </summary>
       <div
-        className={`absolute z-[100] max-h-[min(28rem,70dvh)] overflow-y-auto rounded-2xl border border-[#e8ded4] bg-[#FFFDF5] p-2 shadow-xl ${placement === "top" ? "bottom-full mb-2" : "top-full mt-2"} ${
+        className={`absolute z-[100] max-w-[calc(100vw-6rem)] max-h-[min(28rem,70dvh)] overflow-y-auto rounded-2xl border border-[#e8ded4] bg-[#FFFDF5] p-2 shadow-xl ${placement === "top" ? "bottom-full mb-2" : "top-full mt-2"} ${
           panel ? "left-0 right-0" : placement === "top" ? "left-0 w-[248px]" : "right-0 w-[248px]"
         }`}
       >
