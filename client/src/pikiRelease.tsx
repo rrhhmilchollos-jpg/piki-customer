@@ -578,7 +578,7 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
       if (!(await changed)) {
         activationRequestedRef.current = false;
         if (fallbackToPublishedBuild(target, "No pudimos activar la actualización; cargando la última versión…")) return;
-        throw new Error("La nueva versión se descargó, pero el worker no confirmó la activación. Vuelve a intentarlo.");
+        throw new Error("La nueva versión se descargó, pero no pudimos activarla. Vuelve a intentarlo.");
       }
       activationRequestedRef.current = false;
       setUpdateProgress(98); setDetail("Actualización 98% · activando la nueva versión…");
