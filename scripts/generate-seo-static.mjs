@@ -53,7 +53,7 @@ const pages = [
     lead: "Descubre los restaurantes de Xàtiva y escribe tu calle para ver cuáles llegan a tu puerta.",
     sections: [
       ["Restaurantes en PIKI", "Cada restaurante muestra su información, su carta y su horario. Mira si está abierto ahora y elige tu restaurante desde Localidades y restaurantes."],
-      ["Disponibilidad por dirección", "La carta, los precios, la cobertura y el tiempo estimado dependen de la dirección y del momento. Antes de confirmar, revisa siempre la información del checkout."],
+      ["Disponibilidad por dirección", "La carta, los precios, la cobertura y el tiempo estimado dependen de la dirección y del momento. Antes de confirmar, revisa siempre el resumen del pedido."],
       ["¿Tienes un negocio?", "Si quieres valorar una colaboración, PIKI recibe solicitudes de restaurantes y comercios desde la página de partners."],
     ],
     cta: ["Consultar la oferta para mi dirección", "/"],
