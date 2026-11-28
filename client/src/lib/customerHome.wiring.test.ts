@@ -43,8 +43,10 @@ describe("customer Home reference sections", () => {
       readFileSync(new URL("../pages/LocalSeoPage.tsx", import.meta.url), "utf8"),
       readFileSync(new URL("../components/KazokuPartners.tsx", import.meta.url), "utf8"),
       readFileSync(new URL("../components/KazokuFeaturedDishes.tsx", import.meta.url), "utf8"),
+      readFileSync(new URL("../components/CheckoutSoundControl.tsx", import.meta.url), "utf8"),
+      readFileSync(new URL("../pikiRelease.tsx", import.meta.url), "utf8"),
     ].join("\n");
-    for (const phrase of ["La API confirma", "no se presupone", "Fase 1", "Comercios publicados", "Elige algo que te apetezca", "geocerca", "catálogo operativo", "por el servidor", "El servidor ", "primer pedido elegible", "cuenta es elegible"]) {
+    for (const phrase of ["La API confirma", "no se presupone", "Fase 1", "Comercios publicados", "Elige algo que te apetezca", "geocerca", "catálogo operativo", "por el servidor", "El servidor ", "primer pedido elegible", "cuenta es elegible", "el checkout", "este checkout", "el worker", "build publicado", "nuevo build"]) {
       expect(visibleSources, phrase).not.toContain(phrase);
     }
     expect(homeSource).toContain('eyebrow="Cerca de ti" title="Restaurantes de Xàtiva"');

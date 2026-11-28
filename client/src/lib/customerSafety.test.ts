@@ -195,7 +195,7 @@ describe('release and chat safety wiring', () => {
     const gate = read('../pikiRelease.tsx');
     const update = gate.slice(gate.indexOf('const update = useCallback'), gate.indexOf('const setSensitiveActivity'));
     expect(update).toContain('Capacitor.isNativePlatform()');
-    expect(update.indexOf('Termina la cesta o el checkout')).toBeLessThan(update.indexOf('waiting.postMessage'));
+    expect(update.indexOf('Termina la cesta o el pago')).toBeLessThan(update.indexOf('waiting.postMessage'));
     expect(gate).toContain('PIKI_RELEASE');
     expect(read('../pages/Home.tsx')).toContain('data-piki-sensitive-activity={cart.length > 0 || checkoutMutation.isPending');
     expect(read('../../public/sw.template.js')).toContain('key.startsWith(');

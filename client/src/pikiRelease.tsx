@@ -467,7 +467,7 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
     if (!canApplyPwaUpdate(isSafeToReload())) {
       setDeferredUpdate(true);
       setUpdating(false);
-      setDetail("Termina el formulario o la acción en curso antes de cargar la nueva versión PWA.");
+      setDetail("Termina el formulario o la acción en curso antes de cargar la nueva versión.");
       return false;
     }
     if (!canNavigateToPikiTarget({ target, current: PIKI_RELEASE, online: navigator.onLine, safe: true, storage: sessionStorage, manualRetry })) {
@@ -553,31 +553,31 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
     if (Capacitor.isNativePlatform() || updating) return;
     const target = targetRef.current;
     if (!target) { setDetail("No se ha confirmado una nueva versión web para esta superficie."); return; }
-    if (!canApplyPwaUpdate(isSafeToReload())) { setDeferredUpdate(true); setDetail("Termina el formulario o la acción en curso antes de actualizar la PWA."); return; }
+    if (!canApplyPwaUpdate(isSafeToReload())) { setDeferredUpdate(true); setDetail("Termina el formulario o la acción en curso antes de actualizar PIKI."); return; }
     setUpdating(true); setUpdateProgress(0); setDetail("Actualización 0% · preparando la descarga…");
     try {
       const registration = await getRegistration();
       if (!registration) {
-        if (fallbackToPublishedBuild(target, "No se pudo iniciar el worker; cargando directamente el build publicado…")) return;
+        if (fallbackToPublishedBuild(target, "No pudimos preparar la actualización; cargando la última versión…")) return;
         throw new Error("Este navegador no puede iniciar la actualización PWA.");
       }
-      setUpdateProgress(15); setDetail("Actualización 15% · comprobando el nuevo build…");
+      setUpdateProgress(15); setDetail("Actualización 15% · comprobando la nueva versión…");
       await Promise.race([registration.update().catch(() => undefined), new Promise<void>((resolve) => window.setTimeout(resolve, 10_000))]);
       setUpdateProgress(40); setDetail("Actualización 40% · descargando los recursos de la aplicación…");
       const waiting = await waitForPikiWaitingWorker(registration, 10_000);
       if (!waiting) {
-        if (fallbackToPublishedBuild(target, "El worker no terminó de instalarse; voy a cargar directamente el build publicado…")) return;
+        if (fallbackToPublishedBuild(target, "La actualización tarda más de lo normal; cargamos la última versión…")) return;
         throw new Error("La nueva versión no pudo instalarse por completo. Comprueba la conexión y vuelve a pulsar Actualizar.");
       }
       // The user may have started checkout while the worker was downloading.
-      if (!canApplyPwaUpdate(isSafeToReload())) { setDeferredUpdate(true); setUpdating(false); setDetail("Actualización descargada. Termina la cesta o el checkout antes de activarla."); return; }
+      if (!canApplyPwaUpdate(isSafeToReload())) { setDeferredUpdate(true); setUpdating(false); setDetail("Actualización descargada. Termina la cesta o el pago antes de activarla."); return; }
       activationRequestedRef.current = true;
       const previous = navigator.serviceWorker.controller;
       const changed = waitForPikiControllerChange(navigator.serviceWorker, previous, 10_000);
       waiting.postMessage({ type: "SKIP_WAITING" });
       if (!(await changed)) {
         activationRequestedRef.current = false;
-        if (fallbackToPublishedBuild(target, "El worker no confirmó la activación; cargando directamente el build publicado…")) return;
+        if (fallbackToPublishedBuild(target, "No pudimos activar la actualización; cargando la última versión…")) return;
         throw new Error("La nueva versión se descargó, pero el worker no confirmó la activación. Vuelve a intentarlo.");
       }
       activationRequestedRef.current = false;
