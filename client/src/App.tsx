@@ -12,6 +12,7 @@ import { useAuth } from "./_core/hooks/useAuth";
 import { connectPublicCatalogRealtime, invalidateCatalogQueries } from "./lib/catalogRealtime";
 import { connectCustomerRealtime } from "./lib/realtime";
 import Home from "./pages/Home";
+import RiderPortalRedirect from "./pages/RiderPortalRedirect";
 import { getQueryKey } from "@trpc/react-query";
 import { trpc } from "./lib/trpc";
 import { customerIdentitySession } from "./lib/customerIdentitySession";
@@ -20,7 +21,6 @@ import CookieConsent from "./components/CookieConsent";
 import { applyPikiLanguage, getPikiLanguage } from "./lib/localization";
 
 const Partners = lazy(() => import("./pages/Partners"));
-const Riders = lazy(() => import("./pages/Riders"));
 const Admin = lazy(() => import("./pages/Admin"));
 const JoinPiki = lazy(() => import("./pages/JoinPiki"));
 const RestaurantRecruitmentLanding = lazy(() => import("./pages/RecruitmentLanding").then(module => ({ default: module.RestaurantRecruitmentLanding })));
@@ -40,7 +40,7 @@ function Router() {
       <Switch>
         <Route path="/" component={Home} />
         <Route path="/partners" component={Partners} />
-        <Route path="/riders" component={Riders} />
+        <Route path="/riders" component={RiderPortalRedirect} />
         <Route path="/admin" component={Admin} />
         <Route path="/unete" component={JoinPiki} />
         <Route path="/unete-como-restaurante" component={RestaurantRecruitmentLanding} />
