@@ -21,7 +21,7 @@ describe("último paso sin registro (SSR offline)", () => {
     const html = renderToStaticMarkup(createElement(CheckoutRecipientFields, { name: "", phone: "", onName: vi.fn(), onPhone: vi.fn() }));
     expect(html).toContain('name="recipientName"'); expect(html).toContain('name="recipientPhone"');
     expect(html).toContain('type="tel"'); expect(html).toContain('required=""');
-    expect(html).toContain("No necesitas crear una cuenta"); expect(html).not.toContain("password");
+    expect(html).toContain("Puedes continuar sin crear una cuenta"); expect(html).not.toContain("password");
     const notice = renderToStaticMarkup(createElement(GuestCheckoutNotice));
     expect(notice).toContain("Pide como invitado"); expect(notice).toContain("opcional");
     expect(notice).toContain("BIENVENIDA solo está disponible para cuentas elegibles");

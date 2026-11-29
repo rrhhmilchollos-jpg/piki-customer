@@ -49,7 +49,17 @@ describe("customer Home reference sections", () => {
     for (const phrase of ["La API confirma", "no se presupone", "Fase 1", "Comercios publicados", "Elige algo que te apetezca", "geocerca", "catálogo operativo", "por el servidor", "El servidor ", "primer pedido elegible", "cuenta es elegible", "el checkout", "este checkout", "el worker", "build publicado", "nuevo build"]) {
       expect(visibleSources, phrase).not.toContain(phrase);
     }
-    expect(homeSource).toContain('eyebrow="Cerca de ti" title="Restaurantes de Xàtiva"');
+    expect(homeSource).toContain('eyebrow="Cerca de ti" title="Restaurantes para pedir"');
+  });
+
+  it("muestra la franja de envío gratis sólo dentro de la ventana editorial actual", () => {
+    expect(homeSource).toContain("data-home-free-delivery-banner");
+    expect(homeSource).toContain('Date.parse("2026-11-30T00:00:00+01:00")');
+    expect(homeSource).toContain('Date.parse("2026-12-04T20:00:00+01:00")');
+    expect(homeSource).toContain("Envío gratis esta semana");
+    expect(homeSource).toContain("Disponible en Xàtiva y Algemesí según tu dirección.");
+    expect(homeSource).not.toContain("applyFreeDeliveryOffer");
+    expect(homeSource).not.toContain("ENVIO_GRATIS_SEMANA_PIKI_2026");
   });
 
   it("quita los botones flotantes Mapa/Acceder y deja el acceso en la cabecera", () => {

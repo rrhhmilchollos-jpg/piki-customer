@@ -90,7 +90,7 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
     expect(promotionsSource).toContain('2027-01-01T00:00:00+01:00');
     expect(promotionsSource).toContain('5 € de regalo en tu primer pedido');
     expect(source).not.toContain('El mejor bocado');
-    expect(source).toContain('Restaurantes de Xàtiva');
+    expect(source).toContain('Restaurantes para pedir');
     expect(source).not.toContain('aria-label="Partners PIKI y fichas del catálogo"');
     expect(source).not.toContain('Fichas publicadas en esta localidad');
     expect(source).not.toContain('Llévate la ruta navideña de PIKI');
