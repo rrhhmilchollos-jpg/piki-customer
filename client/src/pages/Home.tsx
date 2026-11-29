@@ -189,7 +189,8 @@ function RestaurantCard({ restaurant, onOpen, now }: { restaurant: Restaurant; o
   const hasRating = restaurant.reviews !== 0 && typeof restaurant.reviews === "number" && restaurant.reviews > 0 && typeof restaurant.rating === "number" && Number.isFinite(restaurant.rating);
   const isNewOnPiki = restaurant.reviews === 0;
   const deliveryEstimate = publishedDeliveryEstimate(restaurant);
-  const deliveryFee = typeof restaurant.fee === "number" && Number.isFinite(restaurant.fee) ? money.format(restaurant.fee) : null;
+  const freeDelivery = restaurant.freeDeliveryEligible === true;
+  const deliveryFee = !freeDelivery && typeof restaurant.fee === "number" && Number.isFinite(restaurant.fee) ? money.format(restaurant.fee) : null;
   const schedule = publishedWeeklyHoursLabel(restaurant) || publishedHoursLabel(restaurant, new Date(now));
   const kazokuXativa = restaurant.name.trim().toLocaleLowerCase("es-ES") === "kazoku xàtiva";
   const catalogCover = kazokuXativa ? restaurant.menu.find((item) => typeof item.image === "string" && item.image.trim())?.image : undefined;
@@ -233,10 +234,10 @@ function RestaurantCard({ restaurant, onOpen, now }: { restaurant: Restaurant; o
           {orderable ? <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#859087] transition-transform group-hover:translate-x-1" /> : <span className="mt-1 shrink-0 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#a15d43]">{localDirectory ? "Solicitar en PIKI" : unavailableMessage}</span>}
         </div>
         <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-[#57665c]"><Clock3 className="h-3.5 w-3.5 shrink-0 text-[#dc5c35]" /> <span className="truncate">{schedule}</span></p>
-        {(available || deliveryEstimate || closingSoon || deliveryFee) && (
+        {(available || deliveryEstimate || closingSoon || deliveryFee || freeDelivery) && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#efe8df] pt-3 text-xs font-semibold text-[#506056]">
             {available && <span>Admite pedidos · confirma tu dirección</span>}
-            {deliveryFee && <span>Envío {deliveryFee}</span>}
+            {freeDelivery ? <span className="font-extrabold text-[#16856f]">Envío gratis esta semana</span> : deliveryFee && <span>Envío {deliveryFee}</span>}
             {deliveryEstimate && <span className="flex items-center gap-1"><Bike className="h-3.5 w-3.5 text-[#dc5c35]" /> Entrega estimada: {deliveryEstimate}</span>}
             {closingSoon && <span>{closingSoon}</span>}
           </div>
