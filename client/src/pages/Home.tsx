@@ -10,6 +10,8 @@ import { AnnouncementDetail } from "@/components/KazokuPartners";
 import { AddressPinMap } from "@/components/AddressPinMap";
 import { GoogleDeliveryAddressFlow } from "@/components/GoogleDeliveryAddressFlow";
 import { googleAddressEnabled } from "@/lib/googlePlacesLoader";
+import { ExpansionSearch } from "@/components/ExpansionSearch";
+import { expansionAddressCandidate, expansionMunicipality, isExpansionRestaurantOpen, type ExpansionResolution } from "@/lib/expansion";
 import { belongsToMunicipality, expansionLocality, loadOfficialMunicipalities, resolveMunicipality, restaurantMunicipality, structuredMunicipality, type LocationSuggestion, type Municipality } from "@/lib/municipalities";
 import { addressConfirmationMatches, addressHasStreetNumber, addressSearchQuery, addressWithGeography, canSearchDeliveryAddress, composeDeliveryAddress, composeDeliveryInstructions, confirmAddressSuggestion, confirmMapPoint, confirmReverseAddress, hasEmbeddedPostalCode, isValidAddressLocality, isValidDeliveryPoint, isSpecificUnnumberedStreet, isValidSpanishPostalCode, splitDeliveryInstructions, splitSavedDeliveryAddress, type AddressCandidate, type AddressConfirmation } from "@/lib/deliveryAddress";
 import { loadPartnerInformation, visibleAnnouncements } from "@/lib/customerAnnouncements";
@@ -336,6 +338,11 @@ export default function Home() {
   const [trackingDismissedOrderId, setTrackingDismissedOrderId] = useState<string | null>(null);
   const [customizing, setCustomizing] = useState<CustomizingProduct | null>(null);
   const [browseMunicipality, setBrowseMunicipality] = useState<Municipality | null>({ code: "46145", name: "Xàtiva", province: "Valencia/València" });
+  const [expansionSelection, setExpansionSelection] = useState<ExpansionResolution | null>(null);
+  const expansionWaitlist = expansionSelection?.coverage === "not_covered";
+  // Only the existing address/pin flow can update deliveryLocation or reviewed state.
+  // A new saved/confirmed address ends browse-only context, not a CP selection.
+  useEffect(() => { setExpansionSelection(null); }, [address, deliveryLocation]);
   const [selectedAnnouncementSlug, setSelectedAnnouncementSlug] = useState<string | null>(null);
   const browseLocality = browseMunicipality?.name ?? null;
   const currentMunicipality = useMemo(() => {
@@ -377,9 +384,10 @@ export default function Home() {
   });
 
   const catalogInput = useMemo(() => {
+    if (expansionSelection && expansionSelection.coverage !== "not_covered") return catalogueBrowseFilter("", expansionSelection.city, null);
     const destination = deliveryLocation || draftDeliveryLocation;
     return destination ? { deliveryLocation: destination } : catalogueBrowseFilter(address, browseLocality, deliveryMunicipality);
-  }, [address, browseLocality, deliveryMunicipality, deliveryLocation, draftDeliveryLocation]);
+  }, [address, browseLocality, deliveryMunicipality, deliveryLocation, draftDeliveryLocation, expansionSelection]);
   // Opening/closing transitions happen even without a catalogue mutation.
   // Revalidate with the server instead of calculating business hours locally.
   // Browsing includes informational/small localities, never inferred coverage.
@@ -445,10 +453,11 @@ export default function Home() {
     const minutes = (r: Restaurant) => { const m = /\d+/.exec(publishedDeliveryEstimate(r) || ""); return m ? Number(m[0]) : 999; };
     return orderedRestaurants
       .filter((r) => (!categoryFilter || (r.category || r.cuisine || "").trim() === categoryFilter)
+        && (!expansionSelection || isExpansionRestaurantOpen(r))
         && (!term || [r.name, r.category, r.cuisine].filter(Boolean).join(" ").toLocaleLowerCase("es-ES").includes(term)))
       // Abiertos primero y, dentro de ellos, los de entrega más rápida.
       .sort((a, b) => Number(isRestaurantOrderable(b)) - Number(isRestaurantOrderable(a)) || minutes(a) - minutes(b));
-  }, [orderedRestaurants, searchTerm, categoryFilter]);
+  }, [orderedRestaurants, searchTerm, categoryFilter, expansionSelection]);
   const featuredItems = useMemo(() => {
     const restaurant = (publishedRestaurants || []).find((candidate) =>
       candidate.name.trim().toLocaleLowerCase("es-ES") === "kazoku xàtiva"
@@ -641,6 +650,24 @@ export default function Home() {
     setDraftDeliveryLocation(candidate.point);
     setMapCandidate(candidate);
     setMapSearchLocked(true);
+  };
+  const selectExpansionResolution = (result: ExpansionResolution | null) => {
+    setExpansionSelection(result);
+    if (!result) return;
+    setDeliveryAddressReviewed(false);
+    setLocalityContextError(""); setSearchTerm(""); setCategoryFilter("");
+    if (result.coverage === "not_covered") return;
+    setBrowseMunicipality(expansionMunicipality(result));
+    const candidate = expansionAddressCandidate(result);
+    if (candidate) {
+      // Unreviewed address point: reuse existing reverse/pin confirmation, never save it here.
+      openAddressDialog();
+      setGoogleAddressMode(false);
+      setAddressDraft(splitSavedDeliveryAddress(result.label).street);
+      setAddressPostalCode(result.postalCode); setAddressLocality(result.city);
+      setAddressPortal(""); setAddressFloor(""); setAddressDoor(""); setAddressInstructionsDraft(""); setAmbiguousAddressInstructions(false);
+      void adjustAddressPin(candidate);
+    }
   };
   const applyReverseCandidate = (candidate: AddressCandidate) => {
     setDraftDeliveryLocation(candidate.point);
@@ -1122,9 +1149,10 @@ export default function Home() {
           <button type="button" onClick={() => void detectLocationForBrowsing()} disabled={deviceLocationBusy} className="native-location-button order-2 inline-flex items-center gap-2 rounded-full border border-[#e4c83d] bg-[#fff4be] px-3 py-2 text-xs font-extrabold text-[#263229] shadow-sm disabled:opacity-60 sm:order-none" aria-label="Detectar mi ubicación para explorar">
             <Navigation className="h-4 w-4 text-[#dc5c35]" /> {deviceLocationBusy ? "Detectando…" : "📍 Detectar mi ubicación"}
           </button>
-          <nav className="hidden items-center gap-7 text-sm font-bold text-[#536056] md:flex">
-            <button onClick={() => document.getElementById("explorar")?.scrollIntoView({ behavior: "smooth" })} className="transition hover:text-[#171715]">Explorar</button>
+          <nav aria-label="Navegación PIKI" className="hidden items-center gap-4 text-sm font-bold text-[#536056] xl:flex">
             <button onClick={() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })} className="transition hover:text-[#171715]">Restaurantes</button>
+            <a href="/unete-como-restaurante" className="transition hover:text-[#171715]">Únete como restaurante</a>
+            <a href="/repartidores" className="transition hover:text-[#171715]">Repartidores</a>
             {canAccessPlusClub && <button onClick={() => document.getElementById("piki-plus")?.scrollIntoView({ behavior: "smooth" })} className="transition hover:text-[#171715]">PIKI Plus</button>}
           </nav>
           <div className="flex items-center gap-2 sm:gap-3">
@@ -1133,10 +1161,10 @@ export default function Home() {
             {isAuthenticated && <CustomerNotificationCenter key={String(user?.id)} authenticated />}
             {isAuthenticated && <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-profile"))} className="grid h-10 w-10 place-items-center rounded-full border border-[#e5dbd0] bg-white text-[#171715] shadow-sm transition hover:border-[#FFD72E] hover:bg-[#fff9dd]" aria-label="Abrir mi perfil"><UserRound className="h-4 w-4" /></button>}
             <button onClick={() => setCartOpen(true)} className="relative grid h-10 w-10 place-items-center rounded-full bg-[#171715] text-white transition hover:bg-[#171715] active:scale-95" aria-label="Abrir cesta"><ShoppingBag className="h-4.5 w-4.5" />{cartCount > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#FFD72E] px-1 text-[10px] font-extrabold">{cartCount}</span>}</button>
-            <button onClick={() => setMenuOpen(!menuOpen)} className="grid h-10 w-10 place-items-center rounded-full border border-[#e5dbd0] bg-white text-[#171715] md:hidden" aria-label="Abrir menú"><Menu className="h-5 w-5" /></button>
+            <button onClick={() => setMenuOpen(!menuOpen)} className="grid h-10 w-10 place-items-center rounded-full border border-[#e5dbd0] bg-white text-[#171715] xl:hidden" aria-label="Abrir menú" aria-expanded={menuOpen} aria-controls="home-navigation-menu"><Menu className="h-5 w-5" /></button>
           </div>
         </div>
-        {menuOpen && <div className="border-t border-[#eee3d7] bg-white px-5 py-4 md:hidden"><div className="flex flex-col gap-3 text-sm font-bold"><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("explorar")?.scrollIntoView({ behavior: "smooth" }); }}>Explorar</button><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }}>Restaurantes</button>{canAccessPlusClub && <a className="text-left text-[#16856f]" href="/piki-club">PIKI Club · Ruleta y rachas</a>}</div></div>}
+        {menuOpen && <nav id="home-navigation-menu" aria-label="Menú PIKI" className="border-t border-[#eee3d7] bg-white px-5 py-4 xl:hidden"><div className="flex flex-col gap-3 text-sm font-bold"><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("home-lookup")?.scrollIntoView({ behavior: "smooth" }); }}>Buscar mi zona</button><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }}>Restaurantes</button><a href="/unete-como-restaurante">Únete como restaurante</a><a href="/repartidores">Repartidores</a>{canAccessPlusClub && <a className="text-left text-[#16856f]" href="/piki-club">PIKI Club · Ruleta y rachas</a>}</div></nav>}
         {user && <div className="mx-auto max-w-7xl border-t border-[#eee3d7] px-4 py-2 sm:px-6 lg:px-8"><CustomerAccountIdentity /></div>}
       </header>
       {freeDeliveryCampaignActive && <div className="mx-auto max-w-7xl px-4 pt-2 sm:px-6 lg:px-8" data-home-free-delivery-banner role="status" aria-live="polite">
@@ -1145,42 +1173,30 @@ export default function Home() {
           <button type="button" onClick={openAddressDialog} className="shrink-0 font-extrabold underline underline-offset-2">Comprobar dirección</button>
         </div>
       </div>}
-      <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6 lg:px-8">
+      <section data-home-hero id="home-lookup" className="mx-auto max-w-7xl scroll-mt-20 px-4 pb-3 pt-5 sm:px-6 lg:px-8">
+        <ExpansionSearch onResolution={selectExpansionResolution} onBrowse={() => requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }))} />
+      </section>
+      {!expansionWaitlist && <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6 lg:px-8">
         <button type="button" onClick={openAddressDialog} className="flex w-full items-center gap-3 rounded-2xl border border-[#e4c83d] bg-[#fff4be] px-4 py-3 text-left shadow-sm transition hover:bg-[#ffef9a]" aria-label="Abrir selector de dirección">
           <MapPin className="h-5 w-5 shrink-0 text-[#dc5c35]" />
           <span className="min-w-0 flex-1 truncate text-sm font-extrabold text-[#263229]">{address || "¿Dónde te entregamos?"}</span>
           <span className="shrink-0 text-xs font-extrabold text-[#6b5b18]">{address ? "Cambiar" : "Comprobar mi dirección"}</span>
         </button>
-        {!addressOpen && <CoverageNotice state={coverage} />}
-      </div>
-      <div className="mx-auto max-w-7xl px-4 pb-1 sm:px-6 lg:px-8" data-home-quick-search>
+        {!addressOpen && (!expansionSelection || expansionSelection.precision === "address") && <CoverageNotice state={coverage} />}
+      </div>}
+      {!expansionWaitlist && <div className="mx-auto max-w-7xl px-4 pb-1 sm:px-6 lg:px-8" data-home-quick-search>
         <label className="flex items-center gap-2 rounded-2xl border border-[#e9dfd5] bg-white px-4 py-2.5 shadow-sm"><Search className="h-4 w-4 shrink-0 text-[#859087]" /><input type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} aria-label="Buscar restaurantes o platos" placeholder="Busca restaurantes o tipo de comida" className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none" /></label>
         {categoryOptions.length > 1 && <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Categorías">
           <button type="button" onClick={() => setCategoryFilter("")} aria-pressed={!categoryFilter} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-extrabold ${!categoryFilter ? "border-[#171715] bg-[#171715] text-[#FFD72E]" : "border-[#e9dfd5] bg-white text-[#314037]"}`}>Todo</button>
           {categoryOptions.map((name) => <button key={name} type="button" onClick={() => setCategoryFilter(categoryFilter === name ? "" : name)} aria-pressed={categoryFilter === name} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-extrabold ${categoryFilter === name ? "border-[#171715] bg-[#171715] text-[#FFD72E]" : "border-[#e9dfd5] bg-white text-[#314037]"}`}>{name}</button>)}
         </div>}
         {isAuthenticated && reorderCandidates.length > 0 && <div className="mt-2 flex flex-wrap items-center gap-2" data-home-reorder><span className="text-xs font-extrabold text-[#69756a]">Volver a pedir:</span>{reorderCandidates.map((r) => <button key={r.id} type="button" onClick={() => { setScheduledFor(null); setSelectedRestaurant(r); }} className="rounded-full bg-[#FFD72E] px-3 py-1.5 text-xs font-extrabold text-[#171715]">{r.name}</button>)}</div>}
-      </div>
+      </div>}
       {isCheckoutReturn && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{returnPaymentMessage.title}</strong><p>{returnPaymentMessage.description}</p></div>}
       {requestedOrderId && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{!canReadTracking ? "No se puede verificar este pedido en este dispositivo" : trackingLookupFailed ? "Pedido no verificado" : "Comprobando pedido…"}</strong><p>{trackingLookupFailed ? "No hemos podido verificar este pedido con tu acceso. La referencia no confirma el pedido ni el pago. Contacta con PIKI antes de repetir la compra." : "Comprobaremos el pedido con el acceso guardado en este dispositivo o con su cuenta. Sin ese acceso, contacta con PIKI; una referencia o un retorno de pago no confirman nada."}</p><button type="button" onClick={() => setRequestedOrderId(null)} className="mt-2 font-bold underline">Cerrar comprobación</button></div>}
 
       <main>
-        <section data-home-hero className="hidden px-4 pb-1 pt-4 sm:block sm:px-6 lg:px-8 lg:pt-6">
-          <div className="mx-auto grid max-w-7xl overflow-hidden rounded-[22px] border border-[#e8bd49] bg-gradient-to-br from-[#ffdc3f] via-[#ffe77a] to-[#fff1b4] shadow-[0_24px_60px_rgba(99,70,13,.17)] sm:rounded-[30px] lg:grid-cols-[1.02fr_.98fr]">
-            <div className="p-4 pb-[18px] text-[#171715] sm:p-7 lg:px-9">
-              <div className="brand-spark inline-flex items-center gap-2 rounded-full bg-[#fff3c4] px-2.5 py-[5px] text-[11px] font-extrabold shadow-[0_3px_0_rgba(180,140,20,.25)] sm:px-3.5 sm:py-[7px] sm:text-xs"><Sparkles className="h-3.5 w-3.5 text-[#dc5c35]" /> PIKI: pide, recibe, disfruta.</div>
-              <h1 className="mt-2 font-display text-[26px] font-semibold leading-[.95] tracking-[-0.06em] sm:text-5xl lg:text-[56px]">Tus restaurantes favoritos de Xàtiva y La Costera en tu puerta en 30 min</h1>
-              <p className="mt-2 hidden max-w-[430px] text-sm leading-relaxed text-[#2c2b20] sm:mt-3 sm:block sm:text-[15px]">Explora los restaurantes y confirma tu dirección cuando quieras. Te diremos si la entrega está disponible antes de pagar.</p>
-              <div role="group" aria-label="Cómo pedir en PIKI" className="mt-3 hidden max-w-[460px] gap-1.5 rounded-[14px] bg-[#fff1b8] px-3 py-[9px] text-xs font-extrabold leading-tight sm:grid-cols-3 sm:gap-2.5 sm:py-2.5">
-                {["Explora los comercios", "Elige tus platos favoritos", "Confirma tu dirección antes de pagar"].map((step, index) => <div key={step} className="flex items-center gap-2.5"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#171715] text-xs text-[#FFD72E]">{index + 1}</span>{step}</div>)}
-              </div>
-            </div>
-            <div className="relative hidden min-h-[260px] overflow-hidden bg-[#16150f] sm:block lg:min-h-[300px]">
-              <img src="/piki-mascot.png" alt="La abeja PIKI montada en una scooter amarilla de reparto" width={1920} height={1920} className={`absolute inset-0 h-full w-full object-contain p-1.5 sm:p-3 lg:px-5`} />
-            </div>
-          </div>
-        </section>
-        {featuredItems.length > 0 && <section aria-labelledby="kazoku-xativa-platos-titulo" className="native-featured-dishes mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+        {!expansionSelection && featuredItems.length > 0 && <section aria-labelledby="kazoku-xativa-platos-titulo" className="native-featured-dishes mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
           <div className="mb-4 flex items-end justify-between gap-3">
             <div><p className="text-xs font-extrabold uppercase tracking-[.16em] text-[#dc5c35]">Kazoku Xàtiva</p><h2 id="kazoku-xativa-platos-titulo" className="mt-1 font-display text-2xl font-semibold tracking-[-.04em] text-[#171715] sm:text-3xl">Sushi, arroz y tempura</h2></div>
             <button type="button" onClick={() => { const restaurant = featuredItems[0]?.restaurant; if (restaurant) { setSelectedRestaurant(restaurant); setScheduledFor(null); } }} className="shrink-0 text-xs font-extrabold text-[#314b39] underline underline-offset-4">Ver carta</button>
@@ -1192,8 +1208,9 @@ export default function Home() {
             </article>)}
           </div>
         </section>}
-        <section id="restaurantes" className="mx-auto max-w-7xl px-4 pb-28 pt-2 sm:px-6 lg:px-8">
+        {!expansionWaitlist && <section id="restaurantes" className="mx-auto max-w-7xl scroll-mt-20 px-4 pb-28 pt-2 sm:px-6 lg:px-8">
           <SectionTitle eyebrow="Cerca de ti" title="Restaurantes para pedir" action="Ver restaurantes y pedir" />
+          {expansionSelection && <p className="mb-4 text-sm text-[#68746a]">Abiertos ahora en {expansionSelection.city}. La entrega se comprobará con tu dirección completa antes de pedir.</p>}
           {localityContextError && <p role="alert" className="mb-4 rounded-xl border border-[#ead3c9] bg-white p-3 text-sm">{localityContextError}</p>}
           {catalogError && <div role="alert" className="mb-4 rounded-2xl border border-[#e9dfd5] bg-white p-4 text-sm"><p>No hemos podido actualizar los restaurantes. Reintenta para ver qué está abierto ahora.</p><button type="button" onClick={() => void refetchCatalogue()} className="mt-2 font-bold underline">Reintentar</button></div>}
           {isLoading ? (
@@ -1203,11 +1220,12 @@ export default function Home() {
           ) : (
             <div className="rounded-[1.6rem] border border-dashed border-[#d9d0c5] bg-[#fffcf8] px-6 py-16 text-center">
               <Search className="mx-auto h-8 w-8 text-[#a3afa2]" />
-              <h3 className="mt-4 text-lg font-extrabold">{announcements.length ? "Pronto habrá más sitios para pedir" : "Todavía no repartimos en esta zona"}</h3>
-              <p className="mt-1 text-sm text-[#68746a]">Prueba con otra dirección y te mostraremos los comercios disponibles cerca de ti.</p>
+              <h3 className="mt-4 text-lg font-extrabold">{expansionSelection ? "No hay restaurantes abiertos ahora" : "No hay restaurantes disponibles para esta búsqueda"}</h3>
+              <p className="mt-1 text-sm text-[#68746a]">{expansionSelection ? "Los horarios pueden cambiar. Actualiza los restaurantes o prueba otra dirección; esto no confirma una falta de cobertura." : "Prueba con otra dirección o ciudad para explorar los comercios disponibles."}</p>
+              <button type="button" onClick={() => void refetchCatalogue()} className="mt-4 font-bold underline">Actualizar restaurantes</button>
             </div>
           )}
-        </section>
+        </section>}
 
 
 
@@ -1640,7 +1658,7 @@ export default function Home() {
 
       <AccountHub />
 
-      <footer id="footer-piki" className="border-t border-[#e6ddd2] bg-[#f6efe6] px-4 py-10 sm:px-6 sm:py-14"><div className="mx-auto max-w-7xl"><div className="mb-6 flex items-center gap-3" data-home-footer-language><span className="text-sm font-bold text-[#58645a]">Idioma</span><LanguageSelector placement="top" /></div><div className="grid gap-9 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]"><div><a href="/" className="inline-flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-[12px] bg-[#FFD72E] text-sm font-black text-[#171715]">P</span><span className="font-display text-2xl font-bold tracking-[-.06em]">PIKI</span></a><p className="mt-3 max-w-xs text-sm leading-relaxed text-[#68756a]">Tu marketplace local para pedir a domicilio. Catálogo, disponibilidad y condiciones se muestran según cada zona.</p></div><nav aria-label="PIKI" className="space-y-3 text-sm"><h2 className="font-extrabold text-[#171715]">PIKI</h2><a className="block text-[#58645a] hover:text-[#171715]" href="/comida-a-domicilio-xativa">Cómo funciona PIKI</a><a className="block text-[#58645a] hover:text-[#171715]" href="/noticias">Noticias PIKI</a><a className="block text-[#58645a] hover:text-[#171715]" href="#restaurantes">Explorar comercios</a></nav><nav aria-label="Ayuda" className="space-y-3 text-sm"><h2 className="font-extrabold text-[#171715]">Ayuda</h2><a className="block text-[#58645a] hover:text-[#171715]" href="/comida-a-domicilio-xativa">Cómo pedir</a><a className="block text-[#58645a] hover:text-[#171715]" href="#" onClick={(event) => { event.preventDefault(); window.dispatchEvent(new CustomEvent("piki:open-customer-auth")); }}>Accede a tu cuenta</a></nav><nav aria-label="Trabajo y partners" className="space-y-3 text-sm"><h2 className="font-extrabold text-[#171715]">Trabajo</h2><a className="block text-[#58645a] hover:text-[#171715]" href="/partners">Hazte partner</a><a className="block text-[#58645a] hover:text-[#171715]" href="/riders">Trabaja como rider</a></nav></div><div className="mt-9 flex flex-col gap-3 border-t border-[#e3d9cd] pt-5 text-xs text-[#68756a] sm:flex-row sm:items-center sm:justify-between"><span>© {new Date().getFullYear()} PIKI</span><nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2 font-semibold"><a href="/legal/privacidad" className="hover:text-[#171715]">Privacidad</a><a href="/legal/terminos" className="hover:text-[#171715]">Términos y condiciones</a><a href="/legal/cookies" className="hover:text-[#171715]">Cookies</a></nav></div></div></footer>
+      <footer id="footer-piki" className="border-t border-[#e6ddd2] bg-[#f6efe6] px-4 py-10 sm:px-6 sm:py-14"><div className="mx-auto max-w-7xl"><div className="mb-6 flex items-center gap-3" data-home-footer-language><span className="text-sm font-bold text-[#58645a]">Idioma</span><LanguageSelector placement="top" /></div><div className="grid gap-9 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]"><div><a href="/" className="inline-flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-[12px] bg-[#FFD72E] text-sm font-black text-[#171715]">P</span><span className="font-display text-2xl font-bold tracking-[-.06em]">PIKI</span></a><p className="mt-3 max-w-xs text-sm leading-relaxed text-[#68756a]">Tu marketplace local para pedir a domicilio. Catálogo, disponibilidad y condiciones se muestran según cada zona.</p></div><nav aria-label="PIKI" className="space-y-3 text-sm"><h2 className="font-extrabold text-[#171715]">PIKI</h2><a className="block text-[#58645a] hover:text-[#171715]" href="/comida-a-domicilio-xativa">Cómo funciona PIKI</a><a className="block text-[#58645a] hover:text-[#171715]" href="/noticias">Noticias PIKI</a><a className="block text-[#58645a] hover:text-[#171715]" href="#restaurantes">Explorar comercios</a></nav><nav aria-label="Ayuda" className="space-y-3 text-sm"><h2 className="font-extrabold text-[#171715]">Ayuda</h2><a className="block text-[#58645a] hover:text-[#171715]" href="/comida-a-domicilio-xativa">Cómo pedir</a><a className="block text-[#58645a] hover:text-[#171715]" href="#" onClick={(event) => { event.preventDefault(); window.dispatchEvent(new CustomEvent("piki:open-customer-auth")); }}>Accede a tu cuenta</a></nav><nav aria-label="Trabajo y partners" className="space-y-3 text-sm"><h2 className="font-extrabold text-[#171715]">Colabora con PIKI</h2><a className="block text-[#58645a] hover:text-[#171715]" href="/unete-como-restaurante">Únete como restaurante</a><a className="block text-[#58645a] hover:text-[#171715]" href="/repartidores">Repartidores</a><a className="block text-[#58645a] hover:text-[#171715]" href="/partners">Acceso partners</a><a className="block text-[#58645a] hover:text-[#171715]" href="/riders">Acceso riders</a></nav></div><div className="mt-9 flex flex-col gap-3 border-t border-[#e3d9cd] pt-5 text-xs text-[#68756a] sm:flex-row sm:items-center sm:justify-between"><span>© {new Date().getFullYear()} PIKI</span><nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2 font-semibold"><a href="/legal/privacidad" className="hover:text-[#171715]">Privacidad</a><a href="/legal/terminos" className="hover:text-[#171715]">Términos y condiciones</a><a href="/legal/cookies" className="hover:text-[#171715]">Cookies</a></nav></div></div></footer>
     </div>
   );
 }

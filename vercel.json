@@ -218,6 +218,22 @@
       "destination": "/unete/index.html"
     },
     {
+      "source": "/unete-como-restaurante",
+      "destination": "/unete-como-restaurante/index.html"
+    },
+    {
+      "source": "/unete-como-restaurante/",
+      "destination": "/unete-como-restaurante/index.html"
+    },
+    {
+      "source": "/repartidores",
+      "destination": "/repartidores/index.html"
+    },
+    {
+      "source": "/repartidores/",
+      "destination": "/repartidores/index.html"
+    },
+    {
       "source": "/formacion-prl",
       "destination": "/index.html"
     },

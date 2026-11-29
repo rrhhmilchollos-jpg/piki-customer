@@ -23,6 +23,8 @@ const Partners = lazy(() => import("./pages/Partners"));
 const Riders = lazy(() => import("./pages/Riders"));
 const Admin = lazy(() => import("./pages/Admin"));
 const JoinPiki = lazy(() => import("./pages/JoinPiki"));
+const RestaurantRecruitmentLanding = lazy(() => import("./pages/RecruitmentLanding").then(module => ({ default: module.RestaurantRecruitmentLanding })));
+const RiderRecruitmentLanding = lazy(() => import("./pages/RecruitmentLanding").then(module => ({ default: module.RiderRecruitmentLanding })));
 const LocalSeoPage = lazy(() => import("./pages/LocalSeoPage").then((module) => ({ default: module.LocalSeoPage })));
 const LiveLocalSeoPage = lazy(() => import("./pages/LocalSeoPage").then((module) => ({ default: module.LiveLocalSeoPage })));
 const PrlCoursePage = lazy(() => import("./pages/PrlCoursePage"));
@@ -41,6 +43,8 @@ function Router() {
         <Route path="/riders" component={Riders} />
         <Route path="/admin" component={Admin} />
         <Route path="/unete" component={JoinPiki} />
+        <Route path="/unete-como-restaurante" component={RestaurantRecruitmentLanding} />
+        <Route path="/repartidores" component={RiderRecruitmentLanding} />
         <Route path="/piki-club" component={PikiClub} />
         <Route path="/piki-pass" component={PikiClub} />
         <Route path="/formacion-prl" component={PrlCoursePage} />
@@ -88,7 +92,7 @@ function CustomerRealtimeBridge() {
     if (!isAuthenticated) return;
     // /unete is a public recruitment/onboarding page. Order lifecycle toasts
     // from a previous cliente session must never cover its forms.
-    if (window.location.pathname === "/unete") return;
+    if (["/unete", "/unete-como-restaurante", "/repartidores"].includes(window.location.pathname)) return;
     const scope = session.scope();
     return connectCustomerRealtime((event) => {
       void queryClient.invalidateQueries();

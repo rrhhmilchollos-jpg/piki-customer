@@ -80,9 +80,9 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
     expect(source).toContain('window.addEventListener("piki:open-order", openOrder)');
     expect(source).toContain('<CustomerTrackingCard');
     expect(source).not.toContain('PikiPassBanner');
-    expect(source).toContain('Tus restaurantes favoritos de Xàtiva y La Costera en tu puerta en 30 min');
+    expect(source).toContain('<ExpansionSearch onResolution={selectExpansionResolution}');
     expect(source).toContain('data-home-hero');
-    expect(source).toContain('aria-label="Cómo pedir en PIKI"');
+    expect(readFileSync(new URL('../components/ExpansionSearch.tsx', import.meta.url), 'utf8')).toContain('aria-label="Buscar mi zona"');
     expect(source).not.toContain('launchPromotion');
     expect(source).not.toContain('PIKI5');
     expect(promotionsSource).toContain('code: "BIENVENIDA"');
@@ -99,7 +99,7 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
     expect(source).not.toContain('aria-label="Elegir dirección de entrega"');
     expect(source).not.toContain('InstallAppBanner');
     const homeAddressSurface = source.slice(source.indexOf('</header>'), source.indexOf('<main>'));
-    const hero = source.slice(source.indexOf('<section data-home-hero'), source.indexOf('<section aria-labelledby="kazoku-xativa-platos-titulo"'));
+    const hero = source.slice(source.indexOf('<section data-home-hero'), source.indexOf('</section>', source.indexOf('<section data-home-hero')));
     expect(homeAddressSurface).toContain('openAddressDialog');
     expect(hero).not.toContain('openAddressDialog');
     expect(hero).not.toContain('Buscar');

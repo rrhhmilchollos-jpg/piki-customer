@@ -12,6 +12,8 @@ const localPages: Record<string, { title: string; description: string }> = {
   "/trabajo-rider-xativa": { title: "Trabajo de rider en Xàtiva | PIKI Riders", description: "Solicita información para repartir con PIKI Riders en Xàtiva. El equipo revisa documentación, vehículo y disponibilidad." },
   "/cobertura": { title: "Cobertura de PIKI | Xàtiva y municipios cercanos", description: "Comprueba cómo confirmar la cobertura de comida a domicilio de PIKI en Xàtiva y municipios cercanos." },
   "/unete": { title: "Únete a PIKI | Riders y restaurantes en Xàtiva", description: "Página oficial para enviar solicitudes de rider o partner a PIKI en Xàtiva." },
+  "/unete-como-restaurante": { title: "Únete como restaurante a PIKI | Solicitudes en España", description: "Una alternativa a Glovo y Uber Eats: solicita información para tu restaurante. Comisiones acordadas contigo y flota PIKI en zonas operativas." },
+  "/repartidores": { title: "Repartidores PIKI | Envía tu solicitud desde España", description: "¿Quieres repartir con PIKI? Envía tu solicitud desde tu municipio. Incorporación revisada, condiciones claras y aperturas por fases." },
 };
 
 function pwaHtmlForPath(template: string, requestUrl: string) {
@@ -92,6 +94,8 @@ export function serveStatic(app: Express) {
     "/trabajo-rider-xativa",
     "/cobertura",
     "/unete",
+    "/unete-como-restaurante",
+    "/repartidores",
     "/noticias",
     "/riders",
     "/partners",

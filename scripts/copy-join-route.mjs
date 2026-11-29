@@ -106,3 +106,33 @@ console.log("Generated route-specific PRL HTML: /formacion-prl");
 
 // City/category/restaurant documents are served by the shared live SEO renderer.
 // Do not create even a transient Xàtiva landing file in this release step.
+
+// Independent national recruitment landings keep their SPA bundle and real forms.
+// Never redirect these paths to /unete or an operational application.
+const recruitmentLandings = [
+  {
+    path: "/unete-como-restaurante",
+    title: "Únete como restaurante a PIKI | Solicitudes en España",
+    description: "Una alternativa a Glovo y Uber Eats: solicita información para tu restaurante. Comisiones acordadas contigo y flota PIKI en zonas operativas.",
+    heading: "Tu cocina. Más cerca de tus clientes.",
+    intro: "Solicita información para tu restaurante o comercio desde cualquier municipio de España. Comisiones justas y transparentes acordadas contigo, liquidaciones claras y calendario de pagos acordado.",
+    detail: "Una alternativa a Glovo y Uber Eats. Flota PIKI en zonas operativas, aperturas por fases: enviar una solicitud no activa el reparto ni garantiza aceptación.",
+  },
+  {
+    path: "/repartidores",
+    title: "Repartidores PIKI | Envía tu solicitud desde España",
+    description: "¿Quieres repartir con PIKI? Envía tu solicitud desde tu municipio. Incorporación revisada, condiciones claras y aperturas por fases.",
+    heading: "Tu próxima ruta puede empezar con PIKI.",
+    intro: "Envía tu solicitud como repartidor desde España, indicando contacto, municipio, vehículo y disponibilidad. El equipo revisará la documentación y las necesidades reales de cada zona.",
+    detail: "Condiciones claras y calendario de pagos acordado. La operación se activa por fases: la solicitud no garantiza incorporación, ingresos, volumen de reparto ni fecha de apertura.",
+  },
+];
+for (const landing of recruitmentLandings) {
+  let html = metadata(source, { ...landing, imageAlt: "Mascota PIKI en su scooter de reparto", graph: [organization(), { "@type": "WebSite", "@id": `${origin}/#website`, url: `${origin}/`, name: "PIKI", inLanguage: "es-ES", publisher: { "@id": `${origin}/#organization` } }, webPage(`${origin}${landing.path}`, landing.title)] });
+  html = html.replace(/<link\s+rel="alternate"\s+hreflang="(?:es-ES|x-default)"[^>]*\/?\s*>/g, "");
+  html = putFallback(html, `<div class="seo-fallback"><header class="seo-nav"><a class="seo-brand" href="/">PIKI</a><nav class="seo-links" aria-label="Navegación principal"><a href="/">Pedir con PIKI</a><a href="/unete-como-restaurante">Restaurantes</a><a href="/repartidores">Repartidores</a></nav></header><main class="seo-content"><p>Solicitudes nacionales · Operación local</p><h1>${landing.heading}</h1><p class="seo-lead">${landing.intro}</p><p>${landing.detail}</p><p>Selecciona provincia y municipio del catálogo oficial INE en el formulario de esta página. La solicitud se envía al servicio de PIKI cuando cargas la aplicación; no hay alta automática.</p><a class="seo-cta" href="#solicitud">Enviar solicitud</a><p>Consulta el <a href="/legal/politica-privacidad#expansion-y-colaboracion">aviso de privacidad</a>.</p></main><footer class="seo-footer"><a href="/">Pedir con PIKI</a><a href="/unete-como-restaurante">Únete como restaurante</a><a href="/repartidores">Repartidores</a></footer></div>`);
+  const directory = new URL(`${landing.path.slice(1)}/`, outputRoot);
+  await mkdir(directory, { recursive: true });
+  await writeFile(new URL("index.html", directory), html, "utf8");
+  console.log(`Generated independent national recruitment HTML: ${landing.path}`);
+}

@@ -192,7 +192,7 @@ body:not(:has(.native-cart-dock, .native-bottom-navigation)) .piki-cookie-notice
   bottom: max(.5rem, env(safe-area-inset-bottom));
 }
 @media (max-width: 1023px) and (max-height: 500px) {
-  .piki-app [data-home-hero] { display: none; }
+  .piki-app #home-lookup { padding-top: .5rem; }
   .piki-app header > div:first-child { height: 48px; }
   .piki-app header + div { padding-block: 4px; }
   .piki-app header + div > button { padding-block: 6px; }

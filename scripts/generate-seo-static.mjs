@@ -16,18 +16,18 @@ const indexableRestaurants = [];
 const pages = [
   {
     path: "/",
-    title: "Restaurantes de Xàtiva y La Costera | PIKI Delivery",
-    description: "Mira los restaurantes de Xàtiva y La Costera sin registrarte. Escribe tu calle y te confirmamos al momento si llegamos a tu puerta.",
-    heading: "Tus restaurantes favoritos de Xàtiva y La Costera en tu puerta en 30 min",
-    eyebrow: "PIKI · Xàtiva y La Costera",
-    lead: "Explora restaurantes y cartas sin registrarte. Escribe tu calle, comprueba que llegamos a tu puerta y añade platos al carrito.",
+    title: "PIKI Delivery | Restaurantes cerca de ti y expansión en España",
+    description: "Introduce tu dirección o código postal para ver restaurantes cerca de ti. Si aún no llegamos a tu ciudad, apúntate a la lista de espera de PIKI en España.",
+    heading: "Introduce tu dirección para ver restaurantes cerca de ti",
+    eyebrow: "PIKI · Expansión en España",
+    lead: "Busca por dirección o código postal. En las zonas operativas podrás consultar restaurantes abiertos; donde aún no llegamos, podrás apuntarte a nuestra lista de espera.",
     sections: [
       ["Cómo funciona PIKI", "Explora restaurantes y cartas sin registrarte; escribe tu calle y comprueba al momento si llegamos a tu puerta."],
       ["Restaurantes locales", "Descubre Kazoku Xàtiva, Alibaba Kebab, Mr Rooster, Eleven Burgers, Kings Tacos y Kazoku Algemesí."],
-      ["Promoción de bienvenida", "BIENVENIDA ofrece 5 € de regalo y envío gratis en tu primer pedido desde 8 €, según las condiciones vigentes."],
+      ["Promoción de bienvenida", "Consulta la elegibilidad del código BIENVENIDA y revisa el descuento que aparezca en el resumen del pedido antes de confirmar."],
     ],
-    cta: ["Explorar restaurantes de PIKI", "/restaurantes-a-domicilio-xativa"],
-    faqs: [["¿Tengo que introducir la dirección para ver restaurantes?", "No. Puedes explorar restaurantes y cartas primero; la dirección confirmada se solicita antes de terminar el pedido."], ["¿Qué promoción puedo usar?", "BIENVENIDA ofrece 5 € de regalo y envío gratis en tu primer pedido desde 8 €, según las condiciones vigentes."], ["¿Cómo colaboro con PIKI?", "Restaurantes, comercios y personas interesadas en repartir pueden enviar una solicitud inicial desde /unete."]],
+    cta: ["Explorar localidades y restaurantes", "/zonas"],
+    faqs: [["¿Tengo que introducir la dirección para ver restaurantes?", "No. Puedes explorar restaurantes y cartas primero; la dirección confirmada se solicita antes de terminar el pedido."], ["¿Hay pizza para llevar o a domicilio?", "Consulta la página de pizza para llevar y a domicilio en Xàtiva y revisa las condiciones finales en el paso de pago."], ["¿Qué promoción puedo usar?", "Consulta la elegibilidad del código BIENVENIDA y revisa el descuento que aparezca en el resumen del pedido antes de confirmar."]],
   },
   {
     path: "/comida-a-domicilio-xativa",
@@ -226,6 +226,8 @@ const links = [
   ["Cobertura", "/cobertura"],
   ["Noticias PIKI", "/noticias"],
   ["Únete a PIKI", "/unete"],
+  ["Únete como restaurante", "/unete-como-restaurante"],
+  ["Repartidores", "/repartidores"],
 ];
 
 function jsonLd(page) {

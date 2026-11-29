@@ -26,7 +26,8 @@ describe("customer Home reference sections", () => {
     expect(footer).toContain('<LanguageSelector placement="top" />');
     expect(languageSource).toContain("max-w-[calc(100vw-6rem)]");
     expect(languageSource).toContain("max-h-[min(28rem,70dvh)] overflow-y-auto");
-    expect(homeSource).toContain('data-home-hero className="hidden');
+    expect(homeSource).toContain('data-home-hero id="home-lookup"');
+    expect(homeSource).toContain('<ExpansionSearch onResolution={selectExpansionResolution}');
     expect(homeSource).toContain('fetchPriority={index === 0 ? "high" : "auto"}');
     expect(homeSource).toContain("<CheckoutSoundControl");
   });
@@ -138,7 +139,8 @@ describe("customer Home reference sections", () => {
     expect(homeSource).not.toContain("¿Dónde te llevamos tu pedido?");
     expect(homeSource).not.toContain('aria-label="Elegir dirección de entrega"');
     // Cero fricción: la dirección se elige con un toque desde la cabecera de la Home.
-    const homeAddressSurface = homeSource.slice(homeSource.indexOf("</header>"), homeSource.indexOf('<section data-home-hero'));
+    const heroEnd = homeSource.indexOf("</section>", homeSource.indexOf('<section data-home-hero'));
+    const homeAddressSurface = homeSource.slice(heroEnd, homeSource.indexOf("<main>"));
     expect(homeAddressSurface).toContain("openAddressDialog");
     expect(homeSource).toContain("openAddressDialog();");
     expect(homeSource).not.toContain("PIKI5");
@@ -162,7 +164,9 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain("setBrowseMunicipality(resolved)");
     expect(homeSource).toContain("no guarda ni confirma una dirección de entrega");
     expect(homeSource).toContain('openAddressDialog(); return;');
-    expect(homeSource).toContain("Tus restaurantes favoritos de Xàtiva y La Costera en tu puerta en 30 min");
+    expect(homeSource).toContain("expansionMunicipality(result)");
+    expect(homeSource).toContain("isExpansionRestaurantOpen(r)");
+    expect(readFileSync(new URL("../components/ExpansionSearch.tsx", import.meta.url), "utf8")).toContain("Introduce tu dirección para ver restaurantes cerca de ti");
   });
 
   it("renders only published, photographed Kazoku Xàtiva dishes with a direct add action", () => {
