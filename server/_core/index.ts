@@ -12,6 +12,7 @@ import { registerStripeWebhook } from "../stripeWebhook";
 import { registerCustomerRealtime } from "../realtimeHttp";
 import { registerCsrfProtection } from "./csrfProtection";
 import { registerPikiApiProxy } from "./pikiApiProxy";
+import { registerSeoRoutes } from "./seoRoutes";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -36,6 +37,7 @@ async function startServer() {
     next();
   });
   const server = createServer(app);
+  registerSeoRoutes(app);
   // Stripe needs the unmodified raw body for Stripe-Signature verification.
   app.use("/api/stripe/webhook", express.raw({ type: "application/json" }));
   registerStripeWebhook(app);

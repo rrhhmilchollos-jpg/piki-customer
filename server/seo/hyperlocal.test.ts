@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { renderSeo } from "./hyperlocal";
+import { renderSeo as renderSeoAtTime } from "./hyperlocal";
+import { getCitySeoMetadata, getWelcomeSeoEditorial, WELCOME_SEO_VERIFIED } from "../../shared/seoEditorial";
+
+const NOW = Date.parse("2026-11-29T12:00:00+01:00");
+const renderSeo = (params: Record<string, string | undefined>, fetcher?: typeof fetch) => renderSeoAtTime(params, fetcher, NOW);
 
 const base = { isActive: true, onboardingStatus: "approved", availabilityStatus: "available", listingType: "official_partner", fulfillmentMode: "partner_delivery", menu: [{ id: "dish", name: "Plato real", price: 10 }], isOpen: false, canOrder: false, withinHours: false };
 const pizza = { ...base, _id: "pizza-id", slug: "pizzeria-xativa", name: "Pizza & <script>alert(1)</script>", locality: "Xàtiva", category: "Pizza", cuisine: "Italiana", address: "Calle <Mayor> 1", menu: [{ id: "one", name: "</script><img src=x onerror=alert(1)>", price: 5 }, { id: "two", name: "Margarita", price: 6 }] };
@@ -15,6 +19,68 @@ function graphOf(html: string): any[] {
 }
 
 describe("SEO hiperlocal serverless", () => {
+  it("defaults to neutral metadata even inside the welcome window until independent QA", async () => {
+    expect(WELCOME_SEO_VERIFIED).toBe(false);
+    expect(getWelcomeSeoEditorial(NOW)).toBeNull();
+    const result = await renderSeo({ page: "city", slug: "canals", verified: "true", promo: "BIENVENIDA" }, fetchCatalog(rows));
+    expect(result.status).toBe(200);
+    expect(result.body).toContain("<title>Comida a domicilio en Canals | PIKI Delivery</title>");
+    expect(result.body).not.toMatch(/BIENVENIDA|5 €|Envío Gratis/);
+  });
+
+  it("retains the exact requested templates behind verification and the shared exclusive editorial window", async () => {
+    const welcome = getWelcomeSeoEditorial(NOW, true)!;
+    const metadata = getCitySeoMetadata("Canals", true, NOW, true);
+    expect(metadata.title).toBe("Comida a domicilio en Canals | 5 € de regalo y Envío Gratis - PIKI Delivery");
+    expect(metadata.description).toBe("Pide comida a domicilio en Canals de tus restaurantes favoritos: sushi, burgers, pizzas y más. Entrega rápida local y 5 € de descuento en tu primer pedido con el código BIENVENIDA.");
+    const verified = await renderSeoAtTime({ page: "city", slug: "canals" }, fetchCatalog(rows), NOW, true);
+    expect(verified.body).toContain(`<title>${metadata.title}</title>`);
+    for (const condition of ["subtotal mínimo de 8 €", "22/11/2026", "31/12/2026", "sin pedidos previos válidos", "no disponible como invitado", "mayor que 0 €", "automáticamente", "no está confirmado hasta"]) expect(verified.body).toContain(condition);
+    const faq = graphOf(verified.body).find(item => item["@type"] === "FAQPage");
+    expect(faq.mainEntity.at(-1).acceptedAnswer.text).toBe(welcome.conditions);
+    expect(verified.body).toContain(welcome.conditions);
+    expect(verified.headers["Vercel-CDN-Cache-Control"]).toBe("public, s-maxage=60, must-revalidate");
+    const soon = await renderSeoAtTime({ page: "city", slug: "canals" }, fetchCatalog(rows), welcome.endsAt - 30_000, true);
+    expect(soon.headers["Vercel-CDN-Cache-Control"]).toBe("public, s-maxage=30, must-revalidate");
+    const lastMillisecond = await renderSeoAtTime({ page: "city", slug: "canals" }, fetchCatalog(rows), welcome.endsAt - 1, true);
+    expect(lastMillisecond.headers["Vercel-CDN-Cache-Control"]).toBe("no-store");
+    for (const time of [Date.parse("2026-11-21T23:59:59+01:00"), welcome.endsAt, welcome.endsAt + 86400_000, Number.NaN]) {
+      const neutral = await renderSeoAtTime({ page: "city", slug: "canals" }, fetchCatalog(rows), time, true);
+      expect(neutral.body).toContain("<title>Comida a domicilio en Canals | PIKI Delivery</title>");
+      expect(neutral.body).not.toMatch(/BIENVENIDA|5 €|Envío Gratis/);
+    }
+  });
+
+  it("keeps fallback for empty menus or zero delivery fees even when verification is enabled", async () => {
+    for (const item of [{ ...burger, fee: 0 }, { ...burger, deliveryFeeCents: 0 }, { ...burger, menu: [] }]) {
+      const result = await renderSeoAtTime({ page: "city", slug: "canals" }, fetchCatalog([item]), NOW, true);
+      expect(result.body).not.toMatch(/BIENVENIDA|5 €|Envío Gratis/);
+    }
+  });
+
+  it("automatically expands accented new cities/categories and excludes unavailable/orderable-false/request-only products", async () => {
+    const newCity = { ...burger, _id: "new", slug: "tacos-algemesi", name: "Tacos Algemesí", locality: "Algemesí", category: "Tacos", menu: [{ id: "yes", name: "Taco real", price: 9 }, { id: "paused", name: "Pausado", price: 3, available: false }, { id: "no", name: "No vendible", price: 3, orderable: false }, { id: "request", name: "Consultar", price: 0, requestOnly: true }] };
+    const city = await renderSeo({ page: "city", slug: "algemesi" }, fetchCatalog([newCity]));
+    expect(city.body).toContain('rel="canonical" href="https://pikidelivery.com/comida-a-domicilio-algemesi"');
+    expect(city.body).toContain('href="/cocina/tacos/algemesi"');
+    const detail = await renderSeo({ page: "restaurant", slug: newCity.slug }, fetchCatalog([newCity]));
+    expect(detail.body).toContain("<title>Tacos Algemesí a domicilio en Algemesí | Pide online en PIKI</title>");
+    expect(detail.body).toContain("Taco real");
+    expect(detail.body).not.toMatch(/Pausado|No vendible|Consultar/);
+    for (const emptyMenu of [[], [{ id: "paused", name: "Pausado", price: 3, available: false }], [{ id: "no", name: "No vendible", price: 3, orderable: false }], [{ id: "request", name: "Consultar", price: 0, requestOnly: true }], [{ id: "no", name: "No vendible", orderable: false }], [{ id: "request", name: "Consultar", requestOnly: true }]]) {
+      const item = { ...newCity, menu: emptyMenu };
+      for (const params of [{ page: "city", slug: "algemesi" }, { page: "category", slug: "algemesi", segment: "cocina/tacos" }, { page: "restaurant", slug: newCity.slug }]) {
+        const result = await renderSeo(params, fetchCatalog([item]));
+        expect(result.status).toBe(200);
+        expect(result.headers["X-Robots-Tag"]).toContain("noindex");
+      }
+      const map = await renderSeo({ page: "sitemap" }, fetchCatalog([item]));
+      expect(map.body).not.toMatch(/algemesi|tacos-algemesi/);
+    }
+    const fakeRating = await renderSeo({ page: "restaurant", slug: newCity.slug }, fetchCatalog([{ ...newCity, rating: 4.9, reviews: 120, ratingSource: "google", reviewCount: 120 }]));
+    expect(fakeRating.body).not.toMatch(/aggregateRating|ratingValue|reviewCount|4\.9|120 opiniones/);
+  });
+
   it("escapes untrusted data in HTML and JSON-LD, with the historical restaurant canonical", async () => {
     const result = await renderSeo({ page: "restaurant", slug: pizza.slug }, fetchCatalog(rows));
     expect(result.status).toBe(200);
@@ -80,9 +146,17 @@ describe("SEO hiperlocal serverless", () => {
       expect(detail.body).toContain("No hay productos disponibles para mostrar");
       expect(detail.body).not.toContain("Producto pausado");
       expect(detail.body).not.toContain("<ul class=\"menu\">");
+      expect(detail.headers["X-Robots-Tag"]).toBe("noindex, follow");
+      expect(detail.body).toContain('<meta name="robots" content="noindex,follow">');
       const map = await renderSeo({ page: "sitemap" }, fetchCatalog([item]));
       expect(map.status).toBe(200);
-      expect(map.body).toContain("/restaurantes/burger-canals</loc>");
+      expect(map.body).not.toContain("/restaurantes/burger-canals</loc>");
+      expect(map.body).not.toContain("/comida-a-domicilio-canals</loc>");
+      expect(map.body).not.toContain("/hamburguesas/canals</loc>");
+      const city = await renderSeo({ page: "city", slug: "canals" }, fetchCatalog([item]));
+      expect(city.status).toBe(200);
+      expect(city.headers["X-Robots-Tag"]).toContain("noindex");
+      expect(city.body).not.toContain("BIENVENIDA");
     }
     const paused = { ...burger, menu: [{ id: "paused", name: "Agotado", price: 1, available: false }, { id: "active", name: "Disponible", price: 2 }] };
     const detail = await renderSeo({ page: "restaurant", slug: burger.slug }, fetchCatalog([paused]));
@@ -115,15 +189,12 @@ describe("SEO hiperlocal serverless", () => {
     }
   });
 
-  it("keeps all legacy sitemap entries even without any matching city or category", async () => {
+  it("only includes catalogue-backed cities/categories, preserving viable historical canonicals", async () => {
     for (const items of [[], [pizza], rows]) {
       const result = await renderSeo({ page: "sitemap" }, fetchCatalog(items));
       expect(result.status).toBe(200);
       expect(result.headers["Content-Type"]).toMatch(/application\/xml/);
-      for (const path of historic) {
-        const loc = `<loc>https://pikidelivery.com${path}</loc>`;
-        expect(result.body.split(loc)).toHaveLength(2);
-      }
+      for (const path of historic) expect(result.body.includes(`<loc>https://pikidelivery.com${path}</loc>`)).toBe(items.length > 0 && ["/comida-a-domicilio-xativa", "/pizza-a-domicilio-xativa"].includes(path));
       expect(result.body).toContain("/noticias/comprobar-cobertura-xativa</loc>");
       expect(result.body).toContain("/noticias/politica-editorial</loc>");
       expect(result.body).not.toContain("/comida-a-domicilio/xativa</loc>");
@@ -131,29 +202,30 @@ describe("SEO hiperlocal serverless", () => {
       expect(result.body).not.toContain("<lastmod>");
     }
     const map = await renderSeo({ page: "sitemap" }, fetchCatalog(rows));
-    expect(map.body).toContain("/comida-a-domicilio/canals</loc>");
+    expect(map.body).toContain("/comida-a-domicilio-canals</loc>");
     expect(map.body).toContain("/hamburguesas/canals</loc>");
     expect(map.body).toContain("/restaurantes/burger-canals</loc>");
     expect(map.body).not.toContain("/restaurante/burger-canals</loc>");
   });
 
   it("only redirects equivalent new routes towards existing historical canonicals", async () => {
-    const city = await renderSeo({ page: "city", slug: "xativa" }, fetchCatalog(rows));
-    expect(city.status).toBe(307);
+    const city = await renderSeo({ page: "oldCity", slug: "xativa" }, fetchCatalog(rows));
+    expect(city.status).toBe(308);
     expect(city.headers.Location).toBe("/comida-a-domicilio-xativa");
     expect(city.headers["Cache-Control"]).toBe("no-store");
     expect(city.headers["Vercel-CDN-Cache-Control"]).toBe("no-store");
     const category = await renderSeo({ page: "category", segment: "pizza-a-domicilio", slug: "xativa" }, fetchCatalog(rows));
-    expect(category.status).toBe(307);
+    expect(category.status).toBe(308);
     expect(category.headers.Location).toBe("/pizza-a-domicilio-xativa");
     const old = await renderSeo({ page: "oldRestaurant", slug: pizza.slug }, fetchCatalog(rows));
-    expect(old.status).toBe(307);
+    expect(old.status).toBe(308);
     expect(old.headers.Location).toBe("/restaurantes/pizzeria-xativa");
     const config = JSON.parse(readFileSync("vercel.json", "utf8"));
     const bySource = new Map(config.rewrites.map((r: { source: string; destination: string }) => [r.source, r.destination]));
-    expect(bySource.get("/comida-a-domicilio-xativa")).toBe("/comida-a-domicilio-xativa/index.html");
-    expect(bySource.get("/restaurantes-a-domicilio-xativa")).toBe("/restaurantes-a-domicilio-xativa/index.html");
-    for (const path of historic.slice(2)) expect(bySource.get(path)).toBeUndefined();
+    expect(bySource.get("/comida-a-domicilio-:slug")).toBe("/api/seo-route/ciudad/:slug");
+    expect(bySource.get("/comida-a-domicilio-xativa")).toBeUndefined();
+    expect(bySource.get("/restaurantes-a-domicilio-xativa")).toBe("/api/seo-route/comida-a-domicilio/xativa");
+    for (const path of historic.slice(2)) expect(bySource.get(path)).toMatch(/^\/api\/seo-route\/historico~/);
     expect(bySource.get("/restaurante/:slug")).toBe("/api/seo-route/restaurante/:slug");
     expect(bySource.get("/restaurantes/:slug")).toBe("/api/seo-route/restaurantes/:slug");
     expect(bySource.get("/api/v1/:path*")).toBe("https://api.pikidelivery.com/api/v1/:path*");

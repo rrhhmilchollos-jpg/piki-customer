@@ -2,6 +2,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import { readFileSync } from "node:fs";
 import handler from "../../api/seo-route/[kind]/[slug]";
+import express from "express";
+import { registerSeoRoutes } from "../_core/seoRoutes";
 
 const config = JSON.parse(readFileSync("vercel.json", "utf8"));
 const routes: { source: string; destination: string }[] = config.rewrites.filter(
@@ -10,6 +12,7 @@ const routes: { source: string; destination: string }[] = config.rewrites.filter
 const expectedRoutes: Record<string, string> = {
   "/sitemap.xml": "/api/seo-route/sitemap.xml/_",
   "/zonas": "/api/seo-route/zonas/_",
+  "/comida-a-domicilio-:slug": "/api/seo-route/ciudad/:slug",
   "/comida-a-domicilio/:slug": "/api/seo-route/comida-a-domicilio/:slug",
   "/pizza-a-domicilio/:slug": "/api/seo-route/pizza-a-domicilio/:slug",
   "/hamburguesas/:slug": "/api/seo-route/hamburguesas/:slug",
@@ -17,6 +20,12 @@ const expectedRoutes: Record<string, string> = {
   "/cocina/:category/:slug": "/api/seo-route/cocina~:category/:slug",
   "/restaurante/:slug": "/api/seo-route/restaurante/:slug",
   "/restaurantes/:slug": "/api/seo-route/restaurantes/:slug",
+  "/restaurantes-a-domicilio-xativa": "/api/seo-route/comida-a-domicilio/xativa",
+  "/pizza-a-domicilio-xativa": "/api/seo-route/historico~pizza-a-domicilio/xativa",
+  "/hamburguesas-a-domicilio-xativa": "/api/seo-route/historico~hamburguesas/xativa",
+  "/kebab-a-domicilio-xativa": "/api/seo-route/historico~kebab-a-domicilio/xativa",
+  "/sushi-a-domicilio-xativa": "/api/seo-route/historico~cocina~sushi/xativa",
+  "/comida-china-a-domicilio-xativa": "/api/seo-route/historico~cocina~comida-china/xativa",
 };
 const base = {
   isActive: true, onboardingStatus: "approved", availabilityStatus: "available",
@@ -30,6 +39,7 @@ const rows = [
   { ...base, _id: "burger", slug: "burger-canals", name: "Burger Canals", locality: "Canals", category: "Hamburguesas" },
   { ...base, _id: "kebab", slug: "kebab-canals", name: "Kebab Canals", locality: "Canals", category: "Kebab" },
   { ...base, _id: "tacos", slug: "tacos-canals", name: "Tacos Canals", locality: "Canals", category: "Tacos" },
+  { ...base, _id: "empty", slug: "empty-alberic", name: "Empty Alberic", locality: "Alberic", category: "Pizza", menu: [] },
 ];
 const nativeFetch = globalThis.fetch;
 const servers: Server[] = [];
@@ -39,10 +49,7 @@ const servers: Server[] = [];
 function rewrittenPath(path: string): string | undefined {
   for (const { source, destination } of routes) {
     const names: string[] = [];
-    const pattern = source.split("/").map(part => {
-      if (part.startsWith(":")) { names.push(part.slice(1)); return "([^/]+)"; }
-      return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    }).join("/");
+    const pattern = source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/:([a-zA-Z]\w*)/g, (_match, name: string) => { names.push(name); return "([^/]+)"; });
     const match = path.match(new RegExp(`^${pattern}/?$`));
     if (!match) continue;
     return names.reduce((result, name, i) => result.replace(`:${name}`, match[i + 1]), destination);
@@ -71,6 +78,19 @@ async function listen(rewritten: boolean): Promise<string> {
   return `http://127.0.0.1:${address.port}`;
 }
 
+async function listenRender(): Promise<string> {
+  const app = express();
+  registerSeoRoutes(app);
+  // A stale filesystem/SPA phase must never handle any SEO namespace.
+  app.use((_req, res) => { res.status(200).type("html").send("STALE_STATIC_XATIVA_OR_SPA"); });
+  const server = createServer(app);
+  await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+  servers.push(server);
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("No TCP listener");
+  return `http://127.0.0.1:${address.port}`;
+}
+
 let origins: string[];
 beforeAll(async () => {
   vi.stubGlobal("fetch", (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -79,7 +99,7 @@ beforeAll(async () => {
     }
     return nativeFetch(input, init);
   }) as typeof fetch);
-  origins = [await listen(false), await listen(true)];
+  origins = [await listen(false), await listen(true), await listenRender()];
 });
 afterAll(async () => {
   await Promise.all(servers.map(server => new Promise<void>(resolve => server.close(() => resolve()))));
@@ -136,10 +156,12 @@ describe("SEO route identity through rewrites and HTTP", () => {
 
   it("preserves city, all category kinds and cocina identities", async () => {
     const cases = [
-      ["/comida-a-domicilio/canals", "Comida a domicilio en Canals"],
+      ["/comida-a-domicilio-canals", "Comida a domicilio en Canals"],
+      ["/comida-a-domicilio-xativa", "Comida a domicilio en Xàtiva"],
       ["/pizza-a-domicilio/canals", "Pizza en Canals"],
       ["/hamburguesas/canals", "Hamburguesas en Canals"],
       ["/kebab-a-domicilio/canals", "Kebab en Canals"],
+      ["/kebab-a-domicilio-xativa", "Kebab en Xàtiva"],
       ["/cocina/tacos/canals", "Tacos en Canals"],
     ];
     for (const origin of origins) for (const [path, heading] of cases) {
@@ -155,10 +177,12 @@ describe("SEO route identity through rewrites and HTTP", () => {
     for (const origin of origins) for (const [path, location] of [
       ["/restaurante/alibaba-kebab-xativa", "/restaurantes/alibaba-kebab-xativa"],
       ["/comida-a-domicilio/xativa", "/comida-a-domicilio-xativa"],
+      ["/comida-a-domicilio/canals", "/comida-a-domicilio-canals"],
+      ["/restaurantes-a-domicilio-xativa", "/comida-a-domicilio-xativa"],
       ["/kebab-a-domicilio/xativa", "/kebab-a-domicilio-xativa"],
     ]) {
       const response = await nativeFetch(`${origin}${path}${hostile}`, { redirect: "manual", headers });
-      expect(response.status, path).toBe(307);
+      expect(response.status, path).toBe(308);
       expect(response.headers.get("location"), path).toBe(location);
     }
   });
@@ -187,11 +211,25 @@ describe("SEO route identity through rewrites and HTTP", () => {
     for (const origin of origins) for (const path of [
       "/api/seo-route/restaurantes/inexistente",
       "/restaurantes/inexistente",
+      "/comida-a-domicilio-inexistente",
       "/api/seo-route/desconocido/alibaba-kebab-xativa",
     ]) {
       const response = await nativeFetch(`${origin}${path}${hostile}`, { headers });
       expect(response.status, path).toBe(404);
       expect(await response.text()).not.toContain("Mr Rooster");
+    }
+  });
+
+  it("serves identical HTML/XML/noindex on Vercel original/rewrite and Render before static fallback", async () => {
+    for (const path of ["/sitemap.xml", "/zonas", "/comida-a-domicilio-xativa", "/comida-a-domicilio-canals", "/cocina/tacos/canals", "/kebab-a-domicilio-xativa", "/restaurantes/alibaba-kebab-xativa", "/comida-a-domicilio-alberic", "/restaurantes/empty-alberic", "/pizza-a-domicilio/alberic"]) {
+      const responses = await Promise.all(origins.map(origin => nativeFetch(`${origin}${path}${hostile}`, { headers })));
+      const bodies = await Promise.all(responses.map(response => response.text()));
+      expect(new Set(bodies).size, path).toBe(1);
+      expect(bodies[0], path).not.toContain("STALE_STATIC");
+      expect(bodies[0], path).not.toContain("BIENVENIDA");
+      for (const response of responses) expect(response.status, path).toBe(200);
+      if (path.includes("alberic")) for (const response of responses) expect(response.headers.get("x-robots-tag"), path).toContain("noindex");
+      if (path === "/sitemap.xml") expect(bodies[0]).not.toMatch(/empty-alberic|comida-a-domicilio-alberic|pizza-a-domicilio\/alberic/);
     }
   });
 });

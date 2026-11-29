@@ -207,6 +207,11 @@ const pages = [
   },
 ];
 
+// All catalogue-dependent landing pages are served at request time on both
+// hosts. Do not preserve an indexable snapshot when the menu is unpublished.
+const isDynamicCataloguePath = (value) => /^\/(?:comida-a-domicilio(?:-|\/|$)|restaurantes-a-domicilio-|pizza-a-domicilio(?:-|\/|$)|hamburguesas(?:-a-domicilio-|\/|$)|sushi-a-domicilio-|kebab-a-domicilio(?:-|\/|$)|comida-china-a-domicilio-|restaurantes?(?:\/|$)|cocina(?:\/|$)|zonas(?:\/|$))/.test(value);
+const staticPages = pages.filter(page => !isDynamicCataloguePath(page.path));
+
 const esc = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const xmlEsc = esc;
 const absolute = (value) => `${origin}${value === "/" ? "/" : value}`;
@@ -620,11 +625,15 @@ function isNewsEligible(post) {
 
 fs.mkdirSync(dist, { recursive: true });
 const appTemplate = fs.readFileSync(path.join(dist, "index.html"), "utf8");
-// Historical category/city landing files remain indexable and independent of
-// the catalogue. Remove only old generated restaurant files so the function
-// serves the live canonical /restaurantes/:slug pages instead of stale files.
-fs.rmSync(path.join(dist, "restaurantes"), { recursive: true, force: true });
-for (const page of pages) {
+// Filesystem precedence on Vercel must never shadow SSR/noindex. Clean both
+// source-public leftovers and built artifacts, including previously added cities.
+for (const directory of [publicDir, dist]) {
+  if (!fs.existsSync(directory)) continue;
+  for (const entry of fs.readdirSync(directory)) {
+    if (entry === "sitemap.xml" || isDynamicCataloguePath(`/${entry}`)) fs.rmSync(path.join(directory, entry), { recursive: true, force: true });
+  }
+}
+for (const page of staticPages) {
   // Home and onboarding retain their bundles because they contain ordering and application forms.
   if (page.path === "/" || page.path === "/unete") continue;
   writeStatic(path.join(page.path.slice(1), "index.html"), pageHtml(page));
@@ -651,7 +660,7 @@ const rss = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:dc
 const robots = `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /auth/\nDisallow: /checkout/\nDisallow: /admin\nDisallow: /fleet/\nDisallow: /rider/\nDisallow: /riders\nDisallow: /partners\n\nSitemap: ${origin}/sitemap.xml${eligibleNews.length ? `\nSitemap: ${origin}/news-sitemap.xml` : ""}\n`;
 const blogListing = blog.articles.map((post) => `- [${post.title}](${absolute(blogPath(post))}): ${post.description}`).join("\n");
 const restaurantListing = indexableRestaurants.length ? `\n## Restaurantes operativos con ficha pública\n\n${indexableRestaurants.map((restaurant) => `- [${restaurant.name}](${absolute(restaurant.path)}): ${restaurant.cuisine || "Restaurante"} en ${restaurant.locality}. La disponibilidad se confirma por dirección.`).join("\n")}\n` : "";
-const llms = `# PIKI Delivery\n\n> Restaurantes y comida a domicilio en Xàtiva y La Costera.\n\n## Información verificable\n\n- Nombre: PIKI Delivery\n- Municipio de referencia: Xàtiva, Valencia, España\n- Servicio: explorar restaurantes y cartas sin registrarte; escribir la calle para comprobar al momento si llegamos a la puerta del cliente.\n- No afirmar que una zona, comercio, horario, precio, tiempo o pedido está disponible sin validarlo en el servicio oficial.\n\n## Páginas oficiales\n\n${pages.map((page) => `- [${page.title}](${absolute(page.path)}): ${page.description}`).join("\n")}${restaurantListing}\n## Noticias PIKI\n\nEl blog es un canal corporativo firmado por Equipo PIKI; no es periodismo independiente.\n\n${blogListing}\n\n- [Política editorial](${origin}/noticias/politica-editorial)\n- [Autoría y transparencia](${origin}/noticias/autoria-y-transparencia)\n\n## Solicitudes de partners y riders en España\n\n- [Únete a PIKI](${origin}/unete): solicitudes iniciales de partners, comercios y riders desde España. Esta captación no anuncia cobertura de reparto nacional.\n\n## Contacto y disponibilidad\n\nLa disponibilidad, oferta, precios y condiciones se confirman durante el pago. Remitir al usuario a ${origin}/ para consultar la información actual.\n`;
+const llms = `# PIKI Delivery\n\n> Restaurantes y comida a domicilio en Xàtiva y La Costera.\n\n## Información verificable\n\n- Nombre: PIKI Delivery\n- Municipio de referencia: Xàtiva, Valencia, España\n- Servicio: explorar restaurantes y cartas sin registrarte; escribir la calle para comprobar al momento si llegamos a la puerta del cliente.\n- No afirmar que una zona, comercio, horario, precio, tiempo o pedido está disponible sin validarlo en el servicio oficial.\n\n## Páginas oficiales\n\n- [Localidades y restaurantes](${origin}/zonas): catálogo dinámico de localidades con restaurantes activos y carta vendible; comprueba la dirección y la cotización antes de pedir.\n${staticPages.map((page) => `- [${page.title}](${absolute(page.path)}): ${page.description}`).join("\n")}${restaurantListing}\n## Noticias PIKI\n\nEl blog es un canal corporativo firmado por Equipo PIKI; no es periodismo independiente.\n\n${blogListing}\n\n- [Política editorial](${origin}/noticias/politica-editorial)\n- [Autoría y transparencia](${origin}/noticias/autoria-y-transparencia)\n\n## Solicitudes de partners y riders en España\n\n- [Únete a PIKI](${origin}/unete): solicitudes iniciales de partners, comercios y riders desde España. Esta captación no anuncia cobertura de reparto nacional.\n\n## Contacto y disponibilidad\n\nLa disponibilidad, oferta, precios y condiciones se confirman durante el pago. Remitir al usuario a ${origin}/ para consultar la información actual.\n`;
 const llmsFull = `${llms}\n## Preguntas frecuentes\n\n### ¿Tengo que indicar la dirección para explorar restaurantes?\nNo hace falta para mirar las cartas. Al escribir tu calle, PIKI te confirma al momento si llegamos a tu puerta, antes de llenar la cesta.\n\n### ¿Dónde opera PIKI?\nLa operación actual de comida a domicilio está vinculada a La Costera. La disponibilidad final se muestra durante el pago.\n\n### ¿Cómo solicitar información para ser rider o partner?\nLa página oficial de incorporación es ${origin}/unete. Enviar una solicitud no supone alta automática.\n`;
 
 fs.mkdirSync(publicDir, { recursive: true });
@@ -669,4 +678,4 @@ for (const [file, content] of Object.entries(generatedDocuments)) {
 }
 writeStatic("noticias/rss.xml", rss);
 
-console.log(`Generated ${pages.length} static SEO pages, ${indexableRestaurants.length} restaurant detail pages, ${blog.articles.length} blog pages, and ${eligibleNews.length} eligible news-sitemap entries.`);
+console.log(`Generated ${staticPages.length} informational SEO pages and ${blog.articles.length} blog pages; catalogue landings and sitemap remain request-time only; ${eligibleNews.length} eligible news-sitemap entries.`);

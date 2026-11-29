@@ -1,5 +1,15 @@
 import { ArrowRight, Bike, MapPin, Store, Utensils } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
+import { useEffect } from "react";
+
+/** SPA navigation must use the same request-time document as a direct visit.
+ * The server document contains no SPA bundle, so this cannot create a reload loop.
+ */
+export function LiveLocalSeoPage() {
+  const [location] = useLocation();
+  useEffect(() => { window.location.replace(`${window.location.pathname}${window.location.search}${window.location.hash}`); }, [location]);
+  return <main className="grid min-h-screen place-items-center bg-[#fffdf5] p-6 text-center"><p>Consultando restaurantes y cartas actuales… <a href={location} className="underline">Abrir página</a></p></main>;
+}
 
 type PageKey = "food" | "pizza" | "pickup" | "restaurants" | "riders" | "partners" | "coverage" | "canals" | "alberic" | "algemesi";
 

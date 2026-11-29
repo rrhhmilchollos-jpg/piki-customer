@@ -28,6 +28,16 @@ try {
   fs.writeFileSync(path.join(fixture, "dist", "public", "comida-a-domicilio-xativa", "index.html"), "stale");
   fs.mkdirSync(path.join(fixture, "dist", "public", "restaurantes", "old"), { recursive: true });
   fs.writeFileSync(path.join(fixture, "dist", "public", "restaurantes", "old", "index.html"), "stale");
+  const historical = ["comida-a-domicilio-xativa", "restaurantes-a-domicilio-xativa", "pizza-a-domicilio-xativa", "hamburguesas-a-domicilio-xativa", "sushi-a-domicilio-xativa", "kebab-a-domicilio-xativa", "comida-china-a-domicilio-xativa"];
+  const dynamicPaths = [...historical, "comida-a-domicilio-canals", "comida-a-domicilio-algemesi", "comida-a-domicilio-ciudad-nueva", "zonas", "restaurantes", "restaurante", "pizza-a-domicilio", "hamburguesas", "kebab-a-domicilio", "cocina"];
+  for (const directory of ["dist/public", "client/public"]) {
+    fs.mkdirSync(path.join(fixture, directory), { recursive: true });
+    fs.writeFileSync(path.join(fixture, directory, "sitemap.xml"), "stale");
+    for (const route of dynamicPaths) {
+      fs.mkdirSync(path.join(fixture, directory, route), { recursive: true });
+      fs.writeFileSync(path.join(fixture, directory, route, "index.html"), "STALE_INDEXABLE_CATALOGUE");
+    }
+  }
 
   execFileSync(process.execPath, [path.join(projectRoot, "scripts", "generate-seo-static.mjs")], {
     cwd: fixture,
@@ -59,32 +69,7 @@ try {
   assert.match(article, /href="\/unete#partners"/);
   assert.match(article, /no crea un contrato ni activa pedidos o reparto/);
   assert.match(guide, /Cómo comprobar la cobertura de PIKI en Xàtiva/);
-  const historical = [
-    ["comida-a-domicilio-xativa", "Comida a domicilio en Xàtiva"],
-    ["restaurantes-a-domicilio-xativa", "Restaurantes a domicilio en Xàtiva"],
-    ["pizza-a-domicilio-xativa", "Pizza para llevar y a domicilio en Xàtiva"],
-    ["hamburguesas-a-domicilio-xativa", "Hamburguesas a domicilio en Xàtiva"],
-    ["sushi-a-domicilio-xativa", "Sushi a domicilio en Xàtiva"],
-    ["kebab-a-domicilio-xativa", "Kebab a domicilio en Xàtiva"],
-    ["comida-china-a-domicilio-xativa", "Comida china a domicilio en Xàtiva"],
-  ];
-  for (const [slug, heading] of historical) {
-    const html = read(`${slug}/index.html`);
-    assert.ok(html.includes(`<h1>${heading}</h1>`), `${slug} preserves its intent and useful content`);
-    assert.ok(html.includes(`<link rel="canonical" href="https://pikidelivery.com/${slug}">`));
-    assert.match(html, /<meta name="robots" content="index,follow/);
-    assert.doesNotMatch(html, /<meta name="robots" content="noindex/);
-    assert.doesNotMatch(html, /Ahora mismo no hay fichas individuales/);
-  }
-  for (const slug of ["pizza", "hamburguesas", "sushi", "kebab", "comida-china"]) {
-    const html = read(`${slug}-a-domicilio-xativa/index.html`);
-    assert.match(html, /Esta página no garantiza que haya comercios o productos disponibles/);
-    assert.match(html, /Consultar si hay/);
-  }
-  assert.match(read("restaurantes-a-domicilio-xativa/index.html"), /<a href="\/zonas">Explorar localidades y restaurantes<\/a>/);
-  for (const forbidden of ["sitemap.xml", "restaurantes"]) {
-    assert.equal(fs.existsSync(path.join(fixture, "dist", "public", forbidden)), false, `${forbidden} must not shadow serverless routes`);
-  }
+  for (const directory of ["dist/public", "client/public"]) for (const forbidden of ["sitemap.xml", ...dynamicPaths]) assert.equal(fs.existsSync(path.join(fixture, directory, forbidden)), false, `${directory}/${forbidden} must not shadow dynamic SSR/noindex`);
   assert.match(rss, /<title>Noticias PIKI<\/title>/);
   assert.match(rss, /Equipo PIKI/);
   assert.match(newsSitemap, /solicitudes-riders-partners-unete/);
@@ -92,7 +77,8 @@ try {
   assert.doesNotMatch(newsSitemap, /actualizacion-web-y-nativa/);
   assert.equal((newsSitemap.match(/<news:news>/g) || []).length, 1);
   assert.match(home, /Tus restaurantes favoritos de Xàtiva y La Costera en tu puerta en 30 min/);
-  assert.match(home, /Promoción BIENVENIDA/);
+  // Home copy belongs to its editorial source; this generator must not force
+  // an unverified welcome benefit back into the preserved application template.
   assert.match(home, /Kazoku Xàtiva/);
   assert.match(home, /comprueba que llegamos a tu puerta/);
   assert.doesNotMatch(home, /<form[^>]*seo-address|name="address"|¿Dónde te lo llevamos\?|Escribe tu dirección y te mostramos|Comprobamos la cobertura con tu dirección/i);
@@ -128,7 +114,7 @@ try {
   assertMeta(coverage, "property", "og:url", "https://pikidelivery.com/cobertura");
   assertMeta(coverage, "property", "og:image", "https://pikidelivery.com/piki-hero.webp");
   assertMeta(coverage, "name", "twitter:title", "Cobertura de PIKI Delivery en La Costera | Comprueba tu dirección");
-  for (const slug of [...historical.map(([slug]) => slug), "comida-para-recoger-xativa", "trabajo-rider-xativa", "hazte-partner-xativa", "cobertura"]) {
+  for (const slug of ["comida-para-recoger-xativa", "trabajo-rider-xativa", "hazte-partner-xativa", "cobertura"]) {
     const html = read(`${slug}/index.html`);
     const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
     const description = html.match(/<meta name="description" content="([^"]*)"\s*\/?>/)?.[1];
@@ -145,6 +131,10 @@ try {
     assert.deepEqual(socialTags(read(`${slug}/index.html`)), socialTags(home), `${slug} social metadata must remain unchanged`);
   }
   assert.match(read("robots.txt"), /Sitemap: https:\/\/pikidelivery\.com\/sitemap\.xml/);
+
+  // Expiry/verification cannot be frozen into catalogue pages by a release.
+  execFileSync(process.execPath, [path.join(projectRoot, "scripts", "generate-seo-static.mjs")], { cwd: fixture, env: { ...process.env, PIKI_SEO_ROOT: fixture, PIKI_SEO_NOW: "2027-01-01T00:00:00+01:00" }, stdio: "pipe" });
+  for (const forbidden of ["sitemap.xml", ...dynamicPaths]) assert.equal(fs.existsSync(path.join(fixture, "dist/public", forbidden)), false);
 
   console.log("SEO static generator checks passed.");
 } finally {

@@ -2,6 +2,7 @@ import { isPublishedCustomerPartner } from "../../shared/customerPartnerPublicat
 import blog from "../../shared/blog-posts.json" with { type: "json" };
 import { mapPublicCatalogueRestaurant } from "../publicCatalogAdapter.js";
 import type { MenuItem } from "../catalog.js";
+import { getCitySeoMetadata, getRestaurantSeoTitle, WELCOME_SEO_VERIFIED } from "../../shared/seoEditorial.js";
 
 const ORIGIN = "https://pikidelivery.com";
 const CATALOG = "https://api.pikidelivery.com/api/v1/catalog/restaurants";
@@ -13,10 +14,11 @@ const CATALOG_TIMEOUT_MS = 12_000;
 const PUBLIC_CDN_CACHE = "public, s-maxage=60, stale-if-error=60";
 const HIDDEN_SLUGS = new Set(["la-papa-king-mudk72i5", "nakama-sushi-xativa"]);
 const HIDDEN_NAMES = new Set(["la papa king", "nakama sushi xàtiva"]);
-const STATIC_PATHS = ["/", "/comida-a-domicilio-xativa", "/restaurantes-a-domicilio-xativa", "/pizza-a-domicilio-xativa", "/hamburguesas-a-domicilio-xativa", "/sushi-a-domicilio-xativa", "/kebab-a-domicilio-xativa", "/comida-china-a-domicilio-xativa", "/comida-para-recoger-xativa", "/trabajo-rider-xativa", "/hazte-partner-xativa", "/cobertura", "/unete", "/noticias", "/noticias/politica-editorial", "/noticias/autoria-y-transparencia"];
+// Informational pages do not imply an active city/category/restaurant catalogue.
+const STATIC_PATHS = ["/", "/trabajo-rider-xativa", "/hazte-partner-xativa", "/cobertura", "/unete", "/noticias", "/noticias/politica-editorial", "/noticias/autoria-y-transparencia"];
 const SAFE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 type RecordValue = Record<string, unknown>;
-type Restaurant = { slug: string; name: string; locality: string; localitySlug: string; localityCode: string; province: string; provinceCode: string; address: string; cuisine: string; category: string; menu: MenuItem[] };
+type Restaurant = { slug: string; name: string; locality: string; localitySlug: string; localityCode: string; province: string; provinceCode: string; address: string; cuisine: string; category: string; menu: MenuItem[]; welcomeDeliveryPossible: boolean };
 type Category = { segment: string; label: string; restaurants: Restaurant[] };
 type Locality = { slug: string; name: string; restaurants: Restaurant[]; categories: Category[] };
 type Catalogue = { restaurants: Restaurant[]; localities: Locality[] };
@@ -30,7 +32,7 @@ function json(value: unknown): string { return JSON.stringify(value).replace(/</
 function absolute(path: string): string { return ORIGIN + path; }
 // Preserve the pre-existing canonical restaurant namespace and Xàtiva landings.
 function restaurantPath(r: Restaurant): string { return `/restaurantes/${r.slug}`; }
-function cityPath(l: Locality): string { return l.slug === "xativa" ? "/comida-a-domicilio-xativa" : `/comida-a-domicilio/${l.slug}`; }
+function cityPath(l: Locality): string { return `/comida-a-domicilio-${l.slug}`; }
 const HISTORIC_CATEGORIES: Record<string, string> = {
   "pizza-a-domicilio": "/pizza-a-domicilio-xativa", "hamburguesas": "/hamburguesas-a-domicilio-xativa",
   "kebab-a-domicilio": "/kebab-a-domicilio-xativa", "cocina/sushi": "/sushi-a-domicilio-xativa",
@@ -71,11 +73,14 @@ export function parseCatalogue(payload: unknown): Catalogue {
     if (!SAFE_SLUG.test(slug) || !name || !localitySlug || !text(raw.id ?? raw._id, 80)) throw new Error("Identidad de catálogo incompleta");
     // A missing/non-list menu means no publishable products, not an absent
     // business. But malformed entries in an actual list signal partial failure.
-    if (Array.isArray(raw.menu) && raw.menu.some(item => !record(item) || (item.available !== false && (!text(item.id, 80) || !text(item.name) || typeof item.price !== "number" || !Number.isFinite(item.price) || item.price < 0)))) throw new Error("Producto de catálogo inválido");
+    if (Array.isArray(raw.menu) && raw.menu.some(item => !record(item) || (item.available !== false && item.orderable !== false && item.requestOnly !== true && (!text(item.id, 80) || !text(item.name) || typeof item.price !== "number" || !Number.isFinite(item.price) || item.price < 0)))) throw new Error("Producto de catálogo inválido");
     const customer = mapPublicCatalogueRestaurant(raw);
     if (!customer) throw new Error("Identidad de catálogo inválida");
-    const menu = customer.menu.filter(item => !item.requestOnly).slice(0, 100);
-    mapped.push({ slug, name, locality, localitySlug, localityCode: text(raw.localityCode, 5), province: text(raw.province), provinceCode: text(raw.provinceCode, 2), address: text(raw.address, 280), cuisine: text(raw.cuisine), category: text(raw.category), menu });
+    const menu = customer.menu.filter(item => !item.requestOnly && item.available !== false && item.orderable !== false).slice(0, 100);
+    // A zero public delivery tariff cannot support the combined welcome offer.
+    // An absent tariff is not a quote; the visible conditions require validation.
+    const welcomeDeliveryPossible = customer.fee === undefined || customer.fee > 0;
+    mapped.push({ slug, name, locality, localitySlug, localityCode: text(raw.localityCode, 5), province: text(raw.province), provinceCode: text(raw.provinceCode, 2), address: text(raw.address, 280), cuisine: text(raw.cuisine), category: text(raw.category), menu, welcomeDeliveryPossible });
   }
   // A repeated slug cannot safely identify one business; do not serve an
   // incomplete but apparently successful sitemap during catalogue corruption.
@@ -115,10 +120,10 @@ async function loadCatalogue(fetcher: typeof fetch): Promise<Catalogue> {
 }
 
 const css = `*{box-sizing:border-box}body{margin:0;background:#fffdf5;color:#171715;font:16px/1.6 system-ui,sans-serif}a{color:#184b38}a:focus-visible{outline:3px solid #cf572f;outline-offset:4px}.wrap{max-width:1080px;margin:auto;padding:0 22px}header{border-bottom:1px solid #e9e1d3}nav{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:18px 0}.brand{font-size:28px;font-weight:900;letter-spacing:-.06em;text-decoration:none;color:#171715}.brand span{color:#dc5c35}.navlinks{display:flex;gap:16px;flex-wrap:wrap;font-weight:700;font-size:14px}.hero{padding:52px 0 28px}.badge{display:inline-block;border-radius:999px;background:#fff0a8;padding:6px 12px;font-size:12px;font-weight:800}.hero h1{font-size:clamp(38px,6vw,66px);line-height:1;letter-spacing:-.06em;margin:20px 0}.lead{color:#526057;max-width:750px;font-size:19px}.cta{display:inline-block;margin:15px 0 0;padding:13px 20px;background:#171715;color:#ffd72e;border-radius:999px;text-decoration:none;font-weight:800}.panel{padding:28px;border-radius:24px;background:#f7f1e7;margin:24px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px}.card{padding:20px;border-radius:18px;background:#fff}.card h3{margin:4px 0}.muted{color:#536057}footer{margin-top:50px;padding:24px 0;border-top:1px solid #e9e1d3}.breadcrumbs{font-size:14px;color:#536057}.menu{columns:2;padding-left:24px}@media(max-width:600px){.hero{padding-top:35px}.panel{padding:20px}.menu{columns:1}}`;
-function shell(path: string, title: string, description: string, body: string, graph: unknown[]): string {
+function shell(path: string, title: string, description: string, body: string, graph: unknown[], indexable = true): string {
   const url = absolute(path);
   const schema = { "@context": "https://schema.org", "@graph": [{ "@type": "WebPage", "@id": `${url}#webpage`, url, name: title, description, inLanguage: "es-ES" }, ...graph] };
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><title>${escape(title)}</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${escape(url)}"><meta property="og:type" content="website"><meta property="og:site_name" content="PIKI Delivery"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${escape(url)}"><meta property="og:image" content="${ORIGIN}/piki-hero.webp"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${ORIGIN}/piki-hero.webp"><script type="application/ld+json">${json(schema)}</script><style>${css}</style></head><body><header><nav class="wrap" aria-label="Navegación principal"><a class="brand" href="/">PIKI<span>.</span></a><div class="navlinks"><a href="/">Pedir</a><a href="/zonas">Localidades y restaurantes</a><a href="/cobertura">Cobertura</a><a href="/noticias">Noticias</a></div></nav></header><main class="wrap">${body}</main><footer class="wrap">PIKI Delivery · <a href="/">Ir a la aplicación</a> · <a href="/unete">Únete a PIKI</a></footer></body></html>`;
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="${indexable ? "index,follow" : "noindex,follow"}"><title>${escape(title)}</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${escape(url)}"><meta property="og:type" content="website"><meta property="og:site_name" content="PIKI Delivery"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${escape(url)}"><meta property="og:image" content="${ORIGIN}/piki-hero.webp"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}"><meta name="twitter:image" content="${ORIGIN}/piki-hero.webp"><script type="application/ld+json">${json(schema)}</script><style>${css}</style></head><body><header><nav class="wrap" aria-label="Navegación principal"><a class="brand" href="/">PIKI<span>.</span></a><div class="navlinks"><a href="/">Pedir</a><a href="/zonas">Localidades y restaurantes</a><a href="/cobertura">Cobertura</a><a href="/noticias">Noticias</a></div></nav></header><main class="wrap">${body}</main><footer class="wrap">PIKI Delivery · <a href="/">Ir a la aplicación</a> · <a href="/unete">Únete a PIKI</a></footer></body></html>`;
 }
 function breadcrumb(items: [string, string][]): unknown { return { "@type": "BreadcrumbList", itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: absolute(path) })) }; }
 function faqMarkup(faqs: [string, string][]): { html: string; schema: unknown } {
@@ -139,21 +144,27 @@ function localityFaq(l: Locality, category?: Category): [string, string][] {
 // The user must choose the locality and validate their complete address in PIKI.
 function purchaseLink(): string { return "/#restaurantes"; }
 function listing(restaurants: Restaurant[]): string { return `<div class="grid">${restaurants.map(r => `<article class="card"><h3><a href="${restaurantPath(r)}">${escape(r.name)}</a></h3>${r.cuisine || r.category ? `<p class="muted">${escape(r.cuisine || r.category)}</p>` : ""}${r.address ? `<p>${escape(r.address)}</p>` : ""}<a href="${restaurantPath(r)}">Ver ficha →</a></article>`).join("")}</div>`; }
-function cityHtml(l: Locality, category?: Category): string {
+function cityHtml(l: Locality, category?: Category, now = Date.now(), verified = WELCOME_SEO_VERIFIED): string {
   const path = category ? categoryPath(l, category) : cityPath(l);
   const heading = category ? `${category.label} en ${l.name}` : `Comida a domicilio en ${l.name}`;
-  const title = `${heading} | PIKI Delivery`;
-  const description = category ? `Consulta los comercios de ${category.label} publicados en ${l.name} y comprueba la disponibilidad para tu dirección en PIKI.` : `Explora los restaurantes publicados en ${l.name} y comprueba la disponibilidad para tu dirección en PIKI Delivery.`;
-  const restaurants = category?.restaurants || l.restaurants;
+  const restaurants = (category?.restaurants || l.restaurants).filter(r => r.menu.length > 0);
+  const metadata = getCitySeoMetadata(l.name, restaurants.some(r => r.welcomeDeliveryPossible), now, verified);
+  const title = category ? `${heading} | PIKI Delivery` : metadata.title;
+  const description = category ? `Consulta los comercios de ${category.label} publicados en ${l.name} y comprueba la disponibilidad para tu dirección en PIKI.` : metadata.description;
   const items: [string, string][] = [["PIKI", "/"], ["Localidades", "/zonas"], ...(category ? [[l.name, cityPath(l)] as [string, string]] : []), [heading, path]];
-  const categoryLinks = l.categories.length ? `<section class="panel"><h2>Explorar categorías en ${escape(l.name)}</h2><div class="navlinks">${l.categories.map(c => `<a href="${categoryPath(l, c)}">${escape(c.label)}</a>`).join("")}</div></section>` : "";
-  const faqs = faqMarkup(localityFaq(l, category));
-  const body = `<p class="breadcrumbs"><a href="/zonas">Localidades</a>${category ? ` / <a href="${cityPath(l)}">${escape(l.name)}</a>` : ""}</p><section class="hero"><span class="badge">PIKI Delivery · ${escape(l.name)}</span><h1>${escape(heading)}</h1><p class="lead">${escape(description)}</p><p>La presencia de un comercio en esta página no garantiza reparto ni apertura. El nombre de una localidad puede ser compartido por varios municipios: en PIKI selecciona tu municipio y comprueba la dirección completa, el horario y las condiciones antes de confirmar el pedido.</p><a class="cta" href="${purchaseLink()}">Ir a PIKI y elegir localidad</a></section><section class="panel"><h2>Restaurantes publicados con este nombre de localidad</h2>${listing(restaurants)}</section>${categoryLinks}${faqs.html}`;
+  const categories = l.categories.filter(c => c.restaurants.some(r => r.menu.length > 0));
+  const categoryLinks = categories.length ? `<section class="panel"><h2>Explorar categorías en ${escape(l.name)}</h2><div class="navlinks">${categories.map(c => `<a href="${categoryPath(l, c)}">${escape(c.label)}</a>`).join("")}</div></section>` : "";
+  const questions = localityFaq(l, category);
+  if (metadata.welcome) questions.push(["¿Cuáles son las condiciones de BIENVENIDA?", metadata.welcome.conditions]);
+  const faqs = faqMarkup(questions);
+  const promotion = metadata.welcome ? `<aside class="panel" aria-label="Condiciones de BIENVENIDA"><h2>5 € de regalo y envío gratis, si cumples las condiciones</h2><p>${escape(metadata.welcome.conditions)}</p></aside>` : "";
+  const listings = restaurants.length ? listing(restaurants) : `<p>No hay restaurantes con carta vendible en esta localidad o categoría en este momento. Comprueba las opciones actuales en PIKI.</p>`;
+  const body = `<p class="breadcrumbs"><a href="/zonas">Localidades</a>${category ? ` / <a href="${cityPath(l)}">${escape(l.name)}</a>` : ""}</p><section class="hero"><span class="badge">PIKI Delivery · ${escape(l.name)}</span><h1>${escape(heading)}</h1><p class="lead">${escape(description)}</p><p>La presencia de un comercio en esta página no garantiza reparto ni apertura. El nombre de una localidad puede ser compartido por varios municipios: en PIKI selecciona tu municipio y comprueba la dirección completa, el horario y las condiciones antes de confirmar el pedido.</p><a class="cta" href="${purchaseLink()}">Ir a PIKI y elegir localidad</a></section>${promotion}<section class="panel"><h2>Restaurantes publicados con carta vendible</h2>${listings}</section>${categoryLinks}${faqs.html}`;
   const list = { "@type": "ItemList", itemListElement: restaurants.map((r, i) => ({ "@type": "ListItem", position: i + 1, url: absolute(restaurantPath(r)) })) };
-  return shell(path, title, description, body, [breadcrumb(items), list, faqs.schema]);
+  return shell(path, title, description, body, [breadcrumb(items), ...(restaurants.length ? [list] : []), faqs.schema], restaurants.length > 0);
 }
 function detailHtml(r: Restaurant, l: Locality): string {
-  const path = restaurantPath(r); const title = `${r.name} en ${r.locality} | PIKI Delivery`;
+  const path = restaurantPath(r); const title = getRestaurantSeoTitle(r.name, r.locality);
   const description = `Consulta la ficha de ${r.name} en ${r.locality}. Comprueba la disponibilidad en PIKI para tu dirección.`;
   const publicMenu = r.menu.filter(item => !item.requestOnly && item.available !== false && item.orderable !== false && Number.isFinite(item.price) && item.price >= 0).slice(0, 100);
   const menu = publicMenu.length ? `<section class="panel"><h2>Carta publicada</h2><p>Productos informativos publicados por el comercio; confirma la carta y el precio vigentes en PIKI antes de pedir.</p><ul class="menu">${publicMenu.map(item => `<li><strong>${escape(item.name)}</strong>${item.description ? ` — ${escape(item.description)}` : ""}<span class="muted"> · ${new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(item.price)}</span></li>`).join("")}</ul></section>` : `<section class="panel"><h2>Carta</h2><p>No hay productos disponibles para mostrar en esta ficha en este momento. Consulta las opciones en PIKI.</p></section>`;
@@ -169,37 +180,56 @@ function detailHtml(r: Restaurant, l: Locality): string {
     restaurant.hasMenu = { "@type": "Menu", name: `Carta de ${r.name}`, hasMenuSection: [{ "@type": "MenuSection", name: "Productos publicados", hasMenuItem: publicMenu.map(item => ({ "@type": "MenuItem", name: item.name, ...(item.description ? { description: item.description } : {}), offers: { "@type": "Offer", price: item.price.toFixed(2), priceCurrency: "EUR" } })) }] };
   }
   graph.push(restaurant, faqs.schema);
-  return shell(path, title, description, body, graph);
+  return shell(path, title, description, body, graph, publicMenu.length > 0);
 }
 function directoryHtml(localities: Locality[]): string {
   const title = "Localidades y restaurantes | PIKI Delivery";
   const description = "Explora las localidades y restaurantes publicados en PIKI y comprueba la disponibilidad para tu dirección.";
   const body = `<section class="hero"><span class="badge">Explorar PIKI</span><h1>Localidades y restaurantes</h1><p class="lead">${escape(description)}</p><p>Elige tu localidad y escribe tu calle para comprobar si llegamos a tu puerta.</p><a class="cta" href="/">Ir a PIKI</a></section><section class="panel"><h2>Localidades con restaurantes en PIKI</h2>${localities.length ? `<ul>${localities.map(l => `<li><a href="${cityPath(l)}">${escape(l.name)}</a></li>`).join("")}</ul>` : "<p>Estamos sumando restaurantes. Vuelve pronto.</p>"}</section>`;
-  return shell("/zonas", title, description, body, [breadcrumb([["PIKI", "/"], ["Localidades", "/zonas"]])]);
+  return shell("/zonas", title, description, body, [breadcrumb([["PIKI", "/"], ["Localidades", "/zonas"]])], localities.length > 0);
 }
 function sitemap(catalogue: Catalogue): string {
-  const paths = [...STATIC_PATHS, ...blog.articles.map(post => `/noticias/${post.slug}`), "/zonas", ...catalogue.localities.flatMap(l => [cityPath(l), ...l.categories.map(c => categoryPath(l, c))]), ...catalogue.restaurants.map(restaurantPath)];
+  const restaurants = catalogue.restaurants.filter(r => r.menu.length > 0);
+  const localities = catalogue.localities.filter(l => l.restaurants.some(r => r.menu.length > 0));
+  const paths = [...STATIC_PATHS, ...blog.articles.map(post => `/noticias/${post.slug}`), ...(localities.length ? ["/zonas"] : []), ...localities.flatMap(l => [cityPath(l), ...l.categories.filter(c => c.restaurants.some(r => r.menu.length > 0)).map(c => categoryPath(l, c))]), ...restaurants.map(restaurantPath)];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Array.from(new Set(paths)).map(path => `  <url><loc>${escape(absolute(path))}</loc></url>`).join("\n")}\n</urlset>\n`;
 }
 function plain(status: number, title: string, extra = ""): SeoResult { return { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Vercel-CDN-Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", ...(status === 503 ? { "Retry-After": "60" } : {}) }, body: `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${escape(title)} | PIKI</title></head><body><main><h1>${escape(title)}</h1><p>${escape(extra)}</p><p><a href="/">Ir a PIKI</a> · <a href="/zonas">Explorar localidades</a></p></main></body></html>` }; }
-export async function renderSeo(params: Record<string, string | undefined>, fetcher: typeof fetch = fetch): Promise<SeoResult> {
+export async function renderSeo(params: Record<string, string | undefined>, fetcher: typeof fetch = fetch, now?: number, verified = WELCOME_SEO_VERIFIED): Promise<SeoResult> {
   const page = params.page || ""; const slug = params.slug || ""; const segment = params.segment || "";
-  if (!["directory", "city", "category", "restaurant", "sitemap", "oldRestaurant"].includes(page)) return plain(404, "Página no encontrada");
-  if (["city", "restaurant", "oldRestaurant"].includes(page) && (!SAFE_SLUG.test(slug) || slug.length > 160)) return plain(404, "Página no encontrada");
-  if (page === "category" && (!SAFE_SLUG.test(slug) || !/^(?:pizza-a-domicilio|hamburguesas|kebab-a-domicilio|cocina\/[a-z0-9]+(?:-[a-z0-9]+)*)$/.test(segment))) return plain(404, "Página no encontrada");
+  if (!["directory", "city", "oldCity", "category", "historicCategory", "restaurant", "sitemap", "oldRestaurant"].includes(page)) return plain(404, "Página no encontrada");
+  if (["city", "oldCity", "restaurant", "oldRestaurant"].includes(page) && (!SAFE_SLUG.test(slug) || slug.length > 160)) return plain(404, "Página no encontrada");
+  if (["category", "historicCategory"].includes(page) && (!SAFE_SLUG.test(slug) || slug.length > 160 || !/^(?:pizza-a-domicilio|hamburguesas|kebab-a-domicilio|cocina\/[a-z0-9]+(?:-[a-z0-9]+)*)$/.test(segment))) return plain(404, "Página no encontrada");
   let catalog: Catalogue;
   try { catalog = await loadCatalogue(fetcher); } catch { return plain(503, "Catálogo temporalmente no disponible", "Vuelve a intentarlo más tarde."); }
-  const ok = (body: string, type = "text/html; charset=utf-8"): SeoResult => ({ status: 200, headers: { "Content-Type": type, "Cache-Control": "public, max-age=0, must-revalidate", "Vercel-CDN-Cache-Control": PUBLIC_CDN_CACHE }, body });
-  const redirect = (path: string): SeoResult => ({ status: 307, headers: { Location: path, "Cache-Control": "no-store", "Vercel-CDN-Cache-Control": "no-store" }, body: "" });
+  // Resolve editorial time after the asynchronous catalogue load, not before it.
+  const timestamp = now ?? Date.now();
+  const ok = (body: string, type = "text/html; charset=utf-8", indexable = true, expiresAt?: number): SeoResult => {
+    const seconds = expiresAt === undefined ? 60 : Math.min(60, Math.max(0, Math.floor((expiresAt - timestamp) / 1000)));
+    const cacheable = indexable && seconds > 0;
+    return { status: 200, headers: { "Content-Type": type, "Cache-Control": cacheable ? "public, max-age=0, must-revalidate" : "no-store", "Vercel-CDN-Cache-Control": cacheable ? (expiresAt === undefined ? PUBLIC_CDN_CACHE : `public, s-maxage=${seconds}, must-revalidate`) : "no-store", ...(!indexable ? { "X-Robots-Tag": "noindex, follow" } : {}) }, body };
+  };
+  const redirect = (path: string): SeoResult => ({ status: 308, headers: { Location: path, "Cache-Control": "no-store", "Vercel-CDN-Cache-Control": "no-store" }, body: "" });
   if (page === "sitemap") return ok(sitemap(catalog), "application/xml; charset=utf-8");
-  if (page === "directory") return ok(directoryHtml(catalog.localities));
+  if (page === "directory") {
+    const localities = catalog.localities.filter(l => l.restaurants.some(r => r.menu.length > 0));
+    return ok(directoryHtml(localities), undefined, localities.length > 0);
+  }
   if (page === "restaurant" || page === "oldRestaurant") {
     const r = catalog.restaurants.find(item => item.slug === slug); if (!r) return plain(404, "Restaurante no encontrado");
     if (page === "oldRestaurant") return redirect(restaurantPath(r));
-    return ok(detailHtml(r, catalog.localities.find(l => l.slug === r.localitySlug)!));
+    return ok(detailHtml(r, catalog.localities.find(l => l.slug === r.localitySlug)!), undefined, r.menu.length > 0);
   }
   const city = catalog.localities.find(l => l.slug === slug); if (!city) return plain(404, "Localidad no encontrada");
-  if (page === "city") return cityPath(city) === `/comida-a-domicilio/${slug}` ? ok(cityHtml(city)) : redirect(cityPath(city));
+  if (page === "oldCity") return redirect(cityPath(city));
+  if (page === "city") {
+    const restaurants = city.restaurants.filter(r => r.menu.length > 0);
+    const metadata = getCitySeoMetadata(city.name, restaurants.some(r => r.welcomeDeliveryPossible), timestamp, verified);
+    return ok(cityHtml(city, undefined, timestamp, verified), undefined, restaurants.length > 0, metadata.welcome?.endsAt);
+  }
   const category = city.categories.find(c => c.segment === segment); if (!category) return plain(404, "Categoría no encontrada");
-  return categoryPath(city, category) === `/${segment}/${slug}` ? ok(cityHtml(city, category)) : redirect(categoryPath(city, category));
+  if (page !== "historicCategory" && categoryPath(city, category) !== `/${segment}/${slug}`) return redirect(categoryPath(city, category));
+  const restaurants = category.restaurants.filter(r => r.menu.length > 0);
+  const metadata = getCitySeoMetadata(city.name, restaurants.some(r => r.welcomeDeliveryPossible), timestamp, verified);
+  return ok(cityHtml(city, category, timestamp, verified), undefined, restaurants.length > 0, metadata.welcome?.endsAt);
 }

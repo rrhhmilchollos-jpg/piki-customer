@@ -24,6 +24,7 @@ const Riders = lazy(() => import("./pages/Riders"));
 const Admin = lazy(() => import("./pages/Admin"));
 const JoinPiki = lazy(() => import("./pages/JoinPiki"));
 const LocalSeoPage = lazy(() => import("./pages/LocalSeoPage").then((module) => ({ default: module.LocalSeoPage })));
+const LiveLocalSeoPage = lazy(() => import("./pages/LocalSeoPage").then((module) => ({ default: module.LiveLocalSeoPage })));
 const PrlCoursePage = lazy(() => import("./pages/PrlCoursePage"));
 const PikiClub = lazy(() => import("./pages/PikiClub"));
 const NoticiasIndex = lazy(() => import("./pages/Noticias").then((module) => ({ default: module.NoticiasIndex })));
@@ -43,19 +44,14 @@ function Router() {
         <Route path="/piki-club" component={PikiClub} />
         <Route path="/piki-pass" component={PikiClub} />
         <Route path="/formacion-prl" component={PrlCoursePage} />
-        <Route path="/comida-a-domicilio-xativa"><LocalSeoPage page="food" /></Route>
-        <Route path="/pizza-a-domicilio-xativa"><LocalSeoPage page="pizza" /></Route>
+        <Route path={/^\/(?:zonas(?:\/|$)|comida-a-domicilio(?:-|\/)|restaurantes-a-domicilio-xativa(?:\/|$)|restaurantes?(?:\/|$)|pizza-a-domicilio(?:-|\/)|hamburguesas(?:-a-domicilio-|\/)|sushi-a-domicilio-|kebab-a-domicilio(?:-|\/)|comida-china-a-domicilio-|cocina\/)/} component={LiveLocalSeoPage} />
         <Route path="/comida-para-recoger-xativa"><LocalSeoPage page="pickup" /></Route>
-        <Route path="/restaurantes-a-domicilio-xativa"><LocalSeoPage page="restaurants" /></Route>
         <Route path="/hazte-partner-xativa"><LocalSeoPage page="partners" /></Route>
         <Route path="/hazte-partner-ontinyent"><LocalSeoPage page="partners" /></Route>
         <Route path="/hazte-partner-gandia"><LocalSeoPage page="partners" /></Route>
         <Route path="/hazte-partner-onteniente"><LocalSeoPage page="partners" /></Route>
         <Route path="/trabajo-rider-xativa"><LocalSeoPage page="riders" /></Route>
         <Route path="/cobertura"><LocalSeoPage page="coverage" /></Route>
-        <Route path="/comida-a-domicilio-canals"><LocalSeoPage page="canals" /></Route>
-        <Route path="/comida-a-domicilio-alberic"><LocalSeoPage page="alberic" /></Route>
-        <Route path="/comida-a-domicilio-algemesi"><LocalSeoPage page="algemesi" /></Route>
         <Route path="/noticias" component={NoticiasIndex} />
         <Route path="/noticias/politica-editorial" component={PoliticaEditorial} />
         <Route path="/noticias/autoria-y-transparencia" component={AutoriaYTransparencia} />
