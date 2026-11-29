@@ -11,7 +11,8 @@ import { AddressPinMap } from "@/components/AddressPinMap";
 import { GoogleDeliveryAddressFlow } from "@/components/GoogleDeliveryAddressFlow";
 import { googleAddressEnabled } from "@/lib/googlePlacesLoader";
 import { ExpansionSearch } from "@/components/ExpansionSearch";
-import { expansionAddressCandidate, expansionMunicipality, isExpansionRestaurantOpen, type ExpansionResolution } from "@/lib/expansion";
+import { expansionAddressCandidate, expansionMunicipality, type ExpansionResolution } from "@/lib/expansion";
+import { canScheduleCustomerRestaurant, customerCatalogueUnavailableLabel, municipalCustomerCatalogue, visibleCustomerCatalogue } from "@/lib/customerCatalogueView";
 import { belongsToMunicipality, expansionLocality, loadOfficialMunicipalities, resolveMunicipality, restaurantMunicipality, structuredMunicipality, type LocationSuggestion, type Municipality } from "@/lib/municipalities";
 import { addressConfirmationMatches, addressHasStreetNumber, addressSearchQuery, addressWithGeography, canSearchDeliveryAddress, composeDeliveryAddress, composeDeliveryInstructions, confirmAddressSuggestion, confirmMapPoint, confirmReverseAddress, hasEmbeddedPostalCode, isValidAddressLocality, isValidDeliveryPoint, isSpecificUnnumberedStreet, isValidSpanishPostalCode, splitDeliveryInstructions, splitSavedDeliveryAddress, type AddressCandidate, type AddressConfirmation } from "@/lib/deliveryAddress";
 import { loadPartnerInformation, visibleAnnouncements } from "@/lib/customerAnnouncements";
@@ -49,10 +50,10 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { usePikiReleaseCheckoutReady } from "@/pikiReleaseAccess";
 import { customerAllowedPaymentMethods, customerCashWithoutCardAvailable, selectCustomerPaymentMethod } from "@/lib/customerPaymentMethods";
 import { orderReference } from "@shared/orderReference";
-import QRCode from "qrcode";
 import type { MenuItem, ModifierSelection, Restaurant } from "../../../server/catalog";
-import { getRestaurantUnavailableLabel, isRestaurantOrderable } from "@shared/catalogAvailability";
-import { catalogueBrowseFilter, catalogueFounderPriority, filterCatalogue } from "@shared/catalogGeography";
+// Home actions require affirmative canonical canOrder, not permissive legacy defaults.
+import { hasPublishedOrderAvailability as isRestaurantOrderable } from "@/lib/customerCardSignals";
+import { catalogueBrowseFilter, catalogueFounderPriority } from "@shared/catalogGeography";
 import { isCustomerVisibleRestaurant } from "@/lib/customerCatalogPolicy";
 import { Capacitor } from "@capacitor/core";
 import { nextOpeningSlots, publishedClosingSoon, publishedHoursLabel, publishedWeeklyHoursLabel } from "@/lib/publishedOpeningHours";
@@ -83,7 +84,6 @@ import {
   Menu,
   Minus,
   Navigation,
-  PackageCheck,
   Pizza,
   Pill,
   PawPrint,
@@ -113,7 +113,7 @@ const GPS_RETRY_COUNT = 3;
 const KAZOKU_FEATURED_ITEM_IDS = ["kazoku-102", "kazoku-111", "kazoku-11", "kazoku-104", "kazoku-109", "kazoku-110"] as const;
 
 function restaurantUnavailableMessage(restaurant: Restaurant) {
-  return getRestaurantUnavailableLabel(restaurant);
+  return customerCatalogueUnavailableLabel(restaurant);
 }
 
 function getFreshPrecisePosition(): Promise<GeolocationPosition> {
@@ -286,7 +286,7 @@ export default function Home() {
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
   const [scheduledFor, setScheduledFor] = useState<string | null>(null);
   const hasValidScheduledSlot = (restaurant: Restaurant | null | undefined) => Boolean(
-    restaurant && scheduledFor && nextOpeningSlots(restaurant).some(slot => slot.value === scheduledFor)
+    restaurant && canScheduleCustomerRestaurant(restaurant) && scheduledFor && nextOpeningSlots(restaurant).some(slot => slot.value === scheduledFor)
   );
   const [restaurantInfoOpen, setRestaurantInfoOpen] = useState(false);
   const [basket, setBasket] = useState<CustomerBasket>(emptyBasket);
@@ -419,16 +419,15 @@ export default function Home() {
   const currentInformation = visibleAnnouncements(publishedRestaurants || [], null, "", undefined, partnerInformation);
   const selectedAnnouncement = currentInformation.find(a => a.slug === selectedAnnouncementSlug);
   useEffect(() => {
-    if (!publishedRestaurants?.length) return;
     let active = true;
     // Legacy API rows lack municipality codes; lazy official data resolves
     // namesakes safely, without ever adding municipality-centre coordinates.
     void loadOfficialMunicipalities().then(items => { if (active) setOfficialMunicipalities(items); });
     return () => { active = false; };
-  }, [Boolean(publishedRestaurants?.length)]);
+  }, []);
 
   const announcements = localityContextError ? [] : visibleAnnouncements(publishedRestaurants || [], currentMunicipality, "", undefined, partnerInformation);
-  const restaurants = useMemo(() => catalogError || localityContextError ? [] : publishedRestaurants ? filterCatalogue(publishedRestaurants.filter(isCustomerVisibleRestaurant), catalogInput).filter(r => !("deliveryLocation" in catalogInput) && currentMunicipality ? belongsToMunicipality(r, currentMunicipality, officialMunicipalities) : true) : undefined, [publishedRestaurants, catalogInput, catalogError, currentMunicipality, officialMunicipalities, localityContextError]);
+  const restaurants = useMemo(() => catalogError || localityContextError ? [] : publishedRestaurants ? municipalCustomerCatalogue(publishedRestaurants, catalogInput, currentMunicipality, officialMunicipalities) : undefined, [publishedRestaurants, catalogInput, catalogError, currentMunicipality, officialMunicipalities, localityContextError]);
   const orderedRestaurants = useMemo(() => {
     if (!restaurants) return restaurants;
     return [...restaurants].sort((a, b) => {
@@ -449,15 +448,8 @@ export default function Home() {
   }, [orderedRestaurants]);
   const visibleRestaurants = useMemo(() => {
     if (!orderedRestaurants) return orderedRestaurants;
-    const term = searchTerm.trim().toLocaleLowerCase("es-ES");
-    const minutes = (r: Restaurant) => { const m = /\d+/.exec(publishedDeliveryEstimate(r) || ""); return m ? Number(m[0]) : 999; };
-    return orderedRestaurants
-      .filter((r) => (!categoryFilter || (r.category || r.cuisine || "").trim() === categoryFilter)
-        && (!expansionSelection || isExpansionRestaurantOpen(r))
-        && (!term || [r.name, r.category, r.cuisine].filter(Boolean).join(" ").toLocaleLowerCase("es-ES").includes(term)))
-      // Abiertos primero y, dentro de ellos, los de entrega más rápida.
-      .sort((a, b) => Number(isRestaurantOrderable(b)) - Number(isRestaurantOrderable(a)) || minutes(a) - minutes(b));
-  }, [orderedRestaurants, searchTerm, categoryFilter, expansionSelection]);
+    return visibleCustomerCatalogue(orderedRestaurants, searchTerm, categoryFilter);
+  }, [orderedRestaurants, searchTerm, categoryFilter]);
   const featuredItems = useMemo(() => {
     const restaurant = (publishedRestaurants || []).find((candidate) =>
       candidate.name.trim().toLocaleLowerCase("es-ES") === "kazoku xàtiva"
@@ -1210,7 +1202,7 @@ export default function Home() {
         </section>}
         {!expansionWaitlist && <section id="restaurantes" className="mx-auto max-w-7xl scroll-mt-20 px-4 pb-28 pt-2 sm:px-6 lg:px-8">
           <SectionTitle eyebrow="Cerca de ti" title="Restaurantes para pedir" action="Ver restaurantes y pedir" />
-          {expansionSelection && <p className="mb-4 text-sm text-[#68746a]">Abiertos ahora en {expansionSelection.city}. La entrega se comprobará con tu dirección completa antes de pedir.</p>}
+          {expansionSelection && <p className="mb-4 text-sm text-[#68746a]">Restaurantes de {expansionSelection.city}: los que admiten pedidos aparecen primero. También puedes consultar las cartas y los horarios de los cerrados. La entrega se comprobará con tu dirección completa antes de pedir.</p>}
           {localityContextError && <p role="alert" className="mb-4 rounded-xl border border-[#ead3c9] bg-white p-3 text-sm">{localityContextError}</p>}
           {catalogError && <div role="alert" className="mb-4 rounded-2xl border border-[#e9dfd5] bg-white p-4 text-sm"><p>No hemos podido actualizar los restaurantes. Reintenta para ver qué está abierto ahora.</p><button type="button" onClick={() => void refetchCatalogue()} className="mt-2 font-bold underline">Reintentar</button></div>}
           {isLoading ? (
@@ -1220,8 +1212,8 @@ export default function Home() {
           ) : (
             <div className="rounded-[1.6rem] border border-dashed border-[#d9d0c5] bg-[#fffcf8] px-6 py-16 text-center">
               <Search className="mx-auto h-8 w-8 text-[#a3afa2]" />
-              <h3 className="mt-4 text-lg font-extrabold">{expansionSelection ? "No hay restaurantes abiertos ahora" : "No hay restaurantes disponibles para esta búsqueda"}</h3>
-              <p className="mt-1 text-sm text-[#68746a]">{expansionSelection ? "Los horarios pueden cambiar. Actualiza los restaurantes o prueba otra dirección; esto no confirma una falta de cobertura." : "Prueba con otra dirección o ciudad para explorar los comercios disponibles."}</p>
+              <h3 className="mt-4 text-lg font-extrabold">No hay restaurantes publicados para esta búsqueda</h3>
+              <p className="mt-1 text-sm text-[#68746a]">Prueba otra categoría o ciudad, o actualiza los restaurantes. Una lista vacía no confirma una falta de cobertura de entrega.</p>
               <button type="button" onClick={() => void refetchCatalogue()} className="mt-4 font-bold underline">Actualizar restaurantes</button>
             </div>
           )}
@@ -1299,7 +1291,15 @@ export default function Home() {
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-7">
-              {!isRestaurantOrderable(selectedRestaurant) && <div className="mb-5 rounded-2xl border border-[#eadfce] bg-[#fff8d9] p-4"><p className="text-sm font-extrabold">Cerrado ahora · consulta la carta completa</p><p className="mt-1 text-sm text-[#68746a]">Elige una franja de apertura para programar tu pedido. No se enviará al dispatch antes de esa hora.</p><label className="mt-3 block text-sm font-bold">Programar pedido<select value={scheduledFor ?? ""} onChange={event => setScheduledFor(event.target.value || null)} className="mt-2 w-full rounded-xl border border-[#e5dbd0] bg-white px-3 py-3 text-sm font-bold"><option value="">Selecciona una franja</option>{nextOpeningSlots(selectedRestaurant).length ? nextOpeningSlots(selectedRestaurant).map(slot => <option key={slot.value} value={slot.value}>{slot.label}</option>) : <option value="" disabled>No hay franjas publicadas futuras</option>}</select></label>{!nextOpeningSlots(selectedRestaurant).length && <p className="mt-2 text-xs text-[#8a4b33]">El horario publicado no ofrece una franja futura reservable. No se inventan horas; el Partner debe actualizar su disponibilidad.</p>}</div>}
+              {!isRestaurantOrderable(selectedRestaurant) && <div role="status" className="mb-5 rounded-2xl border border-[#eadfce] bg-[#fff8d9] p-4">
+                <p className="text-sm font-extrabold">{restaurantUnavailableMessage(selectedRestaurant)} · consulta la carta completa</p>
+                <p className="mt-1 text-sm text-[#68746a]">{publishedHoursLabel(selectedRestaurant, new Date(now))}</p>
+                {canScheduleCustomerRestaurant(selectedRestaurant) ? <>
+                  <p className="mt-1 text-sm text-[#68746a]">No admite pedidos inmediatos. Puedes elegir una franja publicada para programar el pedido; la API comprobará su disponibilidad antes del pago.</p>
+                  <label className="mt-3 block text-sm font-bold">Programar pedido<select value={scheduledFor ?? ""} onChange={event => setScheduledFor(event.target.value || null)} className="mt-2 w-full rounded-xl border border-[#e5dbd0] bg-white px-3 py-3 text-sm font-bold"><option value="">Selecciona una franja</option>{nextOpeningSlots(selectedRestaurant).length ? nextOpeningSlots(selectedRestaurant).map(slot => <option key={slot.value} value={slot.value}>{slot.label}</option>) : <option value="" disabled>No hay franjas publicadas futuras</option>}</select></label>
+                  {!nextOpeningSlots(selectedRestaurant).length && <p className="mt-2 text-xs text-[#8a4b33]">No hay franjas publicadas futuras. No se inventan horas ni se habilitan pedidos cerrados.</p>}
+                </> : <p className="mt-1 text-sm text-[#68746a]">No admite pedidos hasta que el comercio confirme su disponibilidad.</p>}
+              </div>}
               <div className="flex items-start justify-between gap-4">
                 {selectedRestaurant.tagline && (
                   <p className="max-w-2xl text-sm leading-relaxed text-[#647166] sm:text-base">
@@ -1654,7 +1654,6 @@ export default function Home() {
           <button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); closeTracking(); }} className="w-full rounded-xl border border-[#ded5cb] bg-white py-3 text-sm font-extrabold text-[#314037]">Seguir explorando</button>
         </div>
       </CustomerTrackingCard>}
-      {tracking && <DeliveryCredentials orderId={tracking.id} status={liveTracking?.status} guestToken={trackingGuestToken} />}
 
       <AccountHub />
 
@@ -1669,14 +1668,4 @@ function OrderChat({ orderId, isAuthenticated, onClose }: { orderId: string; isA
   const send = trpc.order.sendMessage.useMutation({ onSuccess: () => setBody(""), onError: (error) => toast.error("Mensaje no enviado", { description: error.message }) });
   if (!isAuthenticated) return null;
   return <div className="fixed inset-0 z-[95] grid place-items-center bg-[#171715]/55 p-4 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label="Chat con el rider" className="flex max-h-[78vh] w-full max-w-md flex-col overflow-hidden rounded-[1.75rem] border border-[#dce7d8] bg-[#f5f4ed] shadow-2xl"><div className="flex items-center justify-between border-b border-[#dce7d8] bg-[#173f2d] p-4 text-white"><div className="flex items-center gap-2"><MessageCircle className="h-4 w-4 text-[#315b3f]" /><div><p className="text-sm font-extrabold">Chat con tu rider</p><p className="text-xs text-[#d7e9cf]">Mensajes privados mientras el pedido está en reparto.</p></div></div><button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full border border-[#dce6d8] bg-white" aria-label="Cerrar chat"><X className="h-4 w-4" /></button></div><div className="p-4"><div className="mt-3 max-h-64 space-y-2 overflow-y-auto rounded-2xl bg-[#e9eee6] p-3">{messagesError ? <p role="alert" className="text-xs text-[#a04b35]">No se pudo actualizar la conversación.</p> : isLoading ? <p className="text-xs text-[#718076]">Cargando conversación…</p> : messages.length ? messages.map((message) => <div key={message.id} className={`max-w-[85%] rounded-2xl px-3 py-2.5 text-sm shadow-sm ${message.senderRole === "customer" ? "ml-auto rounded-br-sm bg-[#d9fdd3]" : "mr-auto rounded-bl-sm bg-white"}`}><p>{message.body}</p><span className="mt-1 block text-[10px] text-[#718076]">{new Date(message.createdAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</span></div>) : <p className="text-xs text-[#718076]">Todavía no hay mensajes.</p>}</div><form className="mt-3 flex gap-2" onSubmit={(event) => { event.preventDefault(); if (body.trim()) send.mutate({ id: orderId, body: body.trim() }); }}><input value={body} onChange={(event) => setBody(event.target.value)} maxLength={500} placeholder="Escribe un mensaje al rider…" className="min-w-0 flex-1 rounded-xl border border-[#e2eadf] px-3 py-2 text-xs outline-none focus:border-[#315b3f]" disabled={send.isPending} /><button className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#171715] text-white disabled:opacity-50" disabled={!body.trim() || send.isPending} aria-label="Enviar mensaje"><MessageCircle className="h-4 w-4" /></button></form></div></section></div>;
-}
-
-function DeliveryCredentials({ orderId, status, guestToken }: { orderId: string; status?: string; guestToken?: string }) {
-  const { isAuthenticated } = useAuth();
-  const [qrDataUrl, setQrDataUrl] = useState("");
-  const canRead = isAuthenticated || validGuestToken(guestToken);
-  const { data } = trpc.order.deliveryCredentials.useQuery({ id: orderId, ...(guestToken ? { guestToken } : {}) }, { enabled: canRead && ["assigned", "picked_up", "delivering", "on_the_way"].includes(status || ""), refetchInterval: customerPollingInterval(5_000, { pauseWhenHidden: false }), refetchIntervalInBackground: true, retry: false });
-  useEffect(() => { if (data?.qrToken) QRCode.toDataURL(data.qrToken, { margin: 1, width: 180 }).then(setQrDataUrl).catch(() => setQrDataUrl("")); }, [data?.qrToken]);
-  if (!canRead || !data?.available || data.state === "confirmed") return null;
-  return <div className="fixed inset-0 z-[85] pointer-events-none flex items-end justify-center p-4"><div className="pointer-events-auto w-full max-w-md rounded-[1.4rem] border border-[#d8e3d4] bg-[#FFFDF5] p-4 shadow-2xl"><div className="flex items-start gap-3"><div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#FFF4BE] text-[#171715]"><PackageCheck className="h-5 w-5" /></div><div className="min-w-0 flex-1"><p className="text-sm font-extrabold">Código de entrega seguro</p><p className="mt-1 text-xs leading-relaxed text-[#68746a]">Muéstraselo al rider al recibir el pedido. La entrega solo se cierra con este PIN o QR. Basta con el PIN o el QR; no hace falta usar ambos.</p></div></div><div className="mt-4 grid grid-cols-[1fr_116px] gap-3"><div className="rounded-2xl bg-[#143b2b] p-4 text-white"><p className="text-xs font-bold text-[#cfe2cf]">PIN</p><p className="mt-2 font-mono text-4xl font-black tracking-[.18em]">{data.pin}</p></div><div className="grid place-items-center rounded-2xl bg-white p-2 ring-1 ring-[#e2eadf]">{qrDataUrl ? <img src={qrDataUrl} alt="QR de confirmación de entrega" className="h-24 w-24" /> : <span className="text-xs font-bold text-[#718076]">QR</span>}</div></div></div></div>;
 }

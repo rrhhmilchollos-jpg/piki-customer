@@ -13,7 +13,9 @@ describe("expansión nacional · rutas y seguridad de integración", () => {
     expect(selection).toContain("expansionAddressCandidate(result)"); expect(selection).toContain("openAddressDialog()"); expect(selection).toContain("adjustAddressPin(candidate)");
     const input = home.slice(home.indexOf("const catalogInput ="), home.indexOf("// Opening/closing"));
     expect(input).toContain('if (expansionSelection && expansionSelection.coverage !== "not_covered") return catalogueBrowseFilter("", expansionSelection.city, null)');
-    expect(home).toContain("(!expansionSelection || isExpansionRestaurantOpen(r))");
+    expect(home).not.toContain("(!expansionSelection || isExpansionRestaurantOpen(r))");
+    expect(home).toContain("visibleCustomerCatalogue(orderedRestaurants, searchTerm, categoryFilter)");
+    expect(home).toContain("hasPublishedOrderAvailability as isRestaurantOrderable");
     expect(home).toContain("!expansionSelection && featuredItems.length");
   });
   it("el catálogo sigue siendo público y los controles guest, revisión, cobertura y cotización permanecen", () => {

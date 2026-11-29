@@ -118,7 +118,7 @@ describe("customer Home reference sections", () => {
   });
 
   it("keeps the storefront and non-Pass banners while removing the selected browse panels and controls", () => {
-    expect(homeSource).toContain("filterCatalogue(publishedRestaurants.filter(isCustomerVisibleRestaurant)");
+    expect(homeSource).toContain("municipalCustomerCatalogue(publishedRestaurants, catalogInput, currentMunicipality, officialMunicipalities)");
     expect(homeSource).toContain("visibleRestaurants!.map((restaurant) => <RestaurantCard");
     expect(homeSource).not.toContain("PikiPassBanner");
     expect(homeSource).not.toContain("<WeatherBanner");
@@ -165,7 +165,9 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain("no guarda ni confirma una dirección de entrega");
     expect(homeSource).toContain('openAddressDialog(); return;');
     expect(homeSource).toContain("expansionMunicipality(result)");
-    expect(homeSource).toContain("isExpansionRestaurantOpen(r)");
+    expect(homeSource).toContain("visibleCustomerCatalogue(orderedRestaurants, searchTerm, categoryFilter)");
+    expect(homeSource).not.toContain("isExpansionRestaurantOpen(r)");
+    expect(homeSource).toContain("hasPublishedOrderAvailability as isRestaurantOrderable");
     expect(readFileSync(new URL("../components/ExpansionSearch.tsx", import.meta.url), "utf8")).toContain("Introduce tu dirección para ver restaurantes cerca de ti");
   });
 
