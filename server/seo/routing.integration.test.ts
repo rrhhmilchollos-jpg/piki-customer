@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import handler from "../../api/seo-route/[kind]/[slug]";
 import express from "express";
 import { registerSeoRoutes } from "../_core/seoRoutes";
+import { routeFromPath } from "./routing";
 
 const config = JSON.parse(readFileSync("vercel.json", "utf8"));
 const routes: { source: string; destination: string }[] = config.rewrites.filter(
@@ -12,7 +13,7 @@ const routes: { source: string; destination: string }[] = config.rewrites.filter
 const expectedRoutes: Record<string, string> = {
   "/sitemap.xml": "/api/seo-route/sitemap.xml/_",
   "/zonas": "/api/seo-route/zonas/_",
-  "/comida-a-domicilio-:slug": "/api/seo-route/ciudad/:slug",
+  "/:city(comida-a-domicilio-[a-z0-9-]+)": "/api/seo-route/ciudad-url/:city",
   "/comida-a-domicilio/:slug": "/api/seo-route/comida-a-domicilio/:slug",
   "/pizza-a-domicilio/:slug": "/api/seo-route/pizza-a-domicilio/:slug",
   "/hamburguesas/:slug": "/api/seo-route/hamburguesas/:slug",
@@ -49,7 +50,16 @@ const servers: Server[] = [];
 function rewrittenPath(path: string): string | undefined {
   for (const { source, destination } of routes) {
     const names: string[] = [];
-    const pattern = source.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/:([a-zA-Z]\w*)/g, (_match, name: string) => { names.push(name); return "([^/]+)"; });
+    const literal = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    let pattern = "";
+    let offset = 0;
+    for (const token of source.matchAll(/:([a-zA-Z]\w*)(?:\(([^)]+)\))?/g)) {
+      pattern += literal(source.slice(offset, token.index));
+      pattern += `(${token[2] || "[^/]+"})`;
+      names.push(token[1]);
+      offset = token.index! + token[0].length;
+    }
+    pattern += literal(source.slice(offset));
     const match = path.match(new RegExp(`^${pattern}/?$`));
     if (!match) continue;
     return names.reduce((result, name, i) => result.replace(`:${name}`, match[i + 1]), destination);
@@ -113,6 +123,16 @@ describe("SEO route identity through rewrites and HTTP", () => {
   it("places all SEO identity in internal pathnames, never query parameters", () => {
     expect(Object.fromEntries(routes.map(r => [r.source, r.destination]))).toEqual(expectedRoutes);
     for (const { destination } of routes) expect(destination).not.toContain("?");
+  });
+
+  it("rewrites a complete city segment and validates the internal city identity", () => {
+    const path = "/comida-a-domicilio-la-llosa-de-ranes";
+    const internal = "/api/seo-route/ciudad-url/comida-a-domicilio-la-llosa-de-ranes";
+    expect(rewrittenPath(path)).toBe(internal);
+    expect(routeFromPath(`${internal}${hostile}`)).toEqual({ page: "city", slug: "la-llosa-de-ranes" });
+    expect(routeFromPath("/api/seo-route/ciudad-url/xativa?slug=xativa")).toEqual({});
+    expect(routeFromPath("/api/seo-route/ciudad-url/comida-a-domicilio-?slug=xativa")).toEqual({});
+    expect(routeFromPath("/api/seo-route/ciudad-url/comida-a-domicilio-xativa%2Falgemesi")).toEqual({});
   });
 
   it("keeps sitemap XML and the directory despite page/slug/query/header collisions", async () => {

@@ -27,6 +27,10 @@ export function routeFromPath(url: string | undefined): Record<string, string | 
     if (slug === "_" && kind === "sitemap.xml") return { page: "sitemap" };
     if (slug === "_" && kind === "zonas") return { page: "directory" };
     if (!validSlug(slug)) return {};
+    if (kind === "ciudad-url") {
+      const city = slug.startsWith("comida-a-domicilio-") ? slug.slice(19) : "";
+      return validSlug(city) ? { page: "city", slug: city } : {};
+    }
     if (kind === "ciudad") return { page: "city", slug };
     if (kind === "comida-a-domicilio") return { page: "oldCity", slug };
     if (kind === "restaurante") return { page: "oldRestaurant", slug };

@@ -144,6 +144,9 @@ function localityFaq(l: Locality, category?: Category): [string, string][] {
 // The user must choose the locality and validate their complete address in PIKI.
 function purchaseLink(): string { return "/#restaurantes"; }
 function listing(restaurants: Restaurant[]): string { return `<div class="grid">${restaurants.map(r => `<article class="card"><h3><a href="${restaurantPath(r)}">${escape(r.name)}</a></h3>${r.cuisine || r.category ? `<p class="muted">${escape(r.cuisine || r.category)}</p>` : ""}${r.address ? `<p>${escape(r.address)}</p>` : ""}<a href="${restaurantPath(r)}">Ver ficha →</a></article>`).join("")}</div>`; }
+function restaurantEntity(r: Restaurant): RecordValue {
+  return { "@type": "Restaurant", name: r.name, url: absolute(restaurantPath(r)), address: { "@type": "PostalAddress", ...(r.address ? { streetAddress: r.address } : {}), addressLocality: r.locality }, ...(r.cuisine ? { servesCuisine: r.cuisine } : {}) };
+}
 function cityHtml(l: Locality, category?: Category, now = Date.now(), verified = WELCOME_SEO_VERIFIED): string {
   const path = category ? categoryPath(l, category) : cityPath(l);
   const heading = category ? `${category.label} en ${l.name}` : `Comida a domicilio en ${l.name}`;
@@ -160,7 +163,7 @@ function cityHtml(l: Locality, category?: Category, now = Date.now(), verified =
   const promotion = metadata.welcome ? `<aside class="panel" aria-label="Condiciones de BIENVENIDA"><h2>5 € de regalo y envío gratis, si cumples las condiciones</h2><p>${escape(metadata.welcome.conditions)}</p></aside>` : "";
   const listings = restaurants.length ? listing(restaurants) : `<p>No hay restaurantes con carta vendible en esta localidad o categoría en este momento. Comprueba las opciones actuales en PIKI.</p>`;
   const body = `<p class="breadcrumbs"><a href="/zonas">Localidades</a>${category ? ` / <a href="${cityPath(l)}">${escape(l.name)}</a>` : ""}</p><section class="hero"><span class="badge">PIKI Delivery · ${escape(l.name)}</span><h1>${escape(heading)}</h1><p class="lead">${escape(description)}</p><p>La presencia de un comercio en esta página no garantiza reparto ni apertura. El nombre de una localidad puede ser compartido por varios municipios: en PIKI selecciona tu municipio y comprueba la dirección completa, el horario y las condiciones antes de confirmar el pedido.</p><a class="cta" href="${purchaseLink()}">Ir a PIKI y elegir localidad</a></section>${promotion}<section class="panel"><h2>Restaurantes publicados con carta vendible</h2>${listings}</section>${categoryLinks}${faqs.html}`;
-  const list = { "@type": "ItemList", itemListElement: restaurants.map((r, i) => ({ "@type": "ListItem", position: i + 1, url: absolute(restaurantPath(r)) })) };
+  const list = { "@type": "ItemList", itemListElement: restaurants.map((r, i) => ({ "@type": "ListItem", position: i + 1, url: absolute(restaurantPath(r)), item: restaurantEntity(r) })) };
   return shell(path, title, description, body, [breadcrumb(items), ...(restaurants.length ? [list] : []), faqs.schema], restaurants.length > 0);
 }
 function detailHtml(r: Restaurant, l: Locality): string {
@@ -175,7 +178,7 @@ function detailHtml(r: Restaurant, l: Locality): string {
   ]);
   const body = `<p class="breadcrumbs"><a href="/zonas">Localidades</a> / <a href="${cityPath(l)}">${escape(l.name)}</a></p><section class="hero"><span class="badge">Restaurante · ${escape(r.locality)}</span><h1>${escape(r.name)}</h1><p class="lead">Consulta la información publicada y comprueba las opciones disponibles para tu dirección en PIKI.</p><p>En PIKI elige tu localidad y busca el restaurante; el nombre de una localidad puede ser compartido por varios municipios.</p><a class="cta" href="${purchaseLink()}">Ir a PIKI y buscar restaurante</a></section><section class="panel"><h2>Información del restaurante</h2><p><strong>Localidad:</strong> ${escape(r.locality)}</p>${r.address ? `<p><strong>Dirección:</strong> ${escape(r.address)}</p>` : ""}${r.cuisine ? `<p><strong>Cocina:</strong> ${escape(r.cuisine)}</p>` : ""}${r.category ? `<p><strong>Categoría:</strong> ${escape(r.category)}</p>` : ""}<p>La apertura, los productos y el reparto dependen del momento y de la dirección. Compruébalos en la aplicación.</p></section>${menu}${faqs.html}`;
   const graph: unknown[] = [breadcrumb([["PIKI", "/"], ["Localidades", "/zonas"], [l.name, cityPath(l)], [r.name, path]])];
-  const restaurant: RecordValue = { "@type": "Restaurant", name: r.name, url: absolute(path), ...(r.address ? { address: { "@type": "PostalAddress", streetAddress: r.address, addressLocality: r.locality } } : {}), ...(r.cuisine ? { servesCuisine: r.cuisine } : {}) };
+  const restaurant: RecordValue = restaurantEntity(r);
   if (publicMenu.length) {
     restaurant.hasMenu = { "@type": "Menu", name: `Carta de ${r.name}`, hasMenuSection: [{ "@type": "MenuSection", name: "Productos publicados", hasMenuItem: publicMenu.map(item => ({ "@type": "MenuItem", name: item.name, ...(item.description ? { description: item.description } : {}), offers: { "@type": "Offer", price: item.price.toFixed(2), priceCurrency: "EUR" } })) }] };
   }

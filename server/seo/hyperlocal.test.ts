@@ -177,6 +177,21 @@ describe("SEO hiperlocal serverless", () => {
     expect(category.body).not.toContain("Pizza &amp;");
   });
 
+  it("nests only visible catalogue restaurants in city ItemList entities", async () => {
+    const city = await renderSeo({ page: "city", slug: "canals" }, fetchCatalog(rows));
+    const list = graphOf(city.body).find((item: any) => item["@type"] === "ItemList");
+    expect(list.itemListElement).toHaveLength(1);
+    expect(list.itemListElement[0].item).toMatchObject({
+      "@type": "Restaurant",
+      name: "Burger Canals",
+      url: "https://pikidelivery.com/restaurantes/burger-canals",
+      address: { "@type": "PostalAddress", addressLocality: "Canals" },
+    });
+    expect(list.itemListElement[0].item).not.toHaveProperty("aggregateRating");
+    expect(list.itemListElement[0].item).not.toHaveProperty("reviews");
+    expect(city.body).not.toContain("Pizza &amp;");
+  });
+
   it("does not imply or trigger an unambiguous locality filter for namesakes without codes", async () => {
     const homonym = { ...burger, locality: "San Martín", category: "Tacos" };
     for (const params of [{ page: "city", slug: "san-martin" }, { page: "category", slug: "san-martin", segment: "cocina/tacos" }, { page: "restaurant", slug: burger.slug }]) {
@@ -222,7 +237,7 @@ describe("SEO hiperlocal serverless", () => {
     expect(old.headers.Location).toBe("/restaurantes/pizzeria-xativa");
     const config = JSON.parse(readFileSync("vercel.json", "utf8"));
     const bySource = new Map(config.rewrites.map((r: { source: string; destination: string }) => [r.source, r.destination]));
-    expect(bySource.get("/comida-a-domicilio-:slug")).toBe("/api/seo-route/ciudad/:slug");
+    expect(bySource.get("/:city(comida-a-domicilio-[a-z0-9-]+)")).toBe("/api/seo-route/ciudad-url/:city");
     expect(bySource.get("/comida-a-domicilio-xativa")).toBeUndefined();
     expect(bySource.get("/restaurantes-a-domicilio-xativa")).toBe("/api/seo-route/comida-a-domicilio/xativa");
     for (const path of historic.slice(2)) expect(bySource.get(path)).toMatch(/^\/api\/seo-route\/historico~/);
