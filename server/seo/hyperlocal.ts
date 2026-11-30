@@ -15,7 +15,7 @@ const PUBLIC_CDN_CACHE = "public, s-maxage=60, stale-if-error=60";
 const HIDDEN_SLUGS = new Set(["la-papa-king-mudk72i5", "nakama-sushi-xativa"]);
 const HIDDEN_NAMES = new Set(["la papa king", "nakama sushi xàtiva"]);
 // Informational pages do not imply an active city/category/restaurant catalogue.
-const STATIC_PATHS = ["/", "/trabajo-rider-xativa", "/hazte-partner-xativa", "/cobertura", "/unete", "/noticias", "/noticias/politica-editorial", "/noticias/autoria-y-transparencia"];
+const STATIC_PATHS = ["/", "/trabajo-rider-xativa", "/hazte-partner-xativa", "/cobertura", "/unete", "/noticias", "/noticias/politica-editorial", "/noticias/autoria-y-transparencia", "/legal/politica-privacidad", "/legal/terminos", "/legal/cookies", "/legal/eliminacion-cuenta"];
 const SAFE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 type RecordValue = Record<string, unknown>;
 type Restaurant = { slug: string; name: string; locality: string; localitySlug: string; localityCode: string; province: string; provinceCode: string; address: string; cuisine: string; category: string; menu: MenuItem[]; welcomeDeliveryPossible: boolean };

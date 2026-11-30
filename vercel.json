@@ -310,6 +310,30 @@
       "destination": "/noticias/:slug/index.html"
     },
     {
+      "source": "/legal/privacidad",
+      "destination": "/legal/politica-privacidad/index.html"
+    },
+    {
+      "source": "/legal/privacidad/",
+      "destination": "/legal/politica-privacidad/index.html"
+    },
+    {
+      "source": "/legal/terminos",
+      "destination": "/legal/terminos/index.html"
+    },
+    {
+      "source": "/legal/terminos/",
+      "destination": "/legal/terminos/index.html"
+    },
+    {
+      "source": "/legal/cookies",
+      "destination": "/legal/cookies/index.html"
+    },
+    {
+      "source": "/legal/cookies/",
+      "destination": "/legal/cookies/index.html"
+    },
+    {
       "source": "/privacidad",
       "destination": "/legal/politica-privacidad/index.html"
     },
