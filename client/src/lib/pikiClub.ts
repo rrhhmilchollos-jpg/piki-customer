@@ -19,7 +19,7 @@ export type WheelState = {
   creditsExpiresAt: string | null;
 };
 
-export type Coupon = { id: string; label: string; percent: number; maxDiscount: number; minSubtotal: number; expiresAt: string };
+export type Coupon = { id: string; label: string; percent: number; maxDiscount: number; minSubtotal: number; expiresAt: string; amount?: number; code?: string };
 export type ShareChallenge = { id: string; token: string; prizeLabel: string; rewardCents: number; invitesRequired: number; invitesDone: number; expiresAt: string; shareUrl: string };
 export type SpinResult = {
   success: boolean;

@@ -175,9 +175,15 @@ export default function PikiClub() {
                 <div key={coupon.id} className="flex items-center justify-between gap-3 rounded-2xl border border-[#d7ecdd] bg-white px-4 py-3">
                   <div>
                     <p className="text-sm font-black text-[#1d3b2b]">{coupon.label}</p>
-                    <p className="text-[11px] text-[#5c6b60]">Máximo {formatEuros(Math.round(coupon.maxDiscount * 100))} · desde {formatEuros(Math.round(coupon.minSubtotal * 100))} · caduca {remainingLabel(coupon.expiresAt, now)}</p>
+                    <p className="text-[11px] text-[#5c6b60]">
+                      {coupon.amount != null
+                        ? <>Ahorro {formatEuros(Math.round(coupon.amount * 100))} · desde {formatEuros(Math.round(coupon.minSubtotal * 100))}{coupon.code ? ` · código ${coupon.code}` : ""} · caduca {remainingLabel(coupon.expiresAt, now)}</>
+                        : <>Máximo {formatEuros(Math.round(coupon.maxDiscount * 100))} · desde {formatEuros(Math.round(coupon.minSubtotal * 100))} · caduca {remainingLabel(coupon.expiresAt, now)}</>}
+                    </p>
                   </div>
-                  <span className="rounded-full bg-[#16856f] px-2.5 py-1 text-[11px] font-black text-white">−{coupon.percent}%</span>
+                  <span className="rounded-full bg-[#16856f] px-2.5 py-1 text-[11px] font-black text-white">
+                    {coupon.amount != null ? formatEuros(Math.round(coupon.amount * 100)) : `−${coupon.percent}%`}
+                  </span>
                 </div>
               ))}
             </div>
