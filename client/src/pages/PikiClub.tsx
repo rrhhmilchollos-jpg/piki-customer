@@ -176,13 +176,13 @@ export default function PikiClub() {
                   <div>
                     <p className="text-sm font-black text-[#1d3b2b]">{coupon.label}</p>
                     <p className="text-[11px] text-[#5c6b60]">
-                      {coupon.amount != null
+                      {coupon.amount != null && coupon.amount > 0
                         ? <>Ahorro {formatEuros(Math.round(coupon.amount * 100))} · desde {formatEuros(Math.round(coupon.minSubtotal * 100))}{coupon.code ? ` · código ${coupon.code}` : ""} · caduca {remainingLabel(coupon.expiresAt, now)}</>
-                        : <>Máximo {formatEuros(Math.round(coupon.maxDiscount * 100))} · desde {formatEuros(Math.round(coupon.minSubtotal * 100))} · caduca {remainingLabel(coupon.expiresAt, now)}</>}
+                        : <>Máximo {formatEuros(Math.round(coupon.maxDiscount * 100))} · desde {formatEuros(Math.round(coupon.minSubtotal * 100))}{coupon.code ? ` · código ${coupon.code}` : ""} · caduca {remainingLabel(coupon.expiresAt, now)}</>}
                     </p>
                   </div>
                   <span className="rounded-full bg-[#16856f] px-2.5 py-1 text-[11px] font-black text-white">
-                    {coupon.amount != null ? formatEuros(Math.round(coupon.amount * 100)) : `−${coupon.percent}%`}
+                    {coupon.amount != null && coupon.amount > 0 ? formatEuros(Math.round(coupon.amount * 100)) : `−${coupon.percent}%`}
                   </span>
                 </div>
               ))}
