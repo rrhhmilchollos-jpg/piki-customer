@@ -30,7 +30,7 @@ export function getCitySeoMetadata(city: string, offerPossible = true, now = Dat
     welcome,
   } : {
     title: `Comida a domicilio en ${city} | PIKI Delivery`,
-    description: `Explora los restaurantes y cartas publicados en ${city}. Comprueba la cobertura, disponibilidad y precios para tu dirección en PIKI Delivery.`,
+    description: `PIKI Delivery ofrece reparto a domicilio en las zonas operativas de ${city}. Consulta comercios, productos, precios y condiciones, y comprueba tu dirección antes de confirmar.`,
     welcome: null,
   };
 }

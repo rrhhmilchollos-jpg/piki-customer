@@ -135,7 +135,7 @@ function faqMarkup(faqs: [string, string][]): { html: string; schema: unknown } 
 function localityFaq(l: Locality, category?: Category): [string, string][] {
   const subject = category ? `${category.label} en ${l.name}` : `comercios en ${l.name}`;
   return [
-    [`¿Puedo pedir ${subject}?`, "La presencia de comercios en esta página no garantiza cobertura ni disponibilidad. Comprueba tu dirección completa, el horario y las opciones en PIKI antes de confirmar."],
+    [`¿Puedo pedir ${subject}?`, "PIKI coordina el pedido entre el comercio y el rider en las zonas operativas. Comprueba tu dirección completa, el horario y las condiciones en PIKI antes de confirmar."],
     ["¿Cómo se confirma el reparto?", "La disponibilidad se comprueba en PIKI para la dirección completa y puede depender del comercio, el horario y la operación del momento."],
     ["¿Los precios y productos de esta página son definitivos?", "Consulta la carta y los precios actuales en PIKI. El restaurante puede actualizar sus productos y condiciones."],
   ];
@@ -153,7 +153,7 @@ function cityHtml(l: Locality, category?: Category, now = Date.now(), verified =
   const restaurants = (category?.restaurants || l.restaurants).filter(r => r.menu.length > 0);
   const metadata = getCitySeoMetadata(l.name, restaurants.some(r => r.welcomeDeliveryPossible), now, verified);
   const title = category ? `${heading} | PIKI Delivery` : metadata.title;
-  const description = category ? `Consulta los comercios de ${category.label} publicados en ${l.name} y comprueba la disponibilidad para tu dirección en PIKI.` : metadata.description;
+  const description = category ? `Consulta opciones de ${category.label} con PIKI en ${l.name} y comprueba la disponibilidad para tu dirección.` : metadata.description;
   const items: [string, string][] = [["PIKI", "/"], ["Localidades", "/zonas"], ...(category ? [[l.name, cityPath(l)] as [string, string]] : []), [heading, path]];
   const categories = l.categories.filter(c => c.restaurants.some(r => r.menu.length > 0));
   const categoryLinks = categories.length ? `<section class="panel"><h2>Explorar categorías en ${escape(l.name)}</h2><div class="navlinks">${categories.map(c => `<a href="${categoryPath(l, c)}">${escape(c.label)}</a>`).join("")}</div></section>` : "";
@@ -161,8 +161,8 @@ function cityHtml(l: Locality, category?: Category, now = Date.now(), verified =
   if (metadata.welcome) questions.push(["¿Cuáles son las condiciones de BIENVENIDA?", metadata.welcome.conditions]);
   const faqs = faqMarkup(questions);
   const promotion = metadata.welcome ? `<aside class="panel" aria-label="Condiciones de BIENVENIDA"><h2>5 € de regalo y envío gratis, si cumples las condiciones</h2><p>${escape(metadata.welcome.conditions)}</p></aside>` : "";
-  const listings = restaurants.length ? listing(restaurants) : `<p>No hay restaurantes con carta vendible en esta localidad o categoría en este momento. Comprueba las opciones actuales en PIKI.</p>`;
-  const body = `<p class="breadcrumbs"><a href="/zonas">Localidades</a>${category ? ` / <a href="${cityPath(l)}">${escape(l.name)}</a>` : ""}</p><section class="hero"><span class="badge">PIKI Delivery · ${escape(l.name)}</span><h1>${escape(heading)}</h1><p class="lead">${escape(description)}</p><p>La presencia de un comercio en esta página no garantiza reparto ni apertura. El nombre de una localidad puede ser compartido por varios municipios: en PIKI selecciona tu municipio y comprueba la dirección completa, el horario y las condiciones antes de confirmar el pedido.</p><a class="cta" href="${purchaseLink()}">Ir a PIKI y elegir localidad</a></section>${promotion}<section class="panel"><h2>Restaurantes publicados con carta vendible</h2>${listings}</section>${categoryLinks}${faqs.html}`;
+  const listings = restaurants.length ? listing(restaurants) : `<p>No hay opciones activas para esta localidad o categoría en este momento. Comprueba las opciones actuales y la cobertura de tu dirección en PIKI.</p>`;
+  const body = `<p class="breadcrumbs"><a href="/zonas">Localidades</a>${category ? ` / <a href="${cityPath(l)}">${escape(l.name)}</a>` : ""}</p><section class="hero"><span class="badge">PIKI Delivery · ${escape(l.name)}</span><h1>${escape(heading)}</h1><p class="lead">${escape(description)}</p><p>PIKI es una plataforma integral de reparto: coordina catálogo, pedido, pago, asignación de rider, recogida, entrega y seguimiento disponible. El nombre de una localidad puede ser compartido por varios municipios: selecciona tu municipio y valida la dirección completa. El horario, el comercio y la capacidad operativa determinan la disponibilidad final.</p><a class="cta" href="${purchaseLink()}">Ir a PIKI y elegir localidad</a></section>${promotion}<section class="panel"><h2>Comercios y comida disponibles con PIKI</h2>${listings}</section>${categoryLinks}${faqs.html}`;
   const list = { "@type": "ItemList", itemListElement: restaurants.map((r, i) => ({ "@type": "ListItem", position: i + 1, url: absolute(restaurantPath(r)), item: restaurantEntity(r) })) };
   return shell(path, title, description, body, [breadcrumb(items), ...(restaurants.length ? [list] : []), faqs.schema], restaurants.length > 0);
 }

@@ -76,19 +76,19 @@ try {
   assert.doesNotMatch(newsSitemap, /comprobar-cobertura-xativa/);
   assert.doesNotMatch(newsSitemap, /actualizacion-web-y-nativa/);
   assert.equal((newsSitemap.match(/<news:news>/g) || []).length, 1);
-  assert.match(home, /Introduce tu dirección para ver restaurantes cerca de ti/);
+  assert.match(home, /Reparto a domicilio con PIKI: pide cerca y síguelo en tiempo real/);
   // Home copy belongs to its editorial source; this generator must not force
   // an unverified welcome benefit back into the preserved application template.
   assert.match(home, /Kazoku Xàtiva/);
-  assert.match(home, /Busca por dirección o código postal/);
+  assert.match(home, /PIKI Delivery es una plataforma integral de reparto a domicilio/);
   assert.match(home, /href="\/unete-como-restaurante"/);
   assert.match(home, /href="\/repartidores"/);
   assert.match(home, /El descuento aplicable se confirma al revisar el pedido/);
   assert.doesNotMatch(home, /BIENVENIDA ofrece 5 €|en tu puerta en 30 min/);
   assert.doesNotMatch(home, /<form[^>]*seo-address|name="address"|¿Dónde te lo llevamos\?|Escribe tu dirección y te mostramos|Comprobamos la cobertura con tu dirección/i);
   assert.doesNotMatch(home, /las solicitudes de partners y riders se revisan una a una/);
-  assert.match(llms, /escribir la calle para comprobar al momento si llegamos/);
-  assert.doesNotMatch(llms, /disponibles según la dirección introducida por el cliente/);
+  assert.match(llms, /plataforma integral de reparto a domicilio/);
+  assert.doesNotMatch(llms, /Restaurantes y comida a domicilio en Xàtiva y La Costera/);
   assert.equal(home, fs.readFileSync(path.join(projectRoot, "client", "index.html"), "utf8"), "the SEO generator must not modify the home template");
   assert.doesNotMatch(home, /"@type": "GeoCircle"/);
   assert.doesNotMatch(home, /"name": "Canals"/);

@@ -77,13 +77,13 @@ export function ExpansionSearch({ onResolution, onBrowse }: { onResolution: (res
     <div className="grid items-center gap-4 p-6 sm:p-9 lg:grid-cols-[1fr_280px]">
       <div>
         <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.16em]"><Sparkles className="h-4 w-4" /> Tu barrio. Tus favoritos. PIKI.</p>
-        <h1 className="mt-4 max-w-3xl font-display text-3xl font-semibold leading-[1.06] tracking-[-.05em] sm:text-5xl">Introduce tu dirección para ver restaurantes cerca de ti</h1>
-        <p id="expansion-search-help" className="mt-4 max-w-xl text-sm leading-relaxed text-[#494326]">También puedes introducir tu código postal para explorar. Antes de pedir, confirmaremos tu dirección completa y la disponibilidad del reparto.</p>
+        <h1 className="mt-4 max-w-3xl font-display text-3xl font-semibold leading-[1.06] tracking-[-.05em] sm:text-5xl">Reparto a domicilio con PIKI: pide cerca y síguelo en tiempo real</h1>
+        <p id="expansion-search-help" className="mt-4 max-w-xl text-sm leading-relaxed text-[#494326]">Introduce tu dirección para consultar comercios, confirmar la cobertura y seguir el estado del reparto con PIKI.</p>
         <form aria-label="Buscar mi zona" onSubmit={search} className="mt-6">
           <label htmlFor="expansion-query" className="mb-2 block text-sm font-extrabold">Dirección o código postal</label>
           <div className="flex flex-col gap-2 rounded-2xl bg-white p-2 shadow-sm sm:flex-row focus-within:ring-2 focus-within:ring-[#171715]">
             <div className="flex min-w-0 flex-1 items-center gap-2 px-2"><MapPin className="h-5 w-5 shrink-0 text-[#6b5b18]" /><input id="expansion-query" type="search" value={query} onChange={(event) => { reset(); setQuery(event.target.value); }} maxLength={280} autoComplete="street-address" placeholder="Calle, número y ciudad, o CP" aria-describedby="expansion-search-help" className="min-h-12 w-full min-w-0 bg-transparent text-base outline-none" /></div>
-            <button className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#171715] px-5 font-extrabold text-white disabled:opacity-60" disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}{loading ? "Consultando…" : "Ver restaurantes"}</button>
+            <button className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#171715] px-5 font-extrabold text-white disabled:opacity-60" disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}{loading ? "Consultando…" : "Consultar delivery"}</button>
           </div>
           {loading && <div className="mt-3 flex items-center gap-4 text-sm" role="status"><span>Buscando tu ubicación…</span><button type="button" onClick={reset} className="font-bold underline">Cancelar búsqueda</button></div>}
         </form>
@@ -96,7 +96,7 @@ export function ExpansionSearch({ onResolution, onBrowse }: { onResolution: (res
       {results.length > 0 && <ul className="mt-4 grid gap-2" aria-label="Elige tu ubicación">{results.map((result, index) => <li key={`${result.resolutionToken}-${index}`}><button type="button" onClick={() => choose(result)} className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#e9dfd5] bg-white p-4 text-left transition hover:border-[#171715] focus-visible:outline-2 focus-visible:outline-[#171715]"><span><strong className="block text-sm">{result.label}</strong><span className="text-xs text-[#68746a]">{result.postalCode} · {result.city} · {result.province}</span></span><ArrowRight className="h-4 w-4 shrink-0" /></button></li>)}</ul>}
     </div>}
     {selected && selected.coverage !== "not_covered" && <div className="mx-6 mb-6 rounded-2xl bg-[#fffdf5] p-5 sm:mx-9" role="status">
-      <p className="font-extrabold">Explora los restaurantes abiertos en {selected.city}</p>
+      <p className="font-extrabold">Consulta las opciones de delivery disponibles en {selected.city}</p>
       <p className="mt-1 text-sm leading-relaxed text-[#5e6b61]">{selected.postalCode} · {selected.province}. {selected.precision === "address" ? "Revisa tu dirección y el punto del mapa antes de pedir." : "El código postal permite explorar, pero no confirma el reparto a tu puerta. Necesitarás una dirección real antes de pedir."}</p>
       <div className="mt-4 rounded-xl border border-[#eddd8e] bg-[#fff4be] p-4"><strong className="text-sm">¿Tu primer pedido? Consulta BIENVENIDA</strong><p className="mt-1 text-sm">Consulta elegibilidad; el descuento se confirmará al revisar el pedido.</p></div>
     </div>}

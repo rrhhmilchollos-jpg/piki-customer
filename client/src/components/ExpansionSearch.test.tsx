@@ -26,7 +26,7 @@ async function fillWaitlist() { await input("#expansion-contact", "qa@example.in
 
 describe("Home · búsqueda nacional y lista de espera", () => {
   it("presenta contexto exacto y permite explorar sin registro ni llamadas automáticas", async () => {
-    expect(container.querySelector("h1")?.textContent).toBe("Introduce tu dirección para ver restaurantes cerca de ti");
+    expect(container.querySelector("h1")?.textContent).toBe("Reparto a domicilio con PIKI: pide cerca y síguelo en tiempo real");
     expect(request).not.toHaveBeenCalled();
     expect(container.textContent).toContain("GeoNames");
     await clickText("Prefiero explorar"); expect(onBrowse).toHaveBeenCalledOnce();
@@ -34,7 +34,7 @@ describe("Home · búsqueda nacional y lista de espera", () => {
   it("CP activo pasa inmediatamente al catálogo sólo como contexto no verificado", async () => {
     await resolve([active]);
     expect(onResolution).toHaveBeenLastCalledWith(active);
-    expect(container.textContent).toContain("Explora los restaurantes abiertos en Xàtiva");
+    expect(container.textContent).toContain("Consulta las opciones de delivery disponibles en Xàtiva");
     expect(container.textContent).toContain("no confirma el reparto a tu puerta");
     expect(container.textContent).toContain("Consulta elegibilidad; el descuento se confirmará al revisar el pedido.");
     expect(container.querySelector("[data-expansion-waitlist]")).toBeNull();
@@ -70,7 +70,7 @@ describe("Home · búsqueda nacional y lista de espera", () => {
     await input("#expansion-query", "28001"); expect(signal.aborted).toBe(true);
     await act(async () => complete(response([active])));
     expect(onResolution.mock.calls.every(call => call[0] === null)).toBe(true);
-    expect(container.textContent).not.toContain("Explora los restaurantes abiertos");
+    expect(container.textContent).not.toContain("Consulta las opciones de delivery disponibles");
     expect(container.querySelector("#expansion-query")?.getAttribute("value")).toBe("28001");
   });
   it("cancelación explícita no deja loading, error ni selección de respuesta tardía", async () => {

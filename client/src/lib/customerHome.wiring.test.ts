@@ -168,7 +168,7 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain("visibleCustomerCatalogue(orderedRestaurants, searchTerm, categoryFilter)");
     expect(homeSource).not.toContain("isExpansionRestaurantOpen(r)");
     expect(homeSource).toContain("hasPublishedOrderAvailability as isRestaurantOrderable");
-    expect(readFileSync(new URL("../components/ExpansionSearch.tsx", import.meta.url), "utf8")).toContain("Introduce tu dirección para ver restaurantes cerca de ti");
+    expect(readFileSync(new URL("../components/ExpansionSearch.tsx", import.meta.url), "utf8")).toContain("Reparto a domicilio con PIKI: pide cerca y síguelo en tiempo real");
   });
 
   it("renders only published, photographed Kazoku Xàtiva dishes with a direct add action", () => {
