@@ -91,3 +91,33 @@ Después debe importarse el límite oficial de Xàtiva, Xàtiva-Estació y las p
 3. Sustituir `restaurantPosition()` y Haversine por `assign_zone`, `delivery_quote_cents` y `nearest_available_riders`.
 4. Mover el polling de pedidos a eventos SSE/WebSocket cuando el flujo partner esté estable.
 5. Mantener MySQL como fuente actual hasta completar shadow reads, reconciliación y cutover controlado.
+
+## Paso 1 — Core operativo y seed oficial
+
+La migración `003_operational_core_xativa_corridor.sql` añade el núcleo dedicado que usará el motor nuevo:
+
+- `delivery.zones` con geometrías `MultiPolygon(4326)` y procedencia/versionado;
+- `delivery.delivery_rates` con importes en céntimos y configuración de dispatch;
+- `delivery.rider_locations_live` con última ubicación, frescura, capacidad y vehículo;
+- `delivery.orders` con pickup/dropoff, snapshot tarifario y asignación;
+- `delivery.order_offers` con ofertas de 45 segundos, máximo de 3 intentos e idempotencia;
+- `delivery.support_tickets` para escalado amarillo/rojo a PIKI Support.
+
+El seed oficial consulta el WFS del ICV, que publica los límites municipales basados en el RCC/IGN y las mejoras geométricas del ICV. Une Xàtiva, Canals y l'Alcúdia de Crespins en `COSTERA-CORREDOR` y mantiene `ALGEMESI` separado. Las dos zonas se crean en `paused` para evitar activar cobro o cobertura antes de completar QA topológico y de rutas.
+
+```bash
+psql "$PIKI_POSTGIS_DATABASE_URL" -v ON_ERROR_STOP=1 \
+  -f infra/postgis/001_geofencing_xativa.sql \
+  -f infra/postgis/002_dispatch_geofencing_and_batch.sql \
+  -f infra/postgis/003_operational_core_xativa_corridor.sql
+```
+
+Tras validar puntos de borde, direcciones conocidas, restaurantes y rutas, la activación se hace explícitamente por zona:
+
+```sql
+UPDATE delivery.zones
+SET status = 'active', updated_at = now()
+WHERE code = 'COSTERA-CORREDOR';
+```
+
+La migración no altera las tablas MySQL/Drizzle ni activa doble escritura. La API debe permanecer en shadow/read-only hasta que exista una base PostGIS PIKI provisionada, backups/PITR y una reconciliación de pedidos, riders y tarifas.
