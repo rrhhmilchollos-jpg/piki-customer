@@ -109,7 +109,8 @@ El seed oficial consulta el WFS del ICV, que publica los límites municipales ba
 psql "$PIKI_POSTGIS_DATABASE_URL" -v ON_ERROR_STOP=1 \
   -f infra/postgis/001_geofencing_xativa.sql \
   -f infra/postgis/002_dispatch_geofencing_and_batch.sql \
-  -f infra/postgis/003_operational_core_xativa_corridor.sql
+  -f infra/postgis/003_operational_core_xativa_corridor.sql \
+  -f infra/postgis/004_backend_core.sql
 ```
 
 Tras validar puntos de borde, direcciones conocidas, restaurantes y rutas, la activación se hace explícitamente por zona:
@@ -121,3 +122,7 @@ WHERE code = 'COSTERA-CORREDOR';
 ```
 
 La migración no altera las tablas MySQL/Drizzle ni activa doble escritura. La API debe permanecer en shadow/read-only hasta que exista una base PostGIS PIKI provisionada, backups/PITR y una reconciliación de pedidos, riders y tarifas.
+
+## Paso 2 — Backend Core + Dispatch
+
+`004_backend_core.sql` añade `delivery.merchants` para que la cobertura devuelva restaurantes operativos desde PostGIS. Las rutas y el worker están en `server/postgisOperationalHttp.ts`, `server/postgisOperationalRepository.ts` y `server/postgisDispatchWorker.ts`. Solo se registran contra PostGIS si existe `PIKI_POSTGIS_DATABASE_URL`; el worker requiere además `PIKI_DISPATCH_WORKER_ENABLED=true`. Las promociones de envío gratis se configuran en `delivery.delivery_rates.config` y no requieren cambios de código.
