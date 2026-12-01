@@ -193,6 +193,7 @@ function RestaurantCard({ restaurant, onOpen, now }: { restaurant: Restaurant; o
   const deliveryEstimate = publishedDeliveryEstimate(restaurant);
   const freeDelivery = restaurant.freeDeliveryEligible === true;
   const deliveryFee = !freeDelivery && typeof restaurant.fee === "number" && Number.isFinite(restaurant.fee) ? money.format(restaurant.fee) : null;
+  const minimumOrder = Number.isInteger(restaurant.minimumOrderCents) && restaurant.minimumOrderCents! > 0 ? money.format(restaurant.minimumOrderCents! / 100) : null;
   const schedule = publishedWeeklyHoursLabel(restaurant) || publishedHoursLabel(restaurant, new Date(now));
   const kazokuXativa = restaurant.name.trim().toLocaleLowerCase("es-ES") === "kazoku xàtiva";
   const catalogCover = kazokuXativa ? restaurant.menu.find((item) => typeof item.image === "string" && item.image.trim())?.image : undefined;
@@ -236,13 +237,14 @@ function RestaurantCard({ restaurant, onOpen, now }: { restaurant: Restaurant; o
             {(restaurant.goldenFounder || restaurant.goldFounder) && <p className="mt-0.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#9a7417]">Partner Gold fundador de PIKI</p>}
             {(restaurant.category || restaurant.cuisine) && <p className="mt-0.5 text-sm text-[#657066]">{restaurant.category || restaurant.cuisine}</p>}
           </div>
-          {orderable ? <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#859087] transition-transform group-hover:translate-x-1" /> : <span className="mt-1 shrink-0 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#a15d43]">{localDirectory ? "Solicitar en PIKI" : unavailableMessage}</span>}
+          {orderable ? <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[#859087] transition-transform group-hover:translate-x-1" /> : <span className="mt-1 shrink-0 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#a15d43]">{localDirectory ? "Solicitar en PIKI" : "Consultar carta · programar"}</span>}
         </div>
         <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-[#57665c]"><Clock3 className="h-3.5 w-3.5 shrink-0 text-[#dc5c35]" /> <span className="truncate">{schedule}</span></p>
-        {(available || deliveryEstimate || closingSoon || deliveryFee || freeDelivery) && (
+        {(available || deliveryEstimate || closingSoon || deliveryFee || minimumOrder || freeDelivery) && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#efe8df] pt-3 text-xs font-semibold text-[#506056]">
             {available && <span>Admite pedidos · confirma tu dirección</span>}
-            {freeDelivery ? <span className="font-extrabold text-[#16856f]">Envío gratis esta semana</span> : deliveryFee && <span>Envío {deliveryFee}</span>}
+            {freeDelivery ? <span className="font-extrabold text-[#16856f]">Envío gratis esta semana</span> : deliveryFee && <span>Envío desde {deliveryFee}</span>}
+            {minimumOrder && <span>Mínimo {minimumOrder}</span>}
             {deliveryEstimate && <span className="flex items-center gap-1"><Bike className="h-3.5 w-3.5 text-[#dc5c35]" /> Entrega estimada: {deliveryEstimate}</span>}
             {closingSoon && <span>{closingSoon}</span>}
           </div>

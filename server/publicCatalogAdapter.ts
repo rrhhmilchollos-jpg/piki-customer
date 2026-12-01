@@ -307,6 +307,16 @@ export function mapPublicCatalogueRestaurant(
     (slug === "rooster-kebab-xativa" ? true : undefined);
   const partnerProfile = mapPartnerProfile(value.partnerProfile);
   const logoUrl = stringValue(value.logoUrl ?? value.logo, 2_000);
+  const rawEtaMinutes = Array.isArray(value.etaMinutes) && value.etaMinutes.length >= 2
+    ? [numberValue(value.etaMinutes[0]), numberValue(value.etaMinutes[1])] as const
+    : null;
+  const etaMin = rawEtaMinutes?.[0];
+  const etaMax = rawEtaMinutes?.[1];
+  const etaMinutes: [number, number] | null = etaMin !== undefined && etaMax !== undefined
+    && etaMin >= 1 && etaMax >= etaMin && etaMax <= 300
+    ? [etaMin, etaMax]
+    : null;
+  const minimumOrderCents = numberValue(value.minimumOrderCents);
 
   return {
     id,
@@ -349,7 +359,11 @@ export function mapPublicCatalogueRestaurant(
       ? { tagline: stringValue(value.tagline, 500) }
       : {}),
     ...(stringValue(value.eta, 80) ? { eta: stringValue(value.eta, 80) } : {}),
+    ...(etaMinutes ? { etaMinutes } : {}),
     ...(fee !== undefined && fee >= 0 ? { fee } : {}),
+    ...(minimumOrderCents !== undefined && Number.isInteger(minimumOrderCents) && minimumOrderCents >= 0
+      ? { minimumOrderCents }
+      : {}),
     ...(numberValue(value.rating) !== undefined &&
     numberValue(value.rating)! >= 0
       ? { rating: numberValue(value.rating) }

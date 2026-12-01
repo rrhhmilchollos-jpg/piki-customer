@@ -96,7 +96,11 @@ export type Restaurant = {
   category?: string;
   tagline?: string;
   eta?: string;
+  /** Canonical public ETA range in minutes, when published by the API. */
+  etaMinutes?: [number, number] | null;
   fee?: number;
+  /** Canonical public minimum order amount in cents. */
+  minimumOrderCents?: number | null;
   rating?: number;
   reviews?: number;
   promoted?: boolean;

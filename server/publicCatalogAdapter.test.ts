@@ -41,6 +41,22 @@ describe("public catalogue availability adapter", () => {
     }));
   });
 
+  it("preserves the canonical ETA range and minimum order from the API", () => {
+    const catalogue = mapPublicCataloguePayload({
+      restaurants: [{
+        id: "kazoku-xativa-mwbj9yzr",
+        name: "Kazoku Xàtiva",
+        etaMinutes: [20, 35],
+        minimumOrderCents: 800,
+      }],
+    });
+
+    expect(catalogue?.[0]).toEqual(expect.objectContaining({
+      etaMinutes: [20, 35],
+      minimumOrderCents: 800,
+    }));
+  });
+
   it("maps canonical deliveryHours, timezone and exceptions without leaking unrelated partnerProfile fields", () => {
     const catalogue = mapPublicCataloguePayload({
       restaurants: [{

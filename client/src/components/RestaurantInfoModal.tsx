@@ -43,15 +43,15 @@ export function RestaurantInfoModal({ restaurant, onClose }: RestaurantInfoModal
           <div>
             <p className="text-xs font-extrabold uppercase tracking-[.16em] text-[#dc5c35]">Información del establecimiento</p>
             <h2 className="mt-1 font-display text-3xl font-semibold tracking-[-.05em] text-[#171715]">{restaurant.name}</h2>
-            <p className="mt-1 text-sm text-[#68746a]">{orderable ? "Información del restaurante." : `${getRestaurantUnavailableLabel(restaurant)} · De momento no admite pedidos.`}</p>
+            <p className="mt-1 text-sm text-[#68746a]">{orderable ? "Carta, horario y condiciones de entrega." : `${getRestaurantUnavailableLabel(restaurant)} · Consulta la carta y programa tu pedido para una franja publicada.`}</p>
           </div>
           <button onClick={onClose} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#e5dbd0] bg-white" aria-label="Cerrar información"><X className="h-5 w-5" /></button>
         </header>
         <div className="max-h-[68vh] overflow-y-auto p-5 sm:p-7">
           <div className="grid gap-3 sm:grid-cols-3">
             {hasReviews ? <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e9dfd5]"><Star className="h-5 w-5 fill-[#f5aa31] text-[#f5aa31]" /><p className="mt-3 text-lg font-extrabold">{restaurant.rating!.toFixed(1)}</p><p className="text-xs text-[#68746a]">{restaurant.reviews} reseñas</p></div> : restaurant.reviews === 0 ? <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e9dfd5]"><p className="mt-3 text-sm font-extrabold text-[#315b3f]">Nuevo en PIKI</p><p className="text-xs text-[#68746a]">Aún sin reseñas</p></div> : null}
-            {orderable && restaurant.eta && <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e9dfd5]"><Clock3 className="h-5 w-5 text-[#dc5c35]" /><p className="mt-3 text-lg font-extrabold">{restaurant.eta}</p><p className="text-xs text-[#68746a]">Tiempo estimado</p></div>}
-            <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e9dfd5]"><Truck className="h-5 w-5 text-[#315b3f]" /><p className="mt-3 text-lg font-extrabold">{orderable ? "Según tu dirección" : "No disponible"}</p><p className="text-xs text-[#68746a]">Comprobamos tu dirección antes de pagar.</p></div>
+            {orderable && (restaurant.eta || restaurant.etaMinutes) && <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e9dfd5]"><Clock3 className="h-5 w-5 text-[#dc5c35]" /><p className="mt-3 text-lg font-extrabold">{restaurant.eta || `${restaurant.etaMinutes?.[0]}–${restaurant.etaMinutes?.[1]} min`}</p><p className="text-xs text-[#68746a]">Tiempo estimado</p></div>}
+            <div className="rounded-2xl bg-white p-4 ring-1 ring-[#e9dfd5]"><Truck className="h-5 w-5 text-[#315b3f]" /><p className="mt-3 text-lg font-extrabold">{orderable ? "Según tu dirección" : "Programable"}</p><p className="text-xs text-[#68746a]">El coste y la cobertura exactos se confirman antes de pagar.</p></div>
           </div>
           {restaurant.tagline && <div className="mt-5 rounded-2xl bg-[#fff4be] p-4 text-sm leading-relaxed text-[#526052]"><strong className="text-[#171715]">Sobre el establecimiento</strong><p className="mt-1">{restaurant.tagline}</p></div>}
           <div className="mt-5 space-y-3 rounded-2xl border border-[#e9dfd5] bg-white p-4">
@@ -67,7 +67,7 @@ export function RestaurantInfoModal({ restaurant, onClose }: RestaurantInfoModal
             {!profile?.hasInvalidOpeningHours && profile?.hourOverrides?.length ? <div className="mt-4 border-t border-[#eee8dd] pt-3"><p className="text-xs font-extrabold uppercase tracking-wide text-[#68746a]">Excepciones publicadas</p><div className="mt-2 space-y-1.5">{profile.hourOverrides.map((override) => <p key={`${override.date}-${override.endDate || ""}`} className="text-sm text-[#263229]">{override.date}{override.endDate && override.endDate !== override.date ? ` – ${override.endDate}` : ""}: {override.closed ? "Cerrado" : override.intervals.map((interval) => `${interval.open}–${interval.close}`).join(" · ") || "Sin franjas"}</p>)}</div></div> : null}
           </div>
         </div>
-        <footer className="border-t border-[#ece2d8] bg-[#FFFDF5] p-5 sm:p-7"><button onClick={onClose} className="w-full rounded-xl bg-[#171715] py-3.5 text-sm font-extrabold text-white">{orderable ? "Volver a la carta" : "Volver al catálogo"}</button></footer>
+        <footer className="border-t border-[#ece2d8] bg-[#FFFDF5] p-5 sm:p-7"><button onClick={onClose} className="w-full rounded-xl bg-[#171715] py-3.5 text-sm font-extrabold text-white">{orderable ? "Volver a la carta" : "Consultar carta y programar"}</button></footer>
       </section>
     </div>
   );

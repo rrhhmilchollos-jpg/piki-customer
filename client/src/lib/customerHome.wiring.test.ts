@@ -180,7 +180,7 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain("Sushi, arroz y tempura");
     expect(homeSource).toContain("Ver carta");
     expect(homeSource).toContain('{isRestaurantOrderable(restaurant) ? "Añadir" : "Programar"}</button>');
-    expect(homeSource).toContain("Envío {deliveryFee}");
+    expect(homeSource).toContain("Envío desde {deliveryFee}");
     expect(homeSource).toContain("publishedDeliveryEstimate(restaurant)");
   });
 
