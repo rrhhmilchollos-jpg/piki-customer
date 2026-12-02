@@ -15,7 +15,8 @@ psql "$PIKI_POSTGIS_DATABASE_URL" -v ON_ERROR_STOP=1 \
   -f infra/postgis/001_geofencing_xativa.sql \
   -f infra/postgis/002_dispatch_geofencing_and_batch.sql \
   -f infra/postgis/003_operational_core_xativa_corridor.sql \
-  -f infra/postgis/004_backend_core.sql
+  -f infra/postgis/004_backend_core.sql \
+  -f infra/postgis/005_support_control.sql
 ```
 
 `delivery.merchants` es la tabla canónica de restaurantes operativos del motor nuevo. `delivery_rates.config` contiene la promoción sin hardcodear, por ejemplo:

@@ -22,6 +22,7 @@ import { applyPikiLanguage, getPikiLanguage } from "./lib/localization";
 
 const Partners = lazy(() => import("./pages/Partners"));
 const Admin = lazy(() => import("./pages/Admin"));
+const Support = lazy(() => import("./pages/Support"));
 const JoinPiki = lazy(() => import("./pages/JoinPiki"));
 const RestaurantRecruitmentLanding = lazy(() => import("./pages/RecruitmentLanding").then(module => ({ default: module.RestaurantRecruitmentLanding })));
 const RiderRecruitmentLanding = lazy(() => import("./pages/RecruitmentLanding").then(module => ({ default: module.RiderRecruitmentLanding })));
@@ -42,6 +43,7 @@ function Router() {
         <Route path="/partners" component={Partners} />
         <Route path="/riders" component={RiderPortalRedirect} />
         <Route path="/admin" component={Admin} />
+        <Route path="/support" component={Support} />
         <Route path="/unete" component={JoinPiki} />
         <Route path="/unete-como-restaurante" component={RestaurantRecruitmentLanding} />
         <Route path="/repartidores" component={RiderRecruitmentLanding} />
@@ -138,7 +140,7 @@ function CustomerCatalogRealtimeBridge() {
 function RouteAppManifest() {
   useEffect(() => {
     const path = window.location.pathname;
-    const manifest = path.startsWith("/partners") ? "/manifest-partners.json" : path.startsWith("/riders") ? "/manifest-riders.json" : path.startsWith("/admin") ? "/manifest-admin.json" : "/manifest.json";
+    const manifest = path.startsWith("/partners") ? "/manifest-partners.json" : path.startsWith("/riders") ? "/manifest-riders.json" : path.startsWith("/admin") || path.startsWith("/support") ? "/manifest-admin.json" : "/manifest.json";
     let link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     if (!link) { link = document.createElement("link"); link.rel = "manifest"; document.head.appendChild(link); }
     link.href = manifest;
@@ -175,7 +177,7 @@ export default function App() {
   useEffect(() => {
     const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     if (!manifest) return;
-    manifest.href = window.location.pathname.startsWith("/partners") ? "/manifest-partners.json" : "/manifest.json";
+    manifest.href = window.location.pathname.startsWith("/partners") ? "/manifest-partners.json" : window.location.pathname.startsWith("/support") || window.location.pathname.startsWith("/admin") ? "/manifest-admin.json" : "/manifest.json";
   }, []);
   useEffect(() => {
     applyPikiLanguage(getPikiLanguage());

@@ -110,7 +110,8 @@ psql "$PIKI_POSTGIS_DATABASE_URL" -v ON_ERROR_STOP=1 \
   -f infra/postgis/001_geofencing_xativa.sql \
   -f infra/postgis/002_dispatch_geofencing_and_batch.sql \
   -f infra/postgis/003_operational_core_xativa_corridor.sql \
-  -f infra/postgis/004_backend_core.sql
+  -f infra/postgis/004_backend_core.sql \
+  -f infra/postgis/005_support_control.sql
 ```
 
 Tras validar puntos de borde, direcciones conocidas, restaurantes y rutas, la activación se hace explícitamente por zona:
@@ -126,3 +127,5 @@ La migración no altera las tablas MySQL/Drizzle ni activa doble escritura. La A
 ## Paso 2 — Backend Core + Dispatch
 
 `004_backend_core.sql` añade `delivery.merchants` para que la cobertura devuelva restaurantes operativos desde PostGIS. Las rutas y el worker están en `server/postgisOperationalHttp.ts`, `server/postgisOperationalRepository.ts` y `server/postgisDispatchWorker.ts`. Solo se registran contra PostGIS si existe `PIKI_POSTGIS_DATABASE_URL`; el worker requiere además `PIKI_DISPATCH_WORKER_ENABLED=true`. Las promociones de envío gratis se configuran en `delivery.delivery_rates.config` y no requieren cambios de código.
+
+`005_support_control.sql` añade la auditoría de acciones humanas y la cola de comandos `refund`/`coupon` del panel privado `/support`. La API permite agentes `agent_live_ops` y supervisores `supervisor_admin`; el rol `admin` se acepta solo como compatibilidad de transición. La vista usa polling de 5 segundos y SSE de 3 segundos, con sonido rojo opcional en el navegador. Los comandos de pago quedan `pending` para que el backend de pagos los procese: el panel nunca simula un reembolso.
