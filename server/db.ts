@@ -255,8 +255,30 @@ export async function createOrderRecord(input: { publicCode: string; orderNumber
   if (!isValidOrderNumber(input.orderNumber)) throw new Error("API Core debe proporcionar un orderNumber numérico de 12 dígitos");
   const db = await getDb();
   if (!db) return null;
+  const sameCanonicalOrder = (row: typeof orders.$inferSelect) => {
+    if (String(row.orderNumber) !== String(input.orderNumber)) {
+      throw new Error("El pedido ya existe con otra identidad canónica");
+    }
+    return row;
+  };
+  // A mobile retry can replay the same canonical order after the first local
+  // insert committed but before the response reached the client. Never create
+  // a second MySQL row for the same publicCode, and never overwrite its
+  // canonical identity with a different orderNumber.
+  const existing = await db.select().from(orders).where(eq(orders.publicCode, input.publicCode)).limit(1);
+  if (existing[0]) return sameCanonicalOrder(existing[0]);
   const pickupShortCode = pickupShortCodeFromOrderNumber(input.orderNumber);
-  const result = await db.insert(orders).values({ ...input, pickupShortCode });
+  let result: any;
+  try {
+    result = await db.insert(orders).values({ ...input, pickupShortCode });
+  } catch (error) {
+    // The unique publicCode index is the real serialization point. If another
+    // request won the insert race, return its row only when the canonical
+    // identity matches; otherwise surface the original failure.
+    const raced = await db.select().from(orders).where(eq(orders.publicCode, input.publicCode)).limit(1);
+    if (raced[0]) return sameCanonicalOrder(raced[0]);
+    throw error;
+  }
   const id = Number(result[0].insertId);
   const rows = await db.select().from(orders).where(eq(orders.id, id)).limit(1);
   return rows[0] ?? null;

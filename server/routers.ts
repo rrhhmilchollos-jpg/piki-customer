@@ -11,6 +11,7 @@ import { fetchPublicCatalogue, fetchPublicCatalogueForDelivery } from "./publicC
 import { filterCatalogue } from "../shared/catalogGeography";
 import { safeAppOrigin, trustedCheckoutOrigin } from "./originPolicy";
 import { isOrderTransitionAllowed, type OrderActor, type OrderState } from "./orderStatePolicy";
+import { localOrderWritesDisabled } from "./orderAuthority";
 import { passwordResetExpiry } from "./passwordResetPolicy";
 import {
   addPartnerMenuItem,
@@ -99,6 +100,14 @@ import { systemRouter } from "./_core/systemRouter";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { orderReference } from "@shared/orderReference";
+
+function assertLocalOrderWritesEnabled() {
+  if (!localOrderWritesDisabled()) return;
+  throw new TRPCError({
+    code: "PRECONDITION_FAILED",
+    message: "El ciclo de pedidos local está desactivado. Usa la API central de PIKI.",
+  });
+}
 
 const modifierSelectionInput = z.object({
   groupId: z.string().min(1).max(80),
@@ -370,6 +379,7 @@ export const appRouter = router({
       throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "La cotización debe realizarse en la API central de PIKI." });
     }),
     create: publicProcedure.input(basketInput).mutation(async ({ input, ctx }) => {
+      assertLocalOrderWritesEnabled();
       if (input.paymentMethod === "bizum") throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "El checkout Bizum debe realizarse en la API central de PIKI." });
       const { restaurant, quote } = buildOrderQuote(
         input.restaurantId,
@@ -394,6 +404,7 @@ export const appRouter = router({
       return { id: stored?.publicCode ?? code, ...orderReference(stored?.publicCode ?? code, stored?.orderNumber ?? canonicalWritten.orderNumber), restaurant: restaurant.name, eta: restaurant.eta, createdAt: stored?.createdAt?.getTime() ?? Date.now(), status: stored?.status ?? "placed", totalCents: quote.totalCents } as const;
     }),
     checkout: protectedProcedure.input(basketInput.extend({ expectation: customerQuoteExpectationSchema.optional(), total: z.number().nonnegative().optional() }).refine(input => input.expectation !== undefined || input.total === undefined || input.total > 0, "El total legacy debe ser positivo.")).mutation(async ({ input, ctx }): Promise<{ orderId: string; orderNumber: string; pickupShortCode: string; shortOrderNumber: string; checkoutUrl: string | null; totalCents: number; creditAppliedCents?: number; guestToken?: string; paymentMethod: "cash" | "bizum" | "bizum_manual" | "stripe"; paymentState: string; cashDueAtDelivery: boolean }> => {
+      assertLocalOrderWritesEnabled();
       // Type bridge only. This SQL handler cannot validate Render's opaque
       // expectation; do not strip it and silently create a legacy order.
       if (input.expectation !== undefined) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "El checkout cotizado debe realizarse en la API central de PIKI." });
@@ -551,6 +562,7 @@ export const appRouter = router({
       return rows.filter((row) => !input?.statuses?.length || input.statuses.includes(row.status)).map((row) => ({ id: row.publicCode, ...orderReference(row.publicCode, row.orderNumber), restaurant: row.restaurantName, address: row.address, total: row.totalCents / 100, status: row.status, riderName: row.riderName, createdAt: row.createdAt.getTime() }));
     }),
     updateStatus: protectedProcedure.input(z.object({ id: z.string(), status: z.enum(orderStatuses), riderName: z.string().optional() })).mutation(async ({ input, ctx }) => {
+      assertLocalOrderWritesEnabled();
       const current = await getOrderRecord(input.id);
       if (!current || current.paymentState !== "paid") throw new TRPCError({ code: "NOT_FOUND", message: "Pedido pagado no encontrado" });
       const isOps = ["fleet_manager", "zone_manager", "admin"].includes(ctx.user.role);
@@ -571,6 +583,7 @@ export const appRouter = router({
       return { id: updated?.publicCode ?? input.id, status: updated?.status ?? input.status, riderName: updated?.riderName ?? null };
     }),
     requestRider: protectedProcedure.input(z.object({ id: z.string() })).mutation(async ({ input, ctx }) => {
+      assertLocalOrderWritesEnabled();
       assertPartner(ctx.user.role);
       const current = await getPartnerOrder(ctx.user.openId, input.id);
       if (!current || current.paymentState !== "paid") throw new TRPCError({ code: "NOT_FOUND", message: "Pedido pagado de tu establecimiento no encontrado" });
@@ -583,6 +596,7 @@ export const appRouter = router({
       return { id: input.id, status: updated.status, requestedAt: Date.now() };
     }),
     claim: protectedProcedure.input(z.object({ id: z.string() })).mutation(async ({ input, ctx }) => {
+      assertLocalOrderWritesEnabled();
       assertRider(ctx.user.role);
       const rider = await getRiderProfile(ctx.user.openId);
       if (!rider || rider.status !== "active" || rider.documentsStatus !== "verified") throw new TRPCError({ code: "FORBIDDEN", message: "Tu perfil debe ser validado por operaciones antes de aceptar pedidos." });
@@ -593,6 +607,7 @@ export const appRouter = router({
       return { id: input.id, status: updated.status, riderName: updated.riderName ?? rider.displayName };
     }),
     confirmPickup: protectedProcedure.input(z.object({ id: z.string().min(1), pickupCode: z.string().trim().min(4).max(200) })).mutation(async ({ input, ctx }) => {
+      assertLocalOrderWritesEnabled();
       assertRider(ctx.user.role);
       const current = await getOrderRecord(input.id);
       if (!current || current.riderOpenId !== ctx.user.openId || current.status !== "assigned") throw new TRPCError({ code: "FORBIDDEN", message: "Este pedido no está asignado a tu cuenta." });
@@ -603,6 +618,7 @@ export const appRouter = router({
       return { id: updated?.publicCode ?? input.id, status: updated?.status ?? "picked_up" };
     }),
     confirmDelivery: protectedProcedure.input(z.object({ id: z.string().min(1), method: z.enum(["pin", "qr"]), value: z.string().trim().min(4).max(120) })).mutation(async ({ input, ctx }) => {
+      assertLocalOrderWritesEnabled();
       assertRider(ctx.user.role);
       const current = await getOrderRecord(input.id);
       if (!current || current.riderOpenId !== ctx.user.openId || !["picked_up", "delivering"].includes(current.status)) throw new TRPCError({ code: "FORBIDDEN", message: "No puedes confirmar esta entrega." });
