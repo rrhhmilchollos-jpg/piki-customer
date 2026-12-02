@@ -91,3 +91,44 @@ Después debe importarse el límite oficial de Xàtiva, Xàtiva-Estació y las p
 3. Sustituir `restaurantPosition()` y Haversine por `assign_zone`, `delivery_quote_cents` y `nearest_available_riders`.
 4. Mover el polling de pedidos a eventos SSE/WebSocket cuando el flujo partner esté estable.
 5. Mantener MySQL como fuente actual hasta completar shadow reads, reconciliación y cutover controlado.
+
+## Paso 1 — Core operativo y seed oficial
+
+La migración `003_operational_core_xativa_corridor.sql` añade el núcleo dedicado que usará el motor nuevo:
+
+- `delivery.zones` con geometrías `MultiPolygon(4326)` y procedencia/versionado;
+- `delivery.delivery_rates` con importes en céntimos y configuración de dispatch;
+- `delivery.rider_locations_live` con última ubicación, frescura, capacidad y vehículo;
+- `delivery.orders` con pickup/dropoff, snapshot tarifario y asignación;
+- `delivery.order_offers` con ofertas de 45 segundos, máximo de 3 intentos e idempotencia;
+- `delivery.support_tickets` para escalado amarillo/rojo a PIKI Support.
+
+El seed oficial consulta el WFS del ICV, que publica los límites municipales basados en el RCC/IGN y las mejoras geométricas del ICV. Une Xàtiva, Canals y l'Alcúdia de Crespins en `COSTERA-CORREDOR` y mantiene `ALGEMESI` separado. Las dos zonas se crean en `paused` para evitar activar cobro o cobertura antes de completar QA topológico y de rutas.
+
+```bash
+psql "$PIKI_POSTGIS_DATABASE_URL" -v ON_ERROR_STOP=1 \
+  -f infra/postgis/001_geofencing_xativa.sql \
+  -f infra/postgis/002_dispatch_geofencing_and_batch.sql \
+  -f infra/postgis/003_operational_core_xativa_corridor.sql \
+  -f infra/postgis/004_backend_core.sql \
+  -f infra/postgis/005_support_control.sql \
+  -f infra/postgis/006_support_coupons_contacts.sql
+```
+
+Tras validar puntos de borde, direcciones conocidas, restaurantes y rutas, la activación se hace explícitamente por zona:
+
+```sql
+UPDATE delivery.zones
+SET status = 'active', updated_at = now()
+WHERE code = 'COSTERA-CORREDOR';
+```
+
+La migración no altera las tablas MySQL/Drizzle ni activa doble escritura. La API debe permanecer en shadow/read-only hasta que exista una base PostGIS PIKI provisionada, backups/PITR y una reconciliación de pedidos, riders y tarifas.
+
+## Paso 2 — Backend Core + Dispatch
+
+`004_backend_core.sql` añade `delivery.merchants` para que la cobertura devuelva restaurantes operativos desde PostGIS. Las rutas y el worker están en `server/postgisOperationalHttp.ts`, `server/postgisOperationalRepository.ts` y `server/postgisDispatchWorker.ts`. Solo se registran contra PostGIS si existe `PIKI_POSTGIS_DATABASE_URL`; el worker requiere además `PIKI_DISPATCH_WORKER_ENABLED=true`. Las promociones de envío gratis se configuran en `delivery.delivery_rates.config` y no requieren cambios de código.
+
+`005_support_control.sql` añade la auditoría de acciones humanas y la cola de comandos `refund`/`coupon` del panel privado `/support`. La API permite agentes `agent_live_ops` y supervisores `supervisor_admin`. La vista usa polling de 5 segundos y SSE de 3 segundos, con sonido rojo opcional en el navegador.
+
+`006_support_coupons_contacts.sql` añade teléfonos operativos a riders y la tabla `delivery.coupons`. El endpoint Support de cupón genera el código, lo vincula al pedido/cliente, aplica una caducidad de 30 días y registra la emisión como `completed` y auditada. Cancelación y cupón requieren `supervisor_admin` o el Root Owner `rrhh.milchollos@gmail.com`; un `admin` genérico no obtiene esos permisos.

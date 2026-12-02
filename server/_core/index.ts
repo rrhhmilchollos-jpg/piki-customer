@@ -13,6 +13,9 @@ import { registerCustomerRealtime } from "../realtimeHttp";
 import { registerCsrfProtection } from "./csrfProtection";
 import { registerPikiApiProxy } from "./pikiApiProxy";
 import { registerSeoRoutes } from "./seoRoutes";
+import { registerPostgisOperationalRoutes } from "../postgisOperationalHttp";
+import { startPostgisDispatchWorker } from "../postgisDispatchWorker";
+import { registerPostgisSupportRoutes } from "../postgisSupportHttp";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -48,6 +51,9 @@ async function startServer() {
   registerStorageProxy(app);
   registerOAuthRoutes(app);
   registerCustomerRealtime(app);
+  const operational = registerPostgisOperationalRoutes(app);
+  registerPostgisSupportRoutes(app, operational.enabled ? operational.pool : null);
+  const dispatchWorker = operational.enabled ? startPostgisDispatchWorker(operational.repository) : null;
   app.use("/api/trpc", createExpressMiddleware({ router: appRouter, createContext }));
   if (process.env.NODE_ENV === "development") await setupVite(app, server); else serveStatic(app);
   const preferredPort = parseInt(process.env.PORT || "3000");

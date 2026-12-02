@@ -1,5 +1,6 @@
 {
   "routes": [
+    { "path": "/support", "title": "PIKI Support" },
     { "path": "/", "title": "PIKI — Comida a domicilio en Xàtiva" },
     { "path": "/partners", "title": "PIKI Partners" },
     { "path": "/riders", "title": "PIKI Riders" },
