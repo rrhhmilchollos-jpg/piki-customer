@@ -24,9 +24,11 @@ describe("integración de direcciones en Home", () => {
     expect(home).toContain("setAddressPortal(event.target.value); invalidateAddressLookup(true)");
     expect(home).toContain("setAddressPostalCode(event.target.value); invalidateAddressLookup(true)");
     expect(home).toContain("setAddressLocality(event.target.value); invalidateAddressLookup(true)");
-    expect(home).toContain("confirmReverseAddress(point, await response.json() as LocationSuggestion, items)");
+    expect(home).toContain("confirmReverseAddress(point, reverseResult, items)");
     expect(home).toContain("position.coords.accuracy >= 0");
     expect(home).toContain("position.coords.accuracy <= MAX_ACCEPTABLE_GPS_ACCURACY_METERS");
+    expect(home).toContain("const MAX_ACCEPTABLE_GPS_ACCURACY_METERS = 1_500");
+    expect(home).toContain("setAddressDraft(current => current.trim() || reverseRoad");
     expect(home).toContain("const closeAddressDialog = () => { invalidateAddressLookup(); setAddressOpen(false); }");
     expect(home.match(/setAddressOpen\(true\)/g)).toHaveLength(1);
     expect(home).toContain("openAddressDialog();");

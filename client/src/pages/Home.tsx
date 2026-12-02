@@ -108,7 +108,7 @@ type TrackingOrder = CustomerOrderPayment & { id: string; orderNumber?: string |
 
 const money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
 const API_URL = (import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "");
-const MAX_ACCEPTABLE_GPS_ACCURACY_METERS = 100;
+const MAX_ACCEPTABLE_GPS_ACCURACY_METERS = 1_500;
 const GPS_RETRY_COUNT = 3;
 const KAZOKU_FEATURED_ITEM_IDS = ["kazoku-102", "kazoku-111", "kazoku-11", "kazoku-104", "kazoku-109", "kazoku-110"] as const;
 
@@ -782,10 +782,15 @@ export default function Home() {
         loadOfficialMunicipalities(),
       ]);
       if (!response.ok) throw new Error("No se pudo convertir la ubicación en dirección.");
-      const candidate = confirmReverseAddress(point, await response.json() as LocationSuggestion, items);
+      const reverseResult = await response.json() as LocationSuggestion;
+      const candidate = confirmReverseAddress(point, reverseResult, items);
       if (!candidate) throw new Error("No se pudo obtener municipio y código postal aproximados para el GPS.");
       if (version !== addressLookupVersion.current) return;
+      const reverseRoad = typeof reverseResult.address?.road === "string" ? reverseResult.address.road.trim()
+        : typeof reverseResult.address?.street === "string" ? reverseResult.address.street.trim()
+          : ["street", "road"].includes(reverseResult.type || "") && typeof reverseResult.address?.name === "string" ? reverseResult.address.name.trim() : "";
       applyReverseCandidate(candidate); setGpsAccuracy(accuracy);
+      setAddressDraft(current => current.trim() || reverseRoad.replace(/\s+\d{1,4}[a-z]?$/i, "").trim() || candidate.municipality.name);
       toast.success("Ubicación GPS detectada", { description: `Precisión aproximada: ${Math.round(accuracy)} m. Comprueba el punto y confirma en el mapa.` });
     } catch (error: unknown) {
       if (version !== addressLookupVersion.current) return;
