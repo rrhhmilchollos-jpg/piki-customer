@@ -40,7 +40,7 @@ describe("integración de direcciones en Home", () => {
     expect(home).toContain("Indica tu dirección y te confirmamos la entrega antes de pagar");
     expect(home).toContain("<CoverageNotice state={coverage} />");
     expect(home).toContain("fetchDeliveryCoverage(API_URL");
-    expect(home).toContain('{!addressOpen && (!expansionSelection || expansionSelection.precision === "address") && <CoverageNotice state={coverage} />}');
+    expect(home).toContain('{!expansionWaitlist && !addressOpen && (!expansionSelection || expansionSelection.precision === "address") && <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6 lg:px-8"><CoverageNotice state={coverage} /></div>}');
     expect(home).toContain("No confirman la calle ni el número del punto.");
     expect(home).not.toContain("Coordenadas verificadas");
   });

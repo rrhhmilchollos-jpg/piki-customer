@@ -8,6 +8,7 @@ const source = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8
 const cardSource = readFileSync(new URL("../components/CustomerTrackingCard.tsx", import.meta.url), "utf8");
 const accountHubSource = readFileSync(new URL("../components/AccountHub.tsx", import.meta.url), "utf8");
 const promotionsSource = readFileSync(new URL("./promotions.ts", import.meta.url), "utf8");
+const expansionSource = readFileSync(new URL('../components/ExpansionSearch.tsx', import.meta.url), 'utf8');
 const ast = ts.createSourceFile("Home.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const effects: string[] = [];
 function visit(node: ts.Node) {
@@ -100,10 +101,10 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
     expect(source).not.toContain('InstallAppBanner');
     const homeAddressSurface = source.slice(source.indexOf('</header>'), source.indexOf('<main>'));
     const hero = source.slice(source.indexOf('<section data-home-hero'), source.indexOf('</section>', source.indexOf('<section data-home-hero')));
-    expect(homeAddressSurface).toContain('openAddressDialog');
+    expect(homeAddressSurface).not.toContain('Comprobar dirección');
+    expect(expansionSource).toContain('aria-label="Buscar mi zona"');
     expect(hero).not.toContain('openAddressDialog');
-    expect(hero).not.toContain('Buscar');
-    expect(source).toContain('openAddressDialog();');
+    expect(source).not.toContain('aria-label="Abrir selector de dirección"');
     expect(source).not.toContain('"¡Lo tenemos!"');
     expect(source).not.toContain('detail.stage || "confirmed"');
   });

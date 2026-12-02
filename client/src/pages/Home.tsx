@@ -1162,22 +1162,14 @@ export default function Home() {
         {user && <div className="mx-auto max-w-7xl border-t border-[#eee3d7] px-4 py-2 sm:px-6 lg:px-8"><CustomerAccountIdentity /></div>}
       </header>
       {freeDeliveryCampaignActive && <div className="mx-auto max-w-7xl px-4 pt-2 sm:px-6 lg:px-8" data-home-free-delivery-banner role="status" aria-live="polite">
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#bfe3d7] bg-[#e9f8f2] px-3 py-2 text-xs text-[#185c4c] sm:px-4">
+        <div className="rounded-xl border border-[#bfe3d7] bg-[#e9f8f2] px-3 py-2 text-xs text-[#185c4c] sm:px-4">
           <p><strong>Envío gratis esta semana</strong><span className="hidden sm:inline"> · Disponible en Xàtiva y Algemesí según tu dirección.</span></p>
-          <button type="button" onClick={openAddressDialog} className="shrink-0 font-extrabold underline underline-offset-2">Comprobar dirección</button>
         </div>
       </div>}
       <section data-home-hero id="home-lookup" className="mx-auto max-w-7xl scroll-mt-20 px-4 pb-3 pt-5 sm:px-6 lg:px-8">
         <ExpansionSearch onResolution={selectExpansionResolution} onBrowse={() => requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }))} />
       </section>
-      {!expansionWaitlist && <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6 lg:px-8">
-        <button type="button" onClick={openAddressDialog} className="flex w-full items-center gap-3 rounded-2xl border border-[#e4c83d] bg-[#fff4be] px-4 py-3 text-left shadow-sm transition hover:bg-[#ffef9a]" aria-label="Abrir selector de dirección">
-          <MapPin className="h-5 w-5 shrink-0 text-[#dc5c35]" />
-          <span className="min-w-0 flex-1 truncate text-sm font-extrabold text-[#263229]">{address || "¿Dónde te entregamos?"}</span>
-          <span className="shrink-0 text-xs font-extrabold text-[#6b5b18]">{address ? "Cambiar" : "Comprobar mi dirección"}</span>
-        </button>
-        {!addressOpen && (!expansionSelection || expansionSelection.precision === "address") && <CoverageNotice state={coverage} />}
-      </div>}
+      {!expansionWaitlist && !addressOpen && (!expansionSelection || expansionSelection.precision === "address") && <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6 lg:px-8"><CoverageNotice state={coverage} /></div>}
       {!expansionWaitlist && <div className="mx-auto max-w-7xl px-4 pb-1 sm:px-6 lg:px-8" data-home-quick-search>
         <label className="flex items-center gap-2 rounded-2xl border border-[#e9dfd5] bg-white px-4 py-2.5 shadow-sm"><Search className="h-4 w-4 shrink-0 text-[#859087]" /><input type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} aria-label="Buscar restaurantes o platos" placeholder="Busca restaurantes o tipo de comida" className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none" /></label>
         {categoryOptions.length > 1 && <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Categorías">

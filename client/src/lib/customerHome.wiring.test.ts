@@ -6,6 +6,7 @@ const appSource = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
 const accountSource = readFileSync(new URL("../components/AccountHub.tsx", import.meta.url), "utf8");
 const restaurantModalSource = readFileSync(new URL("../components/RestaurantInfoModal.tsx", import.meta.url), "utf8");
 const languageSource = readFileSync(new URL("../components/LanguageSelector.tsx", import.meta.url), "utf8");
+const expansionSource = readFileSync(new URL("../components/ExpansionSearch.tsx", import.meta.url), "utf8");
 
 function position(source: string, marker: string) {
   const index = source.indexOf(marker);
@@ -138,11 +139,13 @@ describe("customer Home reference sections", () => {
     expect(homeSource).not.toContain("Catálogo por localidad");
     expect(homeSource).not.toContain("¿Dónde te llevamos tu pedido?");
     expect(homeSource).not.toContain('aria-label="Elegir dirección de entrega"');
-    // Cero fricción: la dirección se elige con un toque desde la cabecera de la Home.
+    // Cero fricción: la dirección se consulta desde el único comprobador del hero.
     const heroEnd = homeSource.indexOf("</section>", homeSource.indexOf('<section data-home-hero'));
     const homeAddressSurface = homeSource.slice(heroEnd, homeSource.indexOf("<main>"));
-    expect(homeAddressSurface).toContain("openAddressDialog");
-    expect(homeSource).toContain("openAddressDialog();");
+    expect(homeAddressSurface).not.toContain("Comprobar dirección");
+    expect(homeSource).toContain('<ExpansionSearch onResolution={selectExpansionResolution}');
+    expect(expansionSource).toContain('aria-label="Buscar mi zona"');
+    expect(homeSource).not.toContain('aria-label="Abrir selector de dirección"');
     expect(homeSource).not.toContain("PIKI5");
   });
 
