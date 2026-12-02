@@ -92,7 +92,7 @@ export function ExpansionSearch({ onResolution, onBrowse, onUseLocation }: { onR
           <button type="button" onClick={() => { reset(); onBrowse(); }} className="text-sm font-bold underline underline-offset-4">Prefiero explorar sin dirección <ArrowRight className="ml-1 inline h-4 w-4" /></button>
         </div>
       </div>
-      <img src="/piki-mascot.png" alt="La abeja PIKI en su scooter amarilla" width={280} height={280} className="hidden w-full object-contain lg:block" />
+      <img src="/piki-official-mascot.png" alt="La abeja PIKI en su scooter amarilla" width={280} height={280} className="hidden w-full object-contain lg:block" />
     </div>
     {(message || results.length > 0) && <div ref={resultsRef} tabIndex={-1} className="mx-6 mb-6 rounded-2xl bg-[#fffdf5] p-5 outline-none focus:ring-2 focus:ring-[#171715] sm:mx-9" role="status" aria-live="polite">
       <p className="text-sm leading-relaxed">{message}</p>

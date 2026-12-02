@@ -226,7 +226,7 @@ function RestaurantCard({ restaurant, onOpen, now }: { restaurant: Restaurant; o
           <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#171715] shadow-sm"><Star className="h-3.5 w-3.5 fill-[#f5aa31] text-[#f5aa31]" /> {restaurant.rating!.toFixed(1)} {typeof restaurant.reviews === "number" && <span className="font-medium text-[#6a746b]">({restaurant.reviews})</span>}</div>
         )}
         <div className="absolute -bottom-6 left-4 grid h-12 w-12 place-items-center overflow-hidden rounded-2xl border-2 border-white bg-[#FFD72E] text-sm font-black text-[#171715] shadow-[0_6px_14px_rgba(23,23,21,.16)]">
-          {restaurant.logoUrl ? <img src={restaurant.logoUrl} alt={`Logo de ${restaurant.name}`} loading="lazy" decoding="async" className="h-full w-full bg-white object-contain p-1" /> : <img src="/piki-mascot-192.png" alt="PIKI" className="h-9 w-9 object-contain" />}
+          {restaurant.logoUrl ? <img src={restaurant.logoUrl} alt={`Logo de ${restaurant.name}`} loading="lazy" decoding="async" className="h-full w-full bg-white object-contain p-1" /> : <img src="/piki-official-mascot-192.png" alt="PIKI" className="h-9 w-9 object-contain" />}
         </div>
       </div>
       <div className="p-4 pt-8">
@@ -1143,7 +1143,7 @@ export default function Home() {
       <header className="sticky top-0 z-30 border-b border-[#ece3d9]/80 bg-[#FFFDF5]/92 backdrop-blur-xl">
         <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <button className="flex items-center gap-2" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Inicio de PIKI">
-            <img src="/piki-mascot.png" alt="PIKI" className="h-10 w-10 rounded-[13px] object-cover shadow-[0_7px_15px_rgba(255,215,46,.32)]" />
+            <img src="/piki-official-mascot.png" alt="PIKI" className="h-10 w-10 rounded-[13px] object-cover shadow-[0_7px_15px_rgba(255,215,46,.32)]" />
             <span className="font-display text-2xl font-bold tracking-[-0.06em]">PIKI</span>
           </button>
           <button type="button" onClick={() => void detectLocationForBrowsing()} disabled={deviceLocationBusy} className="native-location-button order-2 inline-flex items-center gap-2 rounded-full border border-[#e4c83d] bg-[#fff4be] px-3 py-2 text-xs font-extrabold text-[#263229] shadow-sm disabled:opacity-60 sm:order-none" aria-label="Detectar mi ubicación para explorar">

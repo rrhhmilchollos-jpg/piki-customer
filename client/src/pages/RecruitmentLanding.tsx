@@ -97,7 +97,7 @@ export default function RecruitmentLanding({ target }: { target: RecruitmentTarg
   return <div lang="es" className="min-h-screen bg-[#FFFDF5] text-[#171715]">
     <header className="border-b border-[#e9dfd5] bg-[#FFFDF5]">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
-        <Link href="/" className="flex items-center gap-2 font-display text-2xl font-bold tracking-[-.06em]" aria-label="PIKI, inicio"><img src="/piki-mascot-192.png" alt="" width={38} height={38} className="rounded-xl" />PIKI</Link>
+        <Link href="/" className="flex items-center gap-2 font-display text-2xl font-bold tracking-[-.06em]" aria-label="PIKI, inicio"><img src="/piki-official-mascot-192.png" alt="" width={38} height={38} className="rounded-xl" />PIKI</Link>
         <nav aria-label="Navegación principal" className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-bold"><Link href="/">Pedir con PIKI</Link><Link href="/unete-como-restaurante" aria-current={partner ? "page" : undefined}>Restaurantes</Link><Link href="/repartidores" aria-current={!partner ? "page" : undefined}>Repartidores</Link><a href="#solicitud" className="rounded-full bg-[#FFD72E] px-4 py-2">Enviar solicitud</a></nav>
       </div>
     </header>
