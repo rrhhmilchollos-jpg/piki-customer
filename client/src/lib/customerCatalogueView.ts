@@ -5,6 +5,42 @@ import { isCustomerVisibleRestaurant } from "./customerCatalogPolicy";
 import { hasPublishedOrderAvailability, publishedDeliveryEstimate } from "./customerCardSignals";
 import { belongsToMunicipality, type Municipality } from "./municipalities";
 
+const COSTERA_CORREDOR_MUNICIPALITIES = new Set(["xativa", "canals", "l alcudia de crespins"]);
+const COSTERA_CORREDOR_RESTAURANTS = new Set(["kazoku xativa", "alibaba kebab", "mr rooster", "eleven burgers", "kings tacos"]);
+
+function catalogueName(value?: string): string {
+  return normalizeCatalogueText(value).replace(/[’']/g, " ").replace(/\s+/g, " ").trim();
+}
+
+export function isCosteraCorredorMunicipality(municipality: Municipality | null): boolean {
+  return Boolean(municipality && COSTERA_CORREDOR_MUNICIPALITIES.has(catalogueName(municipality.name)));
+}
+
+/**
+ * Browsing a municipality in the operating polygon is intentionally stricter
+ * than a generic locality lookup. This prevents Algemesí inventory leaking
+ * into the Xàtiva–Canals storefront while preserving the API's exact-point
+ * coverage verdict for real delivery addresses.
+ */
+export function strictOperationalZoneCatalogue(
+  catalogue: readonly Restaurant[],
+  municipality: Municipality | null,
+  hasExactDeliveryPoint = false,
+): Restaurant[] {
+  if (!municipality || hasExactDeliveryPoint) return [...catalogue].filter(isCustomerVisibleRestaurant);
+  const municipalityName = catalogueName(municipality.name);
+  if (COSTERA_CORREDOR_MUNICIPALITIES.has(municipalityName)) {
+    return catalogue.filter((restaurant) => {
+      const name = catalogueName(restaurant.name);
+      return Array.from(COSTERA_CORREDOR_RESTAURANTS).some((allowed) => name === allowed || name.startsWith(`${allowed} `));
+    });
+  }
+  if (municipalityName === "algemesi") {
+    return catalogue.filter((restaurant) => catalogueName(restaurant.locality) === "algemesi" || catalogueName(restaurant.name) === "kazoku algemesi");
+  }
+  return [...catalogue];
+}
+
 export function customerCatalogueUnavailableLabel(restaurant: Restaurant): string {
   if (restaurant.reason === "paused") return "Pedidos pausados";
   if (restaurant.canOrder === undefined && restaurant.isOpen !== false && restaurant.withinHours !== false) return "Disponibilidad por confirmar";

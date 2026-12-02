@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, CheckCircle2, Loader2, MapPin, Search, Sparkles } from "lucide-react";
 import { resolveExpansion, submitExpansionDemand, validExpansionContact, type ExpansionResolution } from "@/lib/expansion";
 
-export function ExpansionSearch({ onResolution, onBrowse }: { onResolution: (result: ExpansionResolution | null) => void; onBrowse: () => void }) {
+export function ExpansionSearch({ onResolution, onBrowse, onUseLocation }: { onResolution: (result: ExpansionResolution | null) => void; onBrowse: () => void; onUseLocation?: () => void }) {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<ExpansionResolution[]>([]);
@@ -77,8 +77,8 @@ export function ExpansionSearch({ onResolution, onBrowse }: { onResolution: (res
     <div className="grid items-center gap-4 p-6 sm:p-9 lg:grid-cols-[1fr_280px]">
       <div>
         <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.16em]"><Sparkles className="h-4 w-4" /> Tu barrio. Tus favoritos. PIKI.</p>
-        <h1 className="mt-4 max-w-3xl font-display text-3xl font-semibold leading-[1.06] tracking-[-.05em] sm:text-5xl">Reparto a domicilio con PIKI: pide cerca y síguelo en tiempo real</h1>
-        <p id="expansion-search-help" className="mt-4 max-w-xl text-sm leading-relaxed text-[#494326]">Introduce tu dirección para consultar comercios, confirmar la cobertura y seguir el estado del reparto con PIKI.</p>
+        <h1 className="mt-4 max-w-3xl font-display text-3xl font-semibold leading-[1.06] tracking-[-.05em] sm:text-5xl">Tu comida favorita a domicilio en minutos</h1>
+        <p id="expansion-search-help" className="mt-4 max-w-xl text-sm leading-relaxed text-[#494326]">Escribe tu dirección para ver solo los restaurantes que entregan en tu zona.</p>
         <form aria-label="Buscar mi zona" onSubmit={search} className="mt-6">
           <label htmlFor="expansion-query" className="mb-2 block text-sm font-extrabold">Dirección o código postal</label>
           <div className="flex flex-col gap-2 rounded-2xl bg-white p-2 shadow-sm sm:flex-row focus-within:ring-2 focus-within:ring-[#171715]">
@@ -87,7 +87,10 @@ export function ExpansionSearch({ onResolution, onBrowse }: { onResolution: (res
           </div>
           {loading && <div className="mt-3 flex items-center gap-4 text-sm" role="status"><span>Buscando tu ubicación…</span><button type="button" onClick={reset} className="font-bold underline">Cancelar búsqueda</button></div>}
         </form>
-        <button type="button" onClick={() => { reset(); onBrowse(); }} className="mt-4 text-sm font-bold underline underline-offset-4">Prefiero explorar sin dirección <ArrowRight className="ml-1 inline h-4 w-4" /></button>
+        <div className="mt-4 flex flex-wrap items-center gap-4">
+          {onUseLocation && <button type="button" onClick={() => { reset(); onUseLocation(); }} className="inline-flex items-center gap-2 rounded-full border border-[#171715] bg-white/70 px-4 py-2.5 text-sm font-extrabold"><MapPin className="h-4 w-4" />📍 Usar mi ubicación actual</button>}
+          <button type="button" onClick={() => { reset(); onBrowse(); }} className="text-sm font-bold underline underline-offset-4">Prefiero explorar sin dirección <ArrowRight className="ml-1 inline h-4 w-4" /></button>
+        </div>
       </div>
       <img src="/piki-mascot.png" alt="La abeja PIKI en su scooter amarilla" width={280} height={280} className="hidden w-full object-contain lg:block" />
     </div>

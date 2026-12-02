@@ -103,7 +103,7 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
     const hero = source.slice(source.indexOf('<section data-home-hero'), source.indexOf('</section>', source.indexOf('<section data-home-hero')));
     expect(homeAddressSurface).not.toContain('Comprobar dirección');
     expect(expansionSource).toContain('aria-label="Buscar mi zona"');
-    expect(hero).not.toContain('openAddressDialog');
+    expect(hero).toContain('openAddressDialog');
     expect(source).not.toContain('aria-label="Abrir selector de dirección"');
     expect(source).not.toContain('"¡Lo tenemos!"');
     expect(source).not.toContain('detail.stage || "confirmed"');

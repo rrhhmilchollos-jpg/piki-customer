@@ -56,12 +56,17 @@ describe("customer Home reference sections", () => {
 
   it("muestra la franja de envío gratis sólo dentro de la ventana editorial actual", () => {
     expect(homeSource).toContain("data-home-free-delivery-banner");
-    expect(homeSource).toContain('Date.parse("2026-11-30T00:00:00+01:00")');
-    expect(homeSource).toContain('Date.parse("2026-12-04T20:00:00+01:00")');
-    expect(homeSource).toContain("Envío gratis esta semana");
-    expect(homeSource).toContain("Disponible en Xàtiva y Algemesí según tu dirección.");
+    expect(homeSource).toContain("🎁 Envío GRATIS en tu primer pedido con el código BIENVENIDA");
     expect(homeSource).not.toContain("applyFreeDeliveryOffer");
     expect(homeSource).not.toContain("ENVIO_GRATIS_SEMANA_PIKI_2026");
+  });
+
+  it("prioriza la conversión en el primer viewport", () => {
+    expect(expansionSource).toContain("Tu comida favorita a domicilio en minutos");
+    expect(homeSource).toContain("🎁 Envío GRATIS en tu primer pedido con el código BIENVENIDA");
+    expect(homeSource).toContain("data-home-saved-address");
+    expect(homeSource).toContain("onUseLocation={detectLocationForBrowsing}");
+    expect(expansionSource).toContain("📍 Usar mi ubicación actual");
   });
 
   it("quita los botones flotantes Mapa/Acceder y deja el acceso en la cabecera", () => {
@@ -171,7 +176,7 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain("visibleCustomerCatalogue(orderedRestaurants, searchTerm, categoryFilter)");
     expect(homeSource).not.toContain("isExpansionRestaurantOpen(r)");
     expect(homeSource).toContain("hasPublishedOrderAvailability as isRestaurantOrderable");
-    expect(readFileSync(new URL("../components/ExpansionSearch.tsx", import.meta.url), "utf8")).toContain("Reparto a domicilio con PIKI: pide cerca y síguelo en tiempo real");
+    expect(readFileSync(new URL("../components/ExpansionSearch.tsx", import.meta.url), "utf8")).toContain("Tu comida favorita a domicilio en minutos");
   });
 
   it("renders only published, photographed Kazoku Xàtiva dishes with a direct add action", () => {
@@ -193,6 +198,14 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain("KAZOKU_FEATURED_ITEM_IDS.some((id) => id === item.id)");
     expect(restaurantModalSource).toContain("restaurant.reviews === 0 ?");
     expect(restaurantModalSource).toContain("Aún sin reseñas");
+  });
+
+  it("mantiene el contenido SEO al final, antes del footer", () => {
+    expect(homeSource).toContain("data-home-seo");
+    expect(homeSource).toContain("Una app de delivery con operación propia");
+    expect(homeSource).toContain("Cómo pedir con PIKI");
+    expect(homeSource).toContain("Preguntas frecuentes");
+    expect(position(homeSource, "data-home-seo")).toBeLessThan(position(homeSource, '<footer id="footer-piki"'));
   });
 
   it("keeps the Kazoku showcase visible while closed and routes its CTA to scheduling", () => {

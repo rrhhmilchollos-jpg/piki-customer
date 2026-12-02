@@ -173,7 +173,7 @@ describe("public Kazoku read-only information", () => {
     expect(home).not.toContain("publishedCatalogueLocalities(");
     expect(home).not.toContain("<InformationalCatalogueLinks");
     expect(home).not.toContain("<KazokuPartners");
-    expect(home).toContain("const raw = browseMunicipality || deliveryMunicipality;");
+    expect(home).toContain("const raw = deliveryMunicipality || browseMunicipality;");
     expect(home).not.toContain("currentMunicipality || (catalogInput.locality");
     expect(home).not.toContain("kazokuAnnouncements");
     expect(home).not.toMatch(/setBasket\([^;]*partnerInformation|setSelectedRestaurant\(announcement|reconcileBasket\([^;]*partnerInformation/);

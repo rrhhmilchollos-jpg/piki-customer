@@ -12,7 +12,7 @@ import { GoogleDeliveryAddressFlow } from "@/components/GoogleDeliveryAddressFlo
 import { googleAddressEnabled } from "@/lib/googlePlacesLoader";
 import { ExpansionSearch } from "@/components/ExpansionSearch";
 import { expansionAddressCandidate, expansionMunicipality, type ExpansionResolution } from "@/lib/expansion";
-import { canScheduleCustomerRestaurant, customerCatalogueUnavailableLabel, municipalCustomerCatalogue, visibleCustomerCatalogue } from "@/lib/customerCatalogueView";
+import { canScheduleCustomerRestaurant, customerCatalogueUnavailableLabel, isCosteraCorredorMunicipality, municipalCustomerCatalogue, strictOperationalZoneCatalogue, visibleCustomerCatalogue } from "@/lib/customerCatalogueView";
 import { belongsToMunicipality, expansionLocality, loadOfficialMunicipalities, resolveMunicipality, restaurantMunicipality, structuredMunicipality, type LocationSuggestion, type Municipality } from "@/lib/municipalities";
 import { addressConfirmationMatches, addressHasStreetNumber, addressSearchQuery, addressWithGeography, canSearchDeliveryAddress, composeDeliveryAddress, composeDeliveryInstructions, confirmAddressSuggestion, confirmMapPoint, confirmReverseAddress, hasEmbeddedPostalCode, isValidAddressLocality, isValidDeliveryPoint, isSpecificUnnumberedStreet, isValidSpanishPostalCode, splitDeliveryInstructions, splitSavedDeliveryAddress, type AddressCandidate, type AddressConfirmation } from "@/lib/deliveryAddress";
 import { loadPartnerInformation, visibleAnnouncements } from "@/lib/customerAnnouncements";
@@ -274,7 +274,6 @@ export default function Home() {
   const releaseCheckoutReady = usePikiReleaseCheckoutReady();
   const { user, isAuthenticated } = useAuth();
   const [now, setNow] = useState(() => Date.now());
-  const freeDeliveryCampaignActive = now >= Date.parse("2026-11-30T00:00:00+01:00") && now < Date.parse("2026-12-04T20:00:00+01:00");
   useEffect(() => {
     const nextBoundary = promotionCampaigns.flatMap((campaign) => [campaign.startsAt, campaign.endsAt])
       .map((value) => value ? Date.parse(value) : NaN).filter((value) => Number.isFinite(value) && value > now)
@@ -348,7 +347,7 @@ export default function Home() {
   const [selectedAnnouncementSlug, setSelectedAnnouncementSlug] = useState<string | null>(null);
   const browseLocality = browseMunicipality?.name ?? null;
   const currentMunicipality = useMemo(() => {
-    const raw = browseMunicipality || deliveryMunicipality;
+    const raw = deliveryMunicipality || browseMunicipality;
     return raw ? resolveMunicipality(officialMunicipalities, raw.code || raw.name, raw.province) || raw : null;
   }, [browseMunicipality, deliveryMunicipality, officialMunicipalities]);
   useEffect(() => {
@@ -429,7 +428,14 @@ export default function Home() {
   }, []);
 
   const announcements = localityContextError ? [] : visibleAnnouncements(publishedRestaurants || [], currentMunicipality, "", undefined, partnerInformation);
-  const restaurants = useMemo(() => catalogError || localityContextError ? [] : publishedRestaurants ? municipalCustomerCatalogue(publishedRestaurants, catalogInput, currentMunicipality, officialMunicipalities) : undefined, [publishedRestaurants, catalogInput, catalogError, currentMunicipality, officialMunicipalities, localityContextError]);
+  const restaurants = useMemo(() => {
+    if (catalogError || localityContextError || !publishedRestaurants) return catalogError || localityContextError ? [] : undefined;
+    const exactPoint = Boolean(deliveryLocation || draftDeliveryLocation);
+    const municipal = !exactPoint && isCosteraCorredorMunicipality(currentMunicipality)
+      ? strictOperationalZoneCatalogue(publishedRestaurants, currentMunicipality)
+      : municipalCustomerCatalogue(publishedRestaurants, catalogInput, currentMunicipality, officialMunicipalities);
+    return strictOperationalZoneCatalogue(municipal, currentMunicipality, exactPoint);
+  }, [publishedRestaurants, catalogInput, catalogError, currentMunicipality, officialMunicipalities, localityContextError, deliveryLocation, draftDeliveryLocation]);
   const orderedRestaurants = useMemo(() => {
     if (!restaurants) return restaurants;
     return [...restaurants].sort((a, b) => {
@@ -1161,13 +1167,13 @@ export default function Home() {
         {menuOpen && <nav id="home-navigation-menu" aria-label="Menú PIKI" className="border-t border-[#eee3d7] bg-white px-5 py-4 xl:hidden"><div className="flex flex-col gap-3 text-sm font-bold"><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("home-lookup")?.scrollIntoView({ behavior: "smooth" }); }}>Buscar mi zona</button><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }}>Restaurantes</button><a href="/unete-como-restaurante">Únete como restaurante</a><a href="/repartidores">Repartidores</a>{canAccessPlusClub && <a className="text-left text-[#16856f]" href="/piki-club">PIKI Club · Ruleta y rachas</a>}</div></nav>}
         {user && <div className="mx-auto max-w-7xl border-t border-[#eee3d7] px-4 py-2 sm:px-6 lg:px-8"><CustomerAccountIdentity /></div>}
       </header>
-      {freeDeliveryCampaignActive && <div className="mx-auto max-w-7xl px-4 pt-2 sm:px-6 lg:px-8" data-home-free-delivery-banner role="status" aria-live="polite">
-        <div className="rounded-xl border border-[#bfe3d7] bg-[#e9f8f2] px-3 py-2 text-xs text-[#185c4c] sm:px-4">
-          <p><strong>Envío gratis esta semana</strong><span className="hidden sm:inline"> · Disponible en Xàtiva y Algemesí según tu dirección.</span></p>
-        </div>
-      </div>}
+      <div className="mx-auto max-w-7xl px-4 pt-3 sm:px-6 lg:px-8" data-home-free-delivery-banner role="status" aria-live="polite">
+        <div className="inline-flex rounded-full border border-[#e4c83d] bg-[#FFF4BE] px-4 py-2 text-xs font-extrabold text-[#4d4215] shadow-sm">🎁 Envío GRATIS en tu primer pedido con el código BIENVENIDA</div>
+      </div>
       <section data-home-hero id="home-lookup" className="mx-auto max-w-7xl scroll-mt-20 px-4 pb-3 pt-5 sm:px-6 lg:px-8">
-        <ExpansionSearch onResolution={selectExpansionResolution} onBrowse={() => requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }))} />
+        {address && deliveryLocation ? <div className="rounded-[2rem] border border-[#eddd8e] bg-[#FFD72E] p-4 shadow-[0_14px_38px_rgba(99,70,13,.08)] sm:p-6" data-home-saved-address>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-xs font-extrabold uppercase tracking-[.16em] text-[#6b5b18]">Tu zona está lista</p><p className="mt-1 text-lg font-extrabold text-[#171715]">Entregar en: <span className="font-semibold">{address}</span> <span aria-hidden>·</span></p></div><button type="button" onClick={openAddressDialog} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#171715] px-4 py-3 text-sm font-extrabold text-white">Cambiar <ArrowRight className="h-4 w-4" /></button></div>
+        </div> : <ExpansionSearch onResolution={selectExpansionResolution} onUseLocation={detectLocationForBrowsing} onBrowse={() => requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }))} />}
       </section>
       {!expansionWaitlist && !addressOpen && (!expansionSelection || expansionSelection.precision === "address") && <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6 lg:px-8"><CoverageNotice state={coverage} /></div>}
       {!expansionWaitlist && <div className="mx-auto max-w-7xl px-4 pb-1 sm:px-6 lg:px-8" data-home-quick-search>
@@ -1215,6 +1221,13 @@ export default function Home() {
 
 
 
+        <section id="seo-home" className="mx-auto max-w-7xl px-4 pb-16 pt-2 sm:px-6 lg:px-8" data-home-seo>
+          <div className="grid gap-5 rounded-[2rem] border border-[#e9dfd5] bg-[#f8f1e9] p-6 sm:grid-cols-3 sm:p-8">
+            <div><p className="text-xs font-extrabold uppercase tracking-[.16em] text-[#dc5c35]">PIKI local</p><h2 className="mt-2 font-display text-2xl font-semibold tracking-[-.04em]">Una app de delivery con operación propia</h2><p className="mt-2 text-sm leading-relaxed text-[#68746a]">Catálogo, cobertura y seguimiento coordinados para pedir en tu zona con información clara.</p></div>
+            <div><h2 className="font-display text-2xl font-semibold tracking-[-.04em]">Cómo pedir con PIKI</h2><p className="mt-2 text-sm leading-relaxed text-[#68746a]">Indica dónde quieres recibirlo, elige un comercio cercano, revisa tu cesta y confirma el pedido sin pasos innecesarios.</p></div>
+            <div><h2 className="font-display text-2xl font-semibold tracking-[-.04em]">Preguntas frecuentes</h2><p className="mt-2 text-sm leading-relaxed text-[#68746a]">La disponibilidad, el horario, la estimación y el coste de envío se muestran según tu dirección y el comercio.</p></div>
+          </div>
+        </section>
       </main>
 
       {nativeCustomer && <nav aria-label="Navegación principal" className="native-bottom-navigation fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[#e8ded4] bg-[#fffdf5]/96 px-2 pt-2 shadow-[0_-8px_24px_rgba(23,23,21,.08)] backdrop-blur" style={{ paddingBottom: "max(.5rem, env(safe-area-inset-bottom))" }}>

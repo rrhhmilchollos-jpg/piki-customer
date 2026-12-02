@@ -4,7 +4,7 @@ import type { Restaurant } from "../../../server/catalog";
 import { mapPublicCataloguePayload } from "../../../server/publicCatalogAdapter";
 import { catalogueBrowseFilter } from "@shared/catalogGeography";
 import { isRestaurantOrderable } from "@shared/catalogAvailability";
-import { canScheduleCustomerRestaurant, customerCatalogueUnavailableLabel, municipalCustomerCatalogue, visibleCustomerCatalogue } from "./customerCatalogueView";
+import { canScheduleCustomerRestaurant, customerCatalogueUnavailableLabel, municipalCustomerCatalogue, strictOperationalZoneCatalogue, visibleCustomerCatalogue } from "./customerCatalogueView";
 import { hasPublishedOrderAvailability } from "./customerCardSignals";
 import { expansionAddressCandidate, expansionMunicipality, type ExpansionResolution } from "./expansion";
 import { loadOfficialMunicipalities, type Municipality } from "./municipalities";
@@ -111,6 +111,25 @@ describe("46800 municipal catalogue: discovery is independent of runtime orderab
     const snapshot = JSON.stringify(source);
     expect(visibleCustomerCatalogue(source)[0]).toBe(openNonFounder);
     expect(JSON.stringify(source)).toBe(snapshot);
+  });
+  it("separa el polígono COSTERA-CORREDOR y excluye Kazoku Algemesí", () => {
+    const costera = strictOperationalZoneCatalogue([
+      ...shops,
+      restaurant("Kazoku Algemesí", { locality: "Algemesí", postalCode: "46680" }),
+      restaurant("Otro local", { locality: "Canals" }),
+    ], { code: "46145", name: "Xàtiva", province: "Valencia/València" });
+    expect(costera.map(row => row.name)).toEqual(expect.arrayContaining(["Alibaba Kebab Xàtiva", "Mr Rooster Xàtiva", "Kazoku Xàtiva", "Eleven Burgers Xàtiva", "Kings Tacos Xàtiva"]));
+    expect(costera.map(row => row.name)).not.toContain("Kazoku Algemesí");
+    expect(costera.map(row => row.name)).not.toContain("Otro local");
+  });
+  it("mantiene Algemesí aislado y no aplica el filtro de nombres a una dirección exacta", () => {
+    const algemesi = strictOperationalZoneCatalogue([
+      restaurant("Kazoku Algemesí", { locality: "Algemesí" }),
+      restaurant("Local Algemesí", { locality: "Algemesí" }),
+      shops[0],
+    ], { code: "46029", name: "Algemesí", province: "Valencia/València" });
+    expect(algemesi.map(row => row.name)).toEqual(["Kazoku Algemesí", "Local Algemesí"]);
+    expect(strictOperationalZoneCatalogue([shops[0]], { code: "46145", name: "Xàtiva", province: "Valencia/València" }, true)).toEqual([shops[0]]);
   });
   it("Home wires the tested view, does not apply an expansion-open visibility filter, and keeps pre-mutation positive ordering/pin guards", () => {
     const home = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");

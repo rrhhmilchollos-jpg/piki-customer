@@ -26,7 +26,7 @@ async function fillWaitlist() { await input("#expansion-contact", "qa@example.in
 
 describe("Home · búsqueda nacional y lista de espera", () => {
   it("presenta contexto exacto y permite explorar sin registro ni llamadas automáticas", async () => {
-    expect(container.querySelector("h1")?.textContent).toBe("Reparto a domicilio con PIKI: pide cerca y síguelo en tiempo real");
+    expect(container.querySelector("h1")?.textContent).toBe("Tu comida favorita a domicilio en minutos");
     expect(request).not.toHaveBeenCalled();
     expect(container.textContent).toContain("GeoNames");
     await clickText("Prefiero explorar"); expect(onBrowse).toHaveBeenCalledOnce();
