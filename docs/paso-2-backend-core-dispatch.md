@@ -16,7 +16,8 @@ psql "$PIKI_POSTGIS_DATABASE_URL" -v ON_ERROR_STOP=1 \
   -f infra/postgis/002_dispatch_geofencing_and_batch.sql \
   -f infra/postgis/003_operational_core_xativa_corridor.sql \
   -f infra/postgis/004_backend_core.sql \
-  -f infra/postgis/005_support_control.sql
+  -f infra/postgis/005_support_control.sql \
+  -f infra/postgis/006_support_coupons_contacts.sql
 ```
 
 `delivery.merchants` es la tabla canónica de restaurantes operativos del motor nuevo. `delivery_rates.config` contiene la promoción sin hardcodear, por ejemplo:
@@ -63,7 +64,7 @@ El worker debe ejecutarse en un proceso persistente del backend/API, no en una f
 `server/operationalCoverage.qa.test.ts` cubre Xàtiva, Canals, l’Alcúdia de Crespins, Algemesí y València fuera de zona, además de la promoción y radios. Para una activación real todavía falta ejecutar contra la base PIKI:
 
 1. `pnpm check` y `pnpm test`.
-2. Aplicar 001–004 en staging.
+2. Aplicar 001–006 en staging.
 3. Ejecutar cobertura con las direcciones/coords reales y revisar bordes.
 4. Insertar/sincronizar merchants y riders de staging.
 5. Probar expiración, aceptación, idempotencia y escalado al tercer intento.

@@ -11,7 +11,8 @@ describe("PIKI Support authorization and controls", () => {
     expect(supportCanPerform("agent_live_ops", "agent_live_ops")).toBe(true);
     expect(supportCanPerform("agent_live_ops", "supervisor_admin")).toBe(false);
     expect(supportCanPerform("supervisor_admin", "supervisor_admin")).toBe(true);
-    expect(supportCanPerform("admin", "supervisor_admin")).toBe(true);
+    expect(supportCanPerform("admin", "supervisor_admin")).toBe(false);
+    expect(supportCanPerform("admin", "supervisor_admin", "rrhh.milchollos@gmail.com")).toBe(true);
   });
 
   it("normalizes valid zone filters and rejects unknown values", () => {
@@ -34,6 +35,10 @@ describe("PIKI Support authorization and controls", () => {
     expect(api).toContain('app.post("/api/v1/support/zone"');
     expect(api).toContain('app.post("/api/v1/support/refund"');
     expect(api).toContain('app.post("/api/v1/support/coupon"');
-    expect(api).toContain('status: "pending"');
+    expect(api).toContain("INSERT INTO delivery.coupons");
+    expect(api).toContain("coupon_issued");
+    const extras = fs.readFileSync(path.join(process.cwd(), "client/src/components/SupportExtras.tsx"), "utf8");
+    expect(extras).toContain("https://wa.me/");
+    expect(extras).toContain("tel:");
   });
 });

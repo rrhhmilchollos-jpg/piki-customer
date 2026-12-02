@@ -1,10 +1,12 @@
 import type { Express, Request, Response } from "express";
 import type { Pool } from "pg";
 import { sdk } from "./_core/sdk";
+import { ENV } from "./_core/env";
 
 const ZONES = new Set(["ALL", "COSTERA-CORREDOR", "ALGEMESI"]);
 type SupportRole = "agent_live_ops" | "supervisor_admin" | "admin";
-type Actor = { openId: string; role?: string };
+type Actor = { openId: string; role?: string; email?: string | null };
+const ROOT_OWNER_EMAIL = "rrhh.milchollos@gmail.com";
 
 export function supportRoleOf(actor: Actor): SupportRole | null {
   const role = String(actor.role ?? "");
@@ -14,10 +16,11 @@ export function supportZoneFilter(value: unknown) {
   const zone = typeof value === "string" ? value.toUpperCase() : "ALL";
   return ZONES.has(zone) ? zone : null;
 }
-export function supportCanPerform(role: string | null | undefined, minimum: "agent_live_ops" | "supervisor_admin") {
+export function supportCanPerform(role: string | null | undefined, minimum: "agent_live_ops" | "supervisor_admin", email?: string | null) {
+  const isRootOwner = String(email ?? "").trim().toLowerCase() === ROOT_OWNER_EMAIL || (ENV.ownerEmail !== "" && String(email ?? "").trim().toLowerCase() === ENV.ownerEmail);
   return minimum === "agent_live_ops"
-    ? role === "agent_live_ops" || role === "supervisor_admin" || role === "admin"
-    : role === "supervisor_admin" || role === "admin";
+    ? role === "agent_live_ops" || role === "supervisor_admin" || isRootOwner
+    : role === "supervisor_admin" || isRootOwner;
 }
 export function supportTicketPriority(severity: string) {
   return severity === "red" ? 0 : severity === "yellow" ? 1 : 2;
@@ -28,7 +31,7 @@ async function authenticate(request: Request, response: Response, minimum: "agen
   let actor: Actor;
   try { actor = await sdk.authenticateRequest(request) as Actor; } catch { sendError(response, 401, "AUTHENTICATION_REQUIRED"); return null; }
   const role = supportRoleOf(actor);
-  const allowed = supportCanPerform(role, minimum);
+  const allowed = supportCanPerform(role, minimum, actor.email);
   if (!allowed) { sendError(response, 403, "SUPPORT_ROLE_REQUIRED"); return null; }
   return { actor, role: role! };
 }
@@ -56,13 +59,13 @@ export function registerPostgisSupportRoutes(app: Express, pool: Pool | null) {
         pool.query(`SELECT t.id, t.order_id AS "orderId", t.zone_id AS "zoneId", z.code AS "zoneCode", t.severity, t.category, t.status, t.title, t.detail, t.created_at AS "createdAt", o.status AS "orderStatus", o.external_order_code AS "orderCode"
                       FROM delivery.support_tickets t LEFT JOIN delivery.zones z ON z.id=t.zone_id LEFT JOIN delivery.orders o ON o.id=t.order_id
                      WHERE t.status IN ('open','in_progress') ${filter.sql} ORDER BY CASE t.severity WHEN 'red' THEN 0 WHEN 'yellow' THEN 1 ELSE 2 END, t.created_at ASC`, filter.params),
-        pool.query(`SELECT o.id, o.external_order_code AS "orderCode", o.merchant_id AS "merchantId", o.customer_id AS "customerId", o.status, o.delivery_address AS address, o.assigned_rider_id AS "riderId", o.zone_id AS "zoneId", z.code AS "zoneCode", o.delivery_fee_cents AS "deliveryFeeCents", o.created_at AS "createdAt", o.updated_at AS "updatedAt", ST_X(o.pickup_location::geometry) AS "pickupLongitude", ST_Y(o.pickup_location::geometry) AS "pickupLatitude", ST_X(o.dropoff_location::geometry) AS "dropoffLongitude", ST_Y(o.dropoff_location::geometry) AS "dropoffLatitude"
+        pool.query(`SELECT o.id, o.external_order_code AS "orderCode", o.merchant_id AS "merchantId", o.customer_id AS "customerId", o.status, o.delivery_address AS address, o.delivery_address->>'phone' AS "customerPhone", o.assigned_rider_id AS "riderId", o.zone_id AS "zoneId", z.code AS "zoneCode", o.delivery_fee_cents AS "deliveryFeeCents", o.created_at AS "createdAt", o.updated_at AS "updatedAt", ST_X(o.pickup_location::geometry) AS "pickupLongitude", ST_Y(o.pickup_location::geometry) AS "pickupLatitude", ST_X(o.dropoff_location::geometry) AS "dropoffLongitude", ST_Y(o.dropoff_location::geometry) AS "dropoffLatitude"
                       FROM delivery.orders o LEFT JOIN delivery.zones z ON z.id=o.zone_id
                      WHERE o.status NOT IN ('delivered','cancelled') ${filter.sql} ORDER BY o.updated_at DESC LIMIT 200`, filter.params),
-        pool.query(`SELECT r.rider_id AS id, r.availability, r.vehicle, r.battery_percent AS "batteryPercent", r.location_recorded_at AS "locationRecordedAt", r.received_at AS "receivedAt", r.zone_id AS "zoneId", z.code AS "zoneCode", ST_X(r.location::geometry) AS longitude, ST_Y(r.location::geometry) AS latitude
+        pool.query(`SELECT r.rider_id AS id, r.phone, r.availability, r.vehicle, r.battery_percent AS "batteryPercent", r.location_recorded_at AS "locationRecordedAt", r.received_at AS "receivedAt", r.zone_id AS "zoneId", z.code AS "zoneCode", ST_X(r.location::geometry) AS longitude, ST_Y(r.location::geometry) AS latitude
                       FROM delivery.rider_locations_live r LEFT JOIN delivery.zones z ON z.id=r.zone_id
                      WHERE r.availability <> 'offline' ${filter.sql} ORDER BY r.received_at DESC`, filter.params),
-        pool.query(`SELECT m.id, m.name, m.address, m.zone_id AS "zoneId", z.code AS "zoneCode", m.active, m.ordering_enabled AS "orderingEnabled", ST_X(m.location::geometry) AS longitude, ST_Y(m.location::geometry) AS latitude
+        pool.query(`SELECT m.id, m.name, m.address, m.address->>'phone' AS phone, m.zone_id AS "zoneId", z.code AS "zoneCode", m.active, m.ordering_enabled AS "orderingEnabled", ST_X(m.location::geometry) AS longitude, ST_Y(m.location::geometry) AS latitude
                       FROM delivery.merchants m LEFT JOIN delivery.zones z ON z.id=m.zone_id
                      WHERE m.active=true ${filter.sql} ORDER BY m.name`, filter.params),
       ]);
@@ -126,16 +129,20 @@ export function registerPostgisSupportRoutes(app: Express, pool: Pool | null) {
     const auth = await authenticate(request, response, "supervisor_admin"); if (!auth) return;
     const orderId = typeof request.body?.orderId === "string" ? request.body.orderId : "";
     if (!orderId) return sendError(response, 400, "ORDER_ID_REQUIRED");
+    const reason = typeof request.body?.notes === "string" && request.body.notes.trim() ? request.body.notes.trim().slice(0, 500) : "Cancelación operativa de Support";
+    const client = await pool.connect();
     try {
-      const result = await pool.query(`UPDATE delivery.orders SET status='cancelled', updated_at=now() WHERE id=$1 AND status NOT IN ('delivered','cancelled') RETURNING id`, [orderId]);
-      if (!result.rowCount) return sendError(response, 404, "ORDER_NOT_ACTIVE");
-      await pool.query(`INSERT INTO delivery.support_audit_log(actor_id, action, order_id, notes) VALUES ($1,'cancel_order',$2,$3)`, [auth.actor.openId, orderId, request.body?.notes ?? null]);
+      await client.query("BEGIN");
+      const result = await client.query(`UPDATE delivery.orders SET status='cancelled', updated_at=now() WHERE id=$1 AND status NOT IN ('delivered','cancelled') RETURNING id`, [orderId]);
+      if (!result.rowCount) { await client.query("ROLLBACK"); return sendError(response, 404, "ORDER_NOT_ACTIVE"); }
+      await client.query(`INSERT INTO delivery.support_audit_log(actor_id, action, order_id, notes, detail) VALUES ($1,'cancel_order',$2,$3,$4)`, [auth.actor.openId, orderId, reason, JSON.stringify({ reason })]);
+      await client.query("COMMIT");
       response.json({ ok: true, orderId });
-    } catch (error) { console.error("[Support] cancel failed", error); sendError(response, 503, "POSTGIS_UNAVAILABLE"); }
+    } catch (error) { await client.query("ROLLBACK"); console.error("[Support] cancel failed", error); sendError(response, 503, "POSTGIS_UNAVAILABLE"); } finally { client.release(); }
   });
 
   app.post("/api/v1/support/refund", async (request, response) => handleSupportAction(pool, request, response, "refund", authenticate, "supervisor_admin"));
-  app.post("/api/v1/support/coupon", async (request, response) => handleSupportAction(pool, request, response, "coupon", authenticate, "supervisor_admin"));
+  app.post("/api/v1/support/coupon", async (request, response) => handleCoupon(pool, request, response));
 
   app.post("/api/v1/support/zone", async (request, response) => {
     const auth = await authenticate(request, response, "supervisor_admin"); if (!auth) return;
@@ -169,4 +176,26 @@ async function handleSupportAction(pool: Pool, request: Request, response: Respo
     await pool.query(`INSERT INTO delivery.support_audit_log(actor_id, action, order_id, notes, detail) VALUES ($1,$2,$3,$4,$5)`, [auth.actor.openId, `${action}_queued`, orderId, request.body?.notes ?? null, JSON.stringify({ action, amountCents: request.body?.amountCents, couponCode: request.body?.couponCode })]);
     response.status(202).json({ ok: true, actionId: result.rows[0].id, status: "pending", message: "Comando registrado para el procesador de pagos." });
   } catch (error) { console.error(`[Support] ${action} failed`, error); sendError(response, 503, "POSTGIS_UNAVAILABLE"); }
+}
+
+async function handleCoupon(pool: Pool, request: Request, response: Response) {
+  const auth = await authenticate(request, response, "supervisor_admin"); if (!auth) return;
+  const orderId = typeof request.body?.orderId === "string" ? request.body.orderId : "";
+  const reason = typeof request.body?.reason === "string" && request.body.reason.trim() ? request.body.reason.trim().slice(0, 240) : "Compensación de soporte";
+  if (!orderId) return sendError(response, 400, "ORDER_ID_REQUIRED");
+  const requestedAmount = request.body?.amountCents;
+  if (requestedAmount !== undefined && (!Number.isInteger(requestedAmount) || requestedAmount <= 0)) return sendError(response, 400, "INVALID_AMOUNT_CENTS");
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const order = await client.query(`SELECT id, customer_id AS "customerId", delivery_fee_cents AS "deliveryFeeCents" FROM delivery.orders WHERE id=$1 AND status <> 'delivered' FOR UPDATE`, [orderId]);
+    if (!order.rowCount) { await client.query("ROLLBACK"); return sendError(response, 404, "ORDER_NOT_FOUND"); }
+    const amountCents = requestedAmount ?? Math.max(1, Number(order.rows[0].deliveryFeeCents ?? 0));
+    const code = `PIKI-COMP-${String(orderId).replace(/[^A-Za-z0-9]/g, "").slice(-10).toUpperCase()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const created = await client.query(`INSERT INTO delivery.coupons(code, order_id, customer_id, amount_cents, reason, expires_at, created_by) VALUES ($1,$2,$3,$4,$5,now()+interval '30 days',$6) RETURNING id, code, amount_cents AS "amountCents", expires_at AS "expiresAt"`, [code, orderId, order.rows[0].customerId ?? null, amountCents, reason, auth.actor.openId]);
+    await client.query(`INSERT INTO delivery.support_actions(actor_id, order_id, action, amount_cents, coupon_code, notes, status, processed_at) VALUES ($1,$2,'coupon',$3,$4,$5,'completed',now())`, [auth.actor.openId, orderId, amountCents, code, reason]);
+    await client.query(`INSERT INTO delivery.support_audit_log(actor_id, action, order_id, notes, detail) VALUES ($1,'coupon_issued',$2,$3,$4)`, [auth.actor.openId, orderId, reason, JSON.stringify({ couponId: created.rows[0].id, code, amountCents })]);
+    await client.query("COMMIT");
+    response.status(201).json({ ok: true, action: "coupon", coupon: created.rows[0] });
+  } catch (error) { await client.query("ROLLBACK"); console.error("[Support] coupon failed", error); sendError(response, 503, "POSTGIS_UNAVAILABLE"); } finally { client.release(); }
 }
