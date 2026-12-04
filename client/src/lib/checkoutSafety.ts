@@ -1,8 +1,7 @@
 export type CustomerCheckoutMethod = "cash" | "stripe" | "bizum" | "bizum_manual";
 
-/** Legacy COD remains closed until a real card authorization flow is integrated. */
 export const COD_UNAVAILABLE_MESSAGE =
-  "El pago en efectivo está temporalmente deshabilitado para este comercio: requiere una garantía con tarjeta y verificación bancaria que aún no están integradas de forma segura. Elige otro método de pago para continuar.";
+  "El contrareembolso no está habilitado para este comercio o el total supera el máximo de 49,90 €. Elige otro método de pago para continuar.";
 
 export function isCustomerCheckoutMethodEnabled(method: CustomerCheckoutMethod, cashPaymentsEnabled = false): boolean {
   return method !== "cash" || cashPaymentsEnabled;

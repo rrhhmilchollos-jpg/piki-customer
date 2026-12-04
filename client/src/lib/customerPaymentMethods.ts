@@ -33,7 +33,8 @@ export function selectCustomerPaymentMethod(restaurant: CustomerPaymentCapabilit
 }
 
 /** Missing or malformed policy still requires a card; the global flag cannot waive it. */
-export function customerCashWithoutCardAvailable(restaurant: CustomerPaymentCapabilities | null | undefined, cashPaymentsEnabled = false): boolean {
-  return (cashPaymentsEnabled === true || restaurant?.cashPaymentsEnabled === true) && restaurant?.cashCardGuaranteeRequired === false
+export function customerCashWithoutCardAvailable(restaurant: CustomerPaymentCapabilities | null | undefined, cashPaymentsEnabled = false, guest = false): boolean {
+  return (cashPaymentsEnabled === true || restaurant?.cashPaymentsEnabled === true)
+    && (restaurant?.cashCardGuaranteeRequired === false || (guest && cashPaymentsEnabled === true))
     && customerAllowedPaymentMethods(restaurant).includes("cash");
 }

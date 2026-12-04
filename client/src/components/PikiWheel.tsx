@@ -19,7 +19,7 @@ const SEGMENTS: Segment[] = [
   { kind: "free_order", label: "Pedido gratis", start: 0, end: 16, fill: "#FF8A3D", text: "#171715" },
   { kind: "challenge", label: "Sobre sorpresa", start: 16, end: 46, fill: "#8B5CF6", text: "#ffffff" },
   { kind: "coupon", label: "Cupón 5 %", start: 46, end: 106, fill: "#22A06B", text: "#ffffff" },
-  { kind: "free_delivery", label: "Envío gratis 3,99 €", start: 106, end: 186, fill: "#16856f", text: "#ffffff" },
+  { kind: "free_delivery", label: "Envío gratis en promoción", start: 106, end: 186, fill: "#16856f", text: "#ffffff" },
   { kind: "coupon", label: "Cupón 5 %", start: 186, end: 236, fill: "#48B98A", text: "#171715" },
   { kind: "credit", label: "Crédito", start: 236, end: 360, fill: "#FFD72E", text: "#171715" },
 ];
@@ -102,7 +102,7 @@ export function PikiWheel({ orderId, onFinished, compact = false }: { orderId: s
 
         <div className="mt-4 grid grid-cols-3 gap-2 text-center text-[10px] font-bold text-[#69766c]">
           <span className="rounded-xl bg-[#fff2e6] px-2 py-1.5">Pedido gratis</span>
-          <span className="rounded-xl bg-[#eef7f4] px-2 py-1.5">Envío gratis · 3,99 €</span>
+          <span className="rounded-xl bg-[#eef7f4] px-2 py-1.5">Envío gratis en promoción</span>
           <span className="rounded-xl bg-[#fff8d9] px-2 py-1.5">1,50 € crédito</span>
         </div>
 
