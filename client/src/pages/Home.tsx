@@ -112,8 +112,6 @@ const money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR
 const API_URL = (import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "");
 const MAX_ACCEPTABLE_GPS_ACCURACY_METERS = 1_500;
 const GPS_RETRY_COUNT = 3;
-const KAZOKU_FEATURED_ITEM_IDS = ["kazoku-102", "kazoku-111", "kazoku-11", "kazoku-104", "kazoku-109", "kazoku-110"] as const;
-
 function restaurantUnavailableMessage(restaurant: Restaurant) {
   return customerCatalogueUnavailableLabel(restaurant);
 }
@@ -461,20 +459,18 @@ export default function Home() {
     return visibleCustomerCatalogue(orderedRestaurants, searchTerm, categoryFilter);
   }, [orderedRestaurants, searchTerm, categoryFilter]);
   const featuredItems = useMemo(() => {
-    const restaurant = (publishedRestaurants || []).find((candidate) =>
-      candidate.name.trim().toLocaleLowerCase("es-ES") === "kazoku xàtiva"
-      && (candidate.locality || "").trim().toLocaleLowerCase("es-ES") === "xàtiva",
-    );
-    if (!restaurant || restaurant.availabilityStatus !== "available") return [];
-    if (restaurant.isActive === false || restaurant.menu.length === 0) return [];
-
-    // Curated from Kazoku Xàtiva's live, published menu; never borrow another shop's photos or dishes.
-    const menuById = new Map(restaurant.menu.map((item) => [item.id, item]));
-    return KAZOKU_FEATURED_ITEM_IDS.flatMap((id) => {
-      const item = menuById.get(id);
-      return item && KAZOKU_FEATURED_ITEM_IDS.some((id) => id === item.id) && Boolean(item.image?.trim()) && isMenuItemOrderable(item) ? [{ restaurant, item }] : [];
+    const candidates = (orderedRestaurants || []).filter((restaurant) => (
+      restaurant.availabilityStatus === "available"
+      && restaurant.isActive !== false
+      && isRestaurantOrderable(restaurant)
+      && restaurant.menu.length > 0
+    ));
+    return candidates.flatMap((restaurant) => {
+      const item = restaurant.menu.find((candidate) => candidate.popular && Boolean(candidate.image?.trim()) && isMenuItemOrderable(candidate))
+        || restaurant.menu.find((candidate) => Boolean(candidate.image?.trim()) && isMenuItemOrderable(candidate));
+      return item ? [{ restaurant, item }] : [];
     });
-  }, [publishedRestaurants]);
+  }, [orderedRestaurants]);
   const checkoutMutation = trpc.order.checkout.useMutation({
     // Hook-level callbacks also run if per-call callbacks are detached on unmount.
     // Stop BEFORE the per-call success handler can open Stripe or tracking.
@@ -1195,15 +1191,13 @@ export default function Home() {
       {requestedOrderId && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{!canReadTracking ? "No se puede verificar este pedido en este dispositivo" : trackingLookupFailed ? "Pedido no verificado" : "Comprobando pedido…"}</strong><p>{trackingLookupFailed ? "No hemos podido verificar este pedido con tu acceso. La referencia no confirma el pedido ni el pago. Contacta con PIKI antes de repetir la compra." : "Comprobaremos el pedido con el acceso guardado en este dispositivo o con su cuenta. Sin ese acceso, contacta con PIKI; una referencia o un retorno de pago no confirman nada."}</p><button type="button" onClick={() => setRequestedOrderId(null)} className="mt-2 font-bold underline">Cerrar comprobación</button></div>}
 
       <main>
-        {!expansionSelection && featuredItems.length > 0 && <section aria-labelledby="kazoku-xativa-platos-titulo" className="native-featured-dishes mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+        {!expansionSelection && featuredItems.length > 0 && <section aria-labelledby="mas-vendidos-titulo" className="native-featured-dishes mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
           <div className="mb-4 flex items-end justify-between gap-3">
-            <div><p className="text-xs font-extrabold uppercase tracking-[.16em] text-[#dc5c35]">Kazoku Xàtiva</p><h2 id="kazoku-xativa-platos-titulo" className="mt-1 font-display text-2xl font-semibold tracking-[-.04em] text-[#171715] sm:text-3xl">Sushi, arroz y tempura</h2></div>
-            <button type="button" onClick={() => { const restaurant = featuredItems[0]?.restaurant; if (restaurant) { setSelectedRestaurant(restaurant); setScheduledFor(null); } }} className="shrink-0 text-xs font-extrabold text-[#314b39] underline underline-offset-4">Ver carta</button>
+            <div><p className="text-xs font-extrabold uppercase tracking-[.16em] text-[#dc5c35]">Selección PIKI</p><h2 id="mas-vendidos-titulo" className="mt-1 font-display text-2xl font-semibold tracking-[-.04em] text-[#171715] sm:text-3xl">Más vendidos</h2></div>
           </div>
           <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-3">
             {featuredItems.map(({ restaurant, item }, index) => <article key={`${restaurant.id}:${item.id}`} className="w-[78vw] max-w-[280px] shrink-0 snap-start overflow-hidden rounded-2xl border border-[#eee4da] bg-white shadow-sm sm:w-auto sm:max-w-none">
-              <button type="button" onClick={() => { setSelectedRestaurant(restaurant); setScheduledFor(null); }} className="block w-full text-left"><img src={item.image} alt={item.name} className="h-36 w-full object-cover" loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"} decoding="async" /><div className="p-3"><p className="line-clamp-1 text-[11px] font-bold text-[#778176]">{restaurant.name}</p><h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-extrabold text-[#171715]">{item.name}</h3><p className="mt-2 text-sm font-extrabold">{money.format(item.price)}</p></div></button>
-              <div className="px-3 pb-3"><button type="button" onClick={() => { if (!isRestaurantOrderable(restaurant)) { setSelectedRestaurant(restaurant); setScheduledFor(null); return; } item.modifierGroups?.length ? setCustomizing({ restaurant, item }) : addItem(restaurant, item, []); }} className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#FFD72E] px-3 py-2 text-sm font-extrabold text-[#171715] active:scale-[.98]" aria-label={`${isRestaurantOrderable(restaurant) ? "Añadir" : "Programar"} ${item.name}`}><Plus className="h-4 w-4" /> {isRestaurantOrderable(restaurant) ? "Añadir" : "Programar"}</button></div>
+              <div className="block w-full text-left"><img src={item.image} alt={`${item.name} de ${restaurant.name}`} className="h-36 w-full object-cover" loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"} decoding="async" /><div className="p-3"><p className="line-clamp-1 text-[11px] font-bold text-[#778176]">{restaurant.name}</p><h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-extrabold text-[#171715]">{item.name}</h3><p className="mt-2 text-sm font-extrabold">{money.format(item.price)}</p></div></div>
             </article>)}
           </div>
         </section>}
