@@ -27,6 +27,8 @@ export const EDITORIAL_COVERS = {
   japonesa: "/restaurants/covers/kazoku-sushi.jpg",
   hamburguesas: "/restaurants/covers/eleven-burgers-xativa.jpg",
   pollo: "/restaurants/covers/mr-rooster-xativa.jpg",
+  pizza: "/restaurants/covers/pizza-editorial.jpg",
+  asiatica: "/restaurants/covers/asiatica-editorial.jpg",
 } as const;
 
 const LEGACY_PLACEHOLDER_PATTERNS: readonly RegExp[] = [
@@ -81,6 +83,8 @@ const MONOGRAM_PALETTES: Record<string, PaletteSpec> = {
   japonesa: { bg: "#18181B", fg: "#F4E3C1", ring: "#3F3F46" },
   hamburguesas: { bg: "#3B1117", fg: "#FFE29A", ring: "#6E232E" },
   pollo: { bg: "#3B200D", fg: "#FFD782", ring: "#6E3E1B" },
+  pizza: { bg: "#421512", fg: "#FDE68A", ring: "#7A2B24" },
+  asiatica: { bg: "#1B2432", fg: "#F5C97B", ring: "#35465E" },
 };
 
 const FALLBACK_PALETTES: readonly PaletteSpec[] = [
@@ -145,8 +149,14 @@ export function detectCuisineKey(
   if (/(mexican|taco|burrito|quesadilla|nachos|tex-mex|texmex)/.test(haystack)) {
     return "mexicana";
   }
-  if (/(japon|sushi|asiatic|ramen|gyoza|poke|nigiri|maki|wok)/.test(haystack)) {
+  if (/(pizza|pizzer|italian|pasta|trattoria|napoletan|napolitan)/.test(haystack)) {
+    return "pizza";
+  }
+  if (/(japon|sushi|nigiri|maki|uramaki|poke)/.test(haystack)) {
     return "japonesa";
+  }
+  if (/(asiatic|chin|thai|tailand|wok|ramen|gyoza|noodle|dim sum|vietnam|corean)/.test(haystack)) {
+    return "asiatica";
   }
   if (/(hamburgues|burger|smash|american)/.test(haystack)) {
     return "hamburguesas";

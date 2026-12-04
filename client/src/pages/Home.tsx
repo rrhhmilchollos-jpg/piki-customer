@@ -203,15 +203,17 @@ function RestaurantCard({ restaurant, onOpen, now }: { restaurant: Restaurant; o
 
   const content = (
     <>
-      <div className="relative aspect-video w-full overflow-hidden bg-[#1a1816]">
-        <img
-          src={coverAsset.src}
-          alt={coverAsset.alt}
-          loading="lazy"
-          decoding="async"
-          className={`h-full w-full object-cover transition duration-500 ${orderable ? "group-hover:scale-105" : ""}`}
-        />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
+      <div className="relative">
+        <div className="relative aspect-video w-full overflow-hidden bg-[#1a1816]">
+          <img
+            src={coverAsset.src}
+            alt={coverAsset.alt}
+            loading="lazy"
+            decoding="async"
+            className={`h-full w-full object-cover object-center transition duration-500 ${orderable ? "group-hover:scale-105" : ""}`}
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
+        </div>
         {freeDelivery && (
           <span className="absolute left-3 top-3 rounded-full bg-[#16856f] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.08em] text-white shadow-sm">Envío gratis esta semana</span>
         )}
@@ -227,7 +229,7 @@ function RestaurantCard({ restaurant, onOpen, now }: { restaurant: Restaurant; o
         {hasRating && (
           <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#171715] shadow-sm"><Star className="h-3.5 w-3.5 fill-[#f5aa31] text-[#f5aa31]" /> {restaurant.rating!.toFixed(1)} {typeof restaurant.reviews === "number" && <span className="font-medium text-[#6a746b]">({restaurant.reviews})</span>}</div>
         )}
-        <RestaurantAvatar restaurant={restaurant} className="absolute -bottom-6 left-4" />
+        <RestaurantAvatar restaurant={restaurant} className="absolute -bottom-6 left-4 z-10" />
       </div>
       <div className="p-4 pt-8">
         <div className="mb-2 flex items-start justify-between gap-3">

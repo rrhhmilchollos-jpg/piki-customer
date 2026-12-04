@@ -102,6 +102,26 @@ describe("restaurantMedia editorial covers and avatars", () => {
         image: "",
       }).src,
     ).toBe(EDITORIAL_COVERS.japonesa);
+
+    expect(
+      resolveRestaurantCoverImage({
+        name: "Pizzería Vesuvio",
+        slug: "pizzeria-vesuvio",
+        cuisine: "Italiana",
+        category: "Pizzería",
+        image: "",
+      }).src,
+    ).toBe(EDITORIAL_COVERS.pizza);
+
+    expect(
+      resolveRestaurantCoverImage({
+        name: "Wok Dragón",
+        slug: "wok-dragon",
+        cuisine: "Comida asiática",
+        category: "Wok y noodles",
+        image: "",
+      }).src,
+    ).toBe(EDITORIAL_COVERS.asiatica);
   });
 
   it("preserves a genuine custom photo uploaded by a merchant", () => {
