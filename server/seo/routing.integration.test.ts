@@ -155,9 +155,24 @@ describe("SEO route identity through rewrites and HTTP", () => {
       expect(response.status).toBe(200);
       const body = await response.text();
       expect(body).toContain("<h1>Alibaba Kebab</h1>");
+      expect(body).toContain("Cómo pedir con PIKI");
+      expect(body).toContain("Kebab en Xàtiva");
       expect(body).not.toContain("Mr Rooster");
       expect(body).toContain('rel="canonical" href="https://pikidelivery.com/restaurantes/alibaba-kebab-xativa"');
     }
+  });
+
+  it("declares the legacy Gandia partner landing as a permanent equivalent redirect", () => {
+    expect(config.redirects).toEqual(expect.arrayContaining([
+      { source: "/hazte-partner-gandia", destination: "/unete", permanent: true },
+      { source: "/hazte-partner-gandia/", destination: "/unete", permanent: true },
+    ]));
+  });
+
+  it("keeps the RSS feed crawlable for subscribers but out of the index", () => {
+    expect(config.headers).toEqual(expect.arrayContaining([
+      { source: "/noticias/rss.xml", headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }] },
+    ]));
   });
 
   it("uses the decoded pathname rather than a colliding dynamic parameter on direct internal requests", async () => {
