@@ -29,6 +29,8 @@ import { CheckoutRecipientFields, GuestCheckoutNotice } from "@/components/Check
 import { basketConfirmationKey, canClearSubmittedBasket, guestTokenForOrder, readGuestOrderAccess, saveGuestOrderAccess, validGuestToken, type GuestOrderAccess } from "@/lib/guestOrderAccess";
 import { customerChatAvailable, customerChatFinished } from "@shared/customerChat";
 import { RestaurantInfoModal } from "@/components/RestaurantInfoModal";
+import { RestaurantAvatar } from "@/components/RestaurantAvatar";
+import { resolveRestaurantCoverImage } from "@/lib/restaurantMedia";
 import { isMenuItemOrderable, selectedOptionNames, selectionKey } from "@/lib/menu";
 import { MapView } from "@/components/Map";
 import CustomerNotificationCenter from "@/components/CustomerNotificationCenter";
@@ -195,21 +197,21 @@ function RestaurantCard({ restaurant, onOpen, now }: { restaurant: Restaurant; o
   const deliveryFee = !freeDelivery && typeof restaurant.fee === "number" && Number.isFinite(restaurant.fee) ? money.format(restaurant.fee) : null;
   const minimumOrder = Number.isInteger(restaurant.minimumOrderCents) && restaurant.minimumOrderCents! > 0 ? money.format(restaurant.minimumOrderCents! / 100) : null;
   const schedule = publishedWeeklyHoursLabel(restaurant) || publishedHoursLabel(restaurant, new Date(now));
-  const kazokuXativa = restaurant.name.trim().toLocaleLowerCase("es-ES") === "kazoku xàtiva";
-  const catalogCover = kazokuXativa ? restaurant.menu.find((item) => typeof item.image === "string" && item.image.trim())?.image : undefined;
-  const coverImage = restaurant.image?.trim() || catalogCover;
+  const coverAsset = resolveRestaurantCoverImage(restaurant);
   const closingSoon = publishedClosingSoon(restaurant, new Date(now));
   const available = hasPublishedOrderAvailability(restaurant);
 
   const content = (
     <>
-      <div className="relative h-40 overflow-hidden bg-[#f1ebe2] sm:h-44">
-        {coverImage ? (
-          <img src={coverImage} alt={`Productos de ${restaurant.name}`} loading="lazy" decoding="async" className={`h-full w-full object-cover transition duration-500 ${orderable ? "group-hover:scale-105" : ""}`} />
-        ) : (
-          <div className="h-full w-full bg-[radial-gradient(circle_at_top_left,#fff8d6,transparent_48%),linear-gradient(135deg,#e7e0d6,#f8f4ed)]" aria-hidden="true" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/0 to-transparent" />
+      <div className="relative aspect-video w-full overflow-hidden bg-[#1a1816]">
+        <img
+          src={coverAsset.src}
+          alt={coverAsset.alt}
+          loading="lazy"
+          decoding="async"
+          className={`h-full w-full object-cover transition duration-500 ${orderable ? "group-hover:scale-105" : ""}`}
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
         {freeDelivery && (
           <span className="absolute left-3 top-3 rounded-full bg-[#16856f] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.08em] text-white shadow-sm">Envío gratis esta semana</span>
         )}
@@ -225,9 +227,7 @@ function RestaurantCard({ restaurant, onOpen, now }: { restaurant: Restaurant; o
         {hasRating && (
           <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#171715] shadow-sm"><Star className="h-3.5 w-3.5 fill-[#f5aa31] text-[#f5aa31]" /> {restaurant.rating!.toFixed(1)} {typeof restaurant.reviews === "number" && <span className="font-medium text-[#6a746b]">({restaurant.reviews})</span>}</div>
         )}
-        <div className="absolute -bottom-6 left-4 grid h-12 w-12 place-items-center overflow-hidden rounded-2xl border-2 border-white bg-[#FFD72E] text-sm font-black text-[#171715] shadow-[0_6px_14px_rgba(23,23,21,.16)]">
-          {restaurant.logoUrl ? <img src={restaurant.logoUrl} alt={`Logo de ${restaurant.name}`} loading="lazy" decoding="async" className="h-full w-full bg-white object-contain p-1" /> : <img src="/piki-official-mascot-192.png" alt="PIKI" className="h-9 w-9 object-contain" />}
-        </div>
+        <RestaurantAvatar restaurant={restaurant} className="absolute -bottom-6 left-4" />
       </div>
       <div className="p-4 pt-8">
         <div className="mb-2 flex items-start justify-between gap-3">
@@ -1254,15 +1254,11 @@ export default function Home() {
             onMouseDown={event => event.stopPropagation()}
           >
             <div className="relative h-[260px] shrink-0 overflow-hidden sm:h-[290px]">
-              {selectedRestaurant.image ? (
-                <img
-                  src={selectedRestaurant.image}
-                  alt={`Imagen de ${selectedRestaurant.name}`}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="h-full w-full bg-[radial-gradient(circle_at_top_left,#fff8d6,transparent_48%),linear-gradient(135deg,#e7e0d6,#f8f4ed)]" aria-hidden="true" />
-              )}
+              <img
+                src={resolveRestaurantCoverImage(selectedRestaurant).src}
+                alt={`Imagen de ${selectedRestaurant.name}`}
+                className="h-full w-full object-cover"
+              />
               <div className="absolute inset-0 bg-gradient-to-t from-[#171715]/80 via-[#171715]/10 to-black/10" />
               <button
                 onClick={() => setSelectedRestaurant(null)}
