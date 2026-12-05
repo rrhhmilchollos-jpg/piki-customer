@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { ArrowRight, Bike, CheckCircle2, Handshake, Loader2, MapPin, ReceiptText, Store } from "lucide-react";
 import { Link } from "wouter";
 import { fetchRecruitmentAreas, getRecruitmentSelection, type RecruitmentAreas, type RecruitmentTarget } from "@/lib/recruitmentAreas";
-import { submitRecruitmentLead, type RecruitmentLeadForm } from "@/lib/recruitmentLead";
+import { submitRecruitmentLead, type RecruitmentLeadForm, type RiderOnboardingFiles } from "@/lib/recruitmentLead";
 import { Field, Honeypot, PrivacyConsent, RecruitmentAreaFields } from "./JoinPiki";
 import { joinTranslator } from "./join-i18n/messages";
 const t = joinTranslator("es");
-const initialForm: RecruitmentLeadForm & { provinceCode: string; localitySelectionKey: string } = { name: "", email: "", phone: "", address: "", vehicle: "electric_bike", availability: "", privacyNoticeAccepted: false, provinceCode: "", localitySelectionKey: "" };
+const initialForm: RecruitmentLeadForm & { provinceCode: string; localitySelectionKey: string } = { name: "", email: "", phone: "", address: "", dniNie: "", socialSecurityNumber: "", vehicle: "electric_bike", availability: "", privacyNoticeAccepted: false, provinceCode: "", localitySelectionKey: "" };
 export const recruitmentLandingMetadata = {
   partner: { path: "/unete-como-restaurante", title: "Únete como restaurante a PIKI | Solicitudes en España", description: "Una alternativa a Glovo y Uber Eats: solicita información para tu restaurante. Comisiones acordadas contigo y flota PIKI en zonas operativas." },
   rider: { path: "/repartidores", title: "Repartidores PIKI | Envía tu solicitud desde España", description: "¿Quieres repartir con PIKI? Envía tu solicitud desde tu municipio. Incorporación revisada, condiciones claras y aperturas por fases." },
@@ -44,6 +44,7 @@ export default function RecruitmentLanding({ target }: { target: RecruitmentTarg
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState("");
+  const [documents, setDocuments] = useState<RiderOnboardingFiles>({ identityFront: null, identityBack: null, drivingLicense: null });
   const areasRequest = useRef<AbortController | null>(null);
   const leadRequest = useRef<AbortController | null>(null);
   useLandingMetadata(target);
@@ -72,10 +73,10 @@ export default function RecruitmentLanding({ target }: { target: RecruitmentTarg
     const controller = new AbortController(); leadRequest.current = controller;
     setSending(true); setError("");
     try {
-      const accepted = await submitRecruitmentLead(target, selection, form, controller.signal);
+      const accepted = await submitRecruitmentLead(target, selection, form, controller.signal, documents);
       if (controller.signal.aborted) return;
       setReceipt(accepted.message || "El equipo de PIKI revisará tu solicitud y contactará contigo si procede.");
-      setForm({ ...initialForm });
+      setForm({ ...initialForm }); setDocuments({ identityFront: null, identityBack: null, drivingLicense: null });
     } catch (failure) {
       if (controller.signal.aborted) return;
       setError(failure instanceof Error ? failure.message : "No hemos podido enviar tu solicitud. Reinténtalo.");
@@ -117,12 +118,12 @@ export default function RecruitmentLanding({ target }: { target: RecruitmentTarg
               <div className="grid gap-4 sm:grid-cols-2"><Field label="Email de contacto" type="email" value={form.email} onChange={value => change("email", value)} autoComplete="email" maxLength={254} required /><Field label="Teléfono de contacto" type="tel" value={form.phone} onChange={value => change("phone", value)} autoComplete="tel" maxLength={32} required /></div>
               {partner && <Field label="Dirección del establecimiento" value={form.address} onChange={value => change("address", value)} autoComplete="street-address" maxLength={280} required />}
               <RecruitmentAreaFields t={t} target={target} idPrefix={`landing-${target}`} areas={areas} status={areasStatus} error={areasError} provinceCode={form.provinceCode} localitySelectionKey={form.localitySelectionKey} onRetry={loadAreas} onProvinceChange={provinceCode => setForm(current => ({ ...current, provinceCode, localitySelectionKey: "" }))} onLocalityChange={value => change("localitySelectionKey", value)} />
-              {!partner && <><label className="grid gap-2 text-sm font-bold">Vehículo<select value={form.vehicle} onChange={event => change("vehicle", event.target.value)} className="rounded-xl border border-[#e2d8cd] bg-white px-3 py-3 font-normal focus:outline-2 focus:outline-[#171715]">{[["bike", "Bicicleta"], ["electric_bike", "Bicicleta eléctrica"], ["electric_scooter", "Patinete eléctrico"], ["motorcycle", "Moto"], ["scooter", "Scooter"], ["car", "Coche"]].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><Field label="Disponibilidad" value={form.availability} onChange={value => change("availability", value)} maxLength={160} required /></>}
+              {!partner && <><div className="grid gap-4 sm:grid-cols-2"><Field label="DNI o NIE" value={form.dniNie} onChange={value => change("dniNie", value)} autoComplete="off" maxLength={32} required /><Field label="Número de Seguridad Social" value={form.socialSecurityNumber} onChange={value => change("socialSecurityNumber", value)} autoComplete="off" maxLength={32} required /></div><p className="rounded-xl bg-[#fff8d8] p-3 text-xs leading-relaxed text-[#665713]">Estos datos se incorporan al expediente protegido y quedarán pendientes de comprobación por Administración. No se crea una cuenta ni se habilitan pedidos al enviar.</p><div className="grid gap-3 rounded-2xl border border-[#e9dfd5] bg-[#fffdf8] p-4"><p className="text-sm font-extrabold">Documentación para la revisión de identidad</p>{([["identityFront", "DNI/NIE · anverso"], ["identityBack", "DNI/NIE · reverso"], ["drivingLicense", "Carné de conducir"]] as const).map(([key, label]) => <label key={key} className="grid gap-1 text-xs font-bold">{label}<input type="file" accept="image/jpeg,image/png,application/pdf" required onChange={event => setDocuments(current => ({ ...current, [key]: event.target.files?.[0] ?? null }))} className="rounded-xl border border-[#e2d8cd] bg-white px-3 py-2 font-normal file:mr-3 file:rounded-lg file:border-0 file:bg-[#FFD72E] file:px-3 file:py-1 file:font-bold" /></label>)}<p className="text-[11px] leading-relaxed text-[#68746a]">PDF, JPG o PNG · máximo 2,5 MB por archivo. Se escanean y quedan disponibles para revisión administrativa.</p></div><label className="grid gap-2 text-sm font-bold">Vehículo<select value={form.vehicle} onChange={event => change("vehicle", event.target.value)} className="rounded-xl border border-[#e2d8cd] bg-white px-3 py-3 font-normal focus:outline-2 focus:outline-[#171715]">{[["bike", "Bicicleta"], ["electric_bike", "Bicicleta eléctrica"], ["electric_scooter", "Patinete eléctrico"], ["motorcycle", "Moto"], ["scooter", "Scooter"], ["car", "Coche"]].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><Field label="Disponibilidad" value={form.availability} onChange={value => change("availability", value)} maxLength={160} required /></>}
               <PrivacyConsent t={t} checked={form.privacyNoticeAccepted} onChange={value => change("privacyNoticeAccepted", value)} /><Honeypot t={t} />
             </fieldset>
             {error && <p role="alert" className="rounded-xl bg-[#fff3ee] p-4 text-sm leading-relaxed text-[#8a3a1f]">{error}</p>}
             <button disabled={sending || !selection || !form.privacyNoticeAccepted} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#FFD72E] px-5 font-extrabold disabled:opacity-50">{sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}{sending ? "Enviando solicitud…" : "Enviar solicitud"}</button>
-            <p className="text-xs leading-relaxed text-[#68746a]">Enviar este formulario no instala aplicaciones, no crea una cuenta y no garantiza incorporación ni cobertura.</p>
+            <p className="text-xs leading-relaxed text-[#68746a]">Estado inicial: Pendiente de revisión. La documentación y el alta en Seguridad Social deben verificarse antes de crear credenciales o permitir conexión y pedidos.</p>
           </form>}
         </article>
       </section>
