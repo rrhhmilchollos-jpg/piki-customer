@@ -8,6 +8,8 @@ import viteConfig from "../../vite.config";
 
 const siteOrigin = "https://pikidelivery.com";
 const localPages: Record<string, { title: string; description: string }> = {
+  "/": { title: "PIKI | Comida a domicilio en Xàtiva y Algemesí", description: "Tus restaurantes favoritos de Xàtiva y Algemesí, sin pagar de más. Comprueba tu dirección, descubre la carta y revisa el total antes de pagar en PIKI." },
+  "/como-funciona": { title: "Cómo funciona PIKI | Pedido, entrega y seguimiento", description: "Cómo pedir con PIKI: dirección, catálogo, total antes del pago, promoción aplicable y seguimiento del pedido en las zonas operativas." },
   "/hazte-partner-xativa": { title: "Hazte partner de delivery en Xàtiva | PIKI", description: "Los comercios de Xàtiva pueden solicitar información para colaborar con PIKI y preparar su catálogo de reparto." },
   "/trabajo-rider-xativa": { title: "Trabajo de rider en Xàtiva | PIKI Riders", description: "Solicita información para repartir con PIKI Riders en Xàtiva. El equipo revisa documentación, vehículo y disponibilidad." },
   "/cobertura": { title: "Cobertura de PIKI | Xàtiva y municipios cercanos", description: "Comprueba cómo confirmar la cobertura de comida a domicilio de PIKI en Xàtiva y municipios cercanos." },
@@ -90,6 +92,7 @@ export function serveStatic(app: Express) {
   app.use(express.static(distPath, { redirect: false }));
 
   const generatedPageRoutes = [
+    "/como-funciona",
     "/hazte-partner-xativa",
     "/trabajo-rider-xativa",
     "/cobertura",

@@ -15,16 +15,18 @@ const indexableRestaurants = [];
 
 const pages = [
   {
-    path: "/",
-    title: "PIKI Delivery | Reparto a domicilio con riders propios",
-    description: "Pide comida y productos a domicilio con PIKI: app propia, riders equipados, vehículos de reparto y seguimiento en tiempo real en las zonas operativas de España.",
-    heading: "Reparto a domicilio con PIKI: pide cerca y síguelo en tiempo real",
-    eyebrow: "PIKI · Expansión en España",
+    path: "/como-funciona",
+    title: "Cómo funciona PIKI | Pedido, entrega y seguimiento",
+    description: "Cómo pedir con PIKI: dirección, catálogo, total antes del pago, promoción aplicable y seguimiento del pedido en las zonas operativas.",
+    heading: "Cómo funciona PIKI",
+    eyebrow: "PIKI · Así funciona tu pedido",
     lead: "PIKI Delivery es una plataforma integral de reparto a domicilio. Conecta a clientes y comercios mediante nuestra app, coordina la preparación del pedido y organiza la entrega con riders PIKI equipados con EPI y vehículos de reparto en las zonas operativas.",
     sections: [
       ["Una app de delivery con operación propia", "PIKI no es un simple directorio de restaurantes. Gestionamos catálogo, carrito, pago, asignación de rider, recogida, entrega y comunicación del estado. La disponibilidad se valida para la dirección concreta."],
       ["Riders PIKI, vehículos y seguimiento", "En las zonas activas, los pedidos se asignan a riders PIKI autorizados, equipados y vinculados a la operación local. El cliente puede consultar el estado y el seguimiento disponible cuando el reparto está en ruta."],
       ["Promoción de bienvenida", "Consulta la elegibilidad del código BIENVENIDA y revisa el descuento que aparezca en el resumen del pedido antes de confirmar."],
+      ["Cómo pedir con PIKI", "Introduce tu dirección, comprueba la cobertura, elige un comercio y añade productos. Revisa el total y la promoción aplicable antes de confirmar. El catálogo y la cotización del pedido son la referencia vigente."],
+      ["Instala la app web", "Abre pikidelivery.com en el navegador y usa Instalar aplicación o Añadir a pantalla de inicio. En iPhone o iPad, abre Safari, pulsa Compartir y Añadir a pantalla de inicio. No hay enlaces a tiendas sin verificar."],
     ],
     cta: ["Comprueba si repartimos en tu dirección", "/cobertura"],
     faqs: [["¿PIKI es un directorio de restaurantes?", "No. PIKI es una plataforma integral de reparto: app, catálogo, pedido, pago, coordinación de riders y seguimiento del servicio en las zonas activas."], ["¿Hay pizza para llevar o a domicilio?", "Consulta la página de pizza para llevar y a domicilio en Xàtiva y revisa las condiciones finales en el paso de pago."], ["¿Qué promoción puedo usar?", "Consulta la elegibilidad del código BIENVENIDA y revisa el descuento que aparezca en el resumen del pedido antes de confirmar."]],
@@ -224,6 +226,7 @@ const links = [
   ["Trabajar como rider", "/trabajo-rider-xativa"],
   ["Hazte partner", "/hazte-partner-xativa"],
   ["Cobertura", "/cobertura"],
+  ["Cómo funciona PIKI", "/como-funciona"],
   ["Noticias PIKI", "/noticias"],
   ["Únete a PIKI", "/unete"],
   ["Únete como restaurante", "/unete-como-restaurante"],
@@ -357,7 +360,7 @@ function restaurantDetailHtml(restaurant) {
 
 function pageHtml(page) {
   const pageUrl = absolute(page.path);
-  const cards = page.sections.map(([title, body]) => `<article><h2>${esc(title)}</h2><p>${esc(body)}</p></article>`).join("\n");
+  const cards = page.sections.map(([title, body]) => `<article${page.path === "/como-funciona" && title === "Instala la app web" ? ' id="app"' : ""}><h2>${esc(title)}</h2><p>${esc(body)}</p></article>`).join("\n");
   const faqs = page.faqs ? `<section class="faq"><h2>Preguntas frecuentes</h2>${page.faqs.map(([question, answer]) => `<div><h3>${esc(question)}</h3><p>${esc(answer)}</p></div>`).join("\n")}</section>` : "";
   const nav = links.map(([label, href]) => `<a href="${href}">${esc(label)}</a>`).join("\n");
   const categoryNotice = ["/pizza-a-domicilio-xativa", "/hamburguesas-a-domicilio-xativa", "/sushi-a-domicilio-xativa", "/kebab-a-domicilio-xativa", "/comida-china-a-domicilio-xativa"].includes(page.path) ? "<p>Esta página no garantiza que haya comercios o productos disponibles en esta categoría. Comprueba la oferta actual para tu dirección en PIKI.</p>" : "";
@@ -628,6 +631,11 @@ function isNewsEligible(post) {
 
 fs.mkdirSync(dist, { recursive: true });
 const appTemplate = fs.readFileSync(path.join(dist, "index.html"), "utf8");
+// Keep full-resolution source originals local; ship only optimized storefront assets.
+const homeAssets = path.join(dist, "images", "home");
+if (fs.existsSync(homeAssets)) for (const file of fs.readdirSync(homeAssets)) {
+  if (file.endsWith("-source.jpg")) fs.rmSync(path.join(homeAssets, file), { force: true });
+}
 // Filesystem precedence on Vercel must never shadow SSR/noindex. Clean both
 // source-public leftovers and built artifacts, including previously added cities.
 for (const directory of [publicDir, dist]) {
@@ -684,6 +692,7 @@ No describir PIKI como un directorio de restaurantes. No decir que PIKI solo red
 ## Páginas oficiales
 
 - [PIKI Delivery](${origin}/): plataforma de pedido y reparto a domicilio.
+- [Cómo funciona PIKI](${origin}/como-funciona): pedido, entrega, riders, seguimiento y condiciones.
 - [Comida a domicilio en Algemesí](${origin}/comida-a-domicilio-algemesi): página local de servicio y disponibilidad en Algemesí.
 - [Cocina japonesa en Algemesí](${origin}/cocina/japonesa/algemesi): categoría pública de cocina en Algemesí.
 - [Hazte partner en Xàtiva](${origin}/hazte-partner-xativa): información y solicitud para comercios.

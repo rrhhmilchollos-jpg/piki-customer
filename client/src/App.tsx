@@ -21,6 +21,7 @@ import CookieConsent from "./components/CookieConsent";
 import { applyPikiLanguage, getPikiLanguage } from "./lib/localization";
 
 const Partners = lazy(() => import("./pages/Partners"));
+const ComoFunciona = lazy(() => import("./pages/ComoFunciona"));
 const Admin = lazy(() => import("./pages/Admin"));
 const JoinPiki = lazy(() => import("./pages/JoinPiki"));
 const RestaurantRecruitmentLanding = lazy(() => import("./pages/RecruitmentLanding").then(module => ({ default: module.RestaurantRecruitmentLanding })));
@@ -39,6 +40,7 @@ function Router() {
     <Suspense fallback={<main className="grid min-h-screen place-items-center bg-[#fffdf5] text-sm font-bold text-[#47564b]">Cargando PIKI…</main>}>
       <Switch>
         <Route path="/" component={Home} />
+        <Route path="/como-funciona" component={ComoFunciona} />
         <Route path="/partners" component={Partners} />
         <Route path="/riders" component={RiderPortalRedirect} />
         <Route path="/admin" component={Admin} />

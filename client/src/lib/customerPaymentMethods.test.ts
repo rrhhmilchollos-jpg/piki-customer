@@ -72,6 +72,15 @@ describe("canonical cash selection rollout", () => {
     expect(selectCustomerPaymentMethod({ paymentMethods: ["stripe", "cash"] }, "cash", true)).toBe("cash");
     expect(customerCheckoutMethods({ paymentMethods: ["stripe", "cash"] }, true)).toEqual(["stripe", "cash"]);
   });
+  it.each([
+    { methods: ["cash", "bizum"], selected: "stripe" as const, expected: "bizum" },
+    { methods: ["cash", "stripe"], selected: "bizum" as const, expected: "stripe" },
+    { methods: ["cash"], selected: "stripe" as const, expected: null },
+  ])("never silently replaces an unavailable method with cash: %j", ({ methods, selected, expected }) => {
+    const policy = { paymentMethods: methods, cashPaymentsEnabled: true, cashCardGuaranteeRequired: false };
+    expect(selectCustomerPaymentMethod(policy, selected, true)).toBe(expected);
+    expect(selectCustomerPaymentMethod(policy, "cash", true)).toBe("cash");
+  });
   it("uses an explicit canonical restaurant cash capability even before the global request resolves", () => {
     expect(selectCustomerPaymentMethod(restaurant, "cash", false)).toBe("cash");
     expect(basketQuoteInput({ restaurant: { id: "mock", name: "Mock", menu: [], ...restaurant }, lines: [] }, null, selectCustomerPaymentMethod(restaurant, "cash", false)).paymentMethod).toBe("cash");

@@ -5,16 +5,18 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#FFD72E" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ef4a23" />
     <meta name="application-name" content="PIKI Delivery" />
-    <meta name="description" content="Pide comida y productos a domicilio con PIKI: app propia, riders equipados, vehículos de reparto y seguimiento en tiempo real en las zonas operativas de España." />
+    <meta name="description" content="Tus restaurantes favoritos de Xàtiva y Algemesí, sin pagar de más. Comprueba tu dirección, descubre la carta y revisa el total antes de pagar en PIKI." />
     <meta name="keywords" content="PIKI Delivery, comida a domicilio, restaurantes cerca de mí, cobertura PIKI, expansión España" />
     <meta name="author" content="PIKI Delivery" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="geo.region" content="ES-V" />
     <meta name="geo.placename" content="Xàtiva, Valencia, España" />
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" />
+    <link rel="stylesheet" href="/home-conversion.css" />
+    <link rel="preload" as="image" href="/images/home/burger-hero.webp" fetchpriority="high" />
     <link rel="icon" type="image/png" href="/piki-favicon.webp" />
     <link rel="apple-touch-icon" href="/piki-delivery-192.png" />
     <link rel="manifest" href="/manifest.json" />
@@ -34,16 +36,16 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PIKI Delivery" />
     <meta property="og:locale" content="es_ES" />
-    <meta property="og:title" content="PIKI Delivery | Reparto a domicilio con riders propios" />
-    <meta property="og:description" content="Pide comida y productos a domicilio con PIKI: app propia, riders equipados, vehículos de reparto y seguimiento en tiempo real en las zonas operativas de España." />
+    <meta property="og:title" content="PIKI | Comida a domicilio en Xàtiva y Algemesí" />
+    <meta property="og:description" content="Tus restaurantes favoritos de Xàtiva y Algemesí, sin pagar de más. Comprueba tu dirección, descubre la carta y revisa el total antes de pagar en PIKI." />
     <meta property="og:url" content="https://pikidelivery.com/" />
-    <meta property="og:image" content="https://pikidelivery.com/piki-hero.webp" />
-    <meta property="og:image:alt" content="PIKI Delivery, plataforma integral de reparto a domicilio" />
+    <meta property="og:image" content="https://pikidelivery.com/images/home/burger-hero.webp" />
+    <meta property="og:image:alt" content="Hamburguesa con queso y patatas. Fotografía ilustrativa." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="PIKI Delivery | Reparto a domicilio con riders propios" />
-    <meta name="twitter:description" content="Pide comida y productos a domicilio con PIKI: app propia, riders equipados, vehículos de reparto y seguimiento en tiempo real en las zonas operativas de España." />
-    <meta name="twitter:image" content="https://pikidelivery.com/piki-hero.webp" />
-    <meta name="twitter:image:alt" content="PIKI Delivery, plataforma integral de reparto a domicilio" />
+    <meta name="twitter:title" content="PIKI | Comida a domicilio en Xàtiva y Algemesí" />
+    <meta name="twitter:description" content="Tus restaurantes favoritos de Xàtiva y Algemesí, sin pagar de más. Comprueba tu dirección, descubre la carta y revisa el total antes de pagar en PIKI." />
+    <meta name="twitter:image" content="https://pikidelivery.com/images/home/burger-hero.webp" />
+    <meta name="twitter:image:alt" content="Hamburguesa con queso y patatas. Fotografía ilustrativa." />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -70,8 +72,8 @@
             "@type": "WebPage",
             "@id": "https://pikidelivery.com/#webpage",
             "url": "https://pikidelivery.com/",
-            "name": "PIKI Delivery | Reparto a domicilio con riders propios",
-            "description": "Plataforma integral de reparto a domicilio con app, riders y seguimiento del pedido en las zonas operativas.",
+            "name": "PIKI | Comida a domicilio en Xàtiva y Algemesí",
+            "description": "Tus restaurantes favoritos de Xàtiva y Algemesí, sin pagar de más. Comprueba tu dirección, descubre la carta y revisa el total antes de pagar en PIKI.",
             "inLanguage": "es-ES",
             "isPartOf": { "@id": "https://pikidelivery.com/#website" },
             "about": { "@id": "https://pikidelivery.com/#delivery-service" }
@@ -113,7 +115,7 @@
         ]
       }
     </script>
-    <title>PIKI Delivery | Reparto a domicilio con riders propios</title>
+    <title>PIKI | Comida a domicilio en Xàtiva y Algemesí</title>
     <style>
       .seo-fallback { box-sizing: border-box; min-height: 100vh; background: #fffdf5; color: #171715; font: 16px/1.65 system-ui, sans-serif; }
       .seo-fallback * { box-sizing: border-box; }
@@ -123,9 +125,9 @@
       .seo-fallback .seo-brand { font-weight: 900; font-size: 1.5rem; text-decoration: none; letter-spacing: -.06em; }
       .seo-fallback .seo-links { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .9rem; font-weight: 700; }
       .seo-fallback .seo-content { max-width: 920px; margin: 0 auto; padding: 3.2rem 1.25rem 5rem; }
-      .seo-fallback h1 { max-width: 780px; margin: 0; font-size: clamp(2.5rem, 8vw, 4.7rem); line-height: .98; letter-spacing: -.065em; }
-      .seo-fallback h2 { margin: 2.5rem 0 .6rem; font-size: clamp(1.4rem, 4vw, 2rem); line-height: 1.15; letter-spacing: -.04em; }
-      .seo-fallback p, .seo-fallback li { color: #49534b; }
+      .seo-fallback:not(.conversion-home) h1 { max-width: 780px; margin: 0; font-size: clamp(2.5rem, 8vw, 4.7rem); line-height: .98; letter-spacing: -.065em; }
+      .seo-fallback:not(.conversion-home) h2 { margin: 2.5rem 0 .6rem; font-size: clamp(1.4rem, 4vw, 2rem); line-height: 1.15; letter-spacing: -.04em; }
+      .seo-fallback:not(.conversion-home) p, .seo-fallback:not(.conversion-home) li { color: #49534b; }
       .seo-fallback .seo-lead { max-width: 720px; font-size: 1.2rem; }
       .seo-fallback .seo-cta { display: inline-block; margin: 1rem 0; padding: .8rem 1.1rem; border-radius: 999px; background: #ffd72e; color: #171715; font-weight: 800; text-decoration: none; }
       .seo-fallback .seo-note { border-left: 4px solid #ffd72e; padding: .7rem 1rem; background: #fff8d9; }
@@ -142,68 +144,20 @@
   <body>
     <div id="root">
       <!-- PIKI_SEO_START -->
-      <div class="seo-fallback">
-        <header class="seo-nav">
-          <a class="seo-brand" href="/" aria-label="PIKI, inicio">PIKI<span aria-hidden="true">.</span></a>
-          <nav class="seo-links" aria-label="Enlaces principales">
-            <a href="/comida-a-domicilio-xativa">Comida a domicilio</a>
-            <a href="/zonas">Restaurantes</a>
-            <a href="/unete-como-restaurante">Únete como restaurante</a>
-            <a href="/repartidores">Repartidores</a>
-            <a href="/noticias">Noticias PIKI</a>
-          </nav>
-        </header>
-        <main class="seo-content">
-          <p>PIKI · Expansión en España</p>
-          <h1>Reparto a domicilio con PIKI: pide cerca y síguelo en tiempo real</h1>
-          <p class="seo-lead">PIKI Delivery es una plataforma integral de reparto a domicilio. Conecta a clientes y comercios mediante nuestra app, coordina la preparación del pedido y organiza la entrega con riders PIKI equipados con EPI y vehículos de reparto en las zonas operativas. Introduce tu dirección para comprobar si llegamos a tu puerta, el tiempo estimado y el importe final antes de confirmar.</p>
-          <p class="seo-note"><strong>BIENVENIDA:</strong> consulta si tu primer pedido cumple las condiciones vigentes. El descuento aplicable se confirma al revisar el pedido.</p>
-          <a class="seo-cta" href="/cobertura">Comprueba si repartimos en tu dirección</a>
-          <h2>Una app de delivery con operación propia</h2>
-          <p>PIKI no es un simple directorio de restaurantes. Gestionamos catálogo, carrito, pedido, pago, asignación de rider, recogida, entrega y comunicación del estado. La disponibilidad se valida para la dirección concreta.</p>
-          <ul class="seo-cats">
-            <li><div class="seo-cat"><strong>Kazoku Xàtiva</strong><span>Sushis de arroz con frutas, tempuras y más desde su carta.</span></div></li>
-            <li><div class="seo-cat"><strong>Alibaba Kebab</strong><span>Explora su carta en PIKI.</span></div></li>
-            <li><div class="seo-cat"><strong>Mr Rooster</strong><span>Explora su carta en PIKI.</span></div></li>
-            <li><div class="seo-cat"><strong>Eleven Burgers</strong><span>Explora su carta en PIKI.</span></div></li>
-            <li><div class="seo-cat"><strong>Kings Tacos</strong><span>Explora su carta en PIKI.</span></div></li>
-            <li><div class="seo-cat"><strong>Kazoku Algemesí</strong><span>Explora su carta en PIKI.</span></div></li>
-          </ul>
-          <h2>Riders PIKI, vehículos y seguimiento del pedido</h2>
-          <p>En las zonas activas, los pedidos se asignan a riders PIKI autorizados, equipados y vinculados a la operación local. El cliente puede consultar el estado y el seguimiento disponible cuando el reparto está en ruta.</p>
-          <ul class="seo-cats">
-            <li><a class="seo-cat" href="/pizza-a-domicilio-xativa"><strong>Pizza a domicilio</strong><span>Masa recién hecha, en tu puerta</span></a></li>
-            <li><a class="seo-cat" href="/restaurantes-a-domicilio-xativa"><strong>Restaurantes</strong><span>Los locales de Xàtiva que reparten</span></a></li>
-            <li><a class="seo-cat" href="/comida-a-domicilio-xativa"><strong>Comida a domicilio</strong><span>Opciones disponibles en La Costera</span></a></li>
-            <li><a class="seo-cat" href="/comida-para-recoger-xativa"><strong>Comida para recoger</strong><span>Pide y recógelo sin esperas</span></a></li>
-          </ul>
-          <h2>Cómo pedir con PIKI</h2>
-          <p>Elige un comercio, añade productos, introduce tu dirección y revisa el precio final. Cuando confirmas, PIKI coordina el pedido con el comercio y el rider asignado hasta la entrega.</p>
-          <h2>Delivery local que crece por toda España</h2>
-          <p>PIKI empieza con operación local y amplía su red por municipios y zonas. La cobertura se comprueba con la dirección de entrega, el horario, el comercio y la capacidad operativa disponible.</p>
-          <section aria-labelledby="faq-title">
-            <h2 id="faq-title">Preguntas frecuentes sobre PIKI</h2>
-            <h3>¿PIKI es un directorio de restaurantes?</h3>
-            <p>No. PIKI es una plataforma integral de reparto: app, catálogo, pedido, pago, coordinación de riders y seguimiento del servicio en las zonas activas.</p>
-            <h3>¿Hay pizza para llevar o a domicilio?</h3>
-            <p>Consulta la página de <a href="/pizza-a-domicilio-xativa">pizza para llevar y a domicilio en Xàtiva</a> y revisa las condiciones finales en el paso de pago.</p>
-            <h3>¿Qué promoción puedo usar?</h3>
-            <p>Consulta la elegibilidad del código BIENVENIDA y revisa el descuento que aparezca en el resumen del pedido antes de confirmar.</p>
+      <div class="seo-fallback conversion-home">
+        <header class="home-header"><a class="home-promo-strip" href="#home-promotion-terms">🎁 ¡Tu primer pedido con descuento! Usa el código BIENVENIDA al pagar <span>Ver condiciones →</span></a><nav class="seo-nav" aria-label="Enlaces principales"><a class="seo-brand home-wordmark" href="/">PIKI<span>.</span></a><div class="seo-links"><a href="#restaurantes">Restaurantes</a><a href="/como-funciona">Cómo funciona</a><a href="/unete-como-restaurante">Únete como restaurante</a><a href="/repartidores">Repartidores</a></div></nav></header>
+        <main>
+          <section class="home-hero home-section" id="home-lookup">
+            <div class="home-hero-copy"><p class="home-eyebrow">● Tu barrio. Tus favoritos. PIKI.</p><h1>Tus restaurantes favoritos de <span>Xàtiva y Algemesí,</span> <em>sin pagar de más.</em></h1><p class="home-hero-lead">Hoy se cena bien. Descubre tu próximo antojo, consulta la carta y revisa el total antes de pagar.</p>
+              <div class="home-address-search"><p class="home-address-help">Escribe tu dirección en la aplicación para consultar tu zona. El código postal permite explorar; la dirección completa confirma el reparto.</p><strong>Comprueba envío con tu dirección</strong><p class="home-address-help">El buscador interactivo se activa al cargar PIKI. Sin JavaScript puedes consultar las localidades, cartas y horarios públicos.</p><a href="/zonas" class="home-secondary-cta">Explorar localidades y restaurantes →</a></div>
+              <div class="home-hero-actions"><a href="#restaurantes" class="home-primary-cta">Pedir ahora →</a><a href="/como-funciona#app" class="home-secondary-cta">Descargar app →</a></div><p id="home-promotion-terms" class="home-promotion-terms">BIENVENIDA está sujeta a las condiciones vigentes de tu cuenta y cesta. El descuento aplicable se confirma al revisar el pedido; no se garantiza un importe ni envío gratis.</p>
+            </div>
+            <div class="home-hero-visual"><img src="/images/home/burger-hero.webp" alt="Hamburguesa con queso, verduras y patatas. Fotografía gastronómica ilustrativa." width="1600" height="1067" fetchpriority="high" class="home-hero-photo"><div class="home-hero-sticker"><span>¿Qué te apetece hoy?</span><strong>Algo muy<br>bueno.</strong><span>Elige. Pide. Disfruta.</span></div><div class="home-hero-mini"><img src="/images/home/sushi-card.webp" alt="Sushi. Foto ilustrativa." width="900" height="600"><span>¿Team sushi?</span><a href="/?category=sushi#restaurantes" aria-label="Explorar restaurantes de sushi">🍣 →</a></div><span class="home-hero-photo-label">Fotografía ilustrativa</span></div>
           </section>
-        </main>
-        <footer class="seo-footer">
-          <div class="seo-footer-group">
-            <span class="seo-footer-title">PIKI · Expansión local en España</span>
-            <a href="/comida-a-domicilio-xativa">Cómo funciona PIKI</a>
-            <a href="/noticias">Noticias PIKI</a>
-          </div>
-          <div class="seo-footer-group">
-            <span class="seo-footer-title">Para profesionales</span>
-            <a href="/unete">Únete a PIKI</a>
-            <a href="/unete-como-restaurante">Restaurantes</a>
-            <a href="/repartidores">Repartidores</a>
-          </div>
-        </footer>
+          <section class="home-section home-categories" aria-labelledby="home-categories-title"><div class="home-section-heading"><div><p class="home-eyebrow">Sigue tu antojo</p><h2 id="home-categories-title">¿Qué te apetece?</h2></div><a href="/zonas">Ver todo →</a></div><div class="home-category-list"><a href="/?category=burgers#restaurantes"><span aria-hidden="true">🍔</span><strong>Burgers</strong></a><a href="/?category=sushi#restaurantes"><span aria-hidden="true">🍣</span><strong>Sushi</strong></a><a href="/?category=tacos#restaurantes"><span aria-hidden="true">🌮</span><strong>Tacos</strong></a><a href="/?category=pizza#restaurantes"><span aria-hidden="true">🍕</span><strong>Pizza</strong></a><a href="/?category=kebab#restaurantes"><span aria-hidden="true">🥙</span><strong>Kebab</strong></a></div></section><section id="restaurantes" class="home-section home-discovery" aria-labelledby="home-favorites-title"><div class="home-section-heading"><div><p class="home-eyebrow">La cena empieza aquí</p><h2 id="home-favorites-title">Antojos con nombre propio.</h2></div><span>Xàtiva &amp; Algemesí</span></div><p class="home-section-intro">Descubre tus favoritos. La carta y la disponibilidad se comprueban en tu zona, no en una foto. Comprueba envío con tu dirección.</p><div class="home-partner-grid"><article class="home-partner-card"><a href="/sushi-a-domicilio-xativa" aria-label="Consultar Kazoku Xàtiva en Xàtiva"><div class="home-partner-photo"><img src="/images/home/sushi-card.webp" alt="Foto ilustrativa de comida" width="900" height="600" loading="lazy"><span class="home-photo-caption">Foto ilustrativa</span><span class="home-partner-state">Consulta disponibilidad</span></div><div class="home-partner-copy"><p>Xàtiva <span>· Sushi y cocina japonesa</span></p><h3>Kazoku Xàtiva</h3><div class="home-partner-bottom"><span>Ver opciones en su localidad</span><span>→</span></div></div></a></article><article class="home-partner-card"><a href="/hamburguesas-a-domicilio-xativa" aria-label="Consultar Eleven Burgers en Xàtiva"><div class="home-partner-photo"><img src="/images/home/burger-card.webp" alt="Foto ilustrativa de comida" width="900" height="600" loading="lazy"><span class="home-photo-caption">Foto ilustrativa</span><span class="home-partner-state">Consulta disponibilidad</span></div><div class="home-partner-copy"><p>Xàtiva <span>· Hamburguesas</span></p><h3>Eleven Burgers</h3><div class="home-partner-bottom"><span>Ver opciones en su localidad</span><span>→</span></div></div></a></article><article class="home-partner-card"><a href="/cocina/mexicana/xativa" aria-label="Consultar Kings Tacos en Xàtiva"><div class="home-partner-photo"><img src="/images/home/tacos-card.webp" alt="Foto ilustrativa de comida" width="900" height="600" loading="lazy"><span class="home-photo-caption">Foto ilustrativa</span><span class="home-partner-state">Consulta disponibilidad</span></div><div class="home-partner-copy"><p>Xàtiva <span>· Cocina mexicana</span></p><h3>Kings Tacos</h3><div class="home-partner-bottom"><span>Ver opciones en su localidad</span><span>→</span></div></div></a></article><article class="home-partner-card"><a href="/comida-a-domicilio-xativa" aria-label="Consultar Mr Rooster en Xàtiva"><div class="home-partner-photo"><img src="/images/home/rooster-card.webp" alt="Foto ilustrativa de comida" width="900" height="600" loading="lazy"><span class="home-photo-caption">Foto ilustrativa</span><span class="home-partner-state">Consulta disponibilidad</span></div><div class="home-partner-copy"><p>Xàtiva <span>· Consulta su carta</span></p><h3>Mr Rooster</h3><div class="home-partner-bottom"><span>Ver opciones en su localidad</span><span>→</span></div></div></a></article><article class="home-partner-card"><a href="/kebab-a-domicilio-xativa" aria-label="Consultar Alibaba Kebab en Xàtiva"><div class="home-partner-photo"><img src="/images/home/kebab-card.webp" alt="Foto ilustrativa de comida" width="900" height="600" loading="lazy"><span class="home-photo-caption">Foto ilustrativa</span><span class="home-partner-state">Consulta disponibilidad</span></div><div class="home-partner-copy"><p>Xàtiva <span>· Kebab</span></p><h3>Alibaba Kebab</h3><div class="home-partner-bottom"><span>Ver opciones en su localidad</span><span>→</span></div></div></a></article><article class="home-partner-card"><a href="/cocina/japonesa/algemesi" aria-label="Consultar Kazoku Algemesí en Algemesí"><div class="home-partner-photo"><img src="/images/home/sushi-card.webp" alt="Foto ilustrativa de comida" width="900" height="600" loading="lazy"><span class="home-photo-caption">Foto ilustrativa</span><span class="home-partner-state">Consulta disponibilidad</span></div><div class="home-partner-copy"><p>Algemesí <span>· Sushi y cocina japonesa</span></p><h3>Kazoku Algemesí</h3><div class="home-partner-bottom"><span>Ver opciones en su localidad</span><span>→</span></div></div></a></article></div><p class="home-section-intro" style="margin-top:20px">Los horarios, la carta, los precios y la entrega se consultan en el catálogo actualizado. Esta selección no anuncia disponibilidad inmediata.</p></section>
+          <section class="home-section home-why" aria-labelledby="home-why-title"><div class="home-section-heading"><div><p class="home-eyebrow">Lo rico, sin complicarte</p><h2 id="home-why-title">¿Por qué pedir en PIKI?</h2></div><a href="/como-funciona">Así funciona →</a></div><div class="home-benefit-grid"><article><span class="home-benefit-icon" aria-hidden="true">€</span><h3>Tu total, bien claro.</h3><p>Productos, envío y tasas visibles antes de pagar. Comprueba envío con tu dirección y revisa el importe final.</p></article><article><span class="home-benefit-icon" aria-hidden="true">🎁</span><h3>La promo que te corresponde.</h3><p>Consulta BIENVENIDA. El descuento aplicable se confirma al revisar el pedido, según tu cuenta, cesta y condiciones vigentes.</p></article><article><span class="home-benefit-icon" aria-hidden="true">→</span><h3>Tu pedido, más cerca.</h3><p>Consulta el estado del pedido y el seguimiento disponible cuando el rider está en ruta. Delivery con atención local.</p></article></div></section>
+          <section id="app" class="home-section home-app-section"><div class="home-app-copy"><p class="home-eyebrow">Un antojo. Un toque.</p><h2>Tu próxima cena,<br>a mano.</h2><p>Añade PIKI a tu pantalla de inicio y vuelve a tus favoritos desde la app web.</p><a href="/como-funciona#app">Cómo instalar la app →</a></div><div class="home-install"><span class="home-app-mark">PIKI<span>.</span></span><p>Instala desde el menú del navegador: «Instalar aplicación» o «Añadir a pantalla de inicio». No necesitas descargar un archivo ni pasar por una tienda.</p></div></section>
+        </main><footer class="seo-footer"><div class="seo-footer-group"><strong>PIKI · Delivery local</strong><a href="/como-funciona">Cómo funciona PIKI</a><a href="/noticias">Noticias PIKI</a><a href="/cobertura">Cobertura</a></div><div class="seo-footer-group"><a href="/unete-como-restaurante">Únete como restaurante</a><a href="/repartidores">Repartidores</a><a href="/legal/privacidad">Privacidad</a><a href="/legal/terminos">Términos y condiciones</a></div></footer>
       </div>
       <!-- PIKI_SEO_END -->
     </div>

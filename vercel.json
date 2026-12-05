@@ -127,6 +127,14 @@
   ],
   "rewrites": [
     {
+      "source": "/como-funciona",
+      "destination": "/como-funciona/index.html"
+    },
+    {
+      "source": "/como-funciona/",
+      "destination": "/como-funciona/index.html"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/seo-route/sitemap.xml/_"
     },

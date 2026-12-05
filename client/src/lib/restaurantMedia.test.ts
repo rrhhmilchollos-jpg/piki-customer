@@ -30,7 +30,7 @@ describe("restaurantMedia editorial covers and avatars", () => {
       category: "Kebab",
       image: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663930818102/ejIfwszsokEgFUXk.jpg",
     });
-    expect(alibaba.src).toBe("/restaurants/covers/alibaba-kebab-xativa.jpg");
+    expect(alibaba.src).toBe("/images/home/kebab-card.webp");
     expect(alibaba.source).toBe("store_editorial");
 
     const kingsTacos = resolveRestaurantCoverImage({
@@ -40,7 +40,7 @@ describe("restaurantMedia editorial covers and avatars", () => {
       category: "Mexicana",
       image: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663930818102/CFyAzGJkUFVJdesN.jpg",
     });
-    expect(kingsTacos.src).toBe("/restaurants/covers/kings-tacos-xativa.jpg");
+    expect(kingsTacos.src).toBe("/images/home/tacos-card.webp");
     expect(kingsTacos.source).toBe("store_editorial");
 
     const kazokuXativa = resolveRestaurantCoverImage({
@@ -50,7 +50,7 @@ describe("restaurantMedia editorial covers and avatars", () => {
       category: "Restaurante japonés",
       image: "/catalog/kazoku/v20261112/kazoku-01.jpg",
     });
-    expect(kazokuXativa.src).toBe("/restaurants/covers/kazoku-sushi.jpg");
+    expect(kazokuXativa.src).toBe("/images/home/sushi-card.webp");
     expect(kazokuXativa.source).toBe("store_editorial");
 
     const elevenBurgers = resolveRestaurantCoverImage({
@@ -60,7 +60,7 @@ describe("restaurantMedia editorial covers and avatars", () => {
       category: "Hamburguesas",
       image: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663972831320/qqnFaSIenuEDMive.jpg",
     });
-    expect(elevenBurgers.src).toBe("/restaurants/covers/eleven-burgers-xativa.jpg");
+    expect(elevenBurgers.src).toBe("/images/home/burger-card.webp");
 
     const mrRooster = resolveRestaurantCoverImage({
       name: "Mr Rooster Xàtiva",
@@ -69,7 +69,7 @@ describe("restaurantMedia editorial covers and avatars", () => {
       category: "Kebab",
       image: "https://files.manuscdn.com/user_upload_by_module/session_file/310519663931061405/PSnZzuCOslUOgNQN.jpg",
     });
-    expect(mrRooster.src).toBe("/restaurants/covers/mr-rooster-xativa.jpg");
+    expect(mrRooster.src).toBe("/images/home/rooster-card.webp");
   });
 
   it("assigns verified cuisine covers when a new restaurant has no uploaded photo", () => {

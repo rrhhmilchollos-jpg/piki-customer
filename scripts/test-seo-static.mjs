@@ -76,16 +76,31 @@ try {
   assert.doesNotMatch(newsSitemap, /comprobar-cobertura-xativa/);
   assert.doesNotMatch(newsSitemap, /actualizacion-web-y-nativa/);
   assert.equal((newsSitemap.match(/<news:news>/g) || []).length, 1);
-  assert.match(home, /Reparto a domicilio con PIKI: pide cerca y síguelo en tiempo real/);
+  assert.match(home, /Tus restaurantes favoritos de/);
+  assert.match(home, /sin pagar de más/);
   // Home copy belongs to its editorial source; this generator must not force
   // an unverified welcome benefit back into the preserved application template.
   assert.match(home, /Kazoku Xàtiva/);
-  assert.match(home, /PIKI Delivery es una plataforma integral de reparto a domicilio/);
+  assert.doesNotMatch(home, /PIKI no es un simple directorio de restaurantes/);
+  assert.doesNotMatch(home, /Una app de delivery con operación propia/);
+  const howItWorks = read("como-funciona/index.html");
+  assert.match(howItWorks, /PIKI no es un simple directorio de restaurantes/);
+  assert.match(howItWorks, /<h1>Cómo funciona PIKI<\/h1>/);
+  assert.match(howItWorks, /id="app"/);
+  assertMeta(howItWorks, "property", "og:url", "https://pikidelivery.com/como-funciona");
+  assert.match(home, /burger-hero\.webp/);
+  assert.match(home, /Foto ilustrativa/);
+  assert.match(home, /¿Por qué pedir en PIKI/);
+  assert.match(home, /Comprueba envío con tu dirección/);
+  assertMeta(home, "property", "og:image", "https://pikidelivery.com/images/home/burger-hero.webp");
+  assert.match(home, /¡Tu primer pedido con descuento!/);
+  for (const name of ["Kazoku Xàtiva", "Eleven Burgers", "Kings Tacos", "Mr Rooster", "Alibaba Kebab", "Kazoku Algemesí"]) assert.match(home, new RegExp(name));
+  for (const category of ["burgers", "sushi", "tacos", "pizza", "kebab"]) assert.ok(home.includes(`/?category=${category}#restaurantes`));
   assert.match(home, /href="\/unete-como-restaurante"/);
   assert.match(home, /href="\/repartidores"/);
   assert.match(home, /El descuento aplicable se confirma al revisar el pedido/);
   assert.doesNotMatch(home, /BIENVENIDA ofrece 5 €|en tu puerta en 30 min/);
-  assert.doesNotMatch(home, /<form[^>]*seo-address|name="address"|¿Dónde te lo llevamos\?|Escribe tu dirección y te mostramos|Comprobamos la cobertura con tu dirección/i);
+  assert.doesNotMatch(home, /<form[^>]*seo-address|name="address"|en tu puerta en 30 min|más baratos que en Glovo/i);
   assert.doesNotMatch(home, /las solicitudes de partners y riders se revisan una a una/);
   assert.match(llms, /plataforma integral de reparto a domicilio/);
   assert.doesNotMatch(llms, /Restaurantes y comida a domicilio en Xàtiva y La Costera/);

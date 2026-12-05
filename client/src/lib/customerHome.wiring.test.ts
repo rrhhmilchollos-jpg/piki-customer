@@ -7,6 +7,9 @@ const accountSource = readFileSync(new URL("../components/AccountHub.tsx", impor
 const restaurantModalSource = readFileSync(new URL("../components/RestaurantInfoModal.tsx", import.meta.url), "utf8");
 const languageSource = readFileSync(new URL("../components/LanguageSelector.tsx", import.meta.url), "utf8");
 const expansionSource = readFileSync(new URL("../components/ExpansionSearch.tsx", import.meta.url), "utf8");
+const conversionSource = readFileSync(new URL("../components/HomeConversion.tsx", import.meta.url), "utf8");
+const initialHtml = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+const contentSource = readFileSync(new URL("../../../shared/customerHomeContent.ts", import.meta.url), "utf8");
 
 function position(source: string, marker: string) {
   const index = source.indexOf(marker);
@@ -14,8 +17,8 @@ function position(source: string, marker: string) {
   return index;
 }
 
-describe("customer Home reference sections", () => {
-  it("abre la Home sin bienvenida, sonido inicial ni avisos superpuestos", () => {
+describe("customer Home conversion sections", () => {
+  it("abre la Home sin splash, sonido inicial ni avisos superpuestos", () => {
     expect(homeSource).not.toContain("PikiSplash");
     expect(homeSource).not.toContain("AvailabilityBanner");
     expect(homeSource).not.toContain("Activar sonido PIKI");
@@ -54,16 +57,18 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain('eyebrow="Cerca de ti" title="Restaurantes para pedir"');
   });
 
-  it("muestra la franja de envío gratis sólo dentro de la ventana editorial actual", () => {
-    expect(homeSource).toContain("data-home-free-delivery-banner");
-    expect(homeSource).toContain("🎁 Envío GRATIS en tu primer pedido con el código BIENVENIDA");
+  it("muestra el descuento condicionado sólo dentro de la ventana editorial actual", () => {
+    expect(homeSource).toContain("data-home-promotion-banner");
+    expect(contentSource).toContain("🎁 ¡Tu primer pedido con descuento! Usa el código BIENVENIDA al pagar");
+    expect(homeSource).toContain('getActivePromotionCampaigns(now).some(campaign => campaign.code === "BIENVENIDA")');
     expect(homeSource).not.toContain("applyFreeDeliveryOffer");
     expect(homeSource).not.toContain("ENVIO_GRATIS_SEMANA_PIKI_2026");
   });
 
   it("prioriza la conversión en el primer viewport", () => {
-    expect(expansionSource).toContain("Tu comida favorita a domicilio en minutos");
-    expect(homeSource).toContain("🎁 Envío GRATIS en tu primer pedido con el código BIENVENIDA");
+    expect(expansionSource).toContain("¿Dónde te lo llevamos?");
+    expect(contentSource).toContain("🎁 ¡Tu primer pedido con descuento! Usa el código BIENVENIDA al pagar");
+    expect(homeSource).toContain('getActivePromotionCampaigns(now).some(campaign => campaign.code === "BIENVENIDA")');
     expect(homeSource).toContain("data-home-saved-address");
     expect(homeSource).toContain("onUseLocation={detectLocationForBrowsing}");
     expect(expansionSource).toContain("📍 Usar mi ubicación actual");
@@ -98,7 +103,7 @@ describe("customer Home reference sections", () => {
   it("renders the marketplace before retained banners and the footer", () => {
     const orderedSections = [
       '<section data-home-hero',
-      '<section aria-labelledby="kazoku-xativa-platos-titulo"',
+      '<HomePartnerDiscovery',
       '<section id="restaurantes"',
       '<footer id="footer-piki"',
     ].map((marker) => position(homeSource, marker));
@@ -154,7 +159,7 @@ describe("customer Home reference sections", () => {
     expect(homeSource).not.toContain("PIKI5");
   });
 
-  it("no muestra banners promocionales en la Home (cero fricción)", () => {
+  it("evita beneficios ficticios y acciones promocionales que alteren la compra", () => {
     expect(homeSource).not.toContain("launchPromotion");
     expect(homeSource).not.toContain('aria-label="Oferta de bienvenida de PIKI"');
     expect(homeSource).not.toContain("envío gratis desde 12 €");
@@ -163,6 +168,8 @@ describe("customer Home reference sections", () => {
     expect(homeSource).not.toContain("Top ventas");
     expect(homeSource).not.toContain("{item.popular &&");
     expect(homeSource).not.toContain("Favorito local");
+    expect(homeSource).toContain("El descuento aplicable se confirma al revisar el pedido");
+    expect(homeSource + initialHtml).not.toContain("más baratos que en Glovo");
   });
 
   it("opens the storefront without a preset address and keeps GPS exploration separate from delivery confirmation", () => {
@@ -173,47 +180,60 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain("no guarda ni confirma una dirección de entrega");
     expect(homeSource).toContain('openAddressDialog(); return;');
     expect(homeSource).toContain("expansionMunicipality(result)");
-    expect(homeSource).toContain("visibleCustomerCatalogue(orderedRestaurants, searchTerm, categoryFilter)");
+    expect(homeSource).toContain('visibleCustomerCatalogue(orderedRestaurants, searchTerm, foodKey ? "" : categoryFilter)');
     expect(homeSource).not.toContain("isExpansionRestaurantOpen(r)");
     expect(homeSource).toContain("hasPublishedOrderAvailability as isRestaurantOrderable");
-    expect(readFileSync(new URL("../components/ExpansionSearch.tsx", import.meta.url), "utf8")).toContain("Tu comida favorita a domicilio en minutos");
+    expect(readFileSync(new URL("../components/ExpansionSearch.tsx", import.meta.url), "utf8")).toContain("¿Dónde te lo llevamos?");
   });
 
-  it("renders only published, photographed Kazoku Xàtiva dishes with a direct add action", () => {
-    expect(homeSource).toContain('aria-labelledby="kazoku-xativa-platos-titulo"');
-    expect(homeSource).toContain('candidate.name.trim().toLocaleLowerCase("es-ES") === "kazoku xàtiva"');
-    expect(homeSource).toContain('"kazoku-102", "kazoku-111", "kazoku-11", "kazoku-104", "kazoku-109", "kazoku-110"');
-    expect(homeSource).toContain("item.image?.trim()");
-    expect(homeSource).toContain("Kazoku Xàtiva");
-    expect(homeSource).toContain("Sushi, arroz y tempura");
-    expect(homeSource).toContain("Ver carta");
-    expect(homeSource).toContain('{isRestaurantOrderable(restaurant) ? "Añadir" : "Programar"}</button>');
-    expect(homeSource).toContain("Envío desde {deliveryFee}");
-    expect(homeSource).toContain("publishedDeliveryEstimate(restaurant)");
+  it("renders only published, photographed best sellers from orderable real menus", () => {
+    expect(homeSource).toContain('aria-labelledby="mas-vendidos-titulo"');
+    expect(homeSource).toContain('restaurant.availabilityStatus === "available"');
+    expect(homeSource).toContain('&& isRestaurantOrderable(restaurant)');
+    expect(homeSource).toContain('candidate.popular && Boolean(candidate.image?.trim()) && isMenuItemOrderable(candidate)');
+    expect(homeSource).toContain('featuredItems.map(({ restaurant, item }, index)');
+    expect(homeSource).toContain('money.format(item.price)');
+    expect(homeSource).toContain('Envío desde {deliveryFee}');
+    expect(homeSource).toContain('publishedDeliveryEstimate(restaurant)');
   });
 
   it("shows weekly opening hours and a zero-review label without inventing a rating", () => {
     expect(homeSource).toContain("publishedWeeklyHoursLabel(restaurant)");
     expect(homeSource).toContain("Nuevo en PIKI");
-    expect(homeSource).toContain("KAZOKU_FEATURED_ITEM_IDS.some((id) => id === item.id)");
+    expect(homeSource).toContain("const deliveryFee = hasAddress &&");
+    expect(homeSource).toContain("Comprueba envío con tu dirección");
     expect(restaurantModalSource).toContain("restaurant.reviews === 0 ?");
     expect(restaurantModalSource).toContain("Aún sin reseñas");
   });
 
-  it("mantiene el contenido SEO al final, antes del footer", () => {
-    expect(homeSource).toContain("data-home-seo");
-    expect(homeSource).toContain("Una app de delivery con operación propia");
-    expect(homeSource).toContain("Cómo pedir con PIKI");
-    expect(homeSource).toContain("Preguntas frecuentes");
-    expect(position(homeSource, "data-home-seo")).toBeLessThan(position(homeSource, '<footer id="footer-piki"'));
+  it("mantiene ventajas al final y mueve el contenido institucional a /como-funciona", () => {
+    expect(conversionSource).toContain("data-home-seo");
+    expect(conversionSource).toContain("¿Por qué pedir en PIKI?");
+    expect(conversionSource).toContain("Productos, envío y tasas visibles antes de pagar");
+    expect(conversionSource).toContain("El descuento aplicable se confirma al revisar el pedido");
+    expect(conversionSource).toContain("seguimiento disponible cuando el rider está en ruta");
+    expect(homeSource + conversionSource + initialHtml).not.toContain("PIKI no es un simple directorio de restaurantes");
+    expect(readFileSync(new URL("../pages/ComoFunciona.tsx", import.meta.url), "utf8")).toContain("PIKI no es un simple directorio de restaurantes");
+    expect(appSource).toContain('<Route path="/como-funciona" component={ComoFunciona} />');
+    expect(position(homeSource, "<HomeWhyPiki")).toBeLessThan(position(homeSource, '<footer id="footer-piki"'));
   });
 
-  it("keeps the Kazoku showcase visible while closed and routes its CTA to scheduling", () => {
-    expect(homeSource).toContain('if (!restaurant || restaurant.availabilityStatus !== "available") return [];');
-    expect(homeSource).not.toContain('restaurant.availabilityStatus !== "available" || !isRestaurantOrderable(restaurant)');
-    expect(homeSource).toContain('setSelectedRestaurant(restaurant); setScheduledFor(null); return;');
-    expect(homeSource).toContain('isRestaurantOrderable(restaurant) ? "Añadir" : "Programar"');
-    expect(homeSource).toContain('aria-label={`${isRestaurantOrderable(restaurant) ? "Añadir" : "Programar"} ${item.name}`}');
+  it("identifica los cerrados y conserva programación sin convertirla en pedido inmediato", () => {
+    expect(homeSource).toContain('canScheduleCustomerRestaurant(selectedRestaurant)');
+    expect(homeSource).toContain('No admite pedidos inmediatos');
+    expect(homeSource).toContain('nextOpeningSlots(selectedRestaurant)');
+    expect(homeSource).toContain('if (!isRestaurantOrderable(cartRestaurant) && !hasValidScheduledSlot(cartRestaurant))');
+    expect(conversionSource).toContain('customerCatalogueUnavailableLabel(restaurant)');
+    expect(conversionSource).toContain('hasPublishedOrderAvailability(restaurant)');
+  });
+
+  it("categorías clicables filtran el catálogo real y admiten navegación desde HTML sin JS", () => {
+    expect(homeSource).toContain("matchesHomeFoodCategory(restaurant, foodKey)");
+    expect(homeSource).toContain('aria-pressed={categoryFilter === `home:${key}`}');
+    expect(homeSource).toContain('new URLSearchParams(window.location.search).get("category")');
+    for (const key of ["burgers", "sushi", "tacos", "pizza", "kebab"]) expect(initialHtml).toContain(`/?category=${key}#restaurantes`);
+    expect(conversionSource).toContain('<InstallAppBanner service="delivery" />');
+    expect(conversionSource).toContain('href="/como-funciona#app"');
   });
 
   it("offers optional account access while the final checkout has no registration gate", () => {

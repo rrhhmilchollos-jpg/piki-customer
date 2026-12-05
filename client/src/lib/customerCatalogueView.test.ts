@@ -134,7 +134,7 @@ describe("46800 municipal catalogue: discovery is independent of runtime orderab
   it("Home wires the tested view, does not apply an expansion-open visibility filter, and keeps pre-mutation positive ordering/pin guards", () => {
     const home = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
     expect(home).toContain("municipalCustomerCatalogue(publishedRestaurants, catalogInput, currentMunicipality, officialMunicipalities)");
-    expect(home).toContain("visibleCustomerCatalogue(orderedRestaurants, searchTerm, categoryFilter)");
+    expect(home).toContain('visibleCustomerCatalogue(orderedRestaurants, searchTerm, foodKey ? "" : categoryFilter)');
     expect(home).not.toContain("&& (!expansionSelection || isExpansionRestaurantOpen(r))");
     expect(home).toContain("hasPublishedOrderAvailability as isRestaurantOrderable");
     expect(home).toContain("!isRestaurantOrderable(currentRestaurant) && !hasValidScheduledSlot(currentRestaurant)");

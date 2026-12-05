@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, CheckCircle2, Loader2, MapPin, Search, Sparkles } from "lucide-react";
 import { resolveExpansion, submitExpansionDemand, validExpansionContact, type ExpansionResolution } from "@/lib/expansion";
 
-export function ExpansionSearch({ onResolution, onBrowse, onUseLocation }: { onResolution: (result: ExpansionResolution | null) => void; onBrowse: () => void; onUseLocation?: () => void }) {
+export function ExpansionSearch({ onResolution, onBrowse, onUseLocation, embedded = false }: { onResolution: (result: ExpansionResolution | null) => void; onBrowse: () => void; onUseLocation?: () => void; embedded?: boolean }) {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<ExpansionResolution[]>([]);
@@ -73,13 +73,12 @@ export function ExpansionSearch({ onResolution, onBrowse, onUseLocation }: { onR
     }
   };
 
-  return <div className="overflow-hidden rounded-[2rem] border border-[#eddd8e] bg-[#FFD72E] shadow-[0_14px_38px_rgba(99,70,13,.08)]">
-    <div className="grid items-center gap-4 p-6 sm:p-9 lg:grid-cols-[1fr_280px]">
+  return <div className={embedded ? "home-address-search" : "overflow-hidden rounded-[2rem] border border-[#eddd8e] bg-[#FFD72E] shadow-[0_14px_38px_rgba(99,70,13,.08)]"}>
+    <div className={embedded ? "home-address-inner" : "grid items-center gap-4 p-6 sm:p-9 lg:grid-cols-[1fr_280px]"}>
       <div>
-        <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.16em]"><Sparkles className="h-4 w-4" /> Tu barrio. Tus favoritos. PIKI.</p>
-        <h1 className="mt-4 max-w-3xl font-display text-3xl font-semibold leading-[1.06] tracking-[-.05em] sm:text-5xl">Tu comida favorita a domicilio en minutos</h1>
-        <p id="expansion-search-help" className="mt-4 max-w-xl text-sm leading-relaxed text-[#494326]">Escribe tu dirección para ver solo los restaurantes que entregan en tu zona.</p>
-        <form aria-label="Buscar mi zona" onSubmit={search} className="mt-6">
+        {!embedded && <><p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.16em]"><Sparkles className="h-4 w-4" /> Tu barrio. Tus favoritos. PIKI.</p><h1 className="mt-4 max-w-3xl font-display text-3xl font-semibold leading-[1.06] tracking-[-.05em] sm:text-5xl">¿Dónde te lo llevamos?</h1></>}
+        <p id="expansion-search-help" className={embedded ? "home-address-help" : "mt-4 max-w-xl text-sm leading-relaxed text-[#494326]"}>Escribe tu dirección para consultar tu zona. El código postal permite explorar; la dirección completa confirma el reparto.</p>
+        <form aria-label="Buscar mi zona" onSubmit={search} className={embedded ? "home-address-form" : "mt-6"}>
           <label htmlFor="expansion-query" className="mb-2 block text-sm font-extrabold">Dirección o código postal</label>
           <div className="flex flex-col gap-2 rounded-2xl bg-white p-2 shadow-sm sm:flex-row focus-within:ring-2 focus-within:ring-[#171715]">
             <div className="flex min-w-0 flex-1 items-center gap-2 px-2"><MapPin className="h-5 w-5 shrink-0 text-[#6b5b18]" /><input id="expansion-query" type="search" value={query} onChange={(event) => { reset(); setQuery(event.target.value); }} maxLength={280} autoComplete="street-address" placeholder="Calle, número y ciudad, o CP" aria-describedby="expansion-search-help" className="min-h-12 w-full min-w-0 bg-transparent text-base outline-none" /></div>
@@ -92,7 +91,7 @@ export function ExpansionSearch({ onResolution, onBrowse, onUseLocation }: { onR
           <button type="button" onClick={() => { reset(); onBrowse(); }} className="text-sm font-bold underline underline-offset-4">Prefiero explorar sin dirección <ArrowRight className="ml-1 inline h-4 w-4" /></button>
         </div>
       </div>
-      <img src="/piki-official-mascot.png" alt="La abeja PIKI en su scooter amarilla" width={280} height={280} className="hidden w-full object-contain lg:block" />
+      {!embedded && <img src="/piki-official-mascot.png" alt="La abeja PIKI en su scooter amarilla" width={280} height={280} className="hidden w-full object-contain lg:block" />}
     </div>
     {(message || results.length > 0) && <div ref={resultsRef} tabIndex={-1} className="mx-6 mb-6 rounded-2xl bg-[#fffdf5] p-5 outline-none focus:ring-2 focus:ring-[#171715] sm:mx-9" role="status" aria-live="polite">
       <p className="text-sm leading-relaxed">{message}</p>

@@ -22,13 +22,13 @@ export interface RestaurantMonogram {
 }
 
 export const EDITORIAL_COVERS = {
-  kebab: "/restaurants/covers/alibaba-kebab-xativa.jpg",
-  mexicana: "/restaurants/covers/kings-tacos-xativa.jpg",
-  japonesa: "/restaurants/covers/kazoku-sushi.jpg",
-  hamburguesas: "/restaurants/covers/eleven-burgers-xativa.jpg",
-  pollo: "/restaurants/covers/mr-rooster-xativa.jpg",
-  pizza: "/restaurants/covers/pizza-editorial.jpg",
-  asiatica: "/restaurants/covers/asiatica-editorial.jpg",
+  kebab: "/images/home/kebab-card.webp",
+  mexicana: "/images/home/tacos-card.webp",
+  japonesa: "/images/home/sushi-card.webp",
+  hamburguesas: "/images/home/burger-card.webp",
+  pollo: "/images/home/rooster-card.webp",
+  pizza: "/images/home/pizza-card.webp",
+  asiatica: "/images/home/asian-card.webp",
 } as const;
 
 const LEGACY_PLACEHOLDER_PATTERNS: readonly RegExp[] = [
@@ -39,6 +39,8 @@ const LEGACY_PLACEHOLDER_PATTERNS: readonly RegExp[] = [
   /\/catalog\/kazoku\//i, // Blurry cropped menu brochure photo
   /^data:image\/svg\+xml/i, // Inline SVG text placeholder
   /placeholder/i,
+  /\/restaurants\/covers\//i, // Previously curated editorial assets are not merchant photos.
+  /\/images\/home\//i, // Home stock/editorial photography must retain its disclosure.
 ];
 
 const GENERIC_PIKI_LOGO_PATTERNS: readonly RegExp[] = [
@@ -184,7 +186,7 @@ export function resolveRestaurantCoverImage(
   if (storeKey) {
     return {
       src: EDITORIAL_COVERS[storeKey],
-      alt: `Especialidades de ${restaurant.name}`,
+      alt: `Foto ilustrativa de cocina ${storeKey}`,
       source: "store_editorial",
     };
   }
@@ -192,7 +194,7 @@ export function resolveRestaurantCoverImage(
   const cuisineKey = detectCuisineKey(restaurant);
   return {
     src: EDITORIAL_COVERS[cuisineKey],
-    alt: `Especialidades de ${restaurant.name}`,
+    alt: `Foto ilustrativa de cocina ${cuisineKey}`,
     source: "category_editorial",
   };
 }

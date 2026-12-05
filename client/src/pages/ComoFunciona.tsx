@@ -1,0 +1,19 @@
+import { useEffect } from "react";
+
+export default function ComoFunciona() {
+  useEffect(() => {
+    document.title = "Cómo funciona PIKI | Pedido, entrega y seguimiento";
+    for (const [selector, content] of [
+      ['meta[name="description"]', "Cómo pedir con PIKI: dirección, catálogo, total antes del pago, promoción aplicable y seguimiento del pedido en las zonas operativas."],
+      ['meta[property="og:title"]', "Cómo funciona PIKI | Pedido, entrega y seguimiento"],
+      ['meta[property="og:url"]', "https://pikidelivery.com/como-funciona"],
+      ['meta[name="twitter:title"]', "Cómo funciona PIKI | Pedido, entrega y seguimiento"],
+    ]) {
+      const tag = document.querySelector<HTMLMetaElement>(selector);
+      if (tag) tag.content = content;
+    }
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonical) canonical.href = "https://pikidelivery.com/como-funciona";
+  }, []);
+  return <div className="conversion-home min-h-screen"><header className="home-section home-section-heading"><a className="home-wordmark" href="/">PIKI.</a><a href="/">Pedir ahora →</a></header><main className="home-section" style={{ maxWidth: 920 }}><p className="home-eyebrow">PIKI · Así funciona tu pedido</p><h1 className="text-4xl font-extrabold tracking-tight sm:text-6xl">Cómo funciona PIKI</h1><p className="my-6 text-lg leading-relaxed">PIKI Delivery es una plataforma integral de reparto a domicilio. Conecta a clientes y comercios mediante nuestra app y coordina la preparación y entrega del pedido en las zonas operativas.</p><div className="space-y-8 pb-12"><section><h2 className="text-2xl font-extrabold">Una app de delivery con operación propia</h2><p className="mt-3 leading-relaxed">PIKI no es un simple directorio de restaurantes. Gestionamos catálogo, carrito, pedido, pago, asignación de rider, recogida, entrega y comunicación del estado. La disponibilidad se valida para la dirección concreta.</p></section><section><h2 className="text-2xl font-extrabold">Cómo pedir con PIKI</h2><p className="mt-3 leading-relaxed">Introduce tu dirección, comprueba la cobertura, elige un comercio y añade productos. Revisa el total y la promoción aplicable antes de confirmar. El catálogo y la cotización del pedido son la referencia vigente.</p></section><section><h2 className="text-2xl font-extrabold">Riders PIKI, vehículos y seguimiento</h2><p className="mt-3 leading-relaxed">En las zonas activas, los pedidos se asignan a riders PIKI autorizados y vinculados a la operación local. Puedes consultar el estado del pedido y el seguimiento disponible cuando el reparto está en ruta.</p></section><section><h2 className="text-2xl font-extrabold">Promoción de bienvenida</h2><p className="mt-3 leading-relaxed">Consulta la elegibilidad del código BIENVENIDA y revisa el descuento que aparezca en el resumen del pedido antes de confirmar. Las condiciones vigentes dependen de tu cuenta y cesta; no se promete un descuento fijo.</p></section><section id="app" className="scroll-mt-20"><h2 className="text-2xl font-extrabold">Instala la app web</h2><p className="mt-3 leading-relaxed">Abre pikidelivery.com en el navegador y usa «Instalar aplicación» o «Añadir a pantalla de inicio». En iPhone o iPad, abre Safari, pulsa Compartir y «Añadir a pantalla de inicio». No necesitas descargar un archivo ni pasar por una tienda.</p></section><section><h2 className="text-2xl font-extrabold">Preguntas frecuentes</h2><h3 className="mt-4 font-bold">¿Repartís en mi dirección?</h3><p className="mt-2">Compruébalo con la dirección completa en la portada. El municipio o el código postal por sí solos no confirman la entrega.</p><h3 className="mt-4 font-bold">¿Dónde veo el precio final?</h3><p className="mt-2">En el resumen del pedido antes de pagar: productos, envío, tasas y promoción aplicable.</p></section></div><a href="/" className="home-primary-cta">Pedir ahora →</a></main></div>;
+}

@@ -1,0 +1,13 @@
+# Fuentes de fotografías de la portada
+
+La foto gratuita de sushi seleccionada corresponde a **Ömer Taha Çetin**, «A close up of a sushi roll on a table», publicada el 6 de noviembre de 2024: https://unsplash.com/photos/a-close-up-of-a-sushi-roll-on-a-table-quOZwIpGm58. La página se consultó y confirma «Download free» y «Free to use under the Unsplash License». El resultado de búsqueda de imágenes número 5 se copió al proyecto como `client/public/images/home/sushi-free-source.jpg` y se optimizó, sin recortar ni ampliar, a `sushi-card.webp` (900 × 600).
+
+La licencia https://unsplash.com/license se consultó el 5 de diciembre de 2026. Permite descargar, copiar, modificar, distribuir y usar imágenes gratuitas, incluso comercialmente, sin permiso ni atribución obligatoria. No permite vender imágenes sin modificación significativa ni compilar un servicio competidor. Las condiciones de Unsplash+ son diferentes: **el archivo proporcionado `sushi-source.jpg` contiene marcas de agua Unsplash+ y no se utiliza**. No se ha eliminado su marca de agua ni alterado el original.
+
+El padre proporcionó `burger-source.jpg` y `tacos-source.jpg` como imágenes Unsplash previamente elegidas mediante búsqueda y revisión de miniaturas. Se reutilizan como fotografía ilustrativa; sus URL de página originales no se incluyeron en el encargo y no se inventan. Los originales se conservan locales. El hero se optimiza a ancho 1600 y las tarjetas a ancho 900, preservando proporción y orientación.
+
+Se reutilizan además los activos locales existentes `client/public/restaurants/covers/alibaba-kebab-xativa.jpg`, `mr-rooster-xativa.jpg`, `pizza-editorial.jpg` y `asiatica-editorial.jpg`. El repositorio no documenta autor o licencia original ni prueba que estos activos editoriales sean fotografías de los platos del comercio. Por ello se identifican como **Foto ilustrativa**, nunca como productos específicos de Alibaba o Mr Rooster. Si el catálogo publica una portada personalizada no-placeholder, esa imagen tiene prioridad y se usa con su restaurante.
+
+Las fotos reales de la carta Kazoku en `client/public/catalog/kazoku/v20261112/` se revisaron primero. Su `photo-manifest.json` identifica extracción de un PDF de carta, recorte elíptico y salida de 256 × 256. No son adecuadas para nuevas tarjetas gastronómicas de 900 px ni hero y no se amplían. Siguen disponibles en la carta y los productos existentes sin modificación.
+
+No se publican originales `*-source.jpg` dentro de `dist/public/images/home`: el generador SEO los excluye del build y conserva las versiones WebP utilizadas. Todas las imágenes de hero y tarjetas editoriales llevan una leyenda ilustrativa; no se atribuye stock a un plato concreto de ningún restaurante.
