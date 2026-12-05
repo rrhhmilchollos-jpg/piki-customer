@@ -25,7 +25,7 @@ async function select(selector: string, value: string) { await act(async () => {
 async function fill(target: "partner" | "rider" = "partner") {
   await inputLabel(target === "partner" ? "Nombre del restaurante o comercio" : "Nombre y apellidos", target === "partner" ? "Restaurante Fixture" : "Persona Fixture");
   await inputLabel("Email de contacto", "qa@example.invalid"); await inputLabel("Teléfono de contacto", "600000000");
-  if (target === "partner") await inputLabel("Dirección del establecimiento", "Calle Fixture 1"); else { await inputLabel("DNI o NIE", "X1234567L"); await inputLabel("Número de Seguridad Social", "281234567890"); await inputLabel("Disponibilidad", "Tardes"); const fileInputs = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="file"]')); for (let index = 0; index < fileInputs.length; index += 1) { const input = fileInputs[index]; Object.defineProperty(input, "files", { configurable: true, value: [new File(["document"], `document-${index}.png`, { type: "image/png" })] }); await act(async () => input.dispatchEvent(new Event("change", { bubbles: true }))); } }
+  if (target === "partner") await inputLabel("Dirección del establecimiento", "Calle Fixture 1"); else { await inputLabel("DNI o NIE", "X1234567L"); await inputLabel("Número de Seguridad Social", "281234567890"); await inputLabel("Disponibilidad", "Tardes"); const fileInputs = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="file"]')); for (let index = 0; index < fileInputs.length; index += 1) { const input = fileInputs[index]; const file = new File(["document"], `document-${index}.png`, { type: "image/png" }); Object.defineProperty(file, "arrayBuffer", { configurable: true, value: async () => new TextEncoder().encode("document").buffer }); Object.defineProperty(input, "files", { configurable: true, value: [file] }); await act(async () => input.dispatchEvent(new Event("change", { bubbles: true }))); } }
   await select(`#landing-${target}-province`, "28"); await select(`#landing-${target}-locality`, JSON.stringify(["28079", null]));
   await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
 }
@@ -33,10 +33,8 @@ async function submit() {
   await act(async () => {
     await Promise.resolve();
     const form = container.querySelector<HTMLFormElement>("form")!;
-    const button = form.querySelector<HTMLButtonElement>("button")!;
-    if (!button.disabled) button.click();
-    else form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
-    await new Promise(resolve => setTimeout(resolve, 0));
+    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await new Promise(resolve => setTimeout(resolve, 50));
   });
 }
 

@@ -122,7 +122,7 @@ export default function RecruitmentLanding({ target }: { target: RecruitmentTarg
               <PrivacyConsent t={t} checked={form.privacyNoticeAccepted} onChange={value => change("privacyNoticeAccepted", value)} /><Honeypot t={t} />
             </fieldset>
             {error && <p role="alert" className="rounded-xl bg-[#fff3ee] p-4 text-sm leading-relaxed text-[#8a3a1f]">{error}</p>}
-            <button disabled={sending || !selection || !form.privacyNoticeAccepted} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#FFD72E] px-5 font-extrabold disabled:opacity-50">{sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}{sending ? "Enviando solicitud…" : "Enviar solicitud"}</button>
+            <button type="submit" disabled={sending || !selection || !form.privacyNoticeAccepted} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#FFD72E] px-5 font-extrabold disabled:opacity-50">{sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}{sending ? "Enviando solicitud…" : "Enviar solicitud"}</button>
             <p className="text-xs leading-relaxed text-[#68746a]">Estado inicial: Pendiente de revisión. La documentación y el alta en Seguridad Social deben verificarse antes de crear credenciales o permitir conexión y pedidos.</p>
           </form>}
         </article>
