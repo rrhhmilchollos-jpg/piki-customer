@@ -30,6 +30,9 @@ import { useVerifiedCustomerOrders } from "@/hooks/useVerifiedCustomerOrders";
 import { checkoutRecipient } from "@/lib/customerCheckout";
 import { CheckoutRecipientFields, GuestCheckoutNotice } from "@/components/CheckoutRecipientFields";
 import { basketConfirmationKey, canClearSubmittedBasket, guestTokenForOrder, readGuestOrderAccess, saveGuestOrderAccess, validGuestToken, type GuestOrderAccess } from "@/lib/guestOrderAccess";
+import { customerTrackingEnded, watchCustomerOrderTracking } from "@/lib/customerTrackingRealtime";
+import { connectCustomerRealtime } from "@/lib/realtime";
+import { customerIdentitySession } from "@/lib/customerIdentitySession";
 import { customerChatAvailable, customerChatFinished } from "@shared/customerChat";
 import { RestaurantInfoModal } from "@/components/RestaurantInfoModal";
 import { RestaurantAvatar } from "@/components/RestaurantAvatar";
@@ -42,8 +45,8 @@ import { PostOrderClub } from "@/components/PostOrderClub";
 import { CheckoutBreakdown } from "@/components/CheckoutBreakdown";
 import { CheckoutSoundControl } from "@/components/CheckoutSoundControl";
 import { useCheckoutJingle } from "@/hooks/useCheckoutJingle";
-import { useIsMutating, useQuery } from "@tanstack/react-query";
-import { getMutationKey } from "@trpc/react-query";
+import { useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getMutationKey, getQueryKey } from "@trpc/react-query";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { getActivePromotionCampaigns, promotionCampaigns } from "@/lib/promotions";
 import { hasPublishedOrderAvailability, publishedDeliveryEstimate } from "@/lib/customerCardSignals";
@@ -284,6 +287,8 @@ export default function Home() {
   }, []);
   const releaseCheckoutReady = usePikiReleaseCheckoutReady();
   const { user, isAuthenticated } = useAuth();
+  const queryClient = useQueryClient();
+  const trackingSession = customerIdentitySession(queryClient, getQueryKey(trpc.auth.me, undefined, "query"));
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const nextBoundary = promotionCampaigns.flatMap((campaign) => [campaign.startsAt, campaign.endsAt])
@@ -347,6 +352,7 @@ export default function Home() {
   const [locationSuggestions, setLocationSuggestions] = useState<LocationSuggestion[]>([]);
   const [locationsLoading, setLocationsLoading] = useState(false);
   const [tracking, setTracking] = useState<TrackingOrder | null>(null);
+  const [trackingRealtimeClosedId, setTrackingRealtimeClosedId] = useState<string | null>(null);
   const [trackingDismissedOrderId, setTrackingDismissedOrderId] = useState<string | null>(null);
   const [customizing, setCustomizing] = useState<CustomizingProduct | null>(null);
   const [browseMunicipality, setBrowseMunicipality] = useState<Municipality | null>({ code: "46145", name: "Xàtiva", province: "Valencia/València" });
@@ -523,14 +529,33 @@ export default function Home() {
   });
   const trackingId = requestedOrderId ?? tracking?.id ?? "";
   const trackingGuestToken = guestTokenForOrder(guestAccess, trackingId);
-  const canReadTracking = Boolean(trackingId && (isAuthenticated || trackingGuestToken));
+  const canReadTracking = Boolean(!loggingOut && trackingId && (isAuthenticated || trackingGuestToken));
   const trackingInput = useMemo(() => ({ id: trackingId, ...(trackingGuestToken ? { guestToken: trackingGuestToken } : {}) }), [trackingId, trackingGuestToken]);
   // Delivery state, rider GPS and credentials are critical while an order is
   // active, so they do not pause in a hidden tab; failures still back off.
-  const orderTrackingQuery = trpc.order.get.useQuery(trackingInput, { enabled: canReadTracking, refetchInterval: customerPollingInterval(3_000, { pauseWhenHidden: false }), refetchIntervalInBackground: true, retry: false });
-  const customerTracking = trpc.order.customerTracking.useQuery(trackingInput, { enabled: Boolean(tracking) && canReadTracking, refetchInterval: customerPollingInterval(5_000, { pauseWhenHidden: false }), refetchIntervalInBackground: true, retry: false });
+  const orderTrackingQuery = trpc.order.get.useQuery(trackingInput, { enabled: canReadTracking, refetchInterval: customerPollingInterval(3_000, { pauseWhenHidden: false }), refetchOnWindowFocus: true, refetchOnReconnect: true, refetchIntervalInBackground: true, retry: false });
+  const customerTracking = trpc.order.customerTracking.useQuery(trackingInput, { enabled: Boolean(tracking) && canReadTracking, refetchInterval: customerPollingInterval(5_000, { pauseWhenHidden: false }), refetchOnWindowFocus: true, refetchOnReconnect: true, refetchIntervalInBackground: true, retry: false });
   const liveTracking = !orderTrackingQuery.isError && canReadTracking && orderTrackingQuery.data?.id === trackingInput.id ? orderTrackingQuery.data : undefined;
-  const riderTracking = canReadTracking && !orderTrackingQuery.isError && !customerTracking.isError
+  const trackingRealtimeEnabled = Boolean(tracking && liveTracking && canReadTracking && !customerTrackingEnded(liveTracking.status) && trackingRealtimeClosedId !== trackingId);
+  useEffect(() => {
+    if (!trackingRealtimeEnabled) return;
+    const close = () => setTrackingRealtimeClosedId(trackingId);
+    const stopTracking = watchCustomerOrderTracking({
+      id: trackingId,
+      refetch: () => Promise.all([orderTrackingQuery.refetch({ cancelRefetch: false }), customerTracking.refetch({ cancelRefetch: false })]),
+      onEnd: close,
+    });
+    // Authenticated accounts already have one SSE in App. Guests get only the
+    // canonical POST stream for their snapshot-verified order, never all riders.
+    const scope = trackingSession.scope();
+    const stopGuest = !isAuthenticated && trackingGuestToken ? connectCustomerRealtime(() => {}, {
+      guestOrder: { publicCode: trackingId, guestToken: trackingGuestToken },
+      isCurrent: () => trackingSession.sameRequest(scope),
+      onDenied: close,
+    }) : undefined;
+    return () => { stopTracking(); stopGuest?.(); };
+  }, [trackingId, trackingGuestToken, trackingRealtimeEnabled, isAuthenticated, trackingSession, orderTrackingQuery.refetch, customerTracking.refetch]);
+  const riderTracking = canReadTracking && liveTracking && trackingRealtimeClosedId !== trackingId && !orderTrackingQuery.isError && !customerTracking.isError
     ? latestRiderTracking<CustomerTrackingView>(liveTracking, orderTrackingQuery.dataUpdatedAt, customerTracking.data, customerTracking.dataUpdatedAt)
     : null;
   const trackingTotalCents = tracking?.totalCents ?? liveTracking?.totalCents;

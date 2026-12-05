@@ -21,7 +21,7 @@ describe("customer rider public identity without GPS", () => {
     const html = render({ ...assigned, riderPhotoUrl: null }); expect(html).toContain("Sin foto"); expect(html).not.toContain("dicebear");
   });
   it("uses the same safe public backend name in card, alt and map without deriving a surname", () => {
-    const html = render({ ...assigned, available: true, latitude: 38.99, longitude: -0.52, phase: "going_to_customer" });
+    const html = render({ ...assigned, available: true, latitude: 38.99, longitude: -0.52, phase: "going_to_customer", status: "on_the_way", updatedAt: Date.now() });
     expect(html).toContain('alt="Foto de María G."'); expect(html).toContain('data-map-label="María G. · GPS"'); expect(html).toContain("María G. · Ubicación actual"); expect(html).not.toContain("García");
   });
   it("renders only the new rider after reassignment and hides all on session loss", () => {

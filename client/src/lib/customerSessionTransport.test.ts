@@ -66,3 +66,101 @@ describe("private fetch SSE (all responses mocked)", () => {
     expect(request).toHaveBeenCalledTimes(2); expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+
+describe("GPS SSE lifecycle and wire format", () => {
+  it("uses the same API origin as native tRPC, never the localhost WebView API", async () => {
+    const { customerRealtimeUrl } = await import("./realtime");
+    expect(customerRealtimeUrl(false, "https://api.example.test/")).toBe("/api/v1/realtime/events");
+    expect(customerRealtimeUrl(true, "https://api.example.test/")).toBe("https://api.example.test/api/v1/realtime/events");
+    expect(customerRealtimeUrl(true, "")).toBe("https://api.pikidelivery.com/api/v1/realtime/events");
+  });
+  it("dispatches ready on initial connection and reconnect without treating it as GPS", async () => {
+    const ready = vi.fn(); const event = vi.fn();
+    window.addEventListener("piki:realtime-ready", ready);
+    const request = vi.fn(async () => new Response('event: ready\ndata: {"channel":"customer"}\n\n', { headers: { "content-type": "text/event-stream" } })); vi.stubGlobal("fetch", request);
+    const stop = connectCustomerRealtime(event, { accountKey: "gps-fixture" }); await flush();
+    expect(ready).toHaveBeenCalledOnce(); expect(event).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1_500); expect(ready).toHaveBeenCalledTimes(2);
+    expect(sessionStorage.setItem).not.toHaveBeenCalled(); stop(); await flush(); expect(vi.getTimerCount()).toBe(0);
+  });
+  it("parses named GPS frames across CRLF and UTF-8 byte boundaries, comments and multiline data", async () => {
+    const wire = ': heartbeat\r\nevent: ready\r\ndata: {"channel":"customer"}\r\n\r\nid:gps-cursor\r\nevent:rider.location_updated\r\ndata:{"type":"rider.location_updated",\r\ndata: "payload":{"publicCode":"order-fixture","name":"María"}}\r\n\r\n';
+    const bytes = new TextEncoder().encode(wire);
+    const body = new ReadableStream<Uint8Array>({ start(controller) { for (const byte of bytes) controller.enqueue(new Uint8Array([byte])); controller.close(); } });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(body, { headers: { "content-type": "text/event-stream" } })));
+    const event = vi.fn(); const ready = vi.fn(); window.addEventListener("piki:realtime-ready", ready);
+    const stop = connectCustomerRealtime(event, { accountKey: "gps-fixture" });
+    for (let i = 0; i < 50; i++) await flush(); stop();
+    expect(ready).toHaveBeenCalledOnce(); expect(event).toHaveBeenCalledExactlyOnceWith({ type: "rider.location_updated", payload: { publicCode: "order-fixture", name: "María" } });
+    expect(sessionStorage.getItem("piki-realtime-last-event:customer:gps-fixture")).toBe("gps-cursor");
+  });
+  it("rejects malformed frames and a ready for another surface", async () => {
+    const wire = 'event:ready\ndata:{"channel":"admin"}\n\ndata:{bad json}\n\ndata:{"type":"rider.location_updated","payload":[]}\n\ndata:null\n\ndata:{"payload":{}}\n\n';
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(wire, { headers: { "content-type": "text/event-stream" } })));
+    const event = vi.fn(); const ready = vi.fn(); window.addEventListener("piki:realtime-ready", ready);
+    const stop = connectCustomerRealtime(event); await flush(); stop();
+    expect(event).not.toHaveBeenCalled(); expect(ready).not.toHaveBeenCalled();
+  });
+  it("aborts a silently stalled stream and reconnects while preserving only its account cursor", async () => {
+    const cancelled = vi.fn(); const signals: AbortSignal[] = [];
+    const request = vi.fn(async (_url, options) => {
+      signals.push(options.signal);
+      return new Response(new ReadableStream({ cancel: cancelled }), { headers: { "content-type": "text/event-stream" } });
+    }); vi.stubGlobal("fetch", request);
+    const stop = connectCustomerRealtime(vi.fn(), { accountKey: "gps-fixture" }); await flush();
+    await vi.advanceTimersByTimeAsync(45_000); expect(signals[0].aborted).toBe(true); expect(cancelled).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1_500); expect(request).toHaveBeenCalledTimes(2);
+    stop(); await flush(); expect(signals[1].aborted).toBe(true); expect(vi.getTimerCount()).toBe(0);
+  });
+  it("keeps an active heartbeat stream open but never emits heartbeat as a GPS fix", async () => {
+    let stream!: ReadableStreamDefaultController<Uint8Array>;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(new ReadableStream<Uint8Array>({ start(c) { stream = c; } }), { headers: { "content-type": "text/event-stream" } })));
+    const event = vi.fn(); const stop = connectCustomerRealtime(event); await flush();
+    for (let i = 0; i < 3; i++) { await vi.advanceTimersByTimeAsync(20_000); stream.enqueue(new TextEncoder().encode(': heartbeat\n\n')); await flush(); }
+    expect(fetch).toHaveBeenCalledOnce(); expect(event).not.toHaveBeenCalled(); stop(); await flush(); expect(vi.getTimerCount()).toBe(0);
+  });
+  it("drops queued reader chunks after session change and cleans the stream on stop", async () => {
+    let stream!: ReadableStreamDefaultController<Uint8Array>; let current = true;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(new ReadableStream<Uint8Array>({ start(c) { stream = c; } }), { headers: { "content-type": "text/event-stream" } })));
+    const event = vi.fn(); const stop = connectCustomerRealtime(event, { isCurrent: () => current }); await flush();
+    current = false;
+    stream.enqueue(new TextEncoder().encode('id:old-private\ndata:{"type":"rider.location_updated","payload":{"publicCode":"old-order"}}\n\n'));
+    await flush(); stop(); await flush();
+    expect(event).not.toHaveBeenCalled(); expect(sessionStorage.setItem).not.toHaveBeenCalled(); expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+
+describe("canonical guest own-order POST SSE", () => {
+  const guestOrder = { publicCode: "guest-order-fixture", guestToken: "opaque-offline-guest-token-0123456789" };
+  it("puts the scoped guest credential only in POST body, never URL/header/storage", async () => {
+    const request = vi.fn(async () => new Response('event:ready\ndata:{"channel":"customer"}\n\nid:guest-next\ndata:{"type":"rider.location_updated","payload":{"publicCode":"guest-order-fixture"}}\n\n', { headers: { "content-type": "text/event-stream" } })); vi.stubGlobal("fetch", request);
+    const event = vi.fn(); const stop = connectCustomerRealtime(event, { guestOrder, isCurrent: () => true }); await flush();
+    expect(request.mock.calls[0][0]).toBe("/api/v1/realtime/events");
+    const options = request.mock.calls[0][1];
+    expect(options).toMatchObject({ method: "POST", cache: "no-store", credentials: "include", headers: { Accept: "text/event-stream", "Content-Type": "application/json", "X-PIKI-Surface": "customer" } });
+    expect(JSON.parse(options.body)).toEqual({ surface: "customer", ...guestOrder });
+    expect(JSON.stringify(options.headers)).not.toContain(guestOrder.guestToken);
+    expect(sessionStorage.setItem).not.toHaveBeenCalled(); expect(event).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(request.mock.calls[1][1].headers["Last-Event-ID"]).toBe("guest-next");
+    stop(); await flush();
+    const stopNew = connectCustomerRealtime(vi.fn(), { guestOrder: { ...guestOrder, guestToken: "different-opaque-offline-token-012345" } }); await flush(); stopNew();
+    expect(request.mock.calls[2][1].headers).not.toHaveProperty("Last-Event-ID");
+  });
+  it.each([401, 403])("closes denied guest tracking on %i without prompting global account login or retry", async status => {
+    const denied = vi.fn(); const accountLogin = vi.fn(); window.addEventListener(CUSTOMER_PRIVATE_AUTH_REQUIRED, accountLogin);
+    const request = vi.fn(async () => new Response('{}', { status })); vi.stubGlobal("fetch", request);
+    const stop = connectCustomerRealtime(vi.fn(), { guestOrder, onDenied: denied }); await flush();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(denied).toHaveBeenCalledExactlyOnceWith(status); expect(accountLogin).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledOnce(); stop(); expect(vi.getTimerCount()).toBe(0);
+  });
+  it("preserves snapshot fallback on an unavailable SSE endpoint without persisting credentials", async () => {
+    const denied = vi.fn(); vi.stubGlobal("fetch", vi.fn(async () => new Response('{}', { status: 404 })));
+    const stop = connectCustomerRealtime(vi.fn(), { guestOrder, onDenied: denied }); await flush();
+    expect(denied).not.toHaveBeenCalled(); expect(sessionStorage.setItem).not.toHaveBeenCalled();
+    stop(); await flush(); expect(vi.getTimerCount()).toBe(0);
+  });
+});

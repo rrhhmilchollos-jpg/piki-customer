@@ -98,7 +98,9 @@ function CustomerRealtimeBridge() {
     if (["/unete", "/unete-como-restaurante", "/repartidores"].includes(window.location.pathname)) return;
     const scope = session.scope();
     return connectCustomerRealtime((event) => {
-      void queryClient.invalidateQueries();
+      // Home revalidates only the visible own order on GPS events. Do not
+      // refetch the catalogue or unrelated private orders for every rider fix.
+      if (event.type !== "rider.location_updated") void queryClient.invalidateQueries();
       if (event.type === "order.processing") toast.success("Pago confirmado: tu pedido está siendo procesado por el restaurante.");
       if (event.type === "order.status_changed" && typeof event.payload.message === "string") toast.info(event.payload.message);
       if (event.type === "order.tip_added") toast.success(typeof event.payload.message === "string" ? event.payload.message : "Propina enviada a tu Rider.", { duration: 4500 });

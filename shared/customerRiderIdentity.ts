@@ -13,7 +13,10 @@ export function customerRiderIdentity(input?: CustomerRiderIdentityInput | null)
   return { id: input.riderId, name: input.riderName?.trim() || "Tu rider", photoUrl: ownRasterPhotoUrl(input.riderPhotoUrl) };
 }
 
-/** Latest ACK wins across the two polling endpoints; never combine two riders. */
+/** Latest ACK selects assignment identity, not the age of a GPS observation.
+ * Only customerTracking owns GPS fields; order.get.updatedAt is an order date.
+ * Never combine two riders or resurrect coordinates omitted by a snapshot.
+ */
 export function latestRiderTracking<T extends CustomerRiderIdentityInput>(order: T | null | undefined, orderUpdatedAt: number, tracking: T | null | undefined, trackingUpdatedAt: number): T | null {
   if (["delivered", "cancelled"].includes(order?.status || "")) return order || null;
   if (!order) return tracking || null;
@@ -21,5 +24,11 @@ export function latestRiderTracking<T extends CustomerRiderIdentityInput>(order:
   const newest = trackingUpdatedAt >= orderUpdatedAt ? tracking : order;
   const other = newest === order ? tracking : order;
   if (!newest.riderId || newest.riderId !== other.riderId || !customerRiderIdentity(newest)) return newest;
-  return { ...other, ...newest };
+  const merged: Record<string, unknown> = { ...other, ...newest };
+  const gps = tracking as T & Record<string, unknown>;
+  for (const key of ["available", "latitude", "longitude", "accuracyMeters", "updatedAt", "phase", "etaMinutes", "vehicle"]) {
+    if (Object.hasOwn(gps, key)) merged[key] = gps[key];
+    else delete merged[key];
+  }
+  return merged as T;
 }
