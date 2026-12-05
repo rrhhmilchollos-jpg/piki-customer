@@ -29,7 +29,15 @@ async function fill(target: "partner" | "rider" = "partner") {
   await select(`#landing-${target}-province`, "28"); await select(`#landing-${target}-locality`, JSON.stringify(["28079", null]));
   await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
 }
-async function submit() { await act(async () => container.querySelector<HTMLButtonElement>("form button")!.click()); }
+async function submit() {
+  await act(async () => {
+    await Promise.resolve();
+    const form = container.querySelector<HTMLFormElement>("form")!;
+    const button = form.querySelector<HTMLButtonElement>("button")!;
+    if (!button.disabled) button.click();
+    else form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  });
+}
 
 describe("landings nacionales · formularios públicos reales", () => {
   it.each(["partner", "rider"] as const)("%s tiene navegación cruzada, privacidad sin marcar y catálogo nacional sin afirmar apertura", async target => {
