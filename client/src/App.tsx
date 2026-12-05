@@ -3,7 +3,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
 import { lazy, Suspense } from "react";
 import { Route, Switch, useLocation } from "wouter";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -19,6 +19,7 @@ import { customerIdentitySession } from "./lib/customerIdentitySession";
 import { CUSTOMER_PRIVATE_AUTH_REQUIRED } from "./lib/customerSessionHeaders";
 import CookieConsent from "./components/CookieConsent";
 import { applyPikiLanguage, getPikiLanguage } from "./lib/localization";
+import { COOKIE_CONSENT_EVENT, optionalCookiesAccepted } from "./lib/cookiePreferences";
 
 const Partners = lazy(() => import("./pages/Partners"));
 const ComoFunciona = lazy(() => import("./pages/ComoFunciona"));
@@ -155,7 +156,15 @@ function RouteAppManifest() {
 function GoogleAnalyticsPageviews() {
   const [location] = useLocation();
   const lastPage = useRef("");
+  const [accepted, setAccepted] = useState(optionalCookiesAccepted);
   useEffect(() => {
+    const update = () => setAccepted(optionalCookiesAccepted());
+    window.addEventListener(COOKIE_CONSENT_EVENT, update);
+    window.addEventListener("storage", update);
+    return () => { window.removeEventListener(COOKIE_CONSENT_EVENT, update); window.removeEventListener("storage", update); };
+  }, []);
+  useEffect(() => {
+    if (!accepted || !optionalCookiesAccepted()) return;
     const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     if (lastPage.current === currentUrl) return;
     const googleTag = (window as Window & {
@@ -169,7 +178,7 @@ function GoogleAnalyticsPageviews() {
       page_referrer: lastPage.current || document.referrer,
     });
     lastPage.current = window.location.href;
-  }, [location]);
+  }, [location, accepted]);
   return null;
 }
 
