@@ -49,7 +49,10 @@ describe("landings nacionales · formularios públicos reales", () => {
   });
   it.each(["partner", "rider"] as const)("%s envía el esquema existente normalizado y confirma recepción persistida", async target => {
     await render(target); await fill(target); request.mockResolvedValueOnce({ ok: true, json: async () => receipt }); await submit();
-    const [url, options] = request.mock.calls[1]; expect(url).toBe(`https://api.pikidelivery.com/api/v1/public/${target === "partner" ? "partner-leads" : "rider-onboarding"}`);
+    const expectedUrl = `https://api.pikidelivery.com/api/v1/public/${target === "partner" ? "partner-leads" : "rider-onboarding"}`;
+    const onboardingCall = request.mock.calls.find(([candidate]) => candidate === expectedUrl);
+    expect(onboardingCall).toBeDefined();
+    const [url, options] = onboardingCall!; expect(url).toBe(expectedUrl);
     expect(options.method).toBe("POST"); const body = JSON.parse(options.body);
     if (target === "partner") expect(body).toEqual({ name: "Restaurante Fixture", email: "qa@example.invalid", phone: "600000000", address: "Calle Fixture 1", city: "Madrid", provinceCode: "28", localityCode: "28079", privacyNoticeAccepted: true, website: "" });
     else { expect(body).toMatchObject({ name: "Persona Fixture", email: "qa@example.invalid", phone: "600000000", dniNie: "X1234567L", socialSecurityNumber: "281234567890", vehicle: "electric_bike", availability: "Tardes", safetyDeclarationAccepted: true, city: "Madrid", provinceCode: "28", localityCode: "28079", privacyNoticeAccepted: true, website: "" }); expect(body.documents).toHaveLength(3); expect(body.documents.map((document: { type: string }) => document.type)).toEqual(["identity_front", "identity_back", "driving_license"]); }
