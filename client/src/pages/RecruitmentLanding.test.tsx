@@ -36,6 +36,7 @@ async function submit() {
     const button = form.querySelector<HTMLButtonElement>("button")!;
     if (!button.disabled) button.click();
     else form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await new Promise(resolve => setTimeout(resolve, 0));
   });
 }
 
