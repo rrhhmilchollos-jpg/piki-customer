@@ -12,6 +12,7 @@ beforeEach(() => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div"); document.body.append(container); root = createRoot(container);
   localStorage.clear(); request = vi.fn().mockResolvedValue({ ok: true, json: async () => areas }); vi.stubGlobal("fetch", request);
+  vi.stubGlobal("crypto", { subtle: { digest: vi.fn(async () => new ArrayBuffer(32)) } });
   document.head.innerHTML = '<title>PIKI Home</title><meta name="description" content="Home"><link rel="canonical" href="https://pikidelivery.com/">';
 });
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -24,7 +25,7 @@ async function select(selector: string, value: string) { await act(async () => {
 async function fill(target: "partner" | "rider" = "partner") {
   await inputLabel(target === "partner" ? "Nombre del restaurante o comercio" : "Nombre y apellidos", target === "partner" ? "Restaurante Fixture" : "Persona Fixture");
   await inputLabel("Email de contacto", "qa@example.invalid"); await inputLabel("Teléfono de contacto", "600000000");
-  if (target === "partner") await inputLabel("Dirección del establecimiento", "Calle Fixture 1"); else await inputLabel("Disponibilidad", "Tardes");
+  if (target === "partner") await inputLabel("Dirección del establecimiento", "Calle Fixture 1"); else { await inputLabel("DNI o NIE", "X1234567L"); await inputLabel("Número de Seguridad Social", "281234567890"); await inputLabel("Disponibilidad", "Tardes"); for (const [index, input] of Array.from(container.querySelectorAll<HTMLInputElement>('input[type="file"]')).entries()) { Object.defineProperty(input, "files", { configurable: true, value: [new File(["document"], `document-${index}.png`, { type: "image/png" })] }); await act(async () => input.dispatchEvent(new Event("change", { bubbles: true }))); } }
   await select(`#landing-${target}-province`, "28"); await select(`#landing-${target}-locality`, JSON.stringify(["28079", null]));
   await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
 }
@@ -48,9 +49,10 @@ describe("landings nacionales · formularios públicos reales", () => {
   });
   it.each(["partner", "rider"] as const)("%s envía el esquema existente normalizado y confirma recepción persistida", async target => {
     await render(target); await fill(target); request.mockResolvedValueOnce({ ok: true, json: async () => receipt }); await submit();
-    const [url, options] = request.mock.calls[1]; expect(url).toBe(`https://api.pikidelivery.com/api/v1/public/${target === "partner" ? "partner-leads" : "rider-leads"}`);
+    const [url, options] = request.mock.calls[1]; expect(url).toBe(`https://api.pikidelivery.com/api/v1/public/${target === "partner" ? "partner-leads" : "rider-onboarding"}`);
     expect(options.method).toBe("POST"); const body = JSON.parse(options.body);
-    expect(body).toEqual({ name: target === "partner" ? "Restaurante Fixture" : "Persona Fixture", email: "qa@example.invalid", phone: "600000000", ...(target === "partner" ? { address: "Calle Fixture 1" } : { vehicle: "electric_bike", availability: "Tardes" }), city: "Madrid", provinceCode: "28", localityCode: "28079", privacyNoticeAccepted: true, website: "" });
+    if (target === "partner") expect(body).toEqual({ name: "Restaurante Fixture", email: "qa@example.invalid", phone: "600000000", address: "Calle Fixture 1", city: "Madrid", provinceCode: "28", localityCode: "28079", privacyNoticeAccepted: true, website: "" });
+    else { expect(body).toMatchObject({ name: "Persona Fixture", email: "qa@example.invalid", phone: "600000000", dniNie: "X1234567L", socialSecurityNumber: "281234567890", vehicle: "electric_bike", availability: "Tardes", safetyDeclarationAccepted: true, city: "Madrid", provinceCode: "28", localityCode: "28079", privacyNoticeAccepted: true, website: "" }); expect(body.documents).toHaveLength(3); expect(body.documents.map((document: { type: string }) => document.type)).toEqual(["identity_front", "identity_back", "driving_license"]); }
     expect(body.requestedZoneSlug).toBeUndefined(); expect(container.textContent).toContain("Solicitud recibida para revisión");
     expect(container.textContent).toContain("No se ha creado una cuenta"); expect(container.querySelector("form")).toBeNull(); expect(localStorage.length).toBe(0);
   });
