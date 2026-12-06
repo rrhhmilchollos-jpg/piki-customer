@@ -12,7 +12,7 @@ describe("checkout jingle wiring · static regressions (not E2E)", () => {
     const submit = home.slice(home.indexOf("const submitOrder = () =>"), home.indexOf("  return (", home.indexOf("const submitOrder = () =>")));
     const start = submit.indexOf("checkoutJingle.beginPendingFromGesture()");
     expect(start).toBeGreaterThan(submit.indexOf("checkoutMutation.mutate("));
-    for (const guard of ["if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled))", "if (!cartRestaurant || !cart.length)", "if (!quoteReady || checkoutMutation.isPending", "if (!deliveryAddressReviewed", "if (!guestPaymentAllowed)", "if (!recipient)", "if (!deliveryLocation)"]) {
+    for (const guard of ["if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled))", "if (!cartRestaurant || !cart.length)", "if (!quoteReady || checkoutMutation.isPending", "if (!deliveryAddressReviewed", "if (!guestPaymentAllowed)", "if (!recipient)", "if (!deliveryLocation)", "if (!isAuthenticated && (!cleanCustomerEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanCustomerEmail)))"]) {
       expect(submit.indexOf(guard)).toBeGreaterThan(-1);
       expect(submit.indexOf(guard)).toBeLessThan(start);
     }
@@ -55,8 +55,8 @@ describe("checkout jingle wiring · static regressions (not E2E)", () => {
     expect(lifecycle).not.toContain('addEventListener("pageshow"');
   });
 
-  it("does not modify request payload, payments, cash availability, amounts, or add confirmed-payment speech", () => {
-    expect(home).toContain('{ ...quoteInput, address, deliveryLocation, deliveryNote: deliveryNote.trim(), recipientName: cleanRecipientName, recipientPhone: cleanRecipientPhone, origin: window.location.origin, total, paymentMethod: submittedPaymentMethod, paymentPreference: submittedPaymentMethod === "stripe" ? "card" : undefined, expectation: submittedQuote.expectation }');
+  it("preserves the request payload except the authorized customer email, payments, cash availability and amounts, without confirmed-payment speech", () => {
+    expect(home).toContain('{ ...quoteInput, address, deliveryLocation, deliveryNote: deliveryNote.trim(), recipientName: cleanRecipientName, recipientPhone: cleanRecipientPhone, ...(cleanCustomerEmail ? { customerEmail: cleanCustomerEmail } : {}), origin: window.location.origin, total, paymentMethod: submittedPaymentMethod, paymentPreference: submittedPaymentMethod === "stripe" ? "card" : undefined, expectation: submittedQuote.expectation }');
     expect(home).toContain("COD_UNAVAILABLE_MESSAGE");
     expect(home).toContain("Banknote");
     expect(home).toContain('isCustomerCheckoutMethodEnabled("cash", cashPaymentsEnabled)');

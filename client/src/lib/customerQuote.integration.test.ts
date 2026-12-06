@@ -60,7 +60,7 @@ function homeHarness(quote = apiQuote(), options: { releaseReady?: boolean; auth
     guestPaymentAllowed: (options.authenticated ?? true) || ["stripe", "bizum"].includes(options.method ?? "stripe"),
     checkoutRecipient, basketConfirmationKey, basket: emptyBasket, submittedBasket: { current: null }, validGuestToken,
     setGuestAccess: vi.fn(), saveGuestOrderAccess: vi.fn(() => true), setRequestedOrderId: vi.fn(), setCheckoutReturnOrderId: vi.fn(),
-    setAddressOpen: vi.fn(), validCanonicalQuote, quoteInput: input, address: "Calle test 1", deliveryNote: "", recipientName: "Destinatario QA", recipientPhone: "+34 600 000 000", total: quote.totalCents / 100,
+    setAddressOpen: vi.fn(), validCanonicalQuote, quoteInput: input, address: "Calle test 1", deliveryNote: "", recipientName: "Destinatario QA", recipientPhone: "+34 600 000 000", customerEmail: "qa@example.invalid", total: quote.totalCents / 100,
     checkoutMatchesQuote, checkoutResponseAction, setCheckoutOpen: effects.checkout, setTracking: effects.tracking, setBasket: effects.basket,
     hasPersistedCustomerOrderId, customerOrderPayment, emptyBasket, setDeliveryNote: vi.fn(), checkoutJingle: { beginPendingFromGesture: effects.jingle },
   };
@@ -84,6 +84,12 @@ describe("guest -> existing tRPC checkout (real submit AST, offline mocks)", () 
     expect(h.context.saveGuestOrderAccess).toHaveBeenCalledWith(expect.objectContaining({ id: acknowledgement.orderId, guestToken }));
     expect(h.effects.open).toHaveBeenCalledOnce(); expect(h.effects.basket).not.toHaveBeenCalled();
     expect(h.context.setRequestedOrderId).toHaveBeenCalledWith(acknowledgement.orderId);
+  });
+  it.each(["", "sin-arroba", "a@b"]) ("blocks guest checkout without a valid email: %s", customerEmail => {
+    const h = homeHarness(apiQuote(0, false, null), { authenticated: false, guards: { customerEmail } });
+    h.submit();
+    expect(h.payload).toBeUndefined();
+    expect(h.effects.errors).toHaveBeenCalledOnce();
   });
   it.each([undefined, "short", "token with spaces"])("never opens payment or clears guest basket with missing/malformed token %s", guestToken => {
     const h = homeHarness(apiQuote(0, false, null), { authenticated: false }); h.submit();

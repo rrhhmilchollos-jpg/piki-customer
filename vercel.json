@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "feat/zoho-docusign-rider-onboarding-20261206": false
+    }
+  },
   "framework": "vite",
   "buildCommand": "pnpm build",
   "outputDirectory": "dist/public",

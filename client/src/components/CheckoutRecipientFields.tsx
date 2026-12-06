@@ -1,11 +1,15 @@
 import { checkoutRecipient } from "@/lib/customerCheckout";
 
-type Props = { name: string; phone: string; onName: (value: string) => void; onPhone: (value: string) => void };
-export function CheckoutRecipientFields({ name, phone, onName, onPhone }: Props) {
+type Props = { name: string; phone: string; email?: string; guest?: boolean; onName: (value: string) => void; onPhone: (value: string) => void; onEmail?: (value: string) => void };
+export function CheckoutRecipientFields({ name, phone, email = "", guest = false, onName, onPhone, onEmail }: Props) {
   const invalid = Boolean(name.trim() && phone.trim() && !checkoutRecipient(name, phone));
   return <section className="rounded-2xl border border-[#e9dfd5] bg-white p-4">
     <p className="text-sm font-extrabold text-[#314037]">Datos para entregar tu pedido</p>
     <p className="mt-1 text-xs leading-relaxed text-[#718076]">Necesitamos estos datos para entregarte el pedido. Puedes continuar sin crear una cuenta.</p>
+    {guest && <label className="mt-3 block text-xs font-bold text-[#69756a]">Correo electrónico para confirmación y seguimiento
+      <input type="email" name="customerEmail" autoComplete="email" value={email} onChange={event => onEmail?.(event.target.value)} maxLength={254} required aria-describedby="checkout-email-help" className="mt-1 w-full rounded-xl border border-[#e1e7de] bg-[#fbfdf8] px-3 py-2.5 text-sm font-medium text-[#171715] outline-none focus:border-[#FFD72E]" placeholder="nombre@ejemplo.com" />
+      <span id="checkout-email-help" className="mt-1 block font-normal text-[#718076]">Te enviaremos la confirmación y el enlace de seguimiento del pedido.</span>
+    </label>}
     <label className="mt-3 block text-xs font-bold text-[#69756a]">Nombre de quien recibe
       <input type="text" name="recipientName" autoComplete="name" value={name} onChange={event => onName(event.target.value)} maxLength={160} required className="mt-1 w-full rounded-xl border border-[#e1e7de] bg-[#fbfdf8] px-3 py-2.5 text-sm font-medium text-[#171715] outline-none focus:border-[#FFD72E]" placeholder="Nombre y apellidos" />
     </label>
