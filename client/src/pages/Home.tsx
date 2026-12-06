@@ -1,8 +1,8 @@
 import { trpc } from "@/lib/trpc";
 import AccountHub from "@/components/AccountHub";
-import { HomeWhyPiki, HomeApp } from "@/components/HomeConversion";
+import { HomePartnerDiscovery, HomeWhyPiki, HomeApp } from "@/components/HomeConversion";
 import { CustomerMarketingFooter, PostOrderAttributionSurvey } from "@/components/CustomerMarketing";
-import { CUSTOMER_HOME_TITLE, CUSTOMER_HOME_DESCRIPTION, CUSTOMER_HOME_PROMOTION } from "@shared/customerHomeContent";
+import { CUSTOMER_HOME_TITLE, CUSTOMER_HOME_DESCRIPTION, CUSTOMER_HOME_PROMOTION, HOME_FOOD_CATEGORIES, matchesHomeFoodCategory } from "@shared/customerHomeContent";
 import { checkoutEmail } from "@/lib/checkoutEmail";
 import { customerCheckoutAttemptScope, prepareCustomerCheckoutAttempt, preserveCustomerCheckoutAttempt, completeCustomerCheckoutAttempt, customerCheckoutAttemptForOrder, rejectUncreatedCustomerCheckoutAttempt } from "@/lib/customerCheckoutAttempt";
 import { effectivePaymentAvailability, canSelectPaymentForQuote, paymentAvailabilityMessage } from "@shared/customerPaymentAvailability";
@@ -118,7 +118,6 @@ const money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR
 const API_URL = (import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "");
 const MAX_ACCEPTABLE_GPS_ACCURACY_METERS = 100;
 const GPS_RETRY_COUNT = 3;
-const KAZOKU_FEATURED_ITEM_IDS = ["kazoku-102", "kazoku-111", "kazoku-11", "kazoku-104", "kazoku-109", "kazoku-110"] as const;
 
 function restaurantUnavailableMessage(restaurant: Restaurant) {
   return customerCatalogueUnavailableLabel(restaurant);
@@ -452,32 +451,14 @@ export default function Home() {
       return aCategory.localeCompare(bCategory, "es-ES") || a.name.localeCompare(b.name, "es-ES");
     });
   }, [restaurants]);
-  const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
-  const categoryOptions = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const r of orderedRestaurants || []) { const c = (r.category || r.cuisine || "").trim(); if (c) counts.set(c, (counts.get(c) || 0) + 1); }
-    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es-ES")).slice(0, 10).map(([name]) => name);
-  }, [orderedRestaurants]);
   const visibleRestaurants = useMemo(() => {
     if (!orderedRestaurants) return orderedRestaurants;
-    return visibleCustomerCatalogue(orderedRestaurants, searchTerm, categoryFilter);
-  }, [orderedRestaurants, searchTerm, categoryFilter]);
-  const featuredItems = useMemo(() => {
-    const restaurant = (publishedRestaurants || []).find((candidate) =>
-      candidate.name.trim().toLocaleLowerCase("es-ES") === "kazoku xàtiva"
-      && (candidate.locality || "").trim().toLocaleLowerCase("es-ES") === "xàtiva",
-    );
-    if (!restaurant || restaurant.availabilityStatus !== "available") return [];
-    if (restaurant.isActive === false || restaurant.menu.length === 0) return [];
-
-    // Curated from Kazoku Xàtiva's live, published menu; never borrow another shop's photos or dishes.
-    const menuById = new Map(restaurant.menu.map((item) => [item.id, item]));
-    return KAZOKU_FEATURED_ITEM_IDS.flatMap((id) => {
-      const item = menuById.get(id);
-      return item && KAZOKU_FEATURED_ITEM_IDS.some((id) => id === item.id) && Boolean(item.image?.trim()) && isMenuItemOrderable(item) ? [{ restaurant, item }] : [];
-    });
-  }, [publishedRestaurants]);
+    const homeCategoryKey = categoryFilter.startsWith("home:") ? categoryFilter.slice("home:".length) : categoryFilter;
+    const isHomeCategory = HOME_FOOD_CATEGORIES.some(({ key }) => key === homeCategoryKey);
+    if (isHomeCategory) return visibleCustomerCatalogue(orderedRestaurants).filter((restaurant) => matchesHomeFoodCategory(restaurant, homeCategoryKey));
+    return visibleCustomerCatalogue(orderedRestaurants, "", categoryFilter);
+  }, [orderedRestaurants, categoryFilter]);
   const checkoutMutation = trpc.order.checkout.useMutation({
     // Hook-level callbacks also run if per-call callbacks are detached on unmount.
     // Stop BEFORE the per-call success handler can open Stripe or tracking.
@@ -678,7 +659,7 @@ export default function Home() {
     setExpansionSelection(result);
     if (!result) return;
     setDeliveryAddressReviewed(false);
-    setLocalityContextError(""); setSearchTerm(""); setCategoryFilter("");
+    setLocalityContextError(""); setCategoryFilter("");
     if (result.coverage === "not_covered") return;
     setBrowseMunicipality(expansionMunicipality(result));
     const candidate = expansionAddressCandidate(result);
@@ -1260,30 +1241,16 @@ export default function Home() {
         </button>
         {!addressOpen && (!expansionSelection || expansionSelection.precision === "address") && <CoverageNotice state={coverage} />}
       </div>}
-      {!expansionWaitlist && <div className="mx-auto max-w-7xl px-4 pb-1 sm:px-6 lg:px-8" data-home-quick-search>
-        <label className="flex items-center gap-2 rounded-2xl border border-[#e9dfd5] bg-white px-4 py-2.5 shadow-sm"><Search className="h-4 w-4 shrink-0 text-[#859087]" /><input type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} aria-label="Buscar restaurantes o platos" placeholder="Busca restaurantes o tipo de comida" className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none" /></label>
-        {categoryOptions.length > 1 && <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Categorías">
-          <button type="button" onClick={() => setCategoryFilter("")} aria-pressed={!categoryFilter} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-extrabold ${!categoryFilter ? "border-[#171715] bg-[#171715] text-[#FFD72E]" : "border-[#e9dfd5] bg-white text-[#314037]"}`}>Todo</button>
-          {categoryOptions.map((name) => <button key={name} type="button" onClick={() => setCategoryFilter(categoryFilter === name ? "" : name)} aria-pressed={categoryFilter === name} className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-extrabold ${categoryFilter === name ? "border-[#171715] bg-[#171715] text-[#FFD72E]" : "border-[#e9dfd5] bg-white text-[#314037]"}`}>{name}</button>)}
-        </div>}
-        {isAuthenticated && reorderCandidates.length > 0 && <div className="mt-2 flex flex-wrap items-center gap-2" data-home-reorder><span className="text-xs font-extrabold text-[#69756a]">Volver a pedir:</span>{reorderCandidates.map((r) => <button key={r.id} type="button" onClick={() => { setScheduledFor(null); setSelectedRestaurant(r); }} className="rounded-full bg-[#FFD72E] px-3 py-1.5 text-xs font-extrabold text-[#171715]">{r.name}</button>)}</div>}
-      </div>}
+      {!expansionWaitlist && <section className="home-section home-categories" aria-labelledby="home-categories-title">
+        <div className="home-section-heading"><div><p className="home-eyebrow">Sigue tu antojo</p><h2 id="home-categories-title">¿Qué te apetece?</h2></div><button type="button" onClick={() => { setCategoryFilter(""); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }}>Ver todo <ArrowRight size={16} /></button></div>
+        <div className="home-category-list" role="group" aria-label="Tipos de comida">{HOME_FOOD_CATEGORIES.map(({ key, label, emoji }) => <button key={key} type="button" aria-pressed={categoryFilter === `home:${key}` || categoryFilter === key} onClick={() => { setCategoryFilter(categoryFilter === `home:${key}` || categoryFilter === key ? "" : `home:${key}`); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }}><span aria-hidden="true">{emoji}</span><strong>{label}</strong><ArrowRight size={16} aria-hidden="true" /></button>)}</div>
+      </section>}
+      {!expansionWaitlist && isAuthenticated && reorderCandidates.length > 0 && <div className="mx-auto max-w-7xl px-4 pb-2 sm:px-6 lg:px-8"><div className="flex flex-wrap items-center gap-2" data-home-reorder><span className="text-xs font-extrabold text-[#69756a]">Volver a pedir:</span>{reorderCandidates.map((r) => <button key={r.id} type="button" onClick={() => { setScheduledFor(null); setSelectedRestaurant(r); }} className="rounded-full bg-[#FFD72E] px-3 py-1.5 text-xs font-extrabold text-[#171715]">{r.name}</button>)}</div></div>}
       {isCheckoutReturn && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{returnPaymentMessage.title}</strong><p>{returnPaymentMessage.description}</p></div>}
       {requestedOrderId && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{!canReadTracking ? "No se puede verificar este pedido en este dispositivo" : trackingLookupFailed ? "Pedido no verificado" : "Comprobando pedido…"}</strong><p>{trackingLookupFailed ? "No hemos podido verificar este pedido con tu acceso. La referencia no confirma el pedido ni el pago. Contacta con PIKI antes de repetir la compra." : "Comprobaremos el pedido con el acceso guardado en este dispositivo o con su cuenta. Sin ese acceso, contacta con PIKI; una referencia o un retorno de pago no confirman nada."}</p><button type="button" onClick={() => setRequestedOrderId(null)} className="mt-2 font-bold underline">Cerrar comprobación</button></div>}
 
       <main>
-        {!expansionSelection && !categoryFilter && !searchTerm && featuredItems.length > 0 && <section aria-labelledby="kazoku-xativa-platos-titulo" className="native-featured-dishes mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
-          <div className="mb-4 flex items-end justify-between gap-3">
-            <div><p className="text-xs font-extrabold uppercase tracking-[.16em] text-[#dc5c35]">Kazoku Xàtiva</p><h2 id="kazoku-xativa-platos-titulo" className="mt-1 font-display text-2xl font-semibold tracking-[-.04em] text-[#171715] sm:text-3xl">Sushi, arroz y tempura</h2></div>
-            <button type="button" onClick={() => { const restaurant = featuredItems[0]?.restaurant; if (restaurant) { setSelectedRestaurant(restaurant); setScheduledFor(null); } }} className="shrink-0 text-xs font-extrabold text-[#314b39] underline underline-offset-4">Ver carta</button>
-          </div>
-          <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-3">
-            {featuredItems.map(({ restaurant, item }, index) => <article key={`${restaurant.id}:${item.id}`} className="w-[78vw] max-w-[280px] shrink-0 snap-start overflow-hidden rounded-2xl border border-[#eee4da] bg-white shadow-sm sm:w-auto sm:max-w-none">
-              <button type="button" onClick={() => { setSelectedRestaurant(restaurant); setScheduledFor(null); }} className="block w-full text-left"><img src={item.image} alt={item.name} className="h-36 w-full object-cover" loading={index === 0 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : "auto"} decoding="async" /><div className="p-3"><p className="line-clamp-1 text-[11px] font-bold text-[#778176]">{restaurant.name}</p><h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-extrabold text-[#171715]">{item.name}</h3><p className="mt-2 text-sm font-extrabold">{money.format(item.price)}</p></div></button>
-              <div className="px-3 pb-3"><button type="button" onClick={() => { if (!isRestaurantOrderable(restaurant)) { setSelectedRestaurant(restaurant); setScheduledFor(null); return; } item.modifierGroups?.length ? setCustomizing({ restaurant, item }) : addItem(restaurant, item, []); }} className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#FFD72E] px-3 py-2 text-sm font-extrabold text-[#171715] active:scale-[.98]" aria-label={`${isRestaurantOrderable(restaurant) ? "Añadir" : "Programar"} ${item.name}`}><Plus className="h-4 w-4" /> {isRestaurantOrderable(restaurant) ? "Añadir" : "Programar"}</button></div>
-            </article>)}
-          </div>
-        </section>}
+        {!expansionWaitlist && !expansionSelection && !address && !categoryFilter && <HomePartnerDiscovery restaurants={orderedRestaurants || []} onOpen={restaurant => { setScheduledFor(null); setSelectedRestaurant(restaurant); }} />}
         {!expansionWaitlist && <section id="restaurantes" className="mx-auto max-w-7xl scroll-mt-20 px-4 pb-28 pt-2 sm:px-6 lg:px-8">
           <SectionTitle eyebrow="Cerca de ti" title="Restaurantes para pedir" action="Ver restaurantes y pedir" />
           {expansionSelection && <p className="mb-4 text-sm text-[#68746a]">Restaurantes de {expansionSelection.city}: los que admiten pedidos aparecen primero. También puedes consultar las cartas y los horarios de los cerrados. La entrega se comprobará con tu dirección completa antes de pedir.</p>}

@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const homeSource = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
+const homeConversionSource = readFileSync(new URL("../components/HomeConversion.tsx", import.meta.url), "utf8");
+const homeContentSource = readFileSync(new URL("../../../shared/customerHomeContent.ts", import.meta.url), "utf8");
 const appSource = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
 const accountSource = readFileSync(new URL("../components/AccountHub.tsx", import.meta.url), "utf8");
 const restaurantModalSource = readFileSync(new URL("../components/RestaurantInfoModal.tsx", import.meta.url), "utf8");
@@ -28,7 +30,7 @@ describe("customer Home reference sections", () => {
     expect(languageSource).toContain("max-h-[min(28rem,70dvh)] overflow-y-auto");
     expect(homeSource).toContain('data-home-hero id="home-lookup"');
     expect(homeSource).toContain('<ExpansionSearch onResolution={selectExpansionResolution}');
-    expect(homeSource).toContain('fetchPriority={index === 0 ? "high" : "auto"}');
+    expect(homeConversionSource).toContain('loading="lazy"');
     expect(homeSource).toContain("<CheckoutSoundControl");
   });
 
@@ -92,8 +94,10 @@ describe("customer Home reference sections", () => {
   it("renders the marketplace before retained banners and the footer", () => {
     const orderedSections = [
       '<section data-home-hero',
-      '<section aria-labelledby="kazoku-xativa-platos-titulo"',
+      'className="home-section home-categories"',
+      '<HomePartnerDiscovery restaurants=',
       '<section id="restaurantes"',
+      '<CustomerMarketingFooter city=',
       '<footer id="footer-piki"',
     ].map((marker) => position(homeSource, marker));
 
@@ -123,7 +127,15 @@ describe("customer Home reference sections", () => {
     expect(homeSource).not.toContain("PikiPassBanner");
     expect(homeSource).not.toContain("<WeatherBanner");
     expect(homeSource).not.toContain("data-home-campaign-ribbon");
-    expect(homeSource).toContain("data-home-quick-search");
+    expect(homeSource).not.toContain("data-home-quick-search");
+    expect(homeSource).not.toContain('aria-label="Buscar restaurantes o platos"');
+    expect(homeSource).not.toContain('aria-labelledby="kazoku-xativa-platos-titulo"');
+    expect(homeSource).not.toContain("native-featured-dishes");
+    expect(homeSource).not.toContain("featuredItems");
+    expect(homeSource).not.toContain("categoryOptions");
+    expect(homeSource).toContain("HOME_FOOD_CATEGORIES.map");
+    expect(homeSource).toContain("matchesHomeFoodCategory");
+    expect(homeSource).toContain("<HomePartnerDiscovery");
     expect(homeSource).toContain("data-home-reorder");
     expect(homeSource).not.toContain("MunicipalityCombobox");
     expect(homeSource).not.toContain('id="customer-catalog-search"');
@@ -165,7 +177,7 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain("no guarda ni confirma una dirección de entrega");
     expect(homeSource).toContain('openAddressDialog(); return;');
     expect(homeSource).toContain("expansionMunicipality(result)");
-    expect(homeSource).toContain("visibleCustomerCatalogue(orderedRestaurants, searchTerm, categoryFilter)");
+    expect(homeSource).toContain('visibleCustomerCatalogue(orderedRestaurants, "", categoryFilter)');
     expect(homeSource).not.toContain("isExpansionRestaurantOpen(r)");
     expect(homeSource).toContain("hasPublishedOrderAvailability as isRestaurantOrderable");
     const expansionSource = readFileSync(new URL("../components/ExpansionSearch.tsx", import.meta.url), "utf8");
@@ -175,33 +187,33 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain("onUseLocation={detectLocationForBrowsing}");
   });
 
-  it("renders only published, photographed Kazoku Xàtiva dishes with a direct add action", () => {
-    expect(homeSource).toContain('aria-labelledby="kazoku-xativa-platos-titulo"');
-    expect(homeSource).toContain('candidate.name.trim().toLocaleLowerCase("es-ES") === "kazoku xàtiva"');
-    expect(homeSource).toContain('"kazoku-102", "kazoku-111", "kazoku-11", "kazoku-104", "kazoku-109", "kazoku-110"');
-    expect(homeSource).toContain("item.image?.trim()");
-    expect(homeSource).toContain("Kazoku Xàtiva");
-    expect(homeSource).toContain("Sushi, arroz y tempura");
-    expect(homeSource).toContain("Ver carta");
-    expect(homeSource).toContain('{isRestaurantOrderable(restaurant) ? "Añadir" : "Programar"}</button>');
-    expect(homeSource).toContain("Envío desde {deliveryFee}");
-    expect(homeSource).toContain("publishedDeliveryEstimate(restaurant)");
+  it("mounts the approved editorial categories and restaurant cards without legacy dish/search blocks", () => {
+    expect(homeSource).toContain('aria-labelledby="home-categories-title"');
+    expect(homeSource).toContain('role="group" aria-label="Tipos de comida"');
+    expect(homeSource).toContain("HOME_FOOD_CATEGORIES.map");
+    expect(homeSource).toContain("matchesHomeFoodCategory(restaurant, homeCategoryKey)");
+    expect(homeSource).toContain('<HomePartnerDiscovery restaurants={orderedRestaurants || []}');
+    expect(homeConversionSource).toContain('aria-labelledby="home-favorites-title"');
+    expect(homeConversionSource).toContain("Antojos con nombre propio.");
+    for (const category of ['label: "Burgers", emoji: "🍔"', 'label: "Sushi", emoji: "🍣"', 'label: "Tacos", emoji: "🌮"', 'label: "Pizza", emoji: "🍕"', 'label: "Kebab", emoji: "🥙"']) {
+      expect(homeContentSource).toContain(category);
+    }
+    expect(homeSource).toContain("CustomerMarketingFooter city={currentMunicipality?.name}");
+    expect(homeSource).not.toContain("data-home-quick-search");
+    expect(homeSource).not.toContain('aria-label="Buscar restaurantes o platos"');
+    expect(homeSource).not.toContain('aria-labelledby="kazoku-xativa-platos-titulo"');
+    expect(homeSource).not.toContain('"kazoku-102", "kazoku-111", "kazoku-11"');
+    expect(homeSource).not.toContain("native-featured-dishes");
+    expect(homeSource).not.toContain("featuredItems");
+    expect(homeSource).not.toContain("categoryOptions");
+    expect(homeSource).not.toContain("searchTerm");
   });
 
   it("shows weekly opening hours and a zero-review label without inventing a rating", () => {
     expect(homeSource).toContain("publishedWeeklyHoursLabel(restaurant)");
     expect(homeSource).toContain("Nuevo en PIKI");
-    expect(homeSource).toContain("KAZOKU_FEATURED_ITEM_IDS.some((id) => id === item.id)");
     expect(restaurantModalSource).toContain("restaurant.reviews === 0 ?");
     expect(restaurantModalSource).toContain("Aún sin reseñas");
-  });
-
-  it("keeps the Kazoku showcase visible while closed and routes its CTA to scheduling", () => {
-    expect(homeSource).toContain('if (!restaurant || restaurant.availabilityStatus !== "available") return [];');
-    expect(homeSource).not.toContain('restaurant.availabilityStatus !== "available" || !isRestaurantOrderable(restaurant)');
-    expect(homeSource).toContain('setSelectedRestaurant(restaurant); setScheduledFor(null); return;');
-    expect(homeSource).toContain('isRestaurantOrderable(restaurant) ? "Añadir" : "Programar"');
-    expect(homeSource).toContain('aria-label={`${isRestaurantOrderable(restaurant) ? "Añadir" : "Programar"} ${item.name}`}');
   });
 
   it("offers optional account access while the final checkout has no registration gate", () => {
@@ -213,6 +225,8 @@ describe("customer Home reference sections", () => {
     expect(accountSource).toContain("setAuthMode(mode); setPanel(\"auth\")");
     expect(accountSource).toContain("utils.auth.me.fetch(undefined, { staleTime: 0 })");
     expect(homeSource).toContain("Pedir ahora");
+    expect(recipientSource).toContain('type="email"');
+    expect(recipientSource).toContain("required aria-invalid={invalidEmail}");
     const submit = homeSource.slice(homeSource.indexOf("const submitOrder = () =>"), homeSource.indexOf("checkoutMutation.mutate("));
     expect(submit).not.toContain("if (!isAuthenticated)");
     expect(submit).not.toContain('new CustomEvent("piki:open-customer-auth")');

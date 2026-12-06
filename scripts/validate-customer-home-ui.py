@@ -49,10 +49,21 @@ with sync_playwright() as playwright:
         page.wait_for_selector("[data-home-partners] .home-partner-card")
         assert page.locator("h1").count() == 1
         assert "sin pagar de más" in page.locator("h1").inner_text()
+        assert page.locator("[data-home-quick-search]").count() == 0
+        assert page.locator(".native-featured-dishes").count() == 0
+        assert page.get_by_role("button", name="Todo", exact=True).count() == 0
+        assert page.get_by_text("Sushi, arroz y tempura", exact=True).count() == 0
+        categories = page.get_by_role("group", name="Tipos de comida")
+        assert categories.count() == 1
+        for label in ["Burgers", "Sushi", "Tacos", "Pizza", "Kebab"]:
+            assert categories.get_by_role("button", name=label, exact=True).count() == 1
+        assert "Antojos con nombre propio." in page.locator("[data-home-partners]").inner_text()
+        assert "Únete al Club PIKI" in page.locator("[data-customer-newsletter]").inner_text()
         assert page.locator("[data-home-partners] .home-partner-card").count() == 6
         assert page.locator("#restaurantes article").count() == 5
-        assert page.locator("#restaurantes").inner_text().count("Comprueba envío con tu dirección") == 5
-        assert "Kazoku Algemesí" not in page.locator("#restaurantes").inner_text()
+        catalogue_text = page.locator("#restaurantes").inner_text()
+        assert all(name in catalogue_text for name in ["Kazoku Xàtiva", "Eleven Burgers", "Kings Tacos", "Mr Rooster", "Alibaba Kebab"])
+        assert "Kazoku Algemesí" not in catalogue_text
         assert "Cerrado ahora" in page.locator("[data-home-partners]").inner_text()
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         for image in page.locator('img[src*="/images/home/"]').all():
