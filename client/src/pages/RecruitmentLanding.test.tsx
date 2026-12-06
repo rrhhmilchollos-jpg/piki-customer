@@ -6,7 +6,7 @@ import RecruitmentLanding from "./RecruitmentLanding";
 vi.mock("wouter", () => ({ Link: (props: Record<string, unknown>) => createElement("a", props) }));
 const locality = { code: "28079", name: "Madrid", provinceCode: "28", zoneSlug: null, acceptingRiders: true, acceptingPartners: true, priorityRecruitment: false, coverage: "not_operational", coverageCheck: "not_operational", intakeMode: "national_interest", aliases: [] };
 const areas = { provinces: [{ code: "28", name: "Madrid", localities: [locality] }] };
-const receipt = { lead: { id: "fixture-only", status: "new" }, message: "Solicitud recibida para revisión" };
+const receipt = { lead: { id: "69d4a50b1f2c3a0011223344", status: "new", applicationCode: "PIKI-R-223344" }, message: "Solicitud recibida para revisión" };
 let root: Root; let container: HTMLDivElement; let request: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -24,8 +24,10 @@ async function inputLabel(label: string, value: string) {
 async function select(selector: string, value: string) { await act(async () => { const node = container.querySelector<HTMLSelectElement>(selector)!; node.value = value; node.dispatchEvent(new Event("change", { bubbles: true })); }); }
 async function fill(target: "partner" | "rider" = "partner") {
   await inputLabel(target === "partner" ? "Nombre del restaurante o comercio" : "Nombre y apellidos", target === "partner" ? "Restaurante Fixture" : "Persona Fixture");
-  await inputLabel("Email de contacto", "qa@example.invalid"); await inputLabel("Teléfono de contacto", "600000000");
-  if (target === "partner") await inputLabel("Dirección del establecimiento", "Calle Fixture 1"); else { await inputLabel("DNI o NIE", "X1234567L"); await inputLabel("Número de Seguridad Social", "281234567890"); await inputLabel("Disponibilidad", "Tardes"); const fileInputs = Array.from(container.querySelectorAll<HTMLInputElement>('input[type="file"]')); for (let index = 0; index < fileInputs.length; index += 1) { const input = fileInputs[index]; const file = new File(["document"], `document-${index}.png`, { type: "image/png" }); Object.defineProperty(file, "arrayBuffer", { configurable: true, value: async () => new TextEncoder().encode("document").buffer }); Object.defineProperty(input, "files", { configurable: true, value: [file] }); await act(async () => input.dispatchEvent(new Event("change", { bubbles: true }))); } }
+  await inputLabel("Email de contacto", "qa@example.invalid");
+  await inputLabel(target === "partner" ? "Teléfono de contacto" : "Teléfono móvil (con WhatsApp)", "600000000");
+  if (target === "partner") await inputLabel("Dirección del establecimiento", "Calle Fixture 1");
+  else await inputLabel("Disponibilidad", "Fines de semana");
   await select(`#landing-${target}-province`, "28"); await select(`#landing-${target}-locality`, JSON.stringify(["28079", null]));
   await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
 }
@@ -56,15 +58,29 @@ describe("landings nacionales · formularios públicos reales", () => {
   });
   it.each(["partner", "rider"] as const)("%s envía el esquema existente normalizado y confirma recepción persistida", async target => {
     await render(target); await fill(target); request.mockResolvedValueOnce({ ok: true, json: async () => receipt }); await submit();
-    const expectedUrl = `https://api.pikidelivery.com/api/v1/public/${target === "partner" ? "partner-leads" : "rider-onboarding"}`;
+    const expectedUrl = `https://api.pikidelivery.com/api/v1/public/${target === "partner" ? "partner-leads" : "rider-leads"}`;
     const onboardingCall = request.mock.calls.find(([candidate]) => candidate === expectedUrl);
     expect(onboardingCall).toBeDefined();
     const [url, options] = onboardingCall!; expect(url).toBe(expectedUrl);
     expect(options.method).toBe("POST"); const body = JSON.parse(options.body);
     if (target === "partner") expect(body).toEqual({ name: "Restaurante Fixture", email: "qa@example.invalid", phone: "600000000", address: "Calle Fixture 1", city: "Madrid", provinceCode: "28", localityCode: "28079", privacyNoticeAccepted: true, website: "" });
-    else { expect(body).toMatchObject({ name: "Persona Fixture", email: "qa@example.invalid", phone: "600000000", dniNie: "X1234567L", socialSecurityNumber: "281234567890", vehicle: "electric_bike", availability: "Tardes", safetyDeclarationAccepted: true, city: "Madrid", provinceCode: "28", localityCode: "28079", privacyNoticeAccepted: true, website: "" }); expect(body.documents).toHaveLength(3); expect(body.documents.map((document: { type: string }) => document.type)).toEqual(["identity_front", "identity_back", "driving_license"]); }
+    else {
+      expect(body).toEqual({ name: "Persona Fixture", email: "qa@example.invalid", phone: "600000000", vehicle: "motorcycle", availability: "Fines de semana", city: "Madrid", provinceCode: "28", localityCode: "28079", privacyNoticeAccepted: true, website: "" });
+      const whatsappLink = container.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/34634038662"]');
+      expect(whatsappLink).not.toBeNull();
+      const decodedHref = decodeURIComponent(whatsappLink!.href);
+      expect(decodedHref).toContain("Madrid");
+      expect(decodedHref).toContain("PIKI-R-223344");
+      expect(decodedHref).toContain("Persona Fixture");
+    }
     expect(body.requestedZoneSlug).toBeUndefined(); expect(container.textContent).toContain("Solicitud recibida para revisión");
     expect(container.textContent).toContain("No se ha creado una cuenta"); expect(container.querySelector("form")).toBeNull(); expect(localStorage.length).toBe(0);
+  });
+  it("el alta simplificada de repartidores no exige subir documentos ni NSS en la Fase 1", async () => {
+    await render("rider");
+    expect(container.querySelector('input[type="file"]')).toBeNull();
+    expect(container.textContent).not.toContain("DNI o NIE");
+    expect(container.textContent).toContain("Xàtiva, Canals y Algemesí");
   });
   it("no envía sin localidad oficial y sin consentimiento", async () => {
     await render(); await submit(); expect(request).toHaveBeenCalledTimes(1);

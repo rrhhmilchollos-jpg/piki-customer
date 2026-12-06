@@ -1,5 +1,29 @@
 import { ArrowRight, Bike, Gift, ReceiptText } from "lucide-react";
-import { InstallAppBanner } from "./InstallAppBanner";
+
+export const PIKI_CUSTOMER_GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=com.pikidelivery.customer";
+
+export function GooglePlayBadge({ className = "", compact = false }: { className?: string; compact?: boolean }) {
+  return (
+    <a
+      href={PIKI_CUSTOMER_GOOGLE_PLAY_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Descargar Piki: Comida a domicilio en Google Play"
+      className={`inline-flex items-center gap-2.5 rounded-xl border border-[#2a2a26] bg-[#171715] text-white shadow-sm transition hover:bg-[#262622] ${compact ? "px-4 py-2.5" : "px-5 py-3"} ${className}`.trim()}
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" className={compact ? "h-5 w-5 shrink-0" : "h-6 w-6 shrink-0"}>
+        <path fill="#00D2FF" d="M3.6 2.3c-.3.3-.5.8-.5 1.4v16.6c0 .6.2 1.1.5 1.4l.1.1 9.3-9.3v-.2L3.7 2.2l-.1.1z" />
+        <path fill="#FFD500" d="M16.1 15.5l-3.1-3.1v-.2l3.1-3.1.1.1 3.7 2.1c1.1.6 1.1 1.6 0 2.2l-3.7 2.1-.1-.1z" />
+        <path fill="#FF3A44" d="M16.2 15.4L13 12.2 3.6 21.6c.4.4 1 .4 1.7 0l10.9-6.2z" />
+        <path fill="#00F076" d="M16.2 8.6L5.3 2.4c-.7-.4-1.3-.4-1.7 0L13 11.8l3.2-3.2z" />
+      </svg>
+      <span className="flex flex-col text-left leading-none">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-white/80">Disponible en</span>
+        <span className={compact ? "mt-0.5 text-sm font-extrabold tracking-tight" : "mt-0.5 text-base font-extrabold tracking-tight"}>Google Play</span>
+      </span>
+    </a>
+  );
+}
 
 export function HomeWhyPiki() {
   return <section className="home-section home-why" aria-labelledby="home-why-title" data-home-seo>
@@ -9,5 +33,21 @@ export function HomeWhyPiki() {
 }
 
 export function HomeApp() {
-  return <section id="app" className="home-section home-app-section" aria-labelledby="home-app-title"><div className="home-app-copy"><p className="home-eyebrow">Un antojo. Un toque.</p><h2 id="home-app-title">Tu próxima cena,<br />a mano.</h2><p>Añade PIKI a tu pantalla de inicio y vuelve a tus favoritos desde la app web.</p><a href="/como-funciona#app">Cómo instalar la app <ArrowRight size={16} /></a></div><div className="home-install"><span className="home-app-mark" aria-hidden="true">PIKI<span>.</span></span><InstallAppBanner service="delivery" /><p>Instalación desde el navegador. No necesitas descargar un archivo ni pasar por una tienda.</p></div></section>;
+  return (
+    <section id="app" className="home-section home-app-section" aria-labelledby="home-app-title">
+      <div className="home-app-copy">
+        <p className="home-eyebrow">Un antojo. Un toque.</p>
+        <h2 id="home-app-title">Tu próxima cena,<br />a mano.</h2>
+        <p>Descarga la app oficial de Piki: Comida a domicilio en Android y sigue tus pedidos en tiempo real.</p>
+        <div className="mt-4">
+          <GooglePlayBadge />
+        </div>
+      </div>
+      <div className="home-install">
+        <span className="home-app-mark" aria-hidden="true">PIKI<span>.</span></span>
+        <GooglePlayBadge />
+        <p>Descarga oficial desde Google Play Store para Android.</p>
+      </div>
+    </section>
+  );
 }

@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Restaurant } from "../../../server/catalog";
 import { HOME_FOOD_CATEGORIES, matchesHomeFoodCategory } from "@shared/customerHomeContent";
-import { HomeWhyPiki } from "./HomeConversion";
+import { HomeApp, HomeWhyPiki, PIKI_CUSTOMER_GOOGLE_PLAY_URL } from "./HomeConversion";
 import { visibleCustomerCatalogue, strictOperationalZoneCatalogue } from "@/lib/customerCatalogueView";
 
 const fixture = (name: string, category: string, extra: Partial<Restaurant> = {}): Restaurant => ({ id: `fixture-${name}`, name, category, locality: "Xàtiva", menu: [{ id: "fixture-dish", name: "Producto de prueba offline", description: "", price: 10 }], listingType: "official_partner", onboardingStatus: "approved", availabilityStatus: "available", isActive: true, canOrder: false, isOpen: false, withinHours: false, reason: "closed", ...extra });
@@ -52,5 +52,13 @@ describe("Home conversion · categorías y cobertura", () => {
     expect(html).toContain("Productos, envío y tasas visibles antes de pagar");
     expect(html).toContain("El descuento aplicable se confirma al revisar el pedido");
     expect(html).not.toMatch(/Glovo|5 €|30 min|Envío gratis/i);
+  });
+  it("usa el badge oficial de Google Play Store y enlace telefónico directo en el pie de página", () => {
+    const html = renderToStaticMarkup(createElement(HomeApp));
+    expect(html).toContain(PIKI_CUSTOMER_GOOGLE_PLAY_URL);
+    expect(html).toContain("Google Play");
+    expect(html).not.toContain("Instalación desde el navegador");
+    expect(homeSource).toContain("GooglePlayBadge");
+    expect(homeSource).toContain('href="tel:+34634038662"');
   });
 });

@@ -1,4 +1,4 @@
-export type PublicLeadReceipt = { message?: string; lead: { id: string; status: string } };
+export type PublicLeadReceipt = { message?: string; lead: { id: string; status: string; applicationCode?: string } };
 
 /** A 2xx status alone is not evidence that the application was recorded. */
 export function parsePublicLeadReceipt(payload: unknown, ok: boolean): PublicLeadReceipt {
@@ -11,5 +11,6 @@ export function parsePublicLeadReceipt(payload: unknown, ok: boolean): PublicLea
   if (typeof lead.id !== "string" || !lead.id.trim() || typeof lead.status !== "string" || !lead.status.trim()) {
     throw new Error("No hemos podido confirmar la recepción de tu solicitud. Conserva tus datos y vuelve a comprobarlo; no se ha confirmado ningún alta.");
   }
-  return { ...(typeof data.message === "string" ? { message: data.message } : {}), lead: { id: lead.id, status: lead.status } };
+  const applicationCode = typeof lead.applicationCode === "string" && lead.applicationCode.trim() ? lead.applicationCode.trim() : undefined;
+  return { ...(typeof data.message === "string" ? { message: data.message } : {}), lead: { id: lead.id, status: lead.status, ...(applicationCode ? { applicationCode } : {}) } };
 }
