@@ -93,8 +93,9 @@ describe("CustomerTrackingCard", () => {
     { stage: "preparing", fulfillmentVerified: true, activeSteps: 2, headline: "Ya están cocinando" },
     { stage: "ready", fulfillmentVerified: true, activeSteps: 3, headline: "¡Pedido listo!" },
     { stage: "assigned", fulfillmentVerified: true, activeSteps: 4, headline: "Tu Rider ya está asignado" },
-    { stage: "onway", fulfillmentVerified: true, activeSteps: 5, headline: "Va de camino" },
-    { stage: "delivered", fulfillmentVerified: true, activeSteps: 6, headline: "Pedido entregado" },
+    { stage: "picked_up", fulfillmentVerified: true, activeSteps: 5, headline: "Pedido recogido" },
+    { stage: "onway", fulfillmentVerified: true, activeSteps: 6, headline: "Va de camino" },
+    { stage: "delivered", fulfillmentVerified: true, activeSteps: 7, headline: "Pedido entregado" },
   ] as const)("renders $stage progress correctly in the customer interface", ({ stage, fulfillmentVerified, activeSteps, headline }) => {
     const html = renderCard({ stage, fulfillmentVerified, headline });
     const progressStart = html.indexOf('aria-label="Progreso del pedido"');

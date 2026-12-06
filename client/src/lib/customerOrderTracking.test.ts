@@ -44,6 +44,7 @@ describe("customer tracking payment evidence", () => {
     expect(customerOrderTrackingStage("preparing", { id: "mock", paymentMethod: "stripe", paymentState })).toBe("preparing");
     expect(customerOrderTrackingStage("ready_for_pickup", { id: "mock", paymentMethod: "stripe", paymentState })).toBe("ready");
     expect(customerOrderTrackingStage("ready_for_pickup", { id: "mock", paymentMethod: "stripe", paymentState }, "assigned")).toBe("assigned");
+    expect(customerOrderTrackingStage("picked_up", { id: "mock", paymentMethod: "stripe", paymentState })).toBe("picked_up");
     expect(customerOrderTrackingStage("on_the_way", { id: "mock", paymentMethod: "stripe", paymentState })).toBe("onway");
     expect(customerOrderTrackingStage("delivered", { id: "mock", paymentMethod: "stripe", paymentState })).toBe("delivered");
     expect(customerOrderTrackingStage("cancelled", { id: "mock", paymentMethod: "stripe", paymentState })).toBe("cancelled");

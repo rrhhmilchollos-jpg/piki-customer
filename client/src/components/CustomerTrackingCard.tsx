@@ -28,6 +28,7 @@ const steps = [
   { label: "En cocina", state: "preparing", icon: Utensils },
   { label: "Listo", state: "ready", icon: Check },
   { label: "Rider asignado", state: "assigned", icon: Bike },
+  { label: "Recogido", state: "picked_up", icon: Check },
   { label: "En ruta", state: "onway", icon: Bike },
   { label: "Entregado", state: "delivered", icon: Check },
 ] as const;
@@ -63,8 +64,9 @@ export function CustomerTrackingCard({
     preparing: 1,
     ready: 2,
     assigned: 3,
-    onway: 4,
-    delivered: 5,
+    picked_up: 4,
+    onway: 5,
+    delivered: 6,
     cancelled: -1,
   };
   const total = receipt?.totalCents ?? totalCents;
@@ -111,10 +113,10 @@ export function CustomerTrackingCard({
         <div className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_top,#fffdf5_0%,#f6f4ec_75%)] p-4">
           <div
             aria-label="Progreso del pedido"
-            className="relative grid grid-cols-6 rounded-2xl border border-[#e7e9dd] bg-white/80 px-2 py-3 before:absolute before:left-[8.33%] before:right-[8.33%] before:top-7 before:h-0.5 before:bg-[#dfe6dc]"
+            className="relative grid grid-cols-7 rounded-2xl border border-[#e7e9dd] bg-white/80 px-2 py-3 before:absolute before:left-[7.14%] before:right-[7.14%] before:top-7 before:h-0.5 before:bg-[#dfe6dc]"
           >
             {stage === "cancelled" ? (
-              <p role="status" className="col-span-6 rounded-xl border border-[#e7c9c2] bg-[#fff1ed] px-3 py-3 text-center text-sm font-extrabold text-[#8a3d2c]">
+              <p role="status" className="col-span-7 rounded-xl border border-[#e7c9c2] bg-[#fff1ed] px-3 py-3 text-center text-sm font-extrabold text-[#8a3d2c]">
                 Pedido cancelado. Si necesitas ayuda, contacta con soporte desde tu cuenta.
               </p>
             ) : steps.map(({ label, state, icon: Icon }, index) => {

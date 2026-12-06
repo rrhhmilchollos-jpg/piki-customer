@@ -961,7 +961,7 @@ export default function Home() {
     setTracking((current) => {
       if (!current) return current;
       // Payment regression/missing evidence must revoke optimistic confirmation.
-      const rank: Record<TrackingStage, number> = { unverified: -1, confirmed: 0, preparing: 1, ready: 2, assigned: 3, onway: 4, delivered: 5, cancelled: 5 };
+      const rank: Record<TrackingStage, number> = { unverified: -1, confirmed: 0, preparing: 1, ready: 2, assigned: 3, picked_up: 4, onway: 5, delivered: 6, cancelled: 6 };
       const terminal = serverStage === "delivered" || serverStage === "cancelled";
       const stage = serverStage === "unverified" ? serverStage : terminal ? serverStage : rank[serverStage] < rank[current.stage] ? current.stage : serverStage;
       return { ...current, paymentMethod: payment.paymentMethod, paymentState: payment.paymentState, cashWithoutCardApproved: payment.cashWithoutCardApproved, orderNumber: liveTracking.orderNumber ?? current.orderNumber, pickupShortCode: liveTracking.pickupShortCode ?? current.pickupShortCode, shortOrderNumber: liveTracking.shortOrderNumber ?? current.shortOrderNumber, restaurant: liveTracking.restaurant, stage };
@@ -989,7 +989,7 @@ export default function Home() {
       setGuestAccess(retired); saveGuestOrderAccess(retired);
     }
   }, [liveTracking, orderTrackingQuery.isError, canReadTracking, basket, guestAccess]);
-  const trackingHeadline = trackingLookupFailed ? "Pedido no verificado" : !trackingFulfillmentVerified ? trackingPaymentMessage.title : tracking?.stage === "cancelled" ? "Pedido cancelado" : tracking?.stage === "delivered" ? "Pedido entregado" : tracking?.stage === "assigned" ? "Tu Rider ya está asignado" : readyForPickup ? "¡Pedido listo!" : tracking?.stage === "confirmed" ? "Pedido registrado" : tracking?.stage === "preparing" ? "Ya están cocinando" : tracking?.stage === "onway" ? "Va de camino" : "Comprobando pedido";
+  const trackingHeadline = trackingLookupFailed ? "Pedido no verificado" : !trackingFulfillmentVerified ? trackingPaymentMessage.title : tracking?.stage === "cancelled" ? "Pedido cancelado" : tracking?.stage === "delivered" ? "Pedido entregado" : tracking?.stage === "onway" ? "Va de camino" : tracking?.stage === "picked_up" ? "Pedido recogido" : tracking?.stage === "assigned" ? "Tu Rider ya está asignado" : readyForPickup ? "¡Pedido listo!" : tracking?.stage === "confirmed" ? "Pedido registrado" : tracking?.stage === "preparing" ? "Ya están cocinando" : "Comprobando pedido";
 
   const addItem = (
     restaurant: Restaurant,
@@ -1679,7 +1679,7 @@ export default function Home() {
         statusLabel={trackingLookupFailed || !trackingFulfillmentVerified ? "estado no verificado" : riderAssigned && !["picked_up", "delivering", "on_the_way", "delivered", "cancelled"].includes(currentOperationalStatus) ? "rider asignado" : readyForPickup ? "pendiente de recogida" : ({
           pending: "pedido registrado", placed: "pedido registrado", accepted: "pedido confirmado", preparing: "en cocina",
           ready: "pendiente de recogida", ready_for_pickup: "pendiente de recogida", assigned: "rider asignado",
-          picked_up: "en ruta", delivering: "en ruta", on_the_way: "en ruta", delivered: "entregado", cancelled: "cancelado",
+          picked_up: "pedido recogido", delivering: "en ruta", on_the_way: "en ruta", delivered: "entregado", cancelled: "cancelado",
         } as Record<string, string>)[liveTracking?.operationalStatus || liveTracking?.status || ""] || "estado actualizado"}
         stage={tracking.stage}
         fulfillmentVerified={trackingFulfillmentVerified}

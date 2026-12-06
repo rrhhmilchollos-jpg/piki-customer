@@ -1,6 +1,6 @@
 import { checkoutPaymentMessage, hasApprovedCashWithoutCard, hasPersistedCustomerOrderId, hasVerifiedPayment, type CanonicalCustomerOrderPayment, type CustomerCheckoutMethod } from "./checkoutSafety";
 
-export type TrackingStage = "unverified" | "confirmed" | "preparing" | "ready" | "assigned" | "onway" | "delivered" | "cancelled";
+export type TrackingStage = "unverified" | "confirmed" | "preparing" | "ready" | "assigned" | "picked_up" | "onway" | "delivered" | "cancelled";
 export type CustomerOrderPayment = {
   paymentMethod?: CustomerCheckoutMethod;
   paymentState?: string;
@@ -30,7 +30,8 @@ export function customerOrderTrackingStage(status: unknown, order: CanonicalCust
   const currentStatus = String(status);
   if (currentStatus === "delivered") return "delivered";
   if (currentStatus === "cancelled") return "cancelled";
-  if (["picked_up", "delivering", "on_the_way"].includes(currentStatus)) return "onway";
+  if (currentStatus === "picked_up") return "picked_up";
+  if (["delivering", "on_the_way"].includes(currentStatus)) return "onway";
   if (currentStatus === "assigned" || assignmentState === "assigned") return "assigned";
   if (["ready", "ready_for_pickup"].includes(currentStatus)) return "ready";
   if (currentStatus === "preparing") return "preparing";

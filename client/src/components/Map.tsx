@@ -13,6 +13,7 @@ export interface MapViewProps {
   points?: MapPoint[];
   route?: Array<{ lat: number; lng: number }>;
   interactive?: boolean;
+  followRider?: boolean;
 }
 
 const palette: Record<NonNullable<MapPoint["kind"]>, string> = {
@@ -38,7 +39,7 @@ function markerIcon(point: MapPoint, index: number): google.maps.Symbol {
   };
 }
 
-export function MapView({ className, initialCenter = { lat: 38.9908, lng: -0.5185 }, initialZoom = 14, onMapReady, points = [], route = [], interactive = true }: MapViewProps) {
+export function MapView({ className, initialCenter = { lat: 38.9908, lng: -0.5185 }, initialZoom = 14, onMapReady, points = [], route = [], interactive = true, followRider = false }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const overlaysRef = useRef<Array<google.maps.Marker | google.maps.Polyline>>([]);
@@ -68,7 +69,8 @@ export function MapView({ className, initialCenter = { lat: 38.9908, lng: -0.518
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    map.panTo(initialCenter);
+    const rider = points.find((point) => point.kind === "rider");
+    map.panTo(followRider && rider ? rider : initialCenter);
     map.setZoom(initialZoom);
     overlaysRef.current.forEach(overlay => overlay.setMap(null));
     infoWindowsRef.current.forEach(info => info.close());
@@ -106,7 +108,7 @@ export function MapView({ className, initialCenter = { lat: 38.9908, lng: -0.518
       overlaysRef.current = [];
       infoWindowsRef.current = [];
     };
-  }, [initialCenter, initialZoom, points, route]);
+  }, [followRider, initialCenter, initialZoom, points, route]);
 
   return <div ref={containerRef} className={cn("h-[500px] w-full bg-[#e8f0e6]", className)} aria-label="Mapa de Google Maps" />;
 }
