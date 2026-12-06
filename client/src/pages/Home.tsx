@@ -889,15 +889,22 @@ export default function Home() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const orderId = params.get("order_id");
+    const pathOrderMatch = window.location.pathname.match(/^\/pedido\/([^/]+)\/?$/);
+    const pathOrderId = pathOrderMatch ? decodeURIComponent(pathOrderMatch[1]) : null;
+    const orderId = params.get("order_id") || pathOrderId;
+    const urlToken = params.get("token");
     const storedGuest = readGuestOrderAccess();
+    if (hasPersistedCustomerOrderId(orderId) && validGuestToken(urlToken)) {
+      const saved = saveGuestOrderAccess({ version: 1, id: orderId, guestToken: urlToken, savedAt: Date.now(), basketKey: null });
+      if (saved) setGuestAccess(readGuestOrderAccess());
+    }
     if (storedGuest) {
       setGuestAccess(storedGuest);
       if (!orderId && !params.get("checkout")) setRequestedOrderId(storedGuest.id);
     }
     if (hasPersistedCustomerOrderId(orderId) && !params.get("checkout")) {
       setRequestedOrderId(orderId);
-      window.history.replaceState({}, "", `${window.location.pathname}?order_id=${encodeURIComponent(orderId)}`);
+      window.history.replaceState({}, "", `/?order_id=${encodeURIComponent(orderId)}`);
       toast("Comprobando la referencia del pedido", { description: "La referencia no confirma el pedido ni el pago. Lo comprobaremos con tu acceso guardado o con la cuenta que lo realizó." });
     }
     if (params.get("checkout") === "success" && hasPersistedCustomerOrderId(orderId)) {

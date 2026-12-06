@@ -42,6 +42,7 @@ function Router() {
     <Suspense fallback={<main className="grid min-h-screen place-items-center bg-[#fffdf5] text-sm font-bold text-[#47564b]">Cargando PIKI…</main>}>
       <Switch>
         <Route path="/" component={Home} />
+        <Route path="/pedido/:id" component={Home} />
         <Route path="/como-funciona" component={ComoFunciona} />
         <Route path="/condiciones-bienvenida" component={WelcomeConditions} />
         <Route path="/partners" component={Partners} />

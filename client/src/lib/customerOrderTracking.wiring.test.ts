@@ -24,11 +24,17 @@ function runEffect(selector: string, context: Record<string, any>) {
 }
 
 describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () => {
+  it("accepts a guest token from the confirmation URL and replaces it with a token-free URL", () => {
+    expect(source).toContain('const urlToken = params.get("token")');
+    expect(source).toContain("saveGuestOrderAccess({ version: 1, id: orderId, guestToken: urlToken");
+    expect(source).toContain('window.history.replaceState({}, "", `/?order_id=${encodeURIComponent(orderId)}`)');
+  });
+
   it.each(["?order_id=mock-not-found", "?order_id=mock&checkout=success"])('URL %s requests verification without opening or confirming an order', search => {
     const setTracking = vi.fn(); const setRequestedOrderId = vi.fn();
     runEffect('const orderId = params.get("order_id")', {
       URLSearchParams, hasPersistedCustomerOrderId, checkoutPaymentMessage, setTracking, setRequestedOrderId, setCheckoutReturnOrderId: vi.fn(),
-      readGuestOrderAccess: () => null, setGuestAccess: vi.fn(),
+      readGuestOrderAccess: () => null, saveGuestOrderAccess: vi.fn(() => false), validGuestToken: () => false, setGuestAccess: vi.fn(),
       window: { location: { search, pathname: "/" }, history: { replaceState: vi.fn() } }, toast: Object.assign(vi.fn(), { success: vi.fn() }),
     });
     expect(setRequestedOrderId).toHaveBeenCalledOnce(); expect(setTracking).not.toHaveBeenCalled();
