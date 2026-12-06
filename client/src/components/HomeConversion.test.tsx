@@ -29,7 +29,7 @@ describe("Home conversion · fotografías, categorías y cobertura", () => {
     const html = renderToStaticMarkup(createElement(HomePartnerDiscovery, { restaurants: [], onOpen: () => undefined }));
     expect(HOME_PARTNER_DISCOVERY).toHaveLength(6);
     for (const partner of HOME_PARTNER_DISCOVERY) expect(html).toContain(partner.name);
-    expect(html).not.toContain('class="home-photo-caption"');
+    expect(html.match(/Foto ilustrativa<\/span>/g)).toHaveLength(6);
     expect(html).not.toContain("Admite pedidos");
     expect(html).not.toContain("minutos");
     expect(html).toContain('href="/cocina/japonesa/algemesi"');
@@ -39,14 +39,14 @@ describe("Home conversion · fotografías, categorías y cobertura", () => {
     expect(html).toContain("Cerrado ahora");
     expect(html).not.toContain("Admite pedidos");
     expect(html).not.toContain("Especialidades de Kazoku");
-    expect(html).not.toContain('class="home-photo-caption"');
+    expect(html).toContain("Foto ilustrativa");
   });
   it("respeta una portada personalizada real y exige canOrder afirmativo para operar", () => {
     const restaurant = fixture("Eleven Burgers", "Hamburguesas", { image: "https://example.invalid/merchant-photo.jpg", canOrder: true, isOpen: true, withinHours: true, reason: "open" });
     const html = renderToStaticMarkup(createElement(HomePartnerDiscovery, { restaurants: [restaurant], onOpen: () => undefined }));
     expect(html).toContain(restaurant.image!);
     expect(html).toContain("Admite pedidos · confirma dirección");
-    expect(html).not.toContain('class="home-photo-caption"');
+    expect(html.match(/Foto ilustrativa<\/span>/g)).toHaveLength(5);
   });
   it("la selección editorial de Algemesí nunca entra en el catálogo operativo de Xàtiva", () => {
     const rows = [fixture("Kazoku Xàtiva", "Japonesa"), fixture("Kazoku Algemesí", "Japonesa", { locality: "Algemesí" })];
