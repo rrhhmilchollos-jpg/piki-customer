@@ -342,7 +342,7 @@ export const appRouter = router({
       save: protectedProcedure.input(z.object({
         address: z.string().trim().min(5).max(280),
         deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }),
-        deliveryCoordinateSource: z.enum(["google_places", "google_geocoding", "non_google"]).default("non_google"),
+        deliveryCoordinateSource: z.enum(["google_places", "google_geocoding"]),
       })).mutation(async ({ input, ctx }) => {
         const updated = await updateCustomerProfile({
           userId: ctx.user.id,

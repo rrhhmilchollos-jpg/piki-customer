@@ -1,8 +1,6 @@
-import { useEffect, useMemo } from "react";
-import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from "react-leaflet";
-import type { LatLngExpression, LatLngTuple } from "leaflet";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+/// <reference types="google.maps" />
+import { useEffect, useRef } from "react";
+import { loadGoogleMaps, reportGoogleMapsFailure } from "@/lib/googlePlacesLoader";
 import { cn } from "@/lib/utils";
 
 type MapPoint = { lat: number; lng: number; label?: string; kind?: "rider" | "pickup" | "dropoff" | "restaurant" };
@@ -11,7 +9,7 @@ export interface MapViewProps {
   className?: string;
   initialCenter?: { lat: number; lng: number };
   initialZoom?: number;
-  onMapReady?: (map: L.Map) => void;
+  onMapReady?: (map: google.maps.Map) => void;
   points?: MapPoint[];
   route?: Array<{ lat: number; lng: number }>;
   interactive?: boolean;
@@ -24,31 +22,97 @@ const palette: Record<NonNullable<MapPoint["kind"]>, string> = {
   restaurant: "#b86a36",
 };
 
-function MapReady({ onMapReady, center }: { onMapReady?: (map: L.Map) => void; center: { lat: number; lng: number } }) {
-  const map = useMap();
-  useEffect(() => { onMapReady?.(map); }, [map, onMapReady]);
-  useEffect(() => { map.setView([center.lat, center.lng], map.getZoom(), { animate: true }); }, [center.lat, center.lng, map]);
-  return null;
+function markerLabel(point: MapPoint, index: number) {
+  return point.kind === "rider" ? "R" : point.kind === "pickup" ? "P" : point.kind === "dropoff" ? "D" : String(index + 1);
 }
 
-function markerIcon(color: string, label: string) {
-  return L.divIcon({
-    className: "piki-map-pin",
-    html: `<span style="display:grid;place-items:center;width:32px;height:32px;border-radius:12px;background:${color};color:#fff;border:3px solid #fff;box-shadow:0 5px 14px rgba(20,59,43,.28);font:700 12px/1 sans-serif">${label}</span>`,
-    iconSize: [32, 32],
-    iconAnchor: [16, 16],
-  });
+function markerIcon(point: MapPoint, index: number): google.maps.Symbol {
+  return {
+    path: google.maps.SymbolPath.CIRCLE,
+    fillColor: palette[point.kind || "restaurant"],
+    fillOpacity: 1,
+    strokeColor: "#ffffff",
+    strokeWeight: 3,
+    scale: 13,
+    labelOrigin: new google.maps.Point(0, 1),
+  };
 }
 
 export function MapView({ className, initialCenter = { lat: 38.9908, lng: -0.5185 }, initialZoom = 14, onMapReady, points = [], route = [], interactive = true }: MapViewProps) {
-  const center = useMemo<LatLngExpression>(() => [initialCenter.lat, initialCenter.lng], [initialCenter.lat, initialCenter.lng]);
-  const path = route.map((point) => [point.lat, point.lng] as LatLngTuple);
-  return <MapContainer center={center} zoom={initialZoom} scrollWheelZoom={interactive} dragging={interactive} zoomControl={interactive} attributionControl className={cn("h-[500px] w-full bg-[#e8f0e6]", className)}>
-    <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-    <MapReady onMapReady={onMapReady} center={initialCenter} />
-    {path.length > 1 && <Polyline positions={path} pathOptions={{ color: "#171715", weight: 5, opacity: 0.85, lineCap: "round", lineJoin: "round" }} />}
-    {points.map((point, index) => { const color = palette[point.kind || "restaurant"]; const text = point.kind === "rider" ? "R" : point.kind === "pickup" ? "P" : point.kind === "dropoff" ? "D" : String(index + 1); return <Marker key={`${point.label || "point"}-${index}`} position={[point.lat, point.lng]} icon={markerIcon(color, text)}><Tooltip direction="top" offset={[0, -12]} opacity={1}>{point.label || "Punto de ruta"}</Tooltip></Marker>; })}
-  </MapContainer>;
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<google.maps.Map | null>(null);
+  const overlaysRef = useRef<Array<google.maps.Marker | google.maps.Polyline>>([]);
+  const infoWindowsRef = useRef<google.maps.InfoWindow[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    void loadGoogleMaps().then(({ Map }) => {
+      if (!active || !containerRef.current) return;
+      const map = new Map(containerRef.current, {
+        center: initialCenter,
+        zoom: initialZoom,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: false,
+        clickableIcons: false,
+        gestureHandling: interactive ? "greedy" : "none",
+        zoomControl: interactive,
+        disableDefaultUI: !interactive,
+      });
+      mapRef.current = map;
+      onMapReady?.(map);
+    }).catch(error => reportGoogleMapsFailure("Maps", error));
+    return () => { active = false; };
+  }, [initialZoom, interactive, onMapReady]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    map.panTo(initialCenter);
+    map.setZoom(initialZoom);
+    overlaysRef.current.forEach(overlay => overlay.setMap(null));
+    infoWindowsRef.current.forEach(info => info.close());
+    overlaysRef.current = [];
+    infoWindowsRef.current = [];
+    if (route.length > 1) {
+      overlaysRef.current.push(new google.maps.Polyline({
+        map,
+        path: route,
+        geodesic: true,
+        strokeColor: "#171715",
+        strokeOpacity: 0.85,
+        strokeWeight: 5,
+      }));
+    }
+    points.forEach((point, index) => {
+      const marker = new google.maps.Marker({
+        map,
+        position: point,
+        title: point.label || "Punto de ruta",
+        label: { text: markerLabel(point, index), color: "#ffffff", fontWeight: "700", fontSize: "12px" },
+        icon: markerIcon(point, index),
+        clickable: Boolean(point.label),
+      });
+      overlaysRef.current.push(marker);
+      if (point.label) {
+        const info = new google.maps.InfoWindow({ content: `<span>${escapeHtml(point.label)}</span>` });
+        marker.addListener("click", () => info.open({ map, anchor: marker }));
+        infoWindowsRef.current.push(info);
+      }
+    });
+    return () => {
+      overlaysRef.current.forEach(overlay => overlay.setMap(null));
+      infoWindowsRef.current.forEach(info => info.close());
+      overlaysRef.current = [];
+      infoWindowsRef.current = [];
+    };
+  }, [initialCenter, initialZoom, points, route]);
+
+  return <div ref={containerRef} className={cn("h-[500px] w-full bg-[#e8f0e6]", className)} aria-label="Mapa de Google Maps" />;
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>\"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
 }
 
 export function StaticRouteMap({ className, initialCenter = { lat: 38.9908, lng: -0.5185 }, initialZoom = 14, points = [], route = [] }: Omit<MapViewProps, "onMapReady">) {

@@ -24,8 +24,6 @@ describe("Home cash availability revocation (real AST; offline, no DOM/E2E)", ()
     { ...restaurant, cashPaymentsEnabled: false },
     { ...restaurant, paymentMethods: ["stripe", "bizum"] },
     { ...restaurant, allowedPaymentMethods: ["stripe"] },
-    { ...restaurant, cashCardGuaranteeRequired: true },
-    { ...restaurant, cashCardGuaranteeRequired: undefined },
   ])("revocation %j blocks quotes and never auto-selects card/Bizum", revoked => {
     expect(effectiveSource).not.toBe(""); expect(selectionEffect).not.toBe("");
     const cashPaymentsEnabled = revoked.cashPaymentsEnabled === true;
@@ -46,9 +44,9 @@ describe("Home cash availability revocation (real AST; offline, no DOM/E2E)", ()
     expect(effective).toBe("cash");
     expect(basketQuoteInput({ restaurant, lines: [] }, null, effective).paymentMethod).toBe("cash");
   });
-  it("never falls back to cash for a guest when the merchant lists cash first", () => {
+  it("allows cash for a guest when the merchant lists cash first", () => {
     const paymentRestaurant = { ...restaurant, paymentMethods: ["cash", "bizum"] };
     const effective = evaluate(effectiveSource, { isAuthenticated: false, guestPaymentAllowed: true, paymentMethod: "stripe", paymentRestaurant, allowedPaymentMethods: ["cash", "bizum"], cashPaymentsEnabled: true, cashWithoutCardAvailable: true, selectCustomerPaymentMethod });
-    expect(effective).toBe("bizum");
+    expect(effective).toBe("cash");
   });
 });

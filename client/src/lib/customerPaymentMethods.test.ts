@@ -42,8 +42,8 @@ describe("canonical restaurant payment capabilities (offline)", () => {
     expect(customerCheckoutMethods({ allowedPaymentMethods: ["cash"] })).toEqual([]);
     expect(checkoutResponseAction("cash", null, "authorized")).toBe("blocked");
   });
-  it("requires server pending_bizum_confirmation before a URL-less Bizum request", () => {
-    expect(checkoutResponseAction("bizum", null, "pending_bizum_confirmation")).toBe("manual_request");
+  it("blocks every URL-less Bizum response because Bizum always uses Stripe Checkout", () => {
+    expect(checkoutResponseAction("bizum", null, "pending_bizum_confirmation")).toBe("missing_payment_url");
     for (const state of [undefined, "pending", "paid", "success"]) expect(checkoutResponseAction("bizum", null, state)).toBe("missing_payment_url");
   });
   it("isolates quote cache keys for Stripe/Bizum and basket/restaurant changes", () => {

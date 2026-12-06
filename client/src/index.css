@@ -30,8 +30,6 @@ html.dark body { background: #101814; }
 html.dark .piki-app { filter: invert(.9) hue-rotate(164deg) saturate(.84) brightness(.88) contrast(.98); }
 html.dark .piki-app img,
 html.dark .piki-app video,
-html.dark .piki-app .leaflet-container { filter: invert(1) hue-rotate(180deg) saturate(1.15) brightness(1.15); }
-html.dark .piki-app .leaflet-control-attribution { background: rgba(15, 25, 20, .82) !important; color: #e7f1e8 !important; }
 html.dark .piki-splash { background: #101814; }
 html.dark .piki-splash h1 { color: #f1f6ef; }
 html.dark .piki-splash p { color: #b9c6b9; }

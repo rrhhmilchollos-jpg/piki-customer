@@ -31,7 +31,6 @@ const reverse = [component("route", "Carrer Nou"), component("street_number", "7
 let host: HTMLDivElement;
 let root: Root;
 let save: ReturnType<typeof vi.fn>;
-let fallback: ReturnType<typeof vi.fn>;
 const position = { coords: { latitude: 38.99, longitude: -0.52, accuracy: 15 } } as GeolocationPosition;
 
 async function flush() { await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); }); }
@@ -52,8 +51,8 @@ beforeEach(async () => {
   Object.defineProperty(navigator, "geolocation", { configurable: true, value: {} });
   fakes.places = { PlaceAutocompleteElement: FakeWidget };
   fakes.geocode.mockReset().mockResolvedValue({ results: [{ address_components: reverse, geometry: { location: { lat: () => 0, lng: () => 0 } } }] });
-  host = document.createElement("div"); document.body.append(host); root = createRoot(host); save = vi.fn(); fallback = vi.fn();
-  await act(async () => { root.render(React.createElement(GoogleDeliveryAddressFlow, { initialAddress: "", saving: false, getPosition: async () => position, onSave: save, onClose: vi.fn(), onFallback: fallback })); });
+  host = document.createElement("div"); document.body.append(host); root = createRoot(host); save = vi.fn();
+  await act(async () => { root.render(React.createElement(GoogleDeliveryAddressFlow, { initialAddress: "", saving: false, getPosition: async () => position, onSave: save, onClose: vi.fn() })); });
   await flush();
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); });
@@ -110,5 +109,4 @@ describe("flujo Google simulado", () => {
     expect(byText("Continuar").disabled).toBe(true);
     expect(save).not.toHaveBeenCalled();
   });
-  it("permite volver al buscador alternativo y ajustar el pin", async () => { await click(byText("Usar búsqueda alternativa y ajustar el pin en el mapa")); expect(fallback).toHaveBeenCalledOnce(); });
 });

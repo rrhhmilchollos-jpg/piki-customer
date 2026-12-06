@@ -48,7 +48,7 @@ Antes de cualquier activación, crear un usuario de aplicación sin privilegios 
 
 ## Importación de Xàtiva y pedanías
 
-La API actual guarda un MultiPolygon de origen OpenStreetMap/Nominatim, obtenido el **26-09-2026** y simplificado; el propio código indica que debe reemplazarse por un extracto municipal oficial antes de ampliar o fijar tarifas. No se inventan polígonos ni límites de pedanías en la migración.
+La API actual guarda un MultiPolygon de una fuente geoespacial heredada, obtenido el **26-09-2026** y simplificado; el propio código indica que debe reemplazarse por un extracto municipal oficial antes de ampliar o fijar tarifas. No se inventan polígonos ni límites de pedanías en la migración.
 
 ### Procedimiento controlado
 

@@ -17,8 +17,8 @@ describe("canonical cash acknowledgement and payment truth", () => {
     expect(checkoutResponseAction("cash", null, order.paymentState, true, order)).toBe("blocked");
     expect(customerOrderCanTrackFulfillment(order)).toBe(false);
   });
-  it.each([{}, { cashCardGuaranteeRequired: true }, { cashCardGuaranteeRequired: undefined }, { cashCardGuaranteeRequired: "false" }])("global cash does not waive a restaurant card policy %j", policy => {
-    expect(customerCashWithoutCardAvailable({ paymentMethods: ["cash"], ...policy } as any, true)).toBe(false);
+  it.each([{}, { cashCardGuaranteeRequired: true }, { cashCardGuaranteeRequired: undefined }, { cashCardGuaranteeRequired: "false" }])("global cash remains available without a card guarantee %j", policy => {
+    expect(customerCashWithoutCardAvailable({ paymentMethods: ["cash"], ...policy } as any, true)).toBe(true);
   });
   it("requires published cash method and either explicit global or restaurant enablement", () => {
     expect(customerCashWithoutCardAvailable({ paymentMethods: ["cash"], cashCardGuaranteeRequired: false }, true)).toBe(true);

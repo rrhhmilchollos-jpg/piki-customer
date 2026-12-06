@@ -12,7 +12,7 @@ describe("customer COD safety gate", () => {
     expect(isCustomerCheckoutMethodEnabled("cash")).toBe(false);
     expect(isCustomerCheckoutMethodEnabled("cash", true)).toBe(true);
     expect(COD_UNAVAILABLE_MESSAGE).toContain("49,90 €");
-    expect(COD_UNAVAILABLE_MESSAGE).toContain("no está habilitado");
+    expect(COD_UNAVAILABLE_MESSAGE).toContain("tarjeta o Bizum");
   });
   it.each([null, undefined, "", "https://checkout.stripe.invalid/test"])("does not confirm cash even with response URL %s", (url) => {
     expect(checkoutResponseAction("cash", url)).toBe("blocked");
@@ -24,8 +24,8 @@ describe("customer COD safety gate", () => {
       expect(checkoutResponseAction(method, url)).toBe("missing_payment_url");
     }
   });
-  it("keeps manual Bizum a pending request, not a cash or paid confirmation", () => {
-    expect(checkoutResponseAction("bizum_manual", null)).toBe("manual_request");
+  it("blocks a URL-less Bizum instead of creating a manual request", () => {
+    expect(checkoutResponseAction("bizum", null)).toBe("missing_payment_url");
   });
 });
 

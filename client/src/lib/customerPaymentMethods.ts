@@ -29,15 +29,11 @@ export function selectCustomerPaymentMethod(restaurant: CustomerPaymentCapabilit
   const methods = customerCheckoutMethods(restaurant, cashPaymentsEnabled);
   // Revoked cash requires a new explicit choice, never an automatic card/Bizum fallback.
   if (selected === "cash" && !methods.includes("cash")) return null;
-  // Cash is an explicit customer choice, never a replacement for unavailable card/Bizum.
-  return methods.includes(selected as CanonicalCustomerPaymentMethod)
-    ? selected as CanonicalCustomerPaymentMethod
-    : methods.find(method => method !== "cash") ?? null;
+  return methods.includes(selected as CanonicalCustomerPaymentMethod) ? selected as CanonicalCustomerPaymentMethod : methods[0] ?? null;
 }
 
-/** Missing or malformed policy still requires a card; the global flag cannot waive it. */
-export function customerCashWithoutCardAvailable(restaurant: CustomerPaymentCapabilities | null | undefined, cashPaymentsEnabled = false, guest = false): boolean {
+/** Cash needs explicit merchant/global enablement, but no card guarantee. */
+export function customerCashWithoutCardAvailable(restaurant: CustomerPaymentCapabilities | null | undefined, cashPaymentsEnabled = false): boolean {
   return (cashPaymentsEnabled === true || restaurant?.cashPaymentsEnabled === true)
-    && (restaurant?.cashCardGuaranteeRequired === false || (guest && cashPaymentsEnabled === true))
     && customerAllowedPaymentMethods(restaurant).includes("cash");
 }

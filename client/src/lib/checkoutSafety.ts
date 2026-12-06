@@ -1,7 +1,8 @@
-export type CustomerCheckoutMethod = "cash" | "stripe" | "bizum" | "bizum_manual";
+export type CustomerCheckoutMethod = "cash" | "stripe" | "bizum";
 
+/** The server still validates enablement, amount, state and cash collection. */
 export const COD_UNAVAILABLE_MESSAGE =
-  "El contrareembolso no está habilitado para este comercio o el total supera el máximo de 49,90 €. Elige otro método de pago para continuar.";
+  "El contrareembolso solo está disponible si el comercio lo tiene habilitado y hasta 49,90 € por pedido. Si el total supera 49,90 €, selecciona tarjeta o Bizum.";
 
 export function isCustomerCheckoutMethodEnabled(method: CustomerCheckoutMethod, cashPaymentsEnabled = false): boolean {
   return method !== "cash" || cashPaymentsEnabled;
@@ -47,13 +48,11 @@ export function checkoutResponseAction(
   paymentState?: string,
   cashPaymentsEnabled = false,
   canonicalOrder?: CanonicalCustomerOrderPayment,
-): "blocked" | "cash_request" | "manual_request" | "open_payment" | "missing_payment_url" {
+): "blocked" | "cash_request" | "open_payment" | "missing_payment_url" {
   if (!isCustomerCheckoutMethodEnabled(method, cashPaymentsEnabled)) return "blocked";
   if (method === "cash") {
     return !checkoutUrl && hasApprovedCashWithoutCard(canonicalOrder) ? "cash_request" : "blocked";
   }
-  if (method === "bizum_manual") return "manual_request";
-  if (method === "bizum" && paymentState === "pending_bizum_confirmation" && !checkoutUrl) return "manual_request";
   return checkoutUrl ? "open_payment" : "missing_payment_url";
 }
 

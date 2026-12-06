@@ -37,7 +37,7 @@ export function verifiedAddressGeography(result: LocationSuggestion, municipalit
   const postalCode = result.address?.postcode;
   if (!isValidSpanishPostalCode(postalCode)) return null;
   const cp = postalCode.trim();
-  // Both Photon and Nominatim names occur, sometimes together. Reject any explicit contradiction.
+  // Reject explicit country contradictions before accepting structured address data.
   for (const country of [result.address?.country_code, result.address?.countrycode, result.country_code, result.countrycode]) {
     if (country !== undefined && (typeof country !== "string" || country.trim().toLowerCase() !== "es")) return null;
   }
@@ -124,7 +124,7 @@ export function confirmAddressSuggestion(result: LocationSuggestion, municipalit
   if (namedMunicipality?.code && namedMunicipality.code !== geography.municipality.code) return null;
   if (!matchesInputGeography(geography, municipalities, locality, postalCode) && !explicitArea) return null;
   const kind = textField(result.type).toLowerCase();
-  // Photon puts a street's name in `name`; a POI's name is not its street.
+  // A place name is not necessarily the name of its street.
   const road = textField(address.road) || textField(address.street) || ((kind === "street" || kind === "road" || address.osm_key === "highway") ? textField(address.name) : "");
   const input = queryStreetAndNumber(query);
   const point = { latitude: result.latitude, longitude: result.longitude };

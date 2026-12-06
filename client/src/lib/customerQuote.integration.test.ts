@@ -115,12 +115,12 @@ describe("API quote -> real Home submit/callback (AST, mocks; not DOM/E2E)", () 
     expect(bizum.expectation.quoteToken).not.toBe(stripe.expectation.quoteToken);
     expect(() => api.assertCustomerQuoteExpectation(stripe.expectation, bizum.expectation)).toThrow("QUOTE_CHANGED");
   });
-  it("sends Bizum unchanged, never Stripe/card, and only records server-confirmed pending request", () => {
+  it("sends Bizum unchanged and never records a URL-less manual request", () => {
     const h = homeHarness(apiQuote(0, false, "A", "bizum"), { method: "bizum", allowed: ["bizum", "cash"] }); h.submit();
     expect(h.payload.paymentMethod).toBe("bizum"); expect(h.payload.paymentPreference).toBeUndefined();
     expect(h.payload.expectation).toBe(h.context.quoteQuery.data.expectation);
     h.callbacks.onSuccess({ orderId: "mock-bizum", paymentMethod: "bizum", paymentState: "pending_bizum_confirmation", checkoutUrl: null, totalCents: 1349, creditAppliedCents: 0 });
-    expect(h.effects.tracking).toHaveBeenCalledWith(expect.objectContaining({ paymentMethod: "bizum_manual" }));
+    expect(h.effects.tracking).not.toHaveBeenCalled();
     expect(h.effects.open).not.toHaveBeenCalled(); expect(h.effects.success).not.toHaveBeenCalled();
   });
   it.each([{ method: "stripe", allowed: ["bizum", "cash"] }, { method: "bizum", allowed: ["stripe"] }])("blocks a method removed by restaurant refresh %j before mutation/jingle", options => {

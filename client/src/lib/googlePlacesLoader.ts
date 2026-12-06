@@ -25,7 +25,7 @@ export function googleMapsFailureCategory(error: unknown): GoogleMapsFailureCate
 }
 
 /** Logs only a fixed service label and safe category; never the raw error, key, address, or coordinates. */
-export function reportGoogleMapsFailure(service: "Places Autocomplete" | "Geocoding", error: unknown): GoogleMapsFailureCategory {
+export function reportGoogleMapsFailure(service: "Maps" | "Places Autocomplete" | "Geocoding", error: unknown): GoogleMapsFailureCategory {
   const category = googleMapsFailureCategory(error);
   const cause = category === "quota"
     ? "posible cuota o límite alcanzado"
@@ -39,6 +39,7 @@ export function reportGoogleMapsFailure(service: "Places Autocomplete" | "Geocod
 }
 
 let pending: Promise<google.maps.PlacesLibrary> | undefined;
+let pendingMaps: Promise<google.maps.MapsLibrary> | undefined;
 type LoaderWindow = Window & { google?: typeof google; __pikiPlacesReady?: () => void; gm_authFailure?: () => void };
 
 /** Lazy load after opening the opted-in address flow; never log or expose errors containing the key. */
@@ -90,4 +91,44 @@ export async function loadGoogleGeocoding(): Promise<google.maps.GeocodingLibrar
   if (!target.google?.maps?.importLibrary) throw new Error("Geocodificación no disponible");
   try { return await target.google.maps.importLibrary("geocoding") as google.maps.GeocodingLibrary; }
   catch (error) { reportGoogleMapsFailure("Geocoding", error); throw new Error("Geocodificación no disponible"); }
+}
+
+export function loadGoogleMaps(): Promise<google.maps.MapsLibrary> {
+  const key = String(import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "").trim();
+  if (!key) return Promise.reject(new Error("Google Maps no está configurado"));
+  if (pendingMaps) return pendingMaps;
+  const target = window as LoaderWindow;
+  pendingMaps = (async () => {
+    if (!target.google?.maps?.importLibrary) {
+      await new Promise<void>((resolve, reject) => {
+        const script = document.createElement("script");
+        const params = new URLSearchParams({ key, loading: "async", callback: "__pikiPlacesReady", v: "weekly", language: "es", region: "ES", auth_referrer_policy: "origin" });
+        script.src = `https://maps.googleapis.com/maps/api/js?${params}`;
+        script.async = true;
+        const priorAuthFailure = target.gm_authFailure;
+        let settled = false;
+        const finish = (error?: Error) => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          delete target.__pikiPlacesReady;
+          if (target.gm_authFailure === authFailure) target.gm_authFailure = priorAuthFailure;
+          if (error) { script.remove(); reject(error); } else resolve();
+        };
+        const authFailure = () => finish(new Error("REQUEST_DENIED"));
+        const timer = window.setTimeout(() => finish(new Error("TIMEOUT")), 10000);
+        target.__pikiPlacesReady = () => finish();
+        target.gm_authFailure = authFailure;
+        script.onerror = () => finish(new Error("NETWORK_ERROR"));
+        document.head.appendChild(script);
+      });
+    }
+    if (!target.google?.maps?.importLibrary) throw new Error("La biblioteca de Google no está disponible");
+    return await target.google.maps.importLibrary("maps") as google.maps.MapsLibrary;
+  })().catch(error => {
+    pendingMaps = undefined;
+    reportGoogleMapsFailure("Maps", error);
+    throw new Error("No se pudo cargar Google Maps");
+  });
+  return pendingMaps;
 }
