@@ -28,7 +28,7 @@ const procedure = { input(schema: z.ZodType) {
 const js = ts.transpileModule(`const basketInput = ${basket}; const quote = ${quote}; const checkout = ${checkout};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
 const handlers = new Function("z", "customerQuoteExpectationSchema", "modifierSelectionInput", "publicProcedure", "protectedProcedure", "TRPCError", "trustedCheckoutOrigin", "createOrderRecord", "createCheckoutSession", "assertLocalOrderWritesEnabled", `${js}\nreturn {quote, checkout};`)(z, customerQuoteExpectationSchema, z.object({ groupId: z.string(), optionIds: z.array(z.string()) }), procedure, procedure, TRPCError, effects, effects, effects, () => { throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "El ciclo de pedidos local está desactivado." }); });
 const amounts = { subtotalCents: 1000, deliveryFeeCents: 299, serviceFeeCents: 50, creditAppliedCents: 300, totalCents: 1049 };
-const input = { restaurantId: "r", address: "Calle test 1", items: [{ id: "p", quantity: 1 }], deliveryLocation: { latitude: 39, longitude: -0.5 }, paymentMethod: "stripe", expectation: { ...amounts, quoteToken: "a".repeat(64) } };
+const input = { restaurantId: "r", address: "Calle test 1", customerEmail: "cliente@example.test", items: [{ id: "p", quantity: 1 }], deliveryLocation: { latitude: 39, longitude: -0.5 }, paymentMethod: "stripe", expectation: { ...amounts, quoteToken: "a".repeat(64) } };
 
 describe("AppRouter contract only, no invented SQL quote/fallback", () => {
   it.each(["bizum", "cash"])("local %s quote remains central-only before all effects", paymentMethod => {

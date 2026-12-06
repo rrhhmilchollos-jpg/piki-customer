@@ -29,11 +29,13 @@ function worker(current: Record<string, string>, online = false) {
   const skipWaiting = vi.fn(async () => undefined);
   const fetchMock = vi.fn(async () => {
     if (!online) throw new Error("OFFLINE_TEST");
-    return new Response("CURRENT_NETWORK");
+    const response = new Response("CURRENT_NETWORK");
+    Object.defineProperty(response, "type", { value: "basic" });
+    return response;
   });
   const caches = {
     match,
-    open: vi.fn(async () => ({ put })),
+    open: vi.fn(async () => ({ put, keys: async () => [], match: async () => undefined })),
     keys: vi.fn(async () => ["piki-customer-old", CACHE_NAME, "other-role-cache"]),
     delete: remove,
   };
@@ -127,6 +129,9 @@ describe("Customer service worker cache isolation", () => {
   it("never intercepts API or authenticated requests", () => {
     const sw = worker({});
     expect(sw.request("/api/v1/catalog/restaurants").response).toBeUndefined();
+    expect(sw.request("/release.json?piki_release=next").response).toBeUndefined();
+    expect(sw.request("/sw.js").response).toBeUndefined();
+    expect(sw.request("/", "navigate", new Headers({ "cache-control": "no-cache" })).response).toBeUndefined();
     expect(sw.request("/assets/current.js", "cors", new Headers({ authorization: "Bearer test-only" })).response).toBeUndefined();
     expect(sw.match).not.toHaveBeenCalled();
     expect(sw.fetchMock).not.toHaveBeenCalled();

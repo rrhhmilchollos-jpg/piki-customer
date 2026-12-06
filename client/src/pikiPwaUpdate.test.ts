@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  canNavigateToPikiTarget,
   canUsePikiNetworkUpdateFallback,
+  markPikiTargetNavigation,
+  readPikiActivatedTarget,
   readPikiUpdateProgress,
   waitForPikiControllerChange,
   waitForPikiWaitingWorker,
@@ -12,6 +15,35 @@ function worker(state = "installed"): PikiWorkerPort {
 }
 
 describe("PWA update progress and worker coordination", () => {
+  it("accepts only distinct well-formed activated worker identities", () => {
+    const current = { surface: "customer", version: "0.2.24", buildId: "current" };
+    expect(readPikiActivatedTarget({ type: "PIKI_SW_ACTIVATED", buildId: "next" }, current)?.buildId).toBe("next");
+    expect(readPikiActivatedTarget({ type: "PIKI_SW_BUILD_ID", buildId: "next" }, current)?.buildId).toBe("next");
+    for (const message of [{ type: "OTHER", buildId: "next" }, { type: "PIKI_SW_ACTIVATED", buildId: "current" }, { type: "PIKI_SW_ACTIVATED", buildId: "" }, { type: "PIKI_SW_ACTIVATED", buildId: "https://wrong.test" }]) expect(readPikiActivatedTarget(message, current)).toBeNull();
+  });
+
+  it("writes only a build-scoped reload marker and prevents automatic repeat navigation", () => {
+    const data = new Map([["customer-cart", "retain-cart"], ["piki-customer-session", "retain-session"]]);
+    const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => { data.set(key, value); } };
+    const current = { surface: "customer", version: "0.2.24", buildId: "current" };
+    const input = { current, target: { version: "0.2.24", buildId: "next" }, storage, online: true, safe: true };
+    expect(canNavigateToPikiTarget(input)).toBe(true);
+    expect(markPikiTargetNavigation(storage, "customer", "next")).toBe(true);
+    expect(canNavigateToPikiTarget(input)).toBe(false);
+    expect(canNavigateToPikiTarget({ ...input, manualRetry: true })).toBe(true);
+    expect(data.get("customer-cart")).toBe("retain-cart");
+    expect(data.get("piki-customer-session")).toBe("retain-session");
+    expect(data.size).toBe(3);
+    expect(canNavigateToPikiTarget({ ...input, target: { ...input.target, buildId: "later" }, safe: false })).toBe(false);
+  });
+
+  it("fails closed when marker storage is denied instead of allowing a reload loop", () => {
+    const storage = { getItem: () => { throw new Error("denied"); }, setItem: () => { throw new Error("denied"); } };
+    const current = { surface: "customer", version: "0.2.24", buildId: "current" };
+    expect(canNavigateToPikiTarget({ current, target: { version: "0.2.24", buildId: "next" }, online: true, safe: true, storage })).toBe(false);
+    expect(markPikiTargetNavigation(storage, "customer", "next")).toBe(false);
+  });
+
   it("accepts, clamps, and filters progress messages by build", () => {
     expect(readPikiUpdateProgress({ type: "PIKI_SW_UPDATE_PROGRESS", buildId: "next", progress: 42 }, "next")).toBe(42);
     expect(readPikiUpdateProgress({ type: "PIKI_SW_UPDATE_PROGRESS", buildId: "next", progress: -10 }, "next")).toBe(0);

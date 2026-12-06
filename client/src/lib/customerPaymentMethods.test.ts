@@ -20,8 +20,10 @@ describe("canonical restaurant payment capabilities (offline)", () => {
     expect(selectCustomerPaymentMethod({ paymentMethods: ["bizum", "cash"], fulfillmentModel }, "stripe")).toBe("bizum");
     expect(customerCheckoutMethods({ paymentMethods: ["stripe"], fulfillmentModel })).toEqual(["stripe"]);
   });
-  it("bizumOnly overrides stale contradictory capabilities", () => {
-    expect(customerCheckoutMethods({ paymentMethods: ["stripe"], allowedPaymentMethods: ["stripe"], bizumOnly: true })).toEqual(["bizum"]);
+  it("bizumOnly restricts card without fabricating unavailable Bizum or cash", () => {
+    expect(customerCheckoutMethods({ paymentMethods: ["stripe"], allowedPaymentMethods: ["stripe"], bizumOnly: true })).toEqual([]);
+    expect(customerCheckoutMethods({ paymentMethods: ["bizum", "cash"], allowedPaymentMethods: [], bizumOnly: true }, true)).toEqual([]);
+    expect(customerCheckoutMethods({ bizumOnly: true }, true)).toEqual([]);
   });
   it("honors effective API methods and preserves a still-valid selection", () => {
     expect(customerCheckoutMethods({ paymentMethods: ["stripe", "bizum"], allowedPaymentMethods: ["bizum"] })).toEqual(["bizum"]);

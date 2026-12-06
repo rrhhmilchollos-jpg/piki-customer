@@ -168,7 +168,11 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain("visibleCustomerCatalogue(orderedRestaurants, searchTerm, categoryFilter)");
     expect(homeSource).not.toContain("isExpansionRestaurantOpen(r)");
     expect(homeSource).toContain("hasPublishedOrderAvailability as isRestaurantOrderable");
-    expect(readFileSync(new URL("../components/ExpansionSearch.tsx", import.meta.url), "utf8")).toContain("Introduce tu dirección para ver restaurantes cerca de ti");
+    const expansionSource = readFileSync(new URL("../components/ExpansionSearch.tsx", import.meta.url), "utf8");
+    expect(expansionSource).toContain("El código postal permite explorar; la dirección completa confirma el reparto.");
+    expect(expansionSource).toContain("Prefiero explorar sin dirección");
+    expect(expansionSource).toContain("reset(); onBrowse();");
+    expect(homeSource).toContain("onUseLocation={detectLocationForBrowsing}");
   });
 
   it("renders only published, photographed Kazoku Xàtiva dishes with a direct add action", () => {

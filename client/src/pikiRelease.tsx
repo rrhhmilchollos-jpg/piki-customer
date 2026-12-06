@@ -20,6 +20,7 @@ import {
   getPikiWebTarget,
   markPikiTargetNavigation,
   pikiTargetNavigationUrl,
+  readPikiActivatedTarget,
   readPikiUpdateProgress,
   shouldCheckPikiVersion,
   waitForPikiControllerChange,
@@ -443,6 +444,8 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
   const [nativeSecurityUpdate, setNativeSecurityUpdate] = useState(false);
   const sensitiveActivityRef = useRef(false);
   const targetRef = useRef<PikiPwaTarget | null>(null);
+  const activatedTargetRef = useRef<PikiPwaTarget | null>(null);
+  const activationCheckRef = useRef(false);
   const registrationRef = useRef<Promise<ServiceWorkerRegistration | null> | null>(null);
   const checkInFlightRef = useRef<Promise<void> | null>(null);
   const lastCheckAtRef = useRef(0);
@@ -470,12 +473,17 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
       setDetail("Termina el formulario o la acción en curso antes de cargar la nueva versión.");
       return false;
     }
-    if (!canNavigateToPikiTarget({ target, current: PIKI_RELEASE, online: navigator.onLine, safe: true, storage: sessionStorage, manualRetry })) {
+    let storage: Storage;
+    try { storage = window.sessionStorage; }
+    catch { setUpdating(false); setDetail("El navegador no permite guardar el control de actualización. No se recargará automáticamente."); return false; }
+    if (!canNavigateToPikiTarget({ target, current: PIKI_RELEASE, online: navigator.onLine, safe: true, storage, manualRetry })) {
       setUpdating(false);
       setDetail(target ? "Este build ya se intentó cargar. Vuelve a intentarlo manualmente cuando termine el despliegue." : "No se ha confirmado un build web nuevo.");
       return false;
     }
-    markPikiTargetNavigation(sessionStorage, PIKI_RELEASE.surface, target!.buildId);
+    if (!markPikiTargetNavigation(storage, PIKI_RELEASE.surface, target!.buildId)) {
+      setUpdating(false); setDetail("No se pudo guardar el control de actualización. Se conserva la sesión actual."); return false;
+    }
     navigationStartedRef.current = true;
     window.location.replace(pikiTargetNavigationUrl(window.location.href, target!.buildId));
     return true;
@@ -535,6 +543,11 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     installPikiReleaseHeaders();
+    // SW registration must not depend on a successful API policy request or a
+    // different static build: otherwise a retired worker can persist forever.
+    if (!Capacitor.isNativePlatform()) void getRegistration().then(registration => {
+      if (registration) void registration.update().catch(() => undefined);
+    });
     void check("initial");
     const onFocus = () => void check("focus");
     const onVisible = () => { if (document.visibilityState === "visible") void check("visible"); };
@@ -544,10 +557,26 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
     const onWorkerMessage = (event: MessageEvent) => {
       const progress = readPikiUpdateProgress(event.data, targetRef.current?.buildId);
       if (progress !== null) setUpdateProgress(progress);
+      if (Capacitor.isNativePlatform() || event.source !== navigator.serviceWorker?.controller) return;
+      const announced = readPikiActivatedTarget(event.data, PIKI_RELEASE);
+      if (!announced || activationCheckRef.current) return;
+      activationCheckRef.current = true;
+      // A distinct controller may be OLDER than the page. Confirm the exact
+      // same-origin release before requesting a navigation; never roll back.
+      void fetchPikiStaticRelease(window.fetch.bind(window), window.location.origin, PIKI_RELEASE.surface)
+        .then(release => {
+          const target = getPikiWebTarget(release, PIKI_RELEASE);
+          if (!target || target.buildId !== announced.buildId) return;
+          activatedTargetRef.current = target;
+          targetRef.current = target;
+          setRequiredVersion(`${target.version} · ${target.buildId}`);
+          setState(previous => previous === "checking" || previous === "required" ? previous : "available");
+          navigateToTarget(target);
+        }).catch(() => undefined).finally(() => { activationCheckRef.current = false; });
     };
     if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", onWorkerMessage);
     return () => { window.removeEventListener("focus", onFocus); document.removeEventListener("visibilitychange", onVisible); window.clearInterval(timer); if ("serviceWorker" in navigator) navigator.serviceWorker.removeEventListener("message", onWorkerMessage); };
-  }, [check]);
+  }, [check, getRegistration, navigateToTarget]);
 
   const update = useCallback(async () => {
     if (Capacitor.isNativePlatform() || updating) return;
@@ -587,15 +616,29 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
   }, [fallbackToPublishedBuild, getRegistration, isSafeToReload, navigateToTarget, updating]);
 
   useEffect(() => {
+    const resumeActivatedUpdate = () => {
+      if (activatedTargetRef.current && canApplyPwaUpdate(isSafeToReload())) navigateToTarget(activatedTargetRef.current);
+    };
     const setSensitiveActivity = (event: Event) => {
       sensitiveActivityRef.current = Boolean((event as CustomEvent<{ active?: boolean }>).detail?.active);
-      if (!sensitiveActivityRef.current && deferredUpdate && canApplyPwaUpdate(isSafeToReload())) setState("required");
+      if (!sensitiveActivityRef.current && deferredUpdate && canApplyPwaUpdate(isSafeToReload())) {
+        if (activatedTargetRef.current) resumeActivatedUpdate();
+        else setState(securityCheckoutBlocked ? "required" : "available");
+      }
     };
-    const onControllerChange = () => { if (activationRequestedRef.current) { activationRequestedRef.current = false; setUpdateProgress(95); void navigateToTarget(targetRef.current, true); } };
+    const onControllerChange = () => {
+      if (Capacitor.isNativePlatform()) return;
+      navigator.serviceWorker.controller?.postMessage({ type: "GET_BUILD_ID" });
+      if (activationRequestedRef.current) setUpdateProgress(95);
+    };
+    const onBlur = () => { queueMicrotask(resumeActivatedUpdate); };
     window.addEventListener("piki-sensitive-activity", setSensitiveActivity);
+    window.addEventListener("focus", resumeActivatedUpdate);
+    document.addEventListener("visibilitychange", resumeActivatedUpdate);
+    document.addEventListener("focusout", onBlur);
     if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
-    return () => { window.removeEventListener("piki-sensitive-activity", setSensitiveActivity); if ("serviceWorker" in navigator) navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange); };
-  }, [deferredUpdate, isSafeToReload, navigateToTarget]);
+    return () => { window.removeEventListener("piki-sensitive-activity", setSensitiveActivity); window.removeEventListener("focus", resumeActivatedUpdate); document.removeEventListener("visibilitychange", resumeActivatedUpdate); document.removeEventListener("focusout", onBlur); if ("serviceWorker" in navigator) navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange); };
+  }, [deferredUpdate, isSafeToReload, navigateToTarget, securityCheckoutBlocked]);
 
   if (state === "checking" && !publicCustomerHome) return <main aria-live="polite" style={{ minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "system-ui", padding: "24px" }}>Comprobando la versión segura de PIKI…</main>;
   if (state === "required" || (state === "available" && nativeSecurityUpdate)) return <main aria-labelledby="piki-update-title" style={{ minHeight: "100vh", display: "grid", placeItems: "center", fontFamily: "system-ui", padding: "24px", background: "#f8fafc" }}><section role="dialog" aria-modal="true" style={{ maxWidth: "480px", padding: "28px", background: "white", borderRadius: "16px", boxShadow: "0 12px 40px rgba(15,23,42,.15)" }}><p style={{ fontWeight: 700, color: "#b45309" }}>PIKI · {nativeSecurityUpdate ? "ACTUALIZACIÓN DE APLICACIÓN" : state === "required" ? "ACTUALIZACIÓN NECESARIA" : "ACTUALIZACIÓN DISPONIBLE"}</p><h1 id="piki-update-title">{nativeSecurityUpdate ? "Actualiza la aplicación para continuar" : "Actualiza la PWA"}</h1><p>{nativeSecurityUpdate ? `La versión firmada ${requiredVersion} debe instalarse desde el canal de distribución autorizado por PIKI o Google Play si es el canal configurado. Los recursos embebidos no se actualizan desde una PWA.` : `La versión web ${requiredVersion} está disponible. La actualización conserva la sesión y los datos locales.`}</p>{detail && <p role="alert">{detail}</p>}{!nativeSecurityUpdate && <button type="button" onClick={() => void update()} disabled={updating} style={{ padding: "12px 16px", border: 0, borderRadius: "9px", background: "#111827", color: "white", fontWeight: 700 }}>{updating ? "Preparando actualización…" : "Actualizar PWA"}</button>}</section></main>;

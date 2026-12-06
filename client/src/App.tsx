@@ -23,6 +23,7 @@ import { COOKIE_CONSENT_EVENT, optionalCookiesAccepted } from "./lib/cookiePrefe
 
 const Partners = lazy(() => import("./pages/Partners"));
 const ComoFunciona = lazy(() => import("./pages/ComoFunciona"));
+const WelcomeConditions = lazy(() => import("./pages/WelcomeConditions"));
 const Admin = lazy(() => import("./pages/Admin"));
 const JoinPiki = lazy(() => import("./pages/JoinPiki"));
 const RestaurantRecruitmentLanding = lazy(() => import("./pages/RecruitmentLanding").then(module => ({ default: module.RestaurantRecruitmentLanding })));
@@ -42,6 +43,7 @@ function Router() {
       <Switch>
         <Route path="/" component={Home} />
         <Route path="/como-funciona" component={ComoFunciona} />
+        <Route path="/condiciones-bienvenida" component={WelcomeConditions} />
         <Route path="/partners" component={Partners} />
         <Route path="/riders" component={RiderPortalRedirect} />
         <Route path="/admin" component={Admin} />

@@ -120,3 +120,9 @@
   .home-hero-sticker > span { font-size:7px; }
   .home-hero-mini { display:none; }
 }
+
+/* Promotion conditions are actionable on phones as well as desktop. */
+@media(max-width:767px) {
+  .home-promo-strip { flex-direction:column; gap:3px; font-size:11px; }
+  .home-promo-strip span { display:inline; font-size:11px; line-height:1.5; }
+}

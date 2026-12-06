@@ -9,7 +9,8 @@ function isControlRequest(request, url) {
     || url.pathname.startsWith("/api/") || url.pathname.startsWith("/piki-api/")
     || url.pathname.startsWith("/auth/")
     || request.headers.has("authorization")
-    || request.headers.get("cache-control") === "no-store";
+    || /\b(?:no-store|no-cache)\b/i.test(request.headers.get("cache-control") || "")
+    || ["no-store", "reload", "no-cache"].includes(request.cache);
 }
 
 function canCache(response) {
@@ -34,8 +35,11 @@ async function fetchForCache(asset) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), CACHE_REQUEST_TIMEOUT_MS);
     try {
-      const response = await fetch(new Request(asset, { cache: "no-store" }), { signal: controller.signal });
+      const url = new URL(asset, self.location.origin);
+      if (url.origin !== self.location.origin) throw new Error(`CACHE_CROSS_ORIGIN_${asset}`);
+      const response = await fetch(new Request(url.href, { cache: "no-store", credentials: "omit", redirect: "error" }), { signal: controller.signal });
       if (!response.ok) throw new Error(`CACHE_${response.status}_${asset}`);
+      if (!canCache(response)) throw new Error(`CACHE_UNSAFE_${asset}`);
       return response;
     } catch (error) {
       lastError = error;
@@ -50,34 +54,55 @@ async function fetchForCache(asset) {
 async function cacheAppShell(cache) {
   for (const asset of APP_SHELL) {
     const response = await fetchForCache(asset);
-    await cache.put(new Request(asset), response);
+    await cache.put(new Request(new URL(asset, self.location.origin).href), response);
   }
 }
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    // Do not activate a partial shell: a transient network error retries, and
-    // a persistent error makes this worker redundant instead of breaking the app.
+    // A failed install leaves the prior worker active. Never activate a partial
+    // or cross-surface shell. Only public, credential-free assets are fetched.
     await cacheAppShell(cache);
-    // Activate the complete shell immediately. Keeping an old worker waiting
-    // can leave Android/PWA clients showing a retired Home indefinitely.
+    // Taking control does NOT reload a page or discard its in-memory basket.
+    // The page coordinator applies a build-scoped reload only when safe.
     await self.skipWaiting();
   })());
 });
 
+function isImmutableAppAsset(request, response) {
+  const url = new URL(request.url);
+  const type = response?.headers.get("content-type") || "";
+  return url.origin === self.location.origin
+    && /^\/assets\/[^/]+-[\w-]+\.(?:js|css)$/.test(url.pathname)
+    && !url.search && canCache(response)
+    && (/\.js$/.test(url.pathname) ? /(?:javascript|ecmascript)/i.test(type) : /text\/css/i.test(type));
+}
+
+async function retireOldCustomerCaches() {
+  const keys = await caches.keys();
+  const current = await caches.open(CACHE_NAME);
+  for (const key of keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)) {
+    const old = await caches.open(key);
+    // A still-open old tab may need a lazy chunk during checkout. Retain only
+    // immutable hashed JS/CSS, never old HTML, manifests, release or API data.
+    for (const request of await old.keys()) {
+      const response = await old.match(request);
+      if (response && isImmutableAppAsset(request, response) && !(await current.match(request))) {
+        await current.put(request, response);
+      }
+    }
+    await caches.delete(key);
+  }
+}
+
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map((key) => caches.delete(key)));
+    await retireOldCustomerCaches();
     await self.clients.claim();
     const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     clients.forEach((client) => {
       client.postMessage({ type: "PIKI_SW_ACTIVATED", buildId: BUILD_ID });
-      // If an older worker rendered the retired Home before this worker took
-      // control, reload only the public Home so the current bundle replaces it.
-      const url = new URL(client.url);
-      if (url.pathname === "/") void client.navigate(client.url);
     });
   })());
 });

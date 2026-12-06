@@ -1,7 +1,28 @@
 import { readFileSync } from "node:fs";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const home = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
+
+function coverageGuardPaths() {
+  const ast = ts.createSourceFile("Home.tsx", home, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const paths: string[] = [];
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxSelfClosingElement(node) && node.tagName.getText(ast) === "CoverageNotice" && node.attributes.properties.some(attribute =>
+      ts.isJsxAttribute(attribute) && attribute.name.getText(ast) === "state" && attribute.initializer
+      && ts.isJsxExpression(attribute.initializer) && attribute.initializer.expression?.getText(ast) === "coverage")) {
+      const guards: string[] = [];
+      let child: ts.Node = node;
+      for (let parent = node.parent; parent; child = parent, parent = parent.parent) {
+        if (ts.isBinaryExpression(parent) && parent.right === child && parent.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) guards.push(parent.left.getText(ast));
+      }
+      paths.push(guards.join(" && "));
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(ast);
+  return paths;
+}
 
 describe("integración de direcciones en Home", () => {
   it("mantiene candidatos separados de la confirmación explícita y exige esta antes de guardar", () => {
@@ -25,10 +46,17 @@ describe("integración de direcciones en Home", () => {
     expect(home).toContain("setAddressPortal(event.target.value); invalidateAddressLookup(true)");
     expect(home).toContain("setAddressPostalCode(event.target.value); invalidateAddressLookup(true)");
     expect(home).toContain("setAddressLocality(event.target.value); invalidateAddressLookup(true)");
-    expect(home).toContain("confirmReverseAddress(point, reverseResult, items)");
+    // Naming the parsed response or passing it inline preserves reverse validation.
+    expect(home).toMatch(/confirmReverseAddress\(point, (?:reverseResult|await response\.json\(\) as LocationSuggestion), items\)/);
+    expect(home).toContain("Number.isFinite(position.coords.accuracy)");
     expect(home).toContain("position.coords.accuracy >= 0");
     expect(home).toContain("position.coords.accuracy <= MAX_ACCEPTABLE_GPS_ACCURACY_METERS");
-    expect(home).toContain("const MAX_ACCEPTABLE_GPS_ACCURACY_METERS = 1_500");
+    const gpsLimit = home.match(/const MAX_ACCEPTABLE_GPS_ACCURACY_METERS = ([\d_]+);/);
+    expect(gpsLimit).not.toBeNull();
+    const gpsLimitMeters = Number(gpsLimit![1].replaceAll("_", ""));
+    // A tighter limit (currently 100 m) still guarantees the original <=1.5 km cap.
+    expect(gpsLimitMeters).toBeGreaterThan(0);
+    expect(gpsLimitMeters).toBeLessThanOrEqual(1_500);
     expect(home).toContain("setAddressDraft(current => current.trim() || reverseRoad");
     expect(home).toContain("const closeAddressDialog = () => { invalidateAddressLookup(); setAddressOpen(false); }");
     expect(home.match(/setAddressOpen\(true\)/g)).toHaveLength(1);
@@ -43,7 +71,12 @@ describe("integración de direcciones en Home", () => {
     expect(home).toContain("Indica tu dirección y te confirmamos la entrega antes de pagar");
     expect(home).toContain("<CoverageNotice state={coverage} />");
     expect(home).toContain("fetchDeliveryCoverage(API_URL");
-    expect(home).toContain('{!expansionWaitlist && !addressOpen && (!expansionSelection || expansionSelection.precision === "address") && <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6 lg:px-8"><CoverageNotice state={coverage} /></div>}');
+    // The waitlist guard moved to the parent wrapper. All three gates must still
+    // enclose the same coverage notice, regardless of classes or JSX nesting.
+    const coveragePaths = coverageGuardPaths().filter(path => path.includes("!addressOpen"));
+    expect(coveragePaths).toHaveLength(1);
+    expect(coveragePaths[0]).toContain("!expansionWaitlist");
+    expect(coveragePaths[0]).toContain('!expansionSelection || expansionSelection.precision === "address"');
     expect(home).toContain("No confirman la calle ni el número del punto.");
     expect(home).not.toContain("Coordenadas verificadas");
   });

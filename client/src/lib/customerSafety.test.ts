@@ -86,6 +86,11 @@ describe('quote is the only checkout authority', () => {
   it('blocks missing point, stale result, previous catalogue, background update, failed availability and errors', () => {
     for (const changes of [{ hasDeliveryLocation: false }, { now: 32000 }, { catalogUpdatedAt: 3000 }, { fetching: true }, { error: true }, { basketValid: false }, { quote: undefined }]) expect(quoteReadyForCheckout({ ...ready, ...changes })).toBe(false);
   });
+  it('blocks server-declared payment policy refusal even with valid final amounts', () => {
+    expect(quoteReadyForCheckout({ ...ready, quote: { ...quote, canCheckout: false } })).toBe(false);
+    expect(quoteReadyForCheckout({ ...ready, quote: { ...quote, paymentAvailability: { available: false, reason: "CASH_ORDER_TOTAL_EXCEEDS_LIMIT" } } })).toBe(false);
+    expect(quoteReadyForCheckout({ ...ready, quote: { ...quote, canCheckout: true, paymentAvailability: { available: true, reason: null } } })).toBe(true);
+  });
   it('blocks checkout under the server-declared product minimum while keeping the quote structurally valid', () => {
     const underMinimum = { ...quote, subtotalCents: 799, totalCents: 1148, minimumOrderCents: 800, minimumOrderMet: false, minimumOrderMessage: 'El pedido mínimo de productos es 8,00 €.', expectation: { ...quote.expectation, subtotalCents: 799, totalCents: 1148 } };
     expect(validCanonicalQuote(underMinimum, 799)).toBe(true);

@@ -65,6 +65,15 @@ export type PikiStoragePort = Pick<Storage, "getItem" | "setItem">;
 export const PIKI_FOCUS_REFRESH_MS = 60_000;
 export const PIKI_PERIODIC_REFRESH_MS = 5 * 60_000;
 
+/** Only a controlling worker can announce this message; the caller checks source. */
+export function readPikiActivatedTarget(value: unknown, current: PikiReleaseIdentity): PikiPwaTarget | null {
+  if (!value || typeof value !== "object") return null;
+  const message = value as { type?: unknown; buildId?: unknown };
+  if (message.type !== "PIKI_SW_ACTIVATED" && message.type !== "PIKI_SW_BUILD_ID") return null;
+  if (typeof message.buildId !== "string" || !/^[\w.-]{1,128}$/.test(message.buildId) || message.buildId === current.buildId) return null;
+  return { version: current.version, buildId: message.buildId };
+}
+
 export function pikiVersionParts(value: unknown): number[] | null {
   if (typeof value !== "string") return null;
   const match = value.trim().match(/^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/);
@@ -145,7 +154,9 @@ export function canNavigateToPikiTarget(input: {
   manualRetry?: boolean;
 }): boolean {
   if (!input.target || input.target.buildId === input.current.buildId || !input.online || !input.safe) return false;
-  return input.manualRetry === true || input.storage.getItem(pikiReloadMarker(input.current.surface, input.target.buildId)) !== "1";
+  try {
+    return input.manualRetry === true || input.storage.getItem(pikiReloadMarker(input.current.surface, input.target.buildId)) !== "1";
+  } catch { return false; }
 }
 
 /**
@@ -161,8 +172,11 @@ export function canUsePikiNetworkUpdateFallback(input: {
   return Boolean(input.target && input.target.buildId !== input.current.buildId && input.online && input.safe);
 }
 
-export function markPikiTargetNavigation(storage: PikiStoragePort, surface: string, targetBuildId: string): void {
-  storage.setItem(pikiReloadMarker(surface, targetBuildId), "1");
+export function markPikiTargetNavigation(storage: PikiStoragePort, surface: string, targetBuildId: string): boolean {
+  try {
+    storage.setItem(pikiReloadMarker(surface, targetBuildId), "1");
+    return true;
+  } catch { return false; }
 }
 
 export function pikiTargetNavigationUrl(href: string, targetBuildId: string): string {

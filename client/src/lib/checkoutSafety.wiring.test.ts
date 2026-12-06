@@ -11,7 +11,8 @@ describe("customer checkout safety wiring (static regression)", () => {
     const submit = home.slice(home.indexOf("const submitOrder = () =>"), home.indexOf("  return (", home.indexOf("const submitOrder = () =>")));
     expect(submit.indexOf("if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled))")).toBeGreaterThan(-1);
     expect(submit.indexOf("if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled))")).toBeLessThan(submit.indexOf("checkoutMutation.mutate("));
-    expect(home).toContain('COD_UNAVAILABLE_MESSAGE, Banknote, isCustomerCheckoutMethodEnabled("cash", cashPaymentsEnabled)');
+    expect(home).toContain('Banknote, canSelectPaymentForQuote(paymentPolicy, "cash")');
+    expect(submit.indexOf("if (!paymentMethodReady)")).toBeLessThan(submit.indexOf("checkoutMutation.mutate("));
     expect(home).toContain("runCustomerCheckoutAction(quoteReady, () => { void refreshQuoteBeforeCheckout(); }, submitOrder)");
   });
   it("does not celebrate or claim receipt of payment on a success URL", () => {

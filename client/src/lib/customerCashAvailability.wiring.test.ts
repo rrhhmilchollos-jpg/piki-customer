@@ -44,9 +44,11 @@ describe("Home cash availability revocation (real AST; offline, no DOM/E2E)", ()
     expect(effective).toBe("cash");
     expect(basketQuoteInput({ restaurant, lines: [] }, null, effective).paymentMethod).toBe("cash");
   });
-  it("allows cash for a guest when the merchant lists cash first", () => {
+  it("does not switch an unavailable online choice to cash; guest can explicitly choose cash", () => {
     const paymentRestaurant = { ...restaurant, paymentMethods: ["cash", "bizum"] };
     const effective = evaluate(effectiveSource, { isAuthenticated: false, guestPaymentAllowed: true, paymentMethod: "stripe", paymentRestaurant, allowedPaymentMethods: ["cash", "bizum"], cashPaymentsEnabled: true, cashWithoutCardAvailable: true, selectCustomerPaymentMethod });
-    expect(effective).toBe("cash");
+    expect(effective).toBe("bizum");
+    const explicit = evaluate(effectiveSource, { isAuthenticated: false, guestPaymentAllowed: true, paymentMethod: "cash", paymentRestaurant, cashPaymentsEnabled: true, cashWithoutCardAvailable: true, selectCustomerPaymentMethod });
+    expect(explicit).toBe("cash");
   });
 });

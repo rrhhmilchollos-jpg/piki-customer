@@ -15,10 +15,10 @@ const canonicalMethods: readonly string[] = ["stripe", "bizum", "cash"];
 /** Never infer card/Bizum support from a restaurant name or delivery mode. */
 export function customerAllowedPaymentMethods(restaurant: CustomerPaymentCapabilities | null | undefined): CanonicalCustomerPaymentMethod[] {
   if (!restaurant) return [];
-  if (restaurant.bizumOnly === true) return ["bizum", "cash"];
   const published = restaurant.allowedPaymentMethods ?? restaurant.paymentMethods;
   if (!Array.isArray(published)) return [];
-  return Array.from(new Set(published.filter((method): method is CanonicalCustomerPaymentMethod => canonicalMethods.includes(method))));
+  return Array.from(new Set(published.filter((method): method is CanonicalCustomerPaymentMethod => canonicalMethods.includes(method)
+    && !(restaurant.bizumOnly === true && method === "stripe"))));
 }
 export function customerCheckoutMethods(restaurant: CustomerPaymentCapabilities | null | undefined, cashPaymentsEnabled = false): CanonicalCustomerPaymentMethod[] {
   // Array#filter passes (value, index, array); never let an index opt into cash.
@@ -29,7 +29,7 @@ export function selectCustomerPaymentMethod(restaurant: CustomerPaymentCapabilit
   const methods = customerCheckoutMethods(restaurant, cashPaymentsEnabled);
   // Revoked cash requires a new explicit choice, never an automatic card/Bizum fallback.
   if (selected === "cash" && !methods.includes("cash")) return null;
-  return methods.includes(selected as CanonicalCustomerPaymentMethod) ? selected as CanonicalCustomerPaymentMethod : methods[0] ?? null;
+  return methods.includes(selected as CanonicalCustomerPaymentMethod) ? selected as CanonicalCustomerPaymentMethod : methods.find(method => method !== "cash") ?? null;
 }
 
 /** Cash needs explicit merchant/global enablement, but no card guarantee. */

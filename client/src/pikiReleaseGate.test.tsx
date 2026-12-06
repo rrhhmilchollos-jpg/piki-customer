@@ -48,6 +48,74 @@ async function renderGate() {
   await act(async () => root.render(<PikiReleaseGate><Storefront /></PikiReleaseGate>));
 }
 
+function workerContainer() {
+  const controller = { postMessage: vi.fn() };
+  const registration = { update: vi.fn(async () => undefined), waiting: null, installing: null };
+  const serviceWorker = Object.assign(new EventTarget(), { controller, register: vi.fn(async () => registration) });
+  vi.stubGlobal("navigator", { serviceWorker, onLine: true, userAgent: "test" });
+  const announce = async (buildId: string, source: unknown = controller) => {
+    await act(async () => {
+      serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "PIKI_SW_ACTIVATED", buildId }, source: source as MessageEventSource }));
+      await Promise.resolve();
+    });
+  };
+  return { controller, registration, serviceWorker, announce };
+}
+
+describe("safe automatic service-worker takeover", () => {
+  it("registers and updates even while the API policy is unresolved and the static release matches", async () => {
+    const sw = workerContainer();
+    await renderGate();
+    expect(sw.serviceWorker.register).toHaveBeenCalledWith("/sw.js", { updateViaCache: "none" });
+    expect(sw.registration.update).toHaveBeenCalledOnce();
+    expect(container.querySelector<HTMLButtonElement>("[data-payment]")!.disabled).toBe(true);
+    await sw.announce(PIKI_RELEASE.buildId);
+    expect(container.querySelector("[data-basket]")).not.toBeNull();
+  });
+
+  it("never registers or updates web workers in the signed native container", async () => {
+    const sw = workerContainer();
+    platform.native = true;
+    await renderGate();
+    expect(sw.serviceWorker.register).not.toHaveBeenCalled();
+  });
+
+  it("defers a confirmed activated build without losing in-memory basket, checkout state or local session", async () => {
+    const sw = workerContainer();
+    const next = { ...PIKI_RELEASE, buildId: "gate-safe-next" };
+    const fetcher = vi.fn((input: RequestInfo | URL) => String(input).includes("/release.json")
+      ? Promise.resolve(new Response(JSON.stringify(next), { status: 200 }))
+      : new Promise<Response>(resolve => { resolvePolicy = value => resolve(new Response(JSON.stringify(value), { status: 200 })); }));
+    vi.stubGlobal("fetch", fetcher);
+    localStorage.setItem("piki-customer-session", "retain-fixture-session");
+    await renderGate();
+    await act(async () => {
+      container.querySelector("button")!.click();
+      window.dispatchEvent(new CustomEvent("piki-sensitive-activity", { detail: { active: true } }));
+    });
+    await sw.announce(next.buildId);
+    expect(container.querySelector("[data-basket]")!.textContent).toBe("1");
+    expect(container.querySelector<HTMLButtonElement>("[data-payment]")!.disabled).toBe(true);
+    expect(sessionStorage.getItem("piki-pwa-reload:customer:gate-safe-next")).toBeNull();
+    expect(localStorage.getItem("piki-customer-session")).toBe("retain-fixture-session");
+    await act(async () => { resolvePolicy(compatible); await Promise.resolve(); });
+    expect(container.querySelector("[data-basket]")!.textContent).toBe("1");
+    expect(container.querySelector<HTMLButtonElement>("[data-payment]")!.disabled).toBe(false);
+    localStorage.removeItem("piki-customer-session");
+  });
+
+  it("does not roll back to an older controller or accept another worker's activation message", async () => {
+    const sw = workerContainer();
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    await renderGate();
+    await sw.announce("older-controller");
+    await sw.announce("foreign-worker", { postMessage: vi.fn() });
+    expect(setItem.mock.calls.filter(([key]) => String(key).startsWith("piki-pwa-reload:"))).toHaveLength(0);
+    await act(async () => sw.serviceWorker.dispatchEvent(new Event("controllerchange")));
+    expect(sw.controller.postMessage).toHaveBeenCalledWith({ type: "GET_BUILD_ID" });
+  });
+});
+
 describe("entrada inmediata al escaparate público sin saltarse el control de versión", () => {
   it("muestra restaurantes durante la consulta, impide pagar y conserva la cesta al terminar", async () => {
     await renderGate();

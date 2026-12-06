@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertCustomerHomeSource, CUSTOMER_SHELL_ASSETS } from "./customer-release-validation.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
@@ -16,6 +17,7 @@ if (!homeContent.includes("Tus restaurantes favoritos de Xàtiva y Algemesí, si
   || homeShell.includes("PIKI: pide, recibe, disfruta")) {
   throw new Error("Home de producción no autorizada: solo se puede publicar la Home actual desde main");
 }
+assertCustomerHomeSource(root);
 function buildId() {
   const env = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA;
   if (env) return env.slice(0, 12);
@@ -37,6 +39,8 @@ const publicDir = path.join(root, "client/public");
 fs.writeFileSync(path.join(publicDir, "release.json"), `${JSON.stringify(release, null, 2)}\n`);
 fs.writeFileSync(path.join(root, "client/src", "release-meta.ts"), `export const PIKI_RELEASE = ${JSON.stringify(release, null, 2)} as const;\n`);
 const template = fs.readFileSync(path.join(publicDir, "sw.template.js"), "utf8");
-const appShell = ["/", "/riders", "/partners", "/admin", "/manifest.json", "/manifest-riders.json", "/manifest-partners.json", "/manifest-admin.json", "/piki-mascot-192.png", "/piki-mascot-512.png", "/piki-hero.webp"];
+// Only this surface's public assets belong to its shell. The final build step
+// adds the actual hashed Vite entry points after SEO generation.
+const appShell = CUSTOMER_SHELL_ASSETS;
 fs.writeFileSync(path.join(publicDir, "sw.js"), template.replaceAll("__BUILD_ID__", release.buildId).replaceAll("__CACHE_PREFIX__", "piki-customer").replace("__APP_SHELL__", JSON.stringify(appShell)));
 console.log(`Prepared ${surface} release ${release.version} (${release.buildId})`);

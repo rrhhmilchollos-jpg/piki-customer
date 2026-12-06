@@ -15,7 +15,12 @@ describe("marketing 1–3 sin modificar compra ni instituciones", () => {
     expect(home).toContain("orderTrackingQuery.data?.id === trackingInput.id");
   });
   it("marketing queda antes del footer, conserva HomeApp y no sustituye el hero/banner", () => {
-    expect(home.indexOf("<CustomerMarketingFooter")).toBeLessThan(home.indexOf('<footer id="footer-piki"'));
+    const marketingIndex = home.indexOf("<CustomerMarketingFooter");
+    const footerIndex = home.indexOf('<footer id="footer-piki"');
+    // indexOf returns -1 for a missing component; -1 < footer was a false positive.
+    expect(marketingIndex).toBeGreaterThanOrEqual(0);
+    expect(footerIndex).toBeGreaterThanOrEqual(0);
+    expect(marketingIndex).toBeLessThan(footerIndex);
     expect(home).toContain("<HomeApp"); expect(home).toContain("CUSTOMER_HOME_PROMOTION"); expect(home).toContain("CUSTOMER_HOME_TITLE");
   });
   it("HTML inicial conserva un H1 y copy exacto, canales y cuatro details cerrados", () => {

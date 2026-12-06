@@ -22,6 +22,8 @@ export type CanonicalOrderQuote = {
   expectation: CustomerQuoteExpectation | null;
   // The API contract is EUR (Stripe eur); omission retains that legacy contract.
   currency?: "EUR" | "eur";
+  canCheckout?: boolean;
+  paymentAvailability?: { available: boolean; reason: string | null };
 };
 export type CheckoutReadyQuote = CanonicalOrderQuote & Omit<CustomerQuoteExpectation, "quoteToken"> & {
   expectation: CustomerQuoteExpectation;
@@ -46,7 +48,8 @@ export function validCanonicalQuote(value: unknown, subtotalCents: number): valu
 export function quoteReadyForCheckout(input: { quote: unknown; subtotalCents: number; hasDeliveryLocation: boolean; basketValid: boolean; fetching: boolean; error: boolean; dataUpdatedAt: number; catalogUpdatedAt: number; now: number }): boolean {
   const valid = validCanonicalQuote(input.quote, input.subtotalCents);
   return input.basketValid && input.hasDeliveryLocation && !input.fetching && !input.error && input.dataUpdatedAt > 0 && input.dataUpdatedAt >= input.catalogUpdatedAt && input.now >= input.dataUpdatedAt && input.now - input.dataUpdatedAt < 30_000 &&
-    valid && (input.quote as CanonicalOrderQuote).minimumOrderMet;
+    valid && (input.quote as CanonicalOrderQuote).minimumOrderMet && (input.quote as CanonicalOrderQuote).canCheckout !== false
+    && (input.quote as CanonicalOrderQuote).paymentAvailability?.available !== false;
 }
 /** Match the quote captured at submission, not a subsequent cache refresh. Never accept a lesser net/credit. */
 export function checkoutMatchesQuote(response: unknown, quote: unknown): boolean {

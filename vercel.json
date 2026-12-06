@@ -1,6 +1,11 @@
 {
   "framework": "vite",
   "buildCommand": "pnpm build",
+  "git": {
+    "deploymentEnabled": {
+      "fix/customer-checkout-home-20261206": false
+    }
+  },
   "outputDirectory": "dist/public",
   "installCommand": "pnpm install --frozen-lockfile",
   "cleanUrls": true,
@@ -126,6 +131,14 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/condiciones-bienvenida",
+      "destination": "/condiciones-bienvenida/index.html"
+    },
+    {
+      "source": "/condiciones-bienvenida/",
+      "destination": "/condiciones-bienvenida/index.html"
+    },
     {
       "source": "/como-funciona",
       "destination": "/como-funciona/index.html"

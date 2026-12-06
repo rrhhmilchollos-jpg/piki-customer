@@ -212,6 +212,7 @@ const pages = [
 // All catalogue-dependent landing pages are served at request time on both
 // hosts. Do not preserve an indexable snapshot when the menu is unpublished.
 const isDynamicCataloguePath = (value) => /^\/(?:comida-a-domicilio(?:-|\/|$)|restaurantes-a-domicilio-|pizza-a-domicilio(?:-|\/|$)|hamburguesas(?:-a-domicilio-|\/|$)|sushi-a-domicilio-|kebab-a-domicilio(?:-|\/|$)|comida-china-a-domicilio-|restaurantes?(?:\/|$)|cocina(?:\/|$)|zonas(?:\/|$))/.test(value);
+pages.push(JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "..", "shared", "welcome-conditions.json"), "utf8")));
 const staticPages = pages.filter(page => !isDynamicCataloguePath(page.path));
 
 const esc = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -227,6 +228,7 @@ const links = [
   ["Hazte partner", "/hazte-partner-xativa"],
   ["Cobertura", "/cobertura"],
   ["Cómo funciona PIKI", "/como-funciona"],
+  ["Condiciones de bienvenida", "/condiciones-bienvenida"],
   ["Noticias PIKI", "/noticias"],
   ["Únete a PIKI", "/unete"],
   ["Únete como restaurante", "/unete-como-restaurante"],

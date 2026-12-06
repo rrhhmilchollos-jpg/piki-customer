@@ -10,6 +10,8 @@ import { customerOrderPayment } from "./customerOrderTracking";
 import { isRestaurantOrderable } from "../../../shared/catalogAvailability";
 import { basketSubtotalCents, addBasketItem, emptyBasket } from "./customerBasket";
 import { checkoutRecipient } from "./customerCheckout";
+import { checkoutEmail } from "./checkoutEmail";
+import { CUSTOMER_CHECKOUT_ATTEMPT_STORAGE_KEY, createCustomerCheckoutAttemptStore, customerCheckoutAttemptScope } from "./customerCheckoutAttempt";
 import { basketConfirmationKey, validGuestToken } from "./guestOrderAccess";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
@@ -49,13 +51,22 @@ function homeHarness(quote = apiQuote(), options: { releaseReady?: boolean; auth
   let payload: any;
   let callbacks: any;
   const toast = Object.assign(vi.fn(), { error: effects.errors, success: effects.success });
+  // Una sesión y crypto deterministas por harness: ningún test comparte bearer keys.
+  const sessionValues = new Map<string, string>();
+  const sessionStorage = { getItem: (name: string) => sessionValues.get(name) ?? null, setItem: (name: string, value: string) => { sessionValues.set(name, value); }, removeItem: (name: string) => { sessionValues.delete(name); } };
+  const crypto = { randomUUID: vi.fn().mockReturnValueOnce("00000000-0000-4000-8000-000000000001").mockReturnValue("00000000-0000-4000-8000-000000000002") };
+  const attempts = createCustomerCheckoutAttemptStore({ storage: sessionStorage, randomKey: crypto.randomUUID });
   const context = {
     releaseCheckoutReady: options.releaseReady ?? true,
     paymentMethod: options.method ?? "stripe", cashPaymentsEnabled: options.cashEnabled ?? false, cashWithoutCardAvailable: options.cashWithoutCardAvailable ?? false, allowedPaymentMethods: options.allowed ?? ["stripe", "bizum", "cash"], isCustomerCheckoutMethodEnabled, isRestaurantOrderable, scheduledFor: null, COD_UNAVAILABLE_MESSAGE: "cash blocked", cartRestaurant: { id: "r", name: "R" }, cart: input.items,
+    paymentMethodReady: true, paymentUnavailableMessage: "Método no disponible", paymentMethodsQuery: { refetch: vi.fn() },
+    customerEmail: "checkout@example.test", checkoutEmail, crypto, sessionStorage,
+    user: (options.authenticated ?? true) ? { id: "A" } : null,
+    customerCheckoutAttemptScope, prepareCustomerCheckoutAttempt: attempts.prepare, preserveCustomerCheckoutAttempt: vi.fn(attempts.preserve), completeCustomerCheckoutAttempt: attempts.complete, rejectUncreatedCustomerCheckoutAttempt: vi.fn(attempts.rejectNotCreated),
     quoteReady: options.ready ?? true, checkoutMutation: { isPending: false, mutate: vi.fn((p, c) => { payload = p; callbacks = c; }) },
     quoteReadyForCheckout, quoteQuery: { data: quote, isCurrent: () => current, isFetching: false, isError: false, dataUpdatedAt: Date.now(), refetch: effects.refetch },
     subtotalCents: 1000, deliveryLocation: input.deliveryLocation, basketValid: true, catalogUpdatedAt: 1, quoteMessage: "recotiza", isAuthenticated: options.authenticated ?? true,
-    toast, window: { location: { origin: "https://example.test", assign: effects.assign }, open: effects.open, dispatchEvent: vi.fn() }, CustomEvent: class {},
+    toast, window: { location: { origin: "https://example.test", assign: effects.assign }, open: effects.open, dispatchEvent: vi.fn(), crypto, sessionStorage }, CustomEvent: class {},
     deliveryAddressReviewed: true, coverage: "covered", addressOpen: false, openAddressDialog: vi.fn(),
     guestPaymentAllowed: (options.authenticated ?? true) || ["stripe", "bizum"].includes(options.method ?? "stripe"),
     checkoutRecipient, basketConfirmationKey, basket: emptyBasket, submittedBasket: { current: null }, validGuestToken,
@@ -66,8 +77,19 @@ function homeHarness(quote = apiQuote(), options: { releaseReady?: boolean; auth
   };
   Object.assign(context, options.guards);
   const js = ts.transpileModule(`const submit = ${submitSource};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-  const submit = new Function(...Object.keys(context), `${js}\nreturn submit;`)(...Object.values(context));
-  return { submit, effects, context, input, get payload() { return payload; }, get callbacks() { return callbacks; }, setCurrent(value: boolean) { current = value; } };
+  const renderSubmit = () => new Function(...Object.keys(context), `${js}\nreturn submit;`)(...Object.values(context));
+  let submit = renderSubmit();
+  return {
+    get submit() { return submit; }, effects, context, input, attempts,
+    get payload() { return payload; }, get callbacks() { return callbacks; },
+    setCurrent(value: boolean) { current = value; },
+    setQuote(nextQuote: typeof quote) {
+      context.quoteQuery.data = nextQuote; context.quoteQuery.dataUpdatedAt = Date.now();
+      context.total = nextQuote.totalCents / 100;
+      // Como un nuevo render de Home: actualiza valores léxicos, conserva el store de pestaña.
+      submit = renderSubmit();
+    },
+  };
 }
 afterEach(() => vi.unstubAllGlobals());
 describe("guest -> existing tRPC checkout (real submit AST, offline mocks)", () => {
@@ -76,8 +98,9 @@ describe("guest -> existing tRPC checkout (real submit AST, offline mocks)", () 
   it("submits as guest with the exact official expectation and recipient, without login; stores the access before payment", () => {
     const quote = apiQuote(300, false, null);
     const h = homeHarness(quote, { authenticated: false }); h.submit();
-    expect(h.payload.expectation).toBe(quote.expectation);
+    expect(h.payload.expectation).toStrictEqual(quote.expectation);
     expect(h.payload.recipientName).toBe("Destinatario QA");
+    expect(h.payload.customerEmail).toBe("checkout@example.test");
     expect(h.context.window.dispatchEvent).not.toHaveBeenCalled();
     expect(quote.creditAppliedCents).toBe(0);
     h.callbacks.onSuccess(acknowledgement);
@@ -95,7 +118,7 @@ describe("guest -> existing tRPC checkout (real submit AST, offline mocks)", () 
     h.callbacks.onSuccess(acknowledgement);
     expect(h.effects.open).not.toHaveBeenCalled(); expect(h.effects.assign).not.toHaveBeenCalled(); expect(h.effects.basket).not.toHaveBeenCalled();
   });
-  it.each([{ coverage: "not_covered" }, { coverage: "error" }, { deliveryAddressReviewed: false }, { addressOpen: true }, { recipientName: "" }, { recipientPhone: "+34 960 000 000" }])("blocks final recipient/address guard before mutation %#", changes => {
+  it.each([{ coverage: "not_covered" }, { coverage: "error" }, { deliveryAddressReviewed: false }, { addressOpen: true }, { recipientName: "" }, { recipientPhone: "+34 960 000 000" }, { customerEmail: "" }, { customerEmail: "malformed" }])("blocks final recipient/address/email guard before mutation %#", changes => {
     const h = homeHarness(apiQuote(0, false, null), { authenticated: false, guards: changes }); h.submit();
     expect(h.payload).toBeUndefined(); expect(h.effects.basket).not.toHaveBeenCalled(); expect(h.effects.jingle).not.toHaveBeenCalled();
   });
@@ -118,7 +141,7 @@ describe("API quote -> real Home submit/callback (AST, mocks; not DOM/E2E)", () 
   it("sends Bizum unchanged and never records a URL-less manual request", () => {
     const h = homeHarness(apiQuote(0, false, "A", "bizum"), { method: "bizum", allowed: ["bizum", "cash"] }); h.submit();
     expect(h.payload.paymentMethod).toBe("bizum"); expect(h.payload.paymentPreference).toBeUndefined();
-    expect(h.payload.expectation).toBe(h.context.quoteQuery.data.expectation);
+    expect(h.payload.expectation).toStrictEqual(h.context.quoteQuery.data.expectation);
     h.callbacks.onSuccess({ orderId: "mock-bizum", paymentMethod: "bizum", paymentState: "pending_bizum_confirmation", checkoutUrl: null, totalCents: 1349, creditAppliedCents: 0 });
     expect(h.effects.tracking).not.toHaveBeenCalled();
     expect(h.effects.open).not.toHaveBeenCalled(); expect(h.effects.success).not.toHaveBeenCalled();
@@ -126,6 +149,11 @@ describe("API quote -> real Home submit/callback (AST, mocks; not DOM/E2E)", () 
   it.each([{ method: "stripe", allowed: ["bizum", "cash"] }, { method: "bizum", allowed: ["stripe"] }])("blocks a method removed by restaurant refresh %j before mutation/jingle", options => {
     const h = homeHarness(apiQuote(), options as any); h.submit();
     expect(h.payload).toBeUndefined(); expect(h.effects.jingle).not.toHaveBeenCalled();
+  });
+  it("bloquea y recarga capacidades cuando el método deja de estar listo, sin pedido ni jingle", () => {
+    const h = homeHarness(apiQuote(), { guards: { paymentMethodReady: false } }); h.submit();
+    expect(h.payload).toBeUndefined(); expect(h.effects.jingle).not.toHaveBeenCalled(); expect(h.effects.basket).not.toHaveBeenCalled();
+    expect(h.context.paymentMethodsQuery.refetch).toHaveBeenCalledOnce(); expect(h.effects.errors).toHaveBeenCalled();
   });
   it.each([{ paymentMethod: "stripe", paymentState: "pending_bizum_confirmation" }, { paymentMethod: "bizum", paymentState: "pending" }, {}])("does not confirm a missing/mismatched Bizum response %j", fields => {
     const h = homeHarness(apiQuote(), { method: "bizum" }); h.submit();
@@ -136,9 +164,9 @@ describe("API quote -> real Home submit/callback (AST, mocks; not DOM/E2E)", () 
     const quote = apiQuote(credit, expired);
     expect(validCanonicalQuote(quote, 1000)).toBe(true);
     const h = homeHarness(quote); h.submit();
-    expect(h.payload.expectation).toBe(quote.expectation);
-    expect(h.payload.items).toBe(h.input.items);
-    expect(h.payload.deliveryLocation).toBe(h.input.deliveryLocation);
+    expect(h.payload.expectation).toStrictEqual(quote.expectation);
+    expect(h.payload.items).toStrictEqual(h.input.items);
+    expect(h.payload.deliveryLocation).toStrictEqual(h.input.deliveryLocation);
     expect(h.payload.recipientName).toBe("Destinatario QA");
     expect(h.payload.recipientPhone).toBe("+34 600 000 000");
     expect(h.payload.paymentMethod).toBe("stripe");
@@ -206,6 +234,116 @@ describe("approved cash -> real Home submit/callback (offline AST)", () => {
   it("does not use cash approval to mark URL-less card payment as confirmed", () => {
     const h = homeHarness(); h.submit(); h.callbacks.onSuccess({ ...ack, paymentMethod: "stripe", paymentState: "pending_payment" });
     expect(h.effects.basket).not.toHaveBeenCalled(); expect(h.effects.tracking).not.toHaveBeenCalled(); expect(h.effects.open).not.toHaveBeenCalled();
+  });
+});
+
+describe.each([false, true])("Home onError -> intento real y recotización offline, authenticated=%s", authenticated => {
+  const scope = authenticated ? "account:A" : "guest";
+  const storageKey = `${CUSTOMER_CHECKOUT_ATTEMPT_STORAGE_KEY}:${scope}`;
+  const quote = () => apiQuote(0, false, authenticated ? "A" : null);
+  function refreshedQuote(original: ReturnType<typeof apiQuote>, changeAmount = true) {
+    const serviceFeeCents = original.serviceFeeCents + (changeAmount ? 100 : 0);
+    const totalCents = original.totalCents + (changeAmount ? 100 : 0);
+    return { ...original, serviceFeeCents, totalCents, expectation: { ...original.expectation, serviceFeeCents, totalCents, quoteToken: "f".repeat(64) } };
+  }
+  function expectNoFinalEffects(h: ReturnType<typeof homeHarness>) {
+    expect(h.effects.basket).not.toHaveBeenCalled(); expect(h.effects.checkout).not.toHaveBeenCalled();
+    expect(h.effects.tracking).not.toHaveBeenCalled(); expect(h.effects.open).not.toHaveBeenCalled();
+    expect(h.effects.assign).not.toHaveBeenCalled(); expect(h.effects.success).not.toHaveBeenCalled();
+    expect(h.context.saveGuestOrderAccess).not.toHaveBeenCalled();
+  }
+
+  it("metadata true sin pedido retira el intento, recotiza sin enviar y usa otra clave al continuar explícitamente", () => {
+    const original = quote(); const h = homeHarness(original, { authenticated }); h.submit();
+    const firstPayload = structuredClone(h.payload);
+    const metadata = { checkoutNotCreated: true };
+    h.callbacks.onError({ message: "Rechazo confirmado por la API", data: metadata });
+    expect(h.context.preserveCustomerCheckoutAttempt).toHaveBeenCalledWith(expect.objectContaining({ scope, payload: firstPayload }));
+    expect(h.context.rejectUncreatedCustomerCheckoutAttempt).toHaveBeenCalledWith(expect.objectContaining({ scope, payload: firstPayload }), metadata);
+    expect(h.context.rejectUncreatedCustomerCheckoutAttempt.mock.results[0].value).toEqual({ status: "completed" });
+    expect(h.context.sessionStorage.getItem(storageKey)).toBeNull();
+    expect(h.context.toast).toHaveBeenCalledWith("Actualiza el importe", expect.any(Object));
+    expect(h.effects.refetch).toHaveBeenCalledOnce();
+    expect(h.context.checkoutMutation.mutate).toHaveBeenCalledOnce(); expect(h.effects.jingle).toHaveBeenCalledOnce();
+    expectNoFinalEffects(h);
+
+    const nextQuote = refreshedQuote(original);
+    expect(validCanonicalQuote(nextQuote, 1000)).toBe(true);
+    h.setQuote(nextQuote); h.submit();
+    expect(h.context.checkoutMutation.mutate).toHaveBeenCalledTimes(2);
+    expect(h.payload).toStrictEqual({ ...firstPayload, idempotencyKey: "00000000-0000-4000-8000-000000000002", total: nextQuote.totalCents / 100, expectation: nextQuote.expectation });
+    expect(h.payload.idempotencyKey).not.toBe(firstPayload.idempotencyKey);
+    expect(h.context.crypto.randomUUID).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(h.context.sessionStorage.getItem(storageKey)!)).toMatchObject({ scope, payload: h.payload });
+    expectNoFinalEffects(h);
+  });
+
+  it.each([undefined, null, {}, { checkoutNotCreated: false }, { checkoutNotCreated: "true" }])("QUOTE_CHANGED con metadata ambigua %j conserva snapshot y clave; no admite importe distinto", metadata => {
+    const original = quote(); const h = homeHarness(original, { authenticated }); h.submit();
+    const firstPayload = structuredClone(h.payload);
+    const stored = h.context.sessionStorage.getItem(storageKey);
+    h.callbacks.onError({ message: "QUOTE_CHANGED: la cotización ha cambiado", ...(metadata === undefined ? {} : { data: metadata }) });
+    expect(h.context.rejectUncreatedCustomerCheckoutAttempt).toHaveBeenCalledWith(expect.objectContaining({ scope, payload: firstPayload }), metadata);
+    expect(h.context.rejectUncreatedCustomerCheckoutAttempt.mock.results[0].value).toEqual({ status: "blocked", reason: "unverified_completion" });
+    expect(h.context.sessionStorage.getItem(storageKey)).toBe(stored);
+    expect(h.effects.refetch).toHaveBeenCalledOnce();
+    expect(h.context.checkoutMutation.mutate).toHaveBeenCalledOnce();
+    expectNoFinalEffects(h);
+
+    h.setQuote(refreshedQuote(original, false)); h.submit();
+    expect(h.context.checkoutMutation.mutate).toHaveBeenCalledTimes(2);
+    expect(h.payload).toStrictEqual(firstPayload);
+    expect(h.payload.expectation).toStrictEqual(original.expectation);
+    h.setQuote(refreshedQuote(original)); h.submit();
+    expect(h.context.checkoutMutation.mutate).toHaveBeenCalledTimes(2);
+    expect(h.context.toast.error).toHaveBeenLastCalledWith("Revisa el pedido anterior antes de continuar", expect.any(Object));
+    expect(h.context.crypto.randomUUID).toHaveBeenCalledOnce();
+    expect(h.context.sessionStorage.getItem(storageKey)).toBe(stored);
+    expectNoFinalEffects(h);
+  });
+
+  it("timeout sin metadata no recotiza ni rota y el reintento envía exactamente la solicitud original", () => {
+    const h = homeHarness(quote(), { authenticated }); h.submit();
+    const firstPayload = structuredClone(h.payload);
+    h.callbacks.onError(new Error("Timeout: respuesta perdida"));
+    expect(h.effects.refetch).not.toHaveBeenCalled();
+    expect(h.effects.errors).toHaveBeenCalledWith("No se pudo iniciar el pago", expect.any(Object));
+    h.submit();
+    expect(h.context.checkoutMutation.mutate).toHaveBeenCalledTimes(2);
+    expect(h.payload).toStrictEqual(firstPayload); expect(h.context.crypto.randomUUID).toHaveBeenCalledOnce();
+    expectNoFinalEffects(h);
+  });
+
+  it("metadata true no retira un intento ligado a pedido canónico ni permite otra solicitud de importe distinto", () => {
+    const original = quote(); const h = homeHarness(original, { authenticated }); h.submit();
+    const firstPayload = structuredClone(h.payload);
+    const order = { orderId: "canonical-preserved-order", paymentMethod: "stripe", paymentState: "pending_payment", checkoutUrl: null, totalCents: original.totalCents, creditAppliedCents: 0 };
+    h.callbacks.onSuccess(order);
+    const stored = h.context.sessionStorage.getItem(storageKey);
+    h.callbacks.onError({ message: "QUOTE_CHANGED", data: { checkoutNotCreated: true } });
+    expect(h.context.rejectUncreatedCustomerCheckoutAttempt.mock.results[0].value).toEqual({ status: "blocked", reason: "unverified_completion" });
+    expect(h.attempts.forOrder(scope, order.orderId)).toMatchObject({ scope, payload: firstPayload });
+    expect(h.context.sessionStorage.getItem(storageKey)).toBe(stored);
+    h.setQuote(refreshedQuote(original)); h.submit();
+    expect(h.context.checkoutMutation.mutate).toHaveBeenCalledOnce(); expect(h.context.crypto.randomUUID).toHaveBeenCalledOnce();
+    expectNoFinalEffects(h);
+  });
+
+  it("fallar el borrado de storage con metadata true conserva el reintento y bloquea una nueva intención", () => {
+    const original = quote(); const h = homeHarness(original, { authenticated }); h.submit();
+    const firstPayload = structuredClone(h.payload);
+    const stored = h.context.sessionStorage.getItem(storageKey);
+    vi.spyOn(h.context.sessionStorage, "removeItem").mockImplementation(() => { throw new Error("Storage bloqueado"); });
+    h.callbacks.onError({ message: "Error de transporte", data: { checkoutNotCreated: true } });
+    expect(h.context.rejectUncreatedCustomerCheckoutAttempt.mock.results[0].value).toEqual({ status: "blocked", reason: "storage_error" });
+    expect(h.context.sessionStorage.getItem(storageKey)).toBe(stored);
+    expect(h.effects.refetch).not.toHaveBeenCalled();
+    h.setQuote(refreshedQuote(original, false)); h.submit();
+    expect(h.payload).toStrictEqual(firstPayload);
+    h.setQuote(refreshedQuote(original)); h.submit();
+    expect(h.context.checkoutMutation.mutate).toHaveBeenCalledTimes(2); expect(h.context.crypto.randomUUID).toHaveBeenCalledOnce();
+    expect(h.context.sessionStorage.getItem(storageKey)).toBe(stored);
+    expectNoFinalEffects(h);
   });
 });
 

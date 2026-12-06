@@ -367,6 +367,9 @@ export const appRouter = router({
     quote: publicProcedure.input(basketInput).query(async ({ input }) => buildOrderQuote(input.restaurantId, input.items, await customerCatalogue()).quote),
   }),
   order: router({
+    paymentMethods: publicProcedure.input(z.object({ restaurantId: z.string().min(1), totalCents: z.number().int().nonnegative().optional(), customerCountry: z.literal("ES").optional() })).query((): import("../shared/customerPaymentAvailability").CustomerPaymentPolicy => {
+      throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Los métodos de pago deben comprobarse en la API central de PIKI." });
+    }),
     // Vercel/Capacitor send this procedure to Render. The legacy local server
     // must not substitute SQL/reference pricing for the central quote contract.
     quote: publicProcedure.input(z.object({
@@ -403,7 +406,7 @@ export const appRouter = router({
       }
       return { id: stored?.publicCode ?? code, ...orderReference(stored?.publicCode ?? code, stored?.orderNumber ?? canonicalWritten.orderNumber), restaurant: restaurant.name, eta: restaurant.eta, createdAt: stored?.createdAt?.getTime() ?? Date.now(), status: stored?.status ?? "placed", totalCents: quote.totalCents } as const;
     }),
-    checkout: protectedProcedure.input(basketInput.extend({ expectation: customerQuoteExpectationSchema.optional(), total: z.number().nonnegative().optional() }).refine(input => input.expectation !== undefined || input.total === undefined || input.total > 0, "El total legacy debe ser positivo.")).mutation(async ({ input, ctx }): Promise<{ orderId: string; orderNumber: string; pickupShortCode: string; shortOrderNumber: string; checkoutUrl: string | null; totalCents: number; creditAppliedCents?: number; guestToken?: string; paymentMethod: "cash" | "bizum" | "bizum_manual" | "stripe"; paymentState: string; cashDueAtDelivery: boolean }> => {
+    checkout: protectedProcedure.input(basketInput.extend({ customerEmail: z.string().trim().toLowerCase().email().max(254), idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{32,128}$/).optional(), expectation: customerQuoteExpectationSchema.optional(), total: z.number().nonnegative().optional() }).refine(input => input.expectation !== undefined || input.total === undefined || input.total > 0, "El total legacy debe ser positivo.")).mutation(async ({ input, ctx }): Promise<{ orderId: string; orderNumber: string; pickupShortCode: string; shortOrderNumber: string; checkoutUrl: string | null; totalCents: number; creditAppliedCents?: number; guestToken?: string; paymentMethod: "cash" | "bizum" | "bizum_manual" | "stripe"; paymentState: string; cashDueAtDelivery: boolean }> => {
       assertLocalOrderWritesEnabled();
       // Type bridge only. This SQL handler cannot validate Render's opaque
       // expectation; do not strip it and silently create a legacy order.

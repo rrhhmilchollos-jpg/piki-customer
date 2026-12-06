@@ -1,0 +1,18 @@
+{
+  "path": "/condiciones-bienvenida",
+  "title": "Condiciones BIENVENIDA | Promociones PIKI Delivery",
+  "description": "Consulta fechas, pedido mínimo y requisitos de BIENVENIDA, y la diferencia con la semana de envío gratis de PIKI antes de pagar.",
+  "heading": "Condiciones de bienvenida",
+  "eyebrow": "PIKI · Promociones · Actualizado el 6 de diciembre de 2026",
+  "lead": "BIENVENIDA y la semana de envío gratis son promociones distintas. La cotización del checkout confirma si puedes usarlas y el descuento de tu pedido antes de pagar.",
+  "sections": [
+    ["Qué ofrece BIENVENIDA", "5 € de descuento y descuento de los gastos de envío en el primer pedido elegible, con un subtotal de productos mínimo de 8 €. El descuento nunca supera el importe del pedido. La tarifa del rider no se reduce por esta promoción."],
+    ["Fechas y cuenta elegible", "Vigente desde el 22 de noviembre de 2026 a las 00:00 hasta el 1 de enero de 2027 a las 00:00, fin exclusivo, en horario Europe/Madrid. Solo para cuentas registradas creadas dentro de ese periodo, sin pedidos previos válidos. Los pedidos cancelados y los pagos fallidos o caducados no cuentan como pedidos previos válidos. Un único uso por cuenta."],
+    ["Cómo aplicar el descuento", "Si tu cuenta y cesta cumplen los requisitos, PIKI aplica BIENVENIDA automáticamente al calcular el importe; no es necesario escribir el código. Si introduces otro código, no se aplica esta promoción. El descuento debe aparecer en el desglose antes de confirmar. No se aplica a recogida; su aplicación a un pedido con reparto depende de la tarifa y de las ofertas confirmadas en el checkout."],
+    ["Compra como invitado", "Puedes comprar sin crear una cuenta, pero BIENVENIDA no está disponible para invitados. Si otra campaña de envío gratis está activa y tu dirección está cubierta, sí puede aplicarse al pedido invitado. Tu correo electrónico y móvil son obligatorios para la confirmación y coordinación de la entrega; no te damos de alta automáticamente."],
+    ["Semana de envío gratis: una campaña distinta", "Del 6 de diciembre de 2026 a las 00:00 al 13 de diciembre de 2026 a las 00:00, fin exclusivo y horario Europe/Madrid, la campaña de bienvenida de envío gratis puede aplicarse a invitados y cuentas registradas en las zonas habilitadas de Algemesí, Xàtiva, Canals y La Costera. La cobertura se valida con la dirección exacta, no para todo el territorio municipal. Esta campaña es exclusiva y no acumulable con BIENVENIDA: cuando se aplica el envío gratis de esta semana, no se añaden los 5 € de BIENVENIDA ni se consume su uso. Fuera de esta campaña se comprobarán los requisitos de BIENVENIDA. Consulta el desglose de tu pedido."],
+    ["Importe final y pago", "Los productos, envío, tasas y descuentos se muestran antes de confirmar. Los métodos de pago dependen de la configuración del comercio y de su disponibilidad real. El contrareembolso se cobra al entregar; volver de la pantalla de tarjeta o Bizum no confirma por sí solo que el pago esté recibido."],
+    ["Si no aparece la promoción", "Comprueba que has iniciado sesión con una cuenta elegible, revisa el subtotal y confirma tu dirección. Actualiza la cotización antes de pagar. Si el descuento no figura en el resumen, no se ha aplicado; contacta con PIKI antes de confirmar si necesitas aclararlo."]
+  ],
+  "cta": ["Volver a restaurantes", "/#restaurantes"]
+}

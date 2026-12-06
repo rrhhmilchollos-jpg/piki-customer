@@ -18,8 +18,9 @@ function memoryStore() {
 
 describe("último paso sin registro (SSR offline)", () => {
   it("shows name/mobile beside optional account access without a password or compulsory registration", () => {
-    const html = renderToStaticMarkup(createElement(CheckoutRecipientFields, { name: "", phone: "", onName: vi.fn(), onPhone: vi.fn() }));
+    const html = renderToStaticMarkup(createElement(CheckoutRecipientFields, { name: "", phone: "", email: "", onName: vi.fn(), onPhone: vi.fn(), onEmail: vi.fn() }));
     expect(html).toContain('name="recipientName"'); expect(html).toContain('name="recipientPhone"');
+    expect(html).toContain('name="customerEmail"'); expect(html).toContain('type="email"');
     expect(html).toContain('type="tel"'); expect(html).toContain('required=""');
     expect(html).toContain("Puedes continuar sin crear una cuenta"); expect(html).not.toContain("password");
     const notice = renderToStaticMarkup(createElement(GuestCheckoutNotice));
@@ -28,7 +29,7 @@ describe("último paso sin registro (SSR offline)", () => {
     expect(notice).not.toContain("Crear cuenta");
   });
   it("exposes accessible validation for a non-mobile Spanish phone", () => {
-    const html = renderToStaticMarkup(createElement(CheckoutRecipientFields, { name: "Ana", phone: "+34 960 000 000", onName: vi.fn(), onPhone: vi.fn() }));
+    const html = renderToStaticMarkup(createElement(CheckoutRecipientFields, { name: "Ana", phone: "+34 960 000 000", email: "ana@example.test", onName: vi.fn(), onPhone: vi.fn(), onEmail: vi.fn() }));
     expect(html).toContain('aria-invalid="true"'); expect(html).toContain('role="alert"');
   });
   it.each(["600000000", "+34 600 000 000", "0034 700000000", "+33 612345678"])("accepts recipient mobile %s", phone => expect(checkoutRecipient(" Ana ", phone)).toEqual({ name: "Ana", phone }));

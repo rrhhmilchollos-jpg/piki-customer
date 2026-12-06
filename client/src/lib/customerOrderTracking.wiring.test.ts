@@ -101,10 +101,13 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
     expect(source).not.toContain('InstallAppBanner');
     const homeAddressSurface = source.slice(source.indexOf('</header>'), source.indexOf('<main>'));
     const hero = source.slice(source.indexOf('<section data-home-hero'), source.indexOf('</section>', source.indexOf('<section data-home-hero')));
-    expect(homeAddressSurface).not.toContain('Comprobar dirección');
+    // The modern hero retains explicit coverage/address controls. They never
+    // acknowledge an order or payment; those guards remain asserted above/below.
+    expect(homeAddressSurface).toContain('data-home-free-delivery-banner');
+    expect(homeAddressSurface).toContain('onClick={openAddressDialog}');
     expect(expansionSource).toContain('aria-label="Buscar mi zona"');
     expect(hero).toContain('openAddressDialog');
-    expect(source).not.toContain('aria-label="Abrir selector de dirección"');
+    expect(homeAddressSurface).toContain('aria-label="Abrir selector de dirección"');
     expect(source).not.toContain('"¡Lo tenemos!"');
     expect(source).not.toContain('detail.stage || "confirmed"');
   });
