@@ -1,4 +1,4 @@
-const BUILD_ID = "a5757f2b02bd";
+const BUILD_ID = "731b2a03fb44";
 const CACHE_PREFIX = "piki-customer-";
 const CACHE_NAME = `${CACHE_PREFIX}${BUILD_ID}`;
 const APP_SHELL = ["/","/riders","/partners","/admin","/manifest.json","/manifest-riders.json","/manifest-partners.json","/manifest-admin.json","/piki-mascot-192.png","/piki-mascot-512.png","/piki-hero.webp"];
@@ -72,7 +72,13 @@ self.addEventListener("activate", (event) => {
     await Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map((key) => caches.delete(key)));
     await self.clients.claim();
     const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    clients.forEach((client) => client.postMessage({ type: "PIKI_SW_ACTIVATED", buildId: BUILD_ID }));
+    clients.forEach((client) => {
+      client.postMessage({ type: "PIKI_SW_ACTIVATED", buildId: BUILD_ID });
+      // If an older worker rendered the retired Home before this worker took
+      // control, reload only the public Home so the current bundle replaces it.
+      const url = new URL(client.url);
+      if (url.pathname === "/") void client.navigate(client.url);
+    });
   })());
 });
 

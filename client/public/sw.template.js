@@ -72,7 +72,13 @@ self.addEventListener("activate", (event) => {
     await Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map((key) => caches.delete(key)));
     await self.clients.claim();
     const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    clients.forEach((client) => client.postMessage({ type: "PIKI_SW_ACTIVATED", buildId: BUILD_ID }));
+    clients.forEach((client) => {
+      client.postMessage({ type: "PIKI_SW_ACTIVATED", buildId: BUILD_ID });
+      // If an older worker rendered the retired Home before this worker took
+      // control, reload only the public Home so the current bundle replaces it.
+      const url = new URL(client.url);
+      if (url.pathname === "/") void client.navigate(client.url);
+    });
   })());
 });
 
