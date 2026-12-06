@@ -8,6 +8,13 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"))
 const version = process.env.PIKI_RELEASE_VERSION || pkg.version;
 const surface = "customer";
 if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version)) throw new Error(`PIKI_RELEASE_VERSION inválida: ${version}`);
+const homeContent = fs.readFileSync(path.join(root, "shared/customerHomeContent.ts"), "utf8");
+const homeShell = fs.readFileSync(path.join(root, "client/index.html"), "utf8");
+if (!homeContent.includes("Tus restaurantes favoritos de Xàtiva y Algemesí, sin pagar de más")
+  || !homeShell.includes('/images/home/burger-hero.webp')
+  || !homeShell.includes("Tus restaurantes favoritos de Xàtiva y Algemesí, sin pagar de más")) {
+  throw new Error("Home de producción no autorizada: solo se puede publicar la Home actual desde main");
+}
 function buildId() {
   const env = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA;
   if (env) return env.slice(0, 12);
