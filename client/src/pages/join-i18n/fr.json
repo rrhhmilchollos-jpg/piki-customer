@@ -17,7 +17,7 @@
   "join.benefits.stages.description": "Nous examinons d'abord le contact, puis nous demandons uniquement les informations nécessaires.",
   "join.rider.eyebrow": "Pour les livreurs",
   "join.rider.title": "Demandez votre inscription comme rider",
-  "join.rider.description": "Partagez vos informations de base et vos disponibilités. Fleet vous contactera pour compléter les documents et les vérifications.",
+  "join.rider.description": "Laissez vos coordonnées et nous vous contacterons sur WhatsApp pour convenir d’un entretien rapide. Cette inscription express ne demande aucun document. Vous pouvez aussi préparer votre dossier avec le formulaire complet pour les livreurs.",
   "join.rider.fields.name": "Nom et prénom",
   "join.rider.fields.email": "E-mail",
   "join.fields.phone": "Téléphone",
@@ -94,5 +94,14 @@
   "join.language.fr": "Français",
   "join.language.it": "Italien",
   "join.language.pt": "Portugais",
-  "join.language.de": "Allemand"
+  "join.language.de": "Allemand",
+  "join.rider.fields.zone": "Zona de reparto",
+  "join.rider.zonePrompt": "Elige Xàtiva, Canals o Algemesí",
+  "join.rider.availability.weekends": "Fines de semana",
+  "join.rider.availability.weekdays": "Entre semana",
+  "join.status.whatsappPrompt": "Siguiente paso: confirma una entrevista rápida por WhatsApp.",
+  "join.status.whatsappButton": "Confirmar entrevista rápida por WhatsApp",
+  "join.status.whatsappNotConfigured": "El botón de WhatsApp estará disponible cuando operaciones configure el número de contacto.",
+  "join.vehicles.none": "Sin vehículo",
+  "join.rider.fullApplication": "Préparer une candidature complète de livreur"
 }

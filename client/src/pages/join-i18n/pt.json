@@ -17,7 +17,7 @@
   "join.benefits.stages.description": "Primeiro revemos o contacto; depois pedimos apenas a informação necessária.",
   "join.rider.eyebrow": "Para estafetas",
   "join.rider.title": "Solicita o teu registo como estafeta",
-  "join.rider.description": "Partilha os teus dados básicos e disponibilidade. A Fleet entrará em contacto contigo para completar a documentação e as verificações.",
+  "join.rider.description": "Deixa os teus dados básicos e entraremos em contacto por WhatsApp para combinar uma entrevista rápida. Este registo expresso não pede documentos. Se preferires preparar o teu processo, podes usar o formulário completo para estafetas.",
   "join.rider.fields.name": "Nome e apelidos",
   "join.rider.fields.email": "Email",
   "join.fields.phone": "Telefone",
@@ -94,5 +94,14 @@
   "join.language.fr": "Francês",
   "join.language.it": "Italiano",
   "join.language.pt": "Português",
-  "join.language.de": "Alemão"
+  "join.language.de": "Alemão",
+  "join.rider.fields.zone": "Zona de reparto",
+  "join.rider.zonePrompt": "Elige Xàtiva, Canals o Algemesí",
+  "join.rider.availability.weekends": "Fines de semana",
+  "join.rider.availability.weekdays": "Entre semana",
+  "join.status.whatsappPrompt": "Siguiente paso: confirma una entrevista rápida por WhatsApp.",
+  "join.status.whatsappButton": "Confirmar entrevista rápida por WhatsApp",
+  "join.status.whatsappNotConfigured": "El botón de WhatsApp estará disponible cuando operaciones configure el número de contacto.",
+  "join.vehicles.none": "Sin vehículo",
+  "join.rider.fullApplication": "Preparar candidatura completa de estafeta"
 }

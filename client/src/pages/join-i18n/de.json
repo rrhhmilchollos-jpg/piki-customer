@@ -17,7 +17,7 @@
   "join.benefits.stages.description": "Zuerst prüfen wir den Kontakt; anschließend fragen wir nur die erforderlichen Informationen ab.",
   "join.rider.eyebrow": "Für Ausliefernde",
   "join.rider.title": "Beantrage deine Registrierung als Rider",
-  "join.rider.description": "Teile deine grundlegenden Daten und deine Verfügbarkeit mit. Fleet wird dich kontaktieren, um die Dokumentation und die Prüfungen abzuschließen.",
+  "join.rider.description": "Hinterlasse deine Kontaktdaten und wir melden uns per WhatsApp für ein kurzes Gespräch. Diese Express-Anmeldung fragt keine Dokumente ab. Wenn du deine Unterlagen vorbereiten möchtest, kannst du das vollständige Fahrerformular nutzen.",
   "join.rider.fields.name": "Vor- und Nachname",
   "join.rider.fields.email": "E-Mail",
   "join.fields.phone": "Telefon",
@@ -94,5 +94,14 @@
   "join.language.fr": "Französisch",
   "join.language.it": "Italienisch",
   "join.language.pt": "Portugiesisch",
-  "join.language.de": "Deutsch"
+  "join.language.de": "Deutsch",
+  "join.rider.fields.zone": "Zona de reparto",
+  "join.rider.zonePrompt": "Elige Xàtiva, Canals o Algemesí",
+  "join.rider.availability.weekends": "Fines de semana",
+  "join.rider.availability.weekdays": "Entre semana",
+  "join.status.whatsappPrompt": "Siguiente paso: confirma una entrevista rápida por WhatsApp.",
+  "join.status.whatsappButton": "Confirmar entrevista rápida por WhatsApp",
+  "join.status.whatsappNotConfigured": "El botón de WhatsApp estará disponible cuando operaciones configure el número de contacto.",
+  "join.vehicles.none": "Sin vehículo",
+  "join.rider.fullApplication": "Vollständige Fahrerbewerbung vorbereiten"
 }

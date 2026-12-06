@@ -166,15 +166,14 @@ async function fill(target: "riders" | "partners", code = "es", localityKey = op
   tree = render(); change(input(byId(tree, target), dictionary["join.fields.phone"]), "+34 600000000");
   tree = render();
   if (target === "riders") {
-    change(input(byId(tree, target), dictionary["join.rider.fields.availability"]), "Lunes por la mañana, texto mío");
+    const availability = nodes(byId(tree, target)).find(candidate => candidate.type === "label" && text(candidate).startsWith(dictionary["join.rider.fields.availability"]) )!;
+    change(nodes(availability).find(candidate => candidate.type === "select")!, dictionary["join.rider.availability.weekends"]);
     tree = render();
     const vehicle = nodes(byId(tree, target)).find(candidate => candidate.type === "select" && !candidate.props.id)!;
     change(vehicle, "motorcycle");
   } else change(input(byId(tree, target), dictionary["join.partner.fields.address"]), "Carrer de la Pau, 12");
   tree = render();
-  change(byId(tree, target === "riders" ? "rider-province" : "partner-province"), "46");
-  tree = render();
-  change(byId(tree, target === "riders" ? "rider-locality" : "partner-locality"), localityKey);
+  if (target === "partners") { change(byId(tree, "partner-province"), "46"); tree = render(); change(byId(tree, "partner-locality"), localityKey); } else change(byId(tree, "rider-locality"), localityKey);
   tree = render();
   change(nodes(byId(tree, target)).find(candidate => candidate.props.type === "checkbox")!, true);
   return render();
@@ -202,7 +201,7 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
     fakeUrl.hash = hash;
     let tree = await ready("?campaign=local&lang=es");
     tree = await fill("riders"); tree = await fill("partners", "es", nationalKey);
-    change(byId(tree, "rider-locality-search"), "Játiva"); tree = render();
+
     const before = nodes(tree).filter(node => node.type === "input" || (node.type === "select" && node.props.id !== "join-language"))
       .map(node => ({ value: node.props.value, checked: node.props.checked, required: node.props.required, maxLength: node.props.maxLength, type: node.props.type, name: node.props.name }));
     expect(nodes(byId(tree, "join-language")).filter(node => node.type === "option").map(text)).toEqual(joinLanguages.map(language => language.label));
@@ -237,7 +236,7 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
     expect(posts[0][0]).toBe("https://api.pikidelivery.com/api/v1/public/rider-leads");
     expect(posts[1][0]).toBe("https://api.pikidelivery.com/api/v1/public/partner-leads");
     expect(JSON.parse(String(posts[0][1]?.body))).toEqual({
-      name: "Nombre ya escrito", email: "mock@example.invalid", phone: "+34 600000000", vehicle: "motorcycle", availability: "Lunes por la mañana, texto mío", privacyNoticeAccepted: true,
+      name: "Nombre ya escrito", email: "mock@example.invalid", phone: "+34 600000000", vehicle: "motorcycle", availability: "weekends", privacyNoticeAccepted: true,
       city: "Xàtiva", provinceCode: "46", localityCode: "46257", requestedZoneSlug: "xativa-centre", website: "",
     });
     expect(JSON.parse(String(posts[1][1]?.body))).toEqual({
@@ -302,7 +301,7 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
     const retry = nodes(tree).find(node => node.type === "button" && node.props.type === "button")!;
     await retry.props.onClick(); tree = await settle();
     expect(text(tree)).toContain(joinDictionaries.pt["join.areas.noAvailability"].replace("{target}", "estafetas"));
-    expect(nodes(byId(tree, "rider-province")).filter(node => node.type === "option")).toHaveLength(1);
+    expect(nodes(byId(tree, "rider-locality")).filter(node => node.type === "option")).toHaveLength(1);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -310,14 +309,9 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
     let tree = await ready("?lang=en"); tree = await fill("riders", "en");
     expect(text(byId(tree, "riders"))).toContain(joinDictionaries.en["join.areas.coverage.partial"]);
     expect(text(byId(tree, "riders"))).toContain(joinDictionaries.en["join.areas.priorityRecruitment"]);
-    expect(text(byId(tree, "rider-province"))).toContain("València");
+    expect(text(byId(tree, "rider-locality"))).toContain("Xàtiva");
     const options = nodes(byId(tree, "rider-locality")).filter(node => node.type === "option");
-    expect(options.map(node => node.props.value)).toEqual(["", operationalKey, nationalKey]);
-    expect(text(options[2])).toBe(joinDictionaries.en["join.areas.localityNationalInterestOption"].replace("{locality}", "Xàtiva"));
-    change(byId(tree, "rider-locality"), nationalKey); tree = render();
-    expect(text(byId(tree, "riders"))).toContain(joinDictionaries.en["join.areas.coverage.nationalInterest"]);
-    expect(text(byId(tree, "riders"))).not.toContain(joinDictionaries.en["join.areas.priorityRecruitment"]);
-    expect(text(byId(tree, "riders"))).not.toContain(joinDictionaries.en["join.areas.coverage.partial"]);
+    expect(options.map(node => node.props.value)).toEqual(["", operationalKey]);
   });
 
   it("usa el idioma al terminar una solicitud pendiente sin repetirla ni borrar formulario al cambiar", async () => {
@@ -329,7 +323,7 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
     expect(text(byId(tree, "riders"))).toContain(joinDictionaries.es["join.status.sending"]);
     change(byId(tree, "join-language"), "de"); tree = render();
     expect(text(byId(tree, "riders"))).toContain(joinDictionaries.de["join.status.sending"]);
-    expect(input(byId(tree, "riders"), joinDictionaries.de["join.rider.fields.availability"]).props.value).toBe("Lunes por la mañana, texto mío");
+    expect(nodes(byId(tree, "riders")).find(node => node.type === "select" && node.props.value === joinDictionaries.es["join.rider.availability.weekends"])).toBeDefined();
     finish({ ok: true, json: async () => receipt }); await pending; tree = await settle();
     expect(toast.success).toHaveBeenCalledWith(joinDictionaries.de["join.status.receivedToast"], expect.objectContaining({ description: joinDictionaries.de["join.rider.receiptFallback"] }));
     expect(text(byId(tree, "riders"))).toContain(joinDictionaries.de["join.status.receivedHeading"]);
@@ -338,11 +332,9 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
 
   it("localiza el default inicial pero no lo convierte al cambiar idioma, aun sin editarlo", async () => {
     let tree = await ready("?lang=fr");
-    expect(input(byId(tree, "riders"), joinDictionaries.fr["join.rider.fields.availability"]).props.value)
-      .toBe(joinDictionaries.fr["join.rider.availability.default"]);
+    expect(nodes(byId(tree, "riders")).find(node => node.type === "select" && node.props.value === joinDictionaries.fr["join.rider.availability.weekends"])).toBeDefined();
     change(byId(tree, "join-language"), "en"); tree = render();
-    expect(input(byId(tree, "riders"), joinDictionaries.en["join.rider.fields.availability"]).props.value)
-      .toBe(joinDictionaries.fr["join.rider.availability.default"]);
+    expect(nodes(byId(tree, "riders")).some(node => node.type === "select" && node.props.value === joinDictionaries.fr["join.rider.availability.weekends"])).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
@@ -381,9 +373,10 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
     }));
     const pending = form(tree, "riders").props.onSubmit({ preventDefault: vi.fn(), currentTarget: {} });
     tree = render(); change(byId(tree, "join-language"), "fr"); tree = render();
+    expect(nodes(byId(tree, "riders")).some(node => node.type === "select" && node.props.value === joinDictionaries.en["join.rider.availability.weekends"])).toBe(true);
     await vi.advanceTimersByTimeAsync(15_000); await pending; tree = await settle();
     expect(text(byId(tree, "riders"))).toContain(joinDictionaries.fr["join.errors.submitTimeout"]);
-    expect(input(byId(tree, "riders"), joinDictionaries.fr["join.rider.fields.availability"]).props.value).toBe("Lunes por la mañana, texto mío");
+    expect(nodes(byId(tree, "riders")).some(node => node.type === "select" && node.props.value === joinDictionaries.es["join.rider.availability.weekends"])).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(toast.success).not.toHaveBeenCalled();
   });

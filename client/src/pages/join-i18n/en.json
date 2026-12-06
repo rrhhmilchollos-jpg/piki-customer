@@ -17,7 +17,7 @@
   "join.benefits.stages.description": "First we review your contact details; then we request only the information that is necessary.",
   "join.rider.eyebrow": "For riders",
   "join.rider.title": "Apply to become a rider",
-  "join.rider.description": "Share your basic details and availability. Fleet will contact you to complete the documentation and checks.",
+  "join.rider.description": "Leave your basic details and we will contact you on WhatsApp to arrange a short interview. This express registration does not request documents. If you prefer to prepare your application file, you can use the full rider form.",
   "join.rider.fields.name": "First and last name",
   "join.rider.fields.email": "Email",
   "join.fields.phone": "Phone",
@@ -94,5 +94,14 @@
   "join.language.fr": "French",
   "join.language.it": "Italian",
   "join.language.pt": "Portuguese",
-  "join.language.de": "German"
+  "join.language.de": "German",
+  "join.rider.fields.zone": "Zona de reparto",
+  "join.rider.zonePrompt": "Elige Xàtiva, Canals o Algemesí",
+  "join.rider.availability.weekends": "Fines de semana",
+  "join.rider.availability.weekdays": "Entre semana",
+  "join.status.whatsappPrompt": "Siguiente paso: confirma una entrevista rápida por WhatsApp.",
+  "join.status.whatsappButton": "Confirmar entrevista rápida por WhatsApp",
+  "join.status.whatsappNotConfigured": "El botón de WhatsApp estará disponible cuando operaciones configure el número de contacto.",
+  "join.vehicles.none": "Sin vehículo",
+  "join.rider.fullApplication": "Prepare a full rider application"
 }

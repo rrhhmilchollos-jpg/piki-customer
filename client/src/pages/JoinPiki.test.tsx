@@ -27,13 +27,16 @@ describe("JoinPiki · aviso de partners", () => {
     expect(html).toContain(escape(joinDictionaries[code]["join.hero.title"]));
     expect(html).toContain(escape(joinDictionaries[code]["join.privacy.link"]));
     expect(html).toContain(escape(joinDictionaries[code]["join.areas.loading"]));
+    expect(html).toContain('href="/repartidores#solicitud"');
+    expect(html).toContain(escape(joinDictionaries[code]["join.rider.fullApplication"]));
+    expect(html).not.toContain('type="file"');
     expect(html).toContain('href="#riders"');
     expect(html).toContain('href="#partners"');
     expect(html).toContain('href="https://pikidelivery.com/legal/politica-privacidad" target="_blank" rel="noopener noreferrer"');
     expect(html).toContain('name="website"');
     expect(html).toContain('maxLength="254"');
     expect(html).toContain('maxLength="280"');
-    expect(html).toContain('value="electric_bike"');
+    expect(html).toContain('value="electric_scooter"');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
