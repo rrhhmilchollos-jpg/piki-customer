@@ -1,6 +1,6 @@
 # PIKI Customer
 
-Aplicación web/PWA para clientes de Piki: comida a domicilio. La experiencia sigue la referencia visual proporcionada: amarillo PIKI, negro carbón, navegación móvil, categorías, restaurantes, cesta, dirección, checkout y seguimiento.
+Aplicación web/PWA para clientes de PIKI: comida a domicilio. La Home oficial usa la experiencia actual de delivery sobre blanco cálido y naranja: hero gastronómico, navegación móvil, categorías, restaurantes, cesta, dirección, checkout y seguimiento. La rama `main` es la única base autorizada para producción; las ramas antiguas con la Home amarilla no deben desplegarse.
 
 ## Estado funcional
 

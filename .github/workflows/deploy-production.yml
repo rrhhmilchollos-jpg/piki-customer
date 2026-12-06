@@ -2,17 +2,12 @@ name: Deploy Customer to Vercel Production
 
 # Production pushes to main are published through Vercel's Git integration.
 # This workflow remains an explicit manual fallback using repository secrets.
-#
-# Manual runs accept a `ref` so a specific commit (for example 6456c34) can be
-# promoted deliberately instead of whatever is on main.
+# Production is deliberately pinned to main: older branches may contain the
+# retired yellow Home and must never be promoted to pikidelivery.com.
 
 on:
   workflow_dispatch:
     inputs:
-      ref:
-        description: "Commit SHA or branch to deploy (empty = current main)"
-        required: false
-        default: ""
       skip_checks:
         description: "Skip typecheck and tests (emergency hotfix only)"
         required: false
@@ -51,12 +46,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.inputs.ref || github.ref }}
+          ref: main
           fetch-depth: 1
 
       - name: Resolve commit
         id: commit
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Guard official Home source
+        run: |
+          grep -Fq 'Tus restaurantes favoritos de Xàtiva y Algemesí, sin pagar de más' shared/customerHomeContent.ts
+          if grep -RIl --exclude-dir=node_modules --exclude-dir=.git 'PIKI: pide, recibe, disfruta' client/index.html shared/customerHomeContent.ts; then
+            echo "::error::La fuente contiene la Home amarilla retirada. Se cancela el despliegue."
+            exit 1
+          fi
+          echo "OK: se va a publicar la Home actual desde main"
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
