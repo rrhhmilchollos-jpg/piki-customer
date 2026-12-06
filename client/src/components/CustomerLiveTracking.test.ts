@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { CustomerLiveTracking, type CustomerTrackingView } from "./CustomerLiveTracking";
-vi.mock("./Map", () => ({ MapView: (props: { points: Array<{ label: string }> }) => createElement("div", { "data-map-label": props.points[0]?.label }) }));
+vi.mock("./Map", () => ({ MapView: (props: { points: Array<{ label: string; kind?: string }>; route?: Array<unknown>; followRider?: boolean }) => createElement("div", { "data-map-label": props.points[0]?.label, "data-dropoff-label": props.points.find(point => point.kind === "dropoff")?.label, "data-route-points": props.route?.length, "data-follow-rider": String(props.followRider) }) }));
 const assigned: CustomerTrackingView = { riderId: "r-1", riderName: "María G.", riderPhotoUrl: "https://photos.example/rider.jpg", assignmentState: "assigned", available: false };
 const render = (tracking: CustomerTrackingView | null, authenticated = true) => renderToStaticMarkup(createElement(CustomerLiveTracking, { isAuthenticated: authenticated, tracking, loading: false }));
 describe("customer rider public identity without GPS", () => {
@@ -25,7 +25,7 @@ describe("customer rider public identity without GPS", () => {
     expect(html).toContain('alt="Foto de María G."'); expect(html).toContain('data-map-label="María G. · GPS"'); expect(html).toContain("María G. · Ubicación actual"); expect(html).not.toContain("García");
   });
   it("renders the server-provided road geometry and dropoff marker", () => {
-    const html = render({ ...assigned, available: true, latitude: 38.99, longitude: -0.52, status: "on_the_way", destinationLatitude: 39.01, destinationLongitude: -0.51, routeGeometry: [{ lat: 38.99, lng: -0.52 }, { lat: 39, lng: -0.515 }, { lat: 39.01, lng: -0.51 }], phase: "going_to_customer" });
+    const html = render({ ...assigned, available: true, latitude: 38.99, longitude: -0.52, status: "on_the_way", destinationLatitude: 39.01, destinationLongitude: -0.51, updatedAt: Date.now(), routeGeometry: [{ lat: 38.99, lng: -0.52 }, { lat: 39, lng: -0.515 }, { lat: 39.01, lng: -0.51 }], phase: "going_to_customer" });
     expect(html).toContain('data-dropoff-label="Tu domicilio"'); expect(html).toContain('data-route-points="3"'); expect(html).toContain('data-follow-rider="true"');
   });
   it("renders only the new rider after reassignment and hides all on session loss", () => {
