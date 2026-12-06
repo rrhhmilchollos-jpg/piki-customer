@@ -25,7 +25,7 @@ describe("customer rider public identity without GPS", () => {
     expect(html).toContain('alt="Foto de María G."'); expect(html).toContain('data-map-label="María G. · GPS"'); expect(html).toContain("María G. · Ubicación actual"); expect(html).not.toContain("García");
   });
   it("renders the server-provided road geometry and dropoff marker", () => {
-    const html = render({ ...assigned, available: true, latitude: 38.99, longitude: -0.52, destinationLatitude: 39.01, destinationLongitude: -0.51, routeGeometry: [{ lat: 38.99, lng: -0.52 }, { lat: 39, lng: -0.515 }, { lat: 39.01, lng: -0.51 }], phase: "going_to_customer" });
+    const html = render({ ...assigned, available: true, latitude: 38.99, longitude: -0.52, status: "on_the_way", destinationLatitude: 39.01, destinationLongitude: -0.51, routeGeometry: [{ lat: 38.99, lng: -0.52 }, { lat: 39, lng: -0.515 }, { lat: 39.01, lng: -0.51 }], phase: "going_to_customer" });
     expect(html).toContain('data-dropoff-label="Tu domicilio"'); expect(html).toContain('data-route-points="3"'); expect(html).toContain('data-follow-rider="true"');
   });
   it("renders only the new rider after reassignment and hides all on session loss", () => {
