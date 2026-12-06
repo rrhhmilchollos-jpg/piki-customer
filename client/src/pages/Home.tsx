@@ -189,7 +189,7 @@ function QuantityControl({ quantity, onChange }: { quantity: number; onChange: (
   );
 }
 
-function RestaurantCard({ restaurant, onOpen, now }: { restaurant: Restaurant; onOpen: (restaurant: Restaurant) => void; now: number }) {
+function RestaurantCard({ restaurant, onOpen, now, hasAddress = true }: { restaurant: Restaurant; onOpen: (restaurant: Restaurant) => void; now: number; hasAddress?: boolean }) {
   const favoriteIds = useFavoriteIds();
   const isFavorite = favoriteIds.includes(restaurant.id);
   const orderable = isRestaurantOrderable(restaurant);
@@ -201,25 +201,24 @@ function RestaurantCard({ restaurant, onOpen, now }: { restaurant: Restaurant; o
   const hasRating = restaurant.reviews !== 0 && typeof restaurant.reviews === "number" && restaurant.reviews > 0 && typeof restaurant.rating === "number" && Number.isFinite(restaurant.rating);
   const isNewOnPiki = restaurant.reviews === 0;
   const deliveryEstimate = publishedDeliveryEstimate(restaurant);
-  const freeDelivery = restaurant.freeDeliveryEligible === true;
-  const deliveryFee = !freeDelivery && typeof restaurant.fee === "number" && Number.isFinite(restaurant.fee) ? money.format(restaurant.fee) : null;
+  const freeDelivery = hasAddress && restaurant.freeDeliveryEligible === true;
+  const deliveryFee = hasAddress && !freeDelivery && typeof restaurant.fee === "number" && Number.isFinite(restaurant.fee) ? money.format(restaurant.fee) : null;
   const minimumOrder = Number.isInteger(restaurant.minimumOrderCents) && restaurant.minimumOrderCents! > 0 ? money.format(restaurant.minimumOrderCents! / 100) : null;
   const schedule = publishedWeeklyHoursLabel(restaurant) || publishedHoursLabel(restaurant, new Date(now));
-  const kazokuXativa = restaurant.name.trim().toLocaleLowerCase("es-ES") === "kazoku xàtiva";
-  const catalogCover = kazokuXativa ? restaurant.menu.find((item) => typeof item.image === "string" && item.image.trim())?.image : undefined;
-  const coverImage = restaurant.image?.trim() || catalogCover;
+  const rawImage = restaurant.image?.trim() || "";
+  const legacyCover = /ejIfwszsokEgFUXk|CFyAzGJkUFVJdesN|qqnFaSIenuEDMive|PSnZzuCOslUOgNQN|\/catalog\/kazoku\/|placeholder|\/restaurants\/covers\/|\/images\/home\//i.test(rawImage);
+  const cuisineKey = `${restaurant.name} ${restaurant.category || ""} ${restaurant.cuisine || ""}`.toLocaleLowerCase("es-ES");
+  const editorialCover = /kebab|durum|doner/.test(cuisineKey) ? "/images/home/kebab-card.webp" : /taco|mexic/.test(cuisineKey) ? "/images/home/tacos-card.webp" : /sushi|japon|poke/.test(cuisineKey) ? "/images/home/sushi-card.webp" : /pizza/.test(cuisineKey) ? "/images/home/pizza-card.webp" : /pollo|rooster|chicken/.test(cuisineKey) ? "/images/home/rooster-card.webp" : /asiat|ramen|wok|thai/.test(cuisineKey) ? "/images/home/asian-card.webp" : "/images/home/burger-card.webp";
+  const coverAsset = { src: rawImage && !legacyCover ? rawImage : editorialCover, alt: `Especialidades de ${restaurant.name}`, source: rawImage && !legacyCover ? "custom" : "category_editorial" } as const;
   const closingSoon = publishedClosingSoon(restaurant, new Date(now));
   const available = hasPublishedOrderAvailability(restaurant);
 
   const content = (
     <>
       <div className={`restaurant-card__media relative h-40 overflow-hidden bg-[#f1ebe2] sm:h-44 ${orderable ? "" : "opacity-90"}`}>
-        {coverImage ? (
-          <img src={coverImage} alt={`Productos de ${restaurant.name}`} loading="lazy" decoding="async" className={`h-full w-full object-cover transition duration-500 ${orderable ? "group-hover:scale-105" : ""}`} />
-        ) : (
-          <div className="h-full w-full bg-[radial-gradient(circle_at_top_left,#fff8d6,transparent_48%),linear-gradient(135deg,#e7e0d6,#f8f4ed)]" aria-hidden="true" />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/0 to-transparent" />
+        <img src={coverAsset.src} alt={coverAsset.alt} loading="lazy" decoding="async" className={`h-full w-full object-cover transition duration-500 ${orderable ? "group-hover:scale-105" : ""}`} />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
+        {coverAsset.source !== "custom" && <span className="home-photo-caption">Foto ilustrativa</span>}
         {freeDelivery && (
           <span className="absolute left-3 top-3 rounded-full bg-[#16856f] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.08em] text-white shadow-sm">Envío gratis esta semana</span>
         )}

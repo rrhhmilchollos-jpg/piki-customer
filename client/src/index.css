@@ -30,6 +30,8 @@ html.dark body { background: #101814; }
 html.dark .piki-app { filter: invert(.9) hue-rotate(164deg) saturate(.84) brightness(.88) contrast(.98); }
 html.dark .piki-app img,
 html.dark .piki-app video,
+html.dark .piki-app .leaflet-container { filter: invert(1) hue-rotate(180deg) saturate(1.15) brightness(1.15); }
+html.dark .piki-app .leaflet-control-attribution { background: rgba(15, 25, 20, .82) !important; color: #e7f1e8 !important; }
 html.dark .piki-splash { background: #101814; }
 html.dark .piki-splash h1 { color: #f1f6ef; }
 html.dark .piki-splash p { color: #b9c6b9; }
@@ -185,9 +187,10 @@ html, body, #root { max-width: 100%; overflow-x: hidden; }
   .piki-app[data-native-customer="true"] #restaurantes { padding-top: 1.25rem; padding-bottom: 1rem; }
   .piki-app[data-native-customer="true"] #restaurantes h2 { font-family: "DM Sans", sans-serif; font-size: 1.45rem; font-weight: 800; letter-spacing: -.04em; }
   .piki-app[data-native-customer="true"] #restaurantes .card-lift { border-radius: 1.15rem; }
-  .piki-app[data-native-customer="true"] #restaurantes .restaurant-card__media { height: 9rem; }
-  .piki-app[data-native-customer="true"] #restaurantes .card-lift h3 { font-size: .96rem; }
+  .piki-app[data-native-customer="true"] #restaurantes .card-lift > button > div:first-child { height: 9rem; }
   .piki-app[data-native-customer="true"] #restaurantes .restaurant-card__body { padding: .85rem; padding-top: 2rem; }
+  .piki-app[data-native-customer="true"] #restaurantes .card-lift h3 { font-size: .96rem; }
+  .piki-app[data-native-customer="true"] #restaurantes .card-lift .p-4 { padding: .85rem; }
   .piki-app[data-native-customer="true"] .native-cart-dock { display: none; }
   .piki-app[data-native-customer="true"] .native-bottom-navigation { grid-template-columns: repeat(4, minmax(0, 1fr)); min-height: 4rem; }
   .piki-app[data-native-customer="true"] .native-bottom-navigation button { min-height: 3.2rem; touch-action: manipulation; }

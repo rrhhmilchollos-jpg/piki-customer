@@ -415,5 +415,10 @@
       "destination": "/piki-club",
       "permanent": false
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "fix/customer-checkout-home-20261206": false
+    }
+  }
 }
