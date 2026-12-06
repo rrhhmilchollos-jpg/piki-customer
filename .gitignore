@@ -6,6 +6,7 @@
 dist/
 build/
 *.dist
+client/public/sw.js
 
 # Environment variables
 .env
