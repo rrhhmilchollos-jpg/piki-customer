@@ -1,25 +1,5 @@
 import { ArrowRight, Bike, Gift, ReceiptText } from "lucide-react";
-import type { Restaurant } from "../../../server/catalog";
-import { HOME_PARTNER_DISCOVERY, homePartnerMatches } from "@shared/customerHomeContent";
-import { hasPublishedOrderAvailability } from "@/lib/customerCardSignals";
-import { customerCatalogueUnavailableLabel } from "@/lib/customerCatalogueView";
-import { resolveRestaurantCoverImage } from "@/lib/restaurantMedia";
 import { InstallAppBanner } from "./InstallAppBanner";
-
-export function HomePartnerDiscovery({ restaurants, onOpen }: { restaurants: readonly Restaurant[]; onOpen: (restaurant: Restaurant) => void }) {
-  return <section className="home-section home-discovery" aria-labelledby="home-favorites-title" data-home-partners>
-    <div className="home-section-heading"><div><p className="home-eyebrow">La cena empieza aquí</p><h2 id="home-favorites-title">Antojos con nombre propio.</h2></div><span>Xàtiva & Algemesí</span></div>
-    <p className="home-section-intro">Descubre tus favoritos. La carta y la disponibilidad se comprueban en tu zona, no en una foto.</p>
-    <div className="home-partner-grid">{HOME_PARTNER_DISCOVERY.map((partner) => {
-      const restaurant = restaurants.find(row => homePartnerMatches(row.name, partner.match));
-      const asset = restaurant ? resolveRestaurantCoverImage(restaurant) : null;
-      const customPhoto = asset?.source === "custom";
-      const orderable = restaurant && hasPublishedOrderAvailability(restaurant);
-      const content = <><div className="home-partner-photo"><img src={customPhoto ? asset.src : partner.image} alt={customPhoto ? asset.alt : `Foto ilustrativa de ${partner.cuisine.toLowerCase()}`} loading="lazy" decoding="async" width="900" height="600" />{!customPhoto && <span className="home-photo-caption">Foto ilustrativa</span>}<span className={`home-partner-state ${orderable ? "is-open" : ""}`}>{restaurant ? orderable ? "Admite pedidos · confirma dirección" : customerCatalogueUnavailableLabel(restaurant) : "Consulta disponibilidad"}</span></div><div className="home-partner-copy"><p>{partner.locality} <span>· {restaurant?.category || restaurant?.cuisine || partner.cuisine}</span></p><h3>{partner.name}</h3><div className="home-partner-bottom"><span>{restaurant ? "Ver carta y horario" : "Ver opciones en su localidad"}</span><ArrowRight size={18} aria-hidden="true" /></div></div></>;
-      return <article key={partner.name} className="home-partner-card">{restaurant ? <button type="button" onClick={() => onOpen(restaurant)} aria-label={`Ver carta y disponibilidad de ${partner.name}`}>{content}</button> : <a href={partner.href} aria-label={`Consultar ${partner.name} en ${partner.locality}`}>{content}</a>}</article>;
-    })}</div>
-  </section>;
-}
 
 export function HomeWhyPiki() {
   return <section className="home-section home-why" aria-labelledby="home-why-title" data-home-seo>

@@ -1,14 +1,19 @@
 import { createElement } from "react";
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Restaurant } from "../../../server/catalog";
-import { HOME_PARTNER_DISCOVERY, HOME_FOOD_CATEGORIES, matchesHomeFoodCategory } from "@shared/customerHomeContent";
-import { HomePartnerDiscovery, HomeWhyPiki } from "./HomeConversion";
+import { HOME_FOOD_CATEGORIES, matchesHomeFoodCategory } from "@shared/customerHomeContent";
+import { HomeWhyPiki } from "./HomeConversion";
 import { visibleCustomerCatalogue, strictOperationalZoneCatalogue } from "@/lib/customerCatalogueView";
 
 const fixture = (name: string, category: string, extra: Partial<Restaurant> = {}): Restaurant => ({ id: `fixture-${name}`, name, category, locality: "Xàtiva", menu: [{ id: "fixture-dish", name: "Producto de prueba offline", description: "", price: 10 }], listingType: "official_partner", onboardingStatus: "approved", availabilityStatus: "available", isActive: true, canOrder: false, isOpen: false, withinHours: false, reason: "closed", ...extra });
+const homeSource = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
+const conversionSource = readFileSync(new URL("./HomeConversion.tsx", import.meta.url), "utf8");
+const homeContentSource = readFileSync(new URL("../../../shared/customerHomeContent.ts", import.meta.url), "utf8");
+const homeTemplate = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
 
-describe("Home conversion · fotografías, categorías y cobertura", () => {
+describe("Home conversion · categorías y cobertura", () => {
   it.each([
     ["burgers", "Hamburguesas"], ["sushi", "Restaurante japonés"], ["tacos", "Mexicana"], ["pizza", "Pizzería"], ["kebab", "Kebab"],
   ])("%s filtra una categoría publicada real: %s", (key, category) => {
@@ -25,30 +30,20 @@ describe("Home conversion · fotografías, categorías y cobertura", () => {
     expect(matchesHomeFoodCategory({}, "pizza")).toBe(false);
     expect(HOME_FOOD_CATEGORIES).toHaveLength(5);
   });
-  it("mantiene seis descubrimientos y no anuncia operativos sin catálogo", () => {
-    const html = renderToStaticMarkup(createElement(HomePartnerDiscovery, { restaurants: [], onOpen: () => undefined }));
-    expect(HOME_PARTNER_DISCOVERY).toHaveLength(6);
-    for (const partner of HOME_PARTNER_DISCOVERY) expect(html).toContain(partner.name);
-    expect(html.match(/Foto ilustrativa<\/span>/g)).toHaveLength(6);
-    expect(html).not.toContain("Admite pedidos");
-    expect(html).not.toContain("minutos");
-    expect(html).toContain('href="/cocina/japonesa/algemesi"');
+  it("elimina la sección editorial y sus seis tarjetas de la Home React y del shell estático", () => {
+    expect(homeSource).not.toContain("HomePartnerDiscovery");
+    expect(homeSource).not.toContain("data-home-partners");
+    expect(conversionSource).not.toContain("HomePartnerDiscovery");
+    expect(conversionSource).not.toContain("Antojos con nombre propio");
+    expect(homeContentSource).not.toContain("HOME_PARTNER_DISCOVERY");
+    expect(homeContentSource).not.toContain("homePartnerMatches");
+    expect(homeTemplate).not.toContain("Antojos con nombre propio");
+    expect(homeTemplate).not.toContain("home-partner-card");
+    for (const restaurant of ["Kazoku Xàtiva", "Eleven Burgers", "Kings Tacos", "Mr Rooster", "Alibaba Kebab", "Kazoku Algemesí"]) {
+      expect(homeTemplate).not.toContain(restaurant);
+    }
   });
-  it("el cerrado muestra su estado y las fotos editoriales no se atribuyen al comercio", () => {
-    const html = renderToStaticMarkup(createElement(HomePartnerDiscovery, { restaurants: [fixture("Kazoku Xàtiva", "Japonesa")], onOpen: () => undefined }));
-    expect(html).toContain("Cerrado ahora");
-    expect(html).not.toContain("Admite pedidos");
-    expect(html).not.toContain("Especialidades de Kazoku");
-    expect(html).toContain("Foto ilustrativa");
-  });
-  it("respeta una portada personalizada real y exige canOrder afirmativo para operar", () => {
-    const restaurant = fixture("Eleven Burgers", "Hamburguesas", { image: "https://example.invalid/merchant-photo.jpg", canOrder: true, isOpen: true, withinHours: true, reason: "open" });
-    const html = renderToStaticMarkup(createElement(HomePartnerDiscovery, { restaurants: [restaurant], onOpen: () => undefined }));
-    expect(html).toContain(restaurant.image!);
-    expect(html).toContain("Admite pedidos · confirma dirección");
-    expect(html.match(/Foto ilustrativa<\/span>/g)).toHaveLength(5);
-  });
-  it("la selección editorial de Algemesí nunca entra en el catálogo operativo de Xàtiva", () => {
+  it("el catálogo operativo sigue separando Algemesí de Xàtiva", () => {
     const rows = [fixture("Kazoku Xàtiva", "Japonesa"), fixture("Kazoku Algemesí", "Japonesa", { locality: "Algemesí" })];
     expect(strictOperationalZoneCatalogue(rows, { code: "46145", name: "Xàtiva", province: "Valencia" }).map(row => row.name)).toEqual(["Kazoku Xàtiva"]);
   });

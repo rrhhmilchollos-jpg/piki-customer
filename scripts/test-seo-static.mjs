@@ -80,7 +80,7 @@ try {
   assert.match(home, /sin pagar de más/);
   // Home copy belongs to its editorial source; this generator must not force
   // an unverified welcome benefit back into the preserved application template.
-  assert.match(home, /Kazoku Xàtiva/);
+  assert.doesNotMatch(home, /Antojos con nombre propio|La cena empieza aquí|home-partner-card/);
   assert.doesNotMatch(home, /PIKI no es un simple directorio de restaurantes/);
   assert.doesNotMatch(home, /Una app de delivery con operación propia/);
   const howItWorks = read("como-funciona/index.html");
@@ -94,7 +94,7 @@ try {
   assert.match(home, /Comprueba envío con tu dirección/);
   assertMeta(home, "property", "og:image", "https://pikidelivery.com/images/home/burger-hero.webp");
   assert.match(home, /¡Tu primer pedido con descuento!/);
-  for (const name of ["Kazoku Xàtiva", "Eleven Burgers", "Kings Tacos", "Mr Rooster", "Alibaba Kebab", "Kazoku Algemesí"]) assert.match(home, new RegExp(name));
+  for (const name of ["Kazoku Xàtiva", "Eleven Burgers", "Kings Tacos", "Mr Rooster", "Alibaba Kebab", "Kazoku Algemesí"]) assert.doesNotMatch(home, new RegExp(name));
   for (const category of ["burgers", "sushi", "tacos", "pizza", "kebab"]) assert.ok(home.includes(`/?category=${category}#restaurantes`));
   assert.match(home, /href="\/unete-como-restaurante"/);
   assert.match(home, /href="\/repartidores"/);

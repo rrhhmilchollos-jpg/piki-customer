@@ -18,7 +18,7 @@ describe("expansión nacional · rutas y seguridad de integración", () => {
     expect(home).toContain("matchesHomeFoodCategory(restaurant, homeCategoryKey)");
     expect(home).not.toContain("searchTerm");
     expect(home).toContain("hasPublishedOrderAvailability as isRestaurantOrderable");
-    expect(home).toContain("!expansionWaitlist && !expansionSelection && !address && !categoryFilter && <HomePartnerDiscovery");
+    expect(home).not.toContain("HomePartnerDiscovery");
     expect(home).not.toContain("featuredItems");
   });
   it("el catálogo sigue siendo público y los controles guest, revisión, cobertura y cotización permanecen", () => {

@@ -1,6 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import AccountHub from "@/components/AccountHub";
-import { HomePartnerDiscovery, HomeWhyPiki, HomeApp } from "@/components/HomeConversion";
+import { HomeWhyPiki, HomeApp } from "@/components/HomeConversion";
 import { CustomerMarketingFooter, PostOrderAttributionSurvey } from "@/components/CustomerMarketing";
 import { CUSTOMER_HOME_TITLE, CUSTOMER_HOME_DESCRIPTION, CUSTOMER_HOME_PROMOTION, HOME_FOOD_CATEGORIES, matchesHomeFoodCategory } from "@shared/customerHomeContent";
 import { checkoutEmail } from "@/lib/checkoutEmail";
@@ -1250,7 +1250,6 @@ export default function Home() {
       {requestedOrderId && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{!canReadTracking ? "No se puede verificar este pedido en este dispositivo" : trackingLookupFailed ? "Pedido no verificado" : "Comprobando pedido…"}</strong><p>{trackingLookupFailed ? "No hemos podido verificar este pedido con tu acceso. La referencia no confirma el pedido ni el pago. Contacta con PIKI antes de repetir la compra." : "Comprobaremos el pedido con el acceso guardado en este dispositivo o con su cuenta. Sin ese acceso, contacta con PIKI; una referencia o un retorno de pago no confirman nada."}</p><button type="button" onClick={() => setRequestedOrderId(null)} className="mt-2 font-bold underline">Cerrar comprobación</button></div>}
 
       <main>
-        {!expansionWaitlist && !expansionSelection && !address && !categoryFilter && <HomePartnerDiscovery restaurants={orderedRestaurants || []} onOpen={restaurant => { setScheduledFor(null); setSelectedRestaurant(restaurant); }} />}
         {!expansionWaitlist && <section id="restaurantes" className="mx-auto max-w-7xl scroll-mt-20 px-4 pb-28 pt-2 sm:px-6 lg:px-8">
           <SectionTitle eyebrow="Cerca de ti" title="Restaurantes para pedir" action="Ver restaurantes y pedir" />
           {expansionSelection && <p className="mb-4 text-sm text-[#68746a]">Restaurantes de {expansionSelection.city}: los que admiten pedidos aparecen primero. También puedes consultar las cartas y los horarios de los cerrados. La entrega se comprobará con tu dirección completa antes de pedir.</p>}

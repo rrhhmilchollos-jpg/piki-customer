@@ -46,9 +46,12 @@ with sync_playwright() as playwright:
         context.route("**/*", intercept)
         page = context.new_page()
         page.goto(URL, wait_until="networkidle")
-        page.wait_for_selector("[data-home-partners] .home-partner-card")
+        page.wait_for_selector("#restaurantes article")
         assert page.locator("h1").count() == 1
         assert "sin pagar de más" in page.locator("h1").inner_text()
+        assert page.locator("[data-home-partners]").count() == 0
+        assert page.locator(".home-partner-card").count() == 0
+        assert "Antojos con nombre propio." not in page.locator("body").inner_text()
         assert page.locator("[data-home-quick-search]").count() == 0
         assert page.locator(".native-featured-dishes").count() == 0
         assert page.get_by_role("button", name="Todo", exact=True).count() == 0
@@ -57,14 +60,12 @@ with sync_playwright() as playwright:
         assert categories.count() == 1
         for label in ["Burgers", "Sushi", "Tacos", "Pizza", "Kebab"]:
             assert categories.get_by_role("button", name=label, exact=True).count() == 1
-        assert "Antojos con nombre propio." in page.locator("[data-home-partners]").inner_text()
         assert "Únete al Club PIKI" in page.locator("[data-customer-newsletter]").inner_text()
-        assert page.locator("[data-home-partners] .home-partner-card").count() == 6
         assert page.locator("#restaurantes article").count() == 5
         catalogue_text = page.locator("#restaurantes").inner_text()
         assert all(name in catalogue_text for name in ["Kazoku Xàtiva", "Eleven Burgers", "Kings Tacos", "Mr Rooster", "Alibaba Kebab"])
         assert "Kazoku Algemesí" not in catalogue_text
-        assert "Cerrado ahora" in page.locator("[data-home-partners]").inner_text()
+        assert "Cerrado ahora" in page.locator("#restaurantes").inner_text()
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         for image in page.locator('img[src*="/images/home/"]').all():
             if not image.is_visible():
@@ -90,13 +91,15 @@ with sync_playwright() as playwright:
             assert "no confirma el reparto a tu puerta" in page.locator("[data-home-hero]").inner_text()
             assert page.locator("[data-piki-sensitive-activity='true']").count() == 0
             page.screenshot(path=str(OUT / "home-postal-390.png"), full_page=True)
-        print(f"PASS viewport {width}x{height}: six discoveries, scoped live catalogue, no overflow, food images loaded", flush=True)
+        print(f"PASS viewport {width}x{height}: no discovery block/cards, live catalogue, no overflow, food images loaded", flush=True)
         context.close()
     context = browser.new_context(viewport={"width":390,"height":844}, java_script_enabled=False, service_workers="block")
     context.route("**/*", lambda route: route.continue_() if urlparse(route.request.url).hostname in ["127.0.0.1", "localhost"] else route.abort())
     page = context.new_page(); page.goto(URL, wait_until="networkidle")
     assert "sin pagar de más" in page.locator("h1").inner_text()
-    assert page.locator(".home-partner-card").count() == 6
+    assert page.locator("[data-home-partners]").count() == 0
+    assert page.locator(".home-partner-card").count() == 0
+    assert "Antojos con nombre propio." not in page.locator("body").inner_text()
     assert "PIKI no es un simple directorio" not in page.locator("body").inner_text()
     page.screenshot(path=str(OUT / "home-no-js-390.png"), full_page=True)
     page.goto(URL + "/como-funciona/index.html", wait_until="networkidle")

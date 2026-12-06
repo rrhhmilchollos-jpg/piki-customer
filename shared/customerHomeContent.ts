@@ -16,18 +16,3 @@ export function matchesHomeFoodCategory(restaurant: { category?: string; cuisine
   const category = HOME_FOOD_CATEGORIES.find(item => item.key === key);
   return !key || Boolean(category?.pattern.test([restaurant.category, restaurant.cuisine].filter(Boolean).join(" ")));
 }
-
-/** Editorial discovery is not a snapshot of operational availability or prices. */
-export const HOME_PARTNER_DISCOVERY = [
-  { name: "Kazoku Xàtiva", match: "kazoku xativa", locality: "Xàtiva", cuisine: "Sushi y cocina japonesa", image: "/images/home/sushi-card.webp", href: "/sushi-a-domicilio-xativa" },
-  { name: "Eleven Burgers", match: "eleven burgers", locality: "Xàtiva", cuisine: "Hamburguesas", image: "/images/home/burger-card.webp", href: "/hamburguesas-a-domicilio-xativa" },
-  { name: "Kings Tacos", match: "kings tacos", locality: "Xàtiva", cuisine: "Cocina mexicana", image: "/images/home/tacos-card.webp", href: "/cocina/mexicana/xativa" },
-  { name: "Mr Rooster", match: "mr rooster", locality: "Xàtiva", cuisine: "Consulta su carta", image: "/images/home/rooster-card.webp", href: "/comida-a-domicilio-xativa" },
-  { name: "Alibaba Kebab", match: "alibaba kebab", locality: "Xàtiva", cuisine: "Kebab", image: "/images/home/kebab-card.webp", href: "/kebab-a-domicilio-xativa" },
-  { name: "Kazoku Algemesí", match: "kazoku algemesi", locality: "Algemesí", cuisine: "Sushi y cocina japonesa", image: "/images/home/sushi-card.webp", href: "/cocina/japonesa/algemesi" },
-] as const;
-
-export function homePartnerMatches(name: string, match: string): boolean {
-  const normalized = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  return normalized === match || normalized.startsWith(`${match} `);
-}

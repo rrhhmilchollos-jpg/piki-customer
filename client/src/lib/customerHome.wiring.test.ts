@@ -30,7 +30,7 @@ describe("customer Home reference sections", () => {
     expect(languageSource).toContain("max-h-[min(28rem,70dvh)] overflow-y-auto");
     expect(homeSource).toContain('data-home-hero id="home-lookup"');
     expect(homeSource).toContain('<ExpansionSearch onResolution={selectExpansionResolution}');
-    expect(homeConversionSource).toContain('loading="lazy"');
+    expect(homeSource).toContain('loading="lazy"');
     expect(homeSource).toContain("<CheckoutSoundControl");
   });
 
@@ -95,7 +95,6 @@ describe("customer Home reference sections", () => {
     const orderedSections = [
       '<section data-home-hero',
       'className="home-section home-categories"',
-      '<HomePartnerDiscovery restaurants=',
       '<section id="restaurantes"',
       '<CustomerMarketingFooter city=',
       '<footer id="footer-piki"',
@@ -135,7 +134,8 @@ describe("customer Home reference sections", () => {
     expect(homeSource).not.toContain("categoryOptions");
     expect(homeSource).toContain("HOME_FOOD_CATEGORIES.map");
     expect(homeSource).toContain("matchesHomeFoodCategory");
-    expect(homeSource).toContain("<HomePartnerDiscovery");
+    expect(homeSource).not.toContain("HomePartnerDiscovery");
+    expect(homeSource).not.toContain('aria-labelledby="home-favorites-title"');
     expect(homeSource).toContain("data-home-reorder");
     expect(homeSource).not.toContain("MunicipalityCombobox");
     expect(homeSource).not.toContain('id="customer-catalog-search"');
@@ -187,14 +187,16 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain("onUseLocation={detectLocationForBrowsing}");
   });
 
-  it("mounts the approved editorial categories and restaurant cards without legacy dish/search blocks", () => {
+  it("mounts the approved categories and live catalogue without the removed discovery block", () => {
     expect(homeSource).toContain('aria-labelledby="home-categories-title"');
     expect(homeSource).toContain('role="group" aria-label="Tipos de comida"');
     expect(homeSource).toContain("HOME_FOOD_CATEGORIES.map");
     expect(homeSource).toContain("matchesHomeFoodCategory(restaurant, homeCategoryKey)");
-    expect(homeSource).toContain('<HomePartnerDiscovery restaurants={orderedRestaurants || []}');
-    expect(homeConversionSource).toContain('aria-labelledby="home-favorites-title"');
-    expect(homeConversionSource).toContain("Antojos con nombre propio.");
+    expect(homeSource).not.toContain("HomePartnerDiscovery");
+    expect(homeSource).not.toContain("data-home-partners");
+    expect(homeConversionSource).not.toContain("HomePartnerDiscovery");
+    expect(homeConversionSource).not.toContain("Antojos con nombre propio.");
+    expect(homeContentSource).not.toContain("HOME_PARTNER_DISCOVERY");
     for (const category of ['label: "Burgers", emoji: "🍔"', 'label: "Sushi", emoji: "🍣"', 'label: "Tacos", emoji: "🌮"', 'label: "Pizza", emoji: "🍕"', 'label: "Kebab", emoji: "🥙"']) {
       expect(homeContentSource).toContain(category);
     }
