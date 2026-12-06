@@ -12,7 +12,8 @@ const homeContent = fs.readFileSync(path.join(root, "shared/customerHomeContent.
 const homeShell = fs.readFileSync(path.join(root, "client/index.html"), "utf8");
 if (!homeContent.includes("Tus restaurantes favoritos de Xàtiva y Algemesí, sin pagar de más")
   || !homeShell.includes('/images/home/burger-hero.webp')
-  || !homeShell.includes("Tus restaurantes favoritos de Xàtiva y Algemesí, sin pagar de más")) {
+  || !homeShell.includes("Tus restaurantes favoritos de Xàtiva y Algemesí, sin pagar de más")
+  || homeShell.includes("PIKI: pide, recibe, disfruta")) {
   throw new Error("Home de producción no autorizada: solo se puede publicar la Home actual desde main");
 }
 function buildId() {
