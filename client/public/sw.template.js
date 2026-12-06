@@ -60,7 +60,9 @@ self.addEventListener("install", (event) => {
     // Do not activate a partial shell: a transient network error retries, and
     // a persistent error makes this worker redundant instead of breaking the app.
     await cacheAppShell(cache);
-    // Keep the worker waiting. The safe, explicit UI owns activation.
+    // Activate the complete shell immediately. Keeping an old worker waiting
+    // can leave Android/PWA clients showing a retired Home indefinitely.
+    await self.skipWaiting();
   })());
 });
 

@@ -116,6 +116,14 @@ describe("Customer service worker cache isolation", () => {
     expectScoped(sw.match);
   });
 
+  it("activates a fully cached worker immediately after installation", async () => {
+    const sw = worker({}, true);
+    let pending: Promise<unknown> | undefined;
+    sw.listeners.get("install")!({ waitUntil: (work) => { pending = work; } });
+    await pending;
+    expect(sw.skipWaiting).toHaveBeenCalledOnce();
+  });
+
   it("never intercepts API or authenticated requests", () => {
     const sw = worker({});
     expect(sw.request("/api/v1/catalog/restaurants").response).toBeUndefined();

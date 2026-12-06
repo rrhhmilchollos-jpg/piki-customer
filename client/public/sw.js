@@ -1,4 +1,4 @@
-const BUILD_ID = "e00c7b67f221";
+const BUILD_ID = "a5757f2b02bd";
 const CACHE_PREFIX = "piki-customer-";
 const CACHE_NAME = `${CACHE_PREFIX}${BUILD_ID}`;
 const APP_SHELL = ["/","/riders","/partners","/admin","/manifest.json","/manifest-riders.json","/manifest-partners.json","/manifest-admin.json","/piki-mascot-192.png","/piki-mascot-512.png","/piki-hero.webp"];
@@ -60,7 +60,9 @@ self.addEventListener("install", (event) => {
     // Do not activate a partial shell: a transient network error retries, and
     // a persistent error makes this worker redundant instead of breaking the app.
     await cacheAppShell(cache);
-    // Keep the worker waiting. The safe, explicit UI owns activation.
+    // Activate the complete shell immediately. Keeping an old worker waiting
+    // can leave Android/PWA clients showing a retired Home indefinitely.
+    await self.skipWaiting();
   })());
 });
 
