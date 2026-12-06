@@ -87,7 +87,7 @@ describe("marketing compacto de Home", () => {
     expect(container.querySelector("aside")).toBeNull(); expect(container.querySelector<HTMLInputElement>('input[name="consent"]')?.checked).toBe(false); expect(request).not.toHaveBeenCalled();
   });
   it("soporte reutiliza el teléfono real sin popup ni formulario ficticio", async () => {
-    await render(<CustomerHelpLink />); expect(container.querySelector("a")?.getAttribute("href")).toBe("tel:+34960500685"); expect(container.querySelector('[role="dialog"]')).toBeNull(); expect(request).not.toHaveBeenCalled();
+    await render(<CustomerHelpLink />); expect(container.querySelector("a")?.getAttribute("href")).toBe("tel:+34634038662"); expect(container.querySelector('[role="dialog"]')).toBeNull(); expect(request).not.toHaveBeenCalled();
   });
 });
 

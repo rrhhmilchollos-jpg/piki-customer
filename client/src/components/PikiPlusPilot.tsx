@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 
-const supportPhoneHref = "tel:+34960500685";
+const supportPhoneHref = "tel:+34634038662";
 
 export default function PikiPlusPilot() {
   const { isAuthenticated } = useAuth();
@@ -49,7 +49,7 @@ export default function PikiPlusPilot() {
             <p className="max-w-2xl text-sm leading-relaxed text-[#d6d8d2] sm:text-base">PIKI Plus empieza como una prueba local en Xàtiva. Puedes solicitar acceso prioritario para conocer antes las campañas y comercios del programa. No hay cuota, cobro ni ventaja automática asociada a un pedido durante este piloto.</p>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
               <button type="button" onClick={requestAccess} disabled={requestPilot.isPending} className="inline-flex items-center justify-center gap-2 rounded-full bg-[#FFD72E] px-5 py-3.5 text-sm font-extrabold text-[#171715] transition hover:bg-[#ffe265] disabled:opacity-60"><TicketCheck className="h-4 w-4" />{requestPilot.isPending ? "Registrando solicitud…" : "Solicitar acceso prioritario"}</button>
-              <a href={supportPhoneHref} className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-5 py-3.5 text-sm font-extrabold text-white transition hover:border-[#FFD72E] hover:text-[#FFD72E]"><Headphones className="h-4 w-4" /> Soporte PIKI · 960 500 685</a>
+              <a href={supportPhoneHref} className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 px-5 py-3.5 text-sm font-extrabold text-white transition hover:border-[#FFD72E] hover:text-[#FFD72E]"><Headphones className="h-4 w-4" /> Soporte PIKI · 634 038 662</a>
             </div>
           </div>
           <div className="grid content-center gap-3">

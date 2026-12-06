@@ -71,7 +71,7 @@ describe("customer delivery without QR/PIN credentials", () => {
     expect(homeSource).toContain("trpc.order.sendMessage.useMutation");
     expect(homeSource).toContain("<AccountHub />");
     expect(accountSource).toContain("<CustomerSupport />");
-    expect(supportSource).toContain('href="tel:+34960500685"');
+    expect(supportSource).toContain('href="tel:+34634038662"');
   });
 
   it("conserva el cobro, la garantía, el recibo y el estado entregado del pedido", () => {

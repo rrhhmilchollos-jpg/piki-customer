@@ -17,8 +17,8 @@ No se mostrarán precios, pruebas de pago, ahorro garantizado, envío gratuito n
 El mismo punto de contacto se mostrará de forma visible y accionable en Cliente, Partner, Rider, Fleet y Administración:
 
 - **Nombre:** Soporte PIKI
-- **Teléfono:** `960 500 685`
-- **Acción:** enlace `tel:+34960500685`
+- **Teléfono:** `634 038 662`
+- **Acción:** enlace `tel:+34634038662`
 - **Contexto Partner:** incidencias de preparación y reparto.
 
 ## Diseño

@@ -90,5 +90,5 @@ export function CustomerMarketingFooter({ city, zone }: CustomerMarketingLocatio
 }
 
 export function CustomerHelpLink() {
-  return <a className="customer-help-link" href="tel:+34960500685" aria-label="Llamar a Soporte PIKI, 960 500 685"><span aria-hidden="true">?</span> Ayuda</a>;
+  return <a className="customer-help-link" href="tel:+34634038662" aria-label="Llamar a Soporte PIKI, 634 038 662"><span aria-hidden="true">?</span> Ayuda</a>;
 }

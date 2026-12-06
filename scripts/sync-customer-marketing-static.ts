@@ -31,7 +31,7 @@ const html = `
               </section>
             </div>
           </div>
-          <a class="customer-help-link" href="tel:+34960500685" aria-label="Llamar a Soporte PIKI, 960 500 685"><span aria-hidden="true">?</span> Ayuda</a>
+          <a class="customer-help-link" href="tel:+34634038662" aria-label="Llamar a Soporte PIKI, 634 038 662"><span aria-hidden="true">?</span> Ayuda</a>
           <!-- PIKI_CUSTOMER_MARKETING_END -->
 `;
 const current = fs.readFileSync(file, "utf8");
