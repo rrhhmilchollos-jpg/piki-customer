@@ -28,6 +28,7 @@ const Admin = lazy(() => import("./pages/Admin"));
 const JoinPiki = lazy(() => import("./pages/JoinPiki"));
 const RestaurantRecruitmentLanding = lazy(() => import("./pages/RecruitmentLanding").then(module => ({ default: module.RestaurantRecruitmentLanding })));
 const RiderRecruitmentLanding = lazy(() => import("./pages/RecruitmentLanding").then(module => ({ default: module.RiderRecruitmentLanding })));
+const RiderDocumentation = lazy(() => import("./pages/RiderDocumentation"));
 const LocalSeoPage = lazy(() => import("./pages/LocalSeoPage").then((module) => ({ default: module.LocalSeoPage })));
 const LiveLocalSeoPage = lazy(() => import("./pages/LocalSeoPage").then((module) => ({ default: module.LiveLocalSeoPage })));
 const PrlCoursePage = lazy(() => import("./pages/PrlCoursePage"));
@@ -51,6 +52,7 @@ function Router() {
         <Route path="/unete" component={JoinPiki} />
         <Route path="/unete-como-restaurante" component={RestaurantRecruitmentLanding} />
         <Route path="/repartidores" component={RiderRecruitmentLanding} />
+        <Route path="/repartidores/documentacion/:token" component={RiderDocumentation} />
         <Route path="/piki-club" component={PikiClub} />
         <Route path="/piki-pass" component={PikiClub} />
         <Route path="/formacion-prl" component={PrlCoursePage} />
