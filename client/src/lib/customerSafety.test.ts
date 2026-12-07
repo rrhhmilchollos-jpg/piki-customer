@@ -211,11 +211,11 @@ describe('release and chat safety wiring', () => {
     expect(customerChatAvailable('on_the_way')).toBe(true);
     expect(customerChatAvailable('picked_up')).toBe(true);
     for (const status of ['assigned', 'delivering', 'delivered', 'cancelled', undefined]) expect(customerChatAvailable(status)).toBe(false);
-    expect(read('../pages/Home.tsx')).toContain('disabled={!isAuthenticated || !customerChatAvailable(liveTracking?.status)}');
+    expect(read('../pages/Home.tsx')).toContain('disabled={!customerChatAvailable(liveTracking?.status)}');
     // Al entregar o cancelar, el chat se cierra y desaparece; el siguiente pedido abre uno nuevo.
     for (const status of ['delivered', 'cancelled']) expect(customerChatFinished(status)).toBe(true);
     for (const status of ['picked_up', 'on_the_way', 'assigned', undefined]) expect(customerChatFinished(status)).toBe(false);
-    expect(read('../pages/Home.tsx')).toContain('{isAuthenticated && !customerChatFinished(liveTracking?.status) && <button onClick={() => setChatOpen(true)}');
+    expect(read('../pages/Home.tsx')).toContain('{(isAuthenticated || trackingGuestToken) && !customerChatFinished(liveTracking?.status) && <button onClick={() => setChatOpen(true)}');
     expect(read('../pages/Home.tsx')).toContain('{chatOpen && !customerChatFinished(liveTracking?.status) && <OrderChat');
     expect(read('../pages/Home.tsx')).toContain('toast.error("Mensaje no enviado"');
   });

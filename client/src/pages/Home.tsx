@@ -109,7 +109,7 @@ import {
   Utensils,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 type CustomizingProduct = { restaurant: Restaurant; item: MenuItem };
@@ -955,7 +955,7 @@ export default function Home() {
     // "on_the_way" aqui el cliente nunca recibia el aviso de que el rider ya
     // lleva su pedido en ruta.
     const becameAvailable = customerChatAvailable(status) && !customerChatAvailable(previousDeliveryStatus.current || "");
-    if (becameAvailable && isAuthenticated) setChatOpen(true);
+    if (becameAvailable && (isAuthenticated || Boolean(trackingGuestToken))) setChatOpen(true);
     if (!customerChatAvailable(status) || customerChatFinished(status)) setChatOpen(false);
     previousDeliveryStatus.current = status;
     setTracking((current) => {
@@ -1718,9 +1718,9 @@ export default function Home() {
         <CustomerLiveTracking isAuthenticated={isAuthenticated} guestAccessVerified={Boolean(trackingGuestToken && liveTracking)} tracking={riderTracking} loading={customerTracking.isLoading && orderTrackingQuery.isLoading} />
         {isAuthenticated && liveTracking?.status === "delivered" && <section className="mt-5 rounded-2xl border border-[#f0df9f] bg-[#fff9dc] p-4"><p className="text-xs font-extrabold uppercase tracking-[.14em] text-[#8b7110]">Reconoce a tu Rider</p><h3 className="mt-1 text-lg font-extrabold text-[#314037]">¿Quieres dejarle una propina?</h3><p className="mt-1 text-xs leading-relaxed text-[#69756a]">El 100% va para el Rider. El pago se procesa de forma segura con Stripe y no se añade a la tarjeta del pedido.</p><div className="mt-3 grid grid-cols-4 gap-2">{[100, 200, 300, 500].map((tip) => <button key={tip} type="button" disabled={Boolean(liveTracking.tipCents) || tipCheckoutMutation.isPending} onClick={() => { setSelectedTipCents(tip); tipCheckoutMutation.mutate({ id: tracking.id, tipCents: tip }); }} className={`rounded-xl border px-2 py-2 text-sm font-extrabold ${selectedTipCents === tip ? "border-[#171715] bg-[#171715] text-white" : "border-[#e5dba8] bg-white text-[#314037]"}`}>{money.format(tip / 100)}</button>)}</div>{Boolean(liveTracking.tipCents) && <p className="mt-3 text-xs font-bold text-[#35683b]">Propina enviada · gracias por apoyar a tu Rider.</p>}</section>}
         {canAccessPlusClub && trackingFulfillmentVerified && tracking?.id && <PostOrderClub orderId={String(tracking.id)} />}
-        {chatOpen && !customerChatFinished(liveTracking?.status) && <OrderChat orderId={tracking.id} isAuthenticated={isAuthenticated} onClose={() => setChatOpen(false)} />}
+        {chatOpen && !customerChatFinished(liveTracking?.status) && <OrderChat orderId={tracking.id} isAuthenticated={isAuthenticated} guestToken={trackingGuestToken} onClose={() => setChatOpen(false)} />}
         <div className={`mt-4 grid gap-2 ${customerChatFinished(liveTracking?.status) ? "grid-cols-1" : "grid-cols-2"}`}>
-          {isAuthenticated && !customerChatFinished(liveTracking?.status) && <button onClick={() => setChatOpen(true)} disabled={!isAuthenticated || !customerChatAvailable(liveTracking?.status)} title="El chat se activa cuando el rider recoge tu pedido" className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#d8e4d3] bg-white py-3 text-sm font-extrabold text-[#314037] disabled:cursor-not-allowed disabled:opacity-50"><MessageCircle className="h-4 w-4" /> Chat con tu rider</button>}
+          {(isAuthenticated || trackingGuestToken) && !customerChatFinished(liveTracking?.status) && <button onClick={() => setChatOpen(true)} disabled={!customerChatAvailable(liveTracking?.status)} title="El chat se activa cuando el rider recoge tu pedido" className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#d8e4d3] bg-white py-3 text-sm font-extrabold text-[#314037] disabled:cursor-not-allowed disabled:opacity-50"><MessageCircle className="h-4 w-4" /> Chat con tu rider</button>}
           <button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); closeTracking(); }} className="w-full rounded-xl border border-[#ded5cb] bg-white py-3 text-sm font-extrabold text-[#314037]">Seguir explorando</button>
         </div>
         <PostOrderAttributionSurvey expectedOrderId={tracking.id} order={liveTracking} fulfillmentVerified={trackingFulfillmentVerified} authenticated={isAuthenticated} />
@@ -1734,10 +1734,59 @@ export default function Home() {
   );
 }
 
-function OrderChat({ orderId, isAuthenticated, onClose }: { orderId: string; isAuthenticated: boolean; onClose: () => void }) {
+type CustomerChatMessage = { id: string; senderRole: string; body: string; createdAt: string };
+
+function OrderChat({ orderId, isAuthenticated, guestToken, onClose }: { orderId: string; isAuthenticated: boolean; guestToken?: string | null; onClose: () => void }) {
   const [body, setBody] = useState("");
+  const [guestMessages, setGuestMessages] = useState<CustomerChatMessage[]>([]);
+  const [guestLoading, setGuestLoading] = useState(false);
+  const [guestError, setGuestError] = useState("");
+  const lastGuestIncoming = useRef<string | null>(null);
   const { data: messages = [], isLoading, isError: messagesError } = trpc.order.messages.useQuery({ id: orderId }, { enabled: isAuthenticated, refetchInterval: customerPollingInterval(4_000, { pauseWhenHidden: false }), refetchIntervalInBackground: true, retry: false });
   const send = trpc.order.sendMessage.useMutation({ onSuccess: () => setBody(""), onError: (error) => toast.error("Mensaje no enviado", { description: error.message }) });
-  if (!isAuthenticated) return null;
-  return <div className="fixed inset-0 z-[95] grid place-items-center bg-[#171715]/55 p-4 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label="Chat con el rider" className="flex max-h-[78vh] w-full max-w-md flex-col overflow-hidden rounded-[1.75rem] border border-[#dce7d8] bg-[#f5f4ed] shadow-2xl"><div className="flex items-center justify-between border-b border-[#dce7d8] bg-[#173f2d] p-4 text-white"><div className="flex items-center gap-2"><MessageCircle className="h-4 w-4 text-[#315b3f]" /><div><p className="text-sm font-extrabold">Chat con tu rider</p><p className="text-xs text-[#d7e9cf]">Mensajes privados mientras el pedido está en reparto.</p></div></div><button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full border border-[#dce6d8] bg-white" aria-label="Cerrar chat"><X className="h-4 w-4" /></button></div><div className="p-4"><div className="mt-3 max-h-64 space-y-2 overflow-y-auto rounded-2xl bg-[#e9eee6] p-3">{messagesError ? <p role="alert" className="text-xs text-[#a04b35]">No se pudo actualizar la conversación.</p> : isLoading ? <p className="text-xs text-[#718076]">Cargando conversación…</p> : messages.length ? messages.map((message) => <div key={message.id} className={`max-w-[85%] rounded-2xl px-3 py-2.5 text-sm shadow-sm ${message.senderRole === "customer" ? "ml-auto rounded-br-sm bg-[#d9fdd3]" : "mr-auto rounded-bl-sm bg-white"}`}><p>{message.body}</p><span className="mt-1 block text-[10px] text-[#718076]">{new Date(message.createdAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</span></div>) : <p className="text-xs text-[#718076]">Todavía no hay mensajes.</p>}</div><form className="mt-3 flex gap-2" onSubmit={(event) => { event.preventDefault(); if (body.trim()) send.mutate({ id: orderId, body: body.trim() }); }}><input value={body} onChange={(event) => setBody(event.target.value)} maxLength={500} placeholder="Escribe un mensaje al rider…" className="min-w-0 flex-1 rounded-xl border border-[#e2eadf] px-3 py-2 text-xs outline-none focus:border-[#315b3f]" disabled={send.isPending} /><button className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#171715] text-white disabled:opacity-50" disabled={!body.trim() || send.isPending} aria-label="Enviar mensaje"><MessageCircle className="h-4 w-4" /></button></form></div></section></div>;
+  const guestRequest = async (action: "list" | "send", messageBody?: string) => {
+    if (!guestToken) return [] as CustomerChatMessage[];
+    const response = await fetch(`${API_URL}/api/v1/customer/orders/${encodeURIComponent(orderId)}/messages`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, guestToken, ...(messageBody ? { body: messageBody } : {}) }) });
+    if (!response.ok) throw new Error("El chat ya no está disponible para este pedido.");
+    const data = await response.json() as { messages?: CustomerChatMessage[]; message?: CustomerChatMessage };
+    return action === "send" ? (data.message ? [data.message] : []) : (data.messages || []);
+  };
+  const refreshGuest = async (notify = false) => {
+    try {
+      setGuestLoading(true);
+      const next = await guestRequest("list");
+      const incoming = next.filter((message) => message.senderRole === "rider");
+      const newest = incoming.at(-1);
+      if (notify && newest && newest.id !== lastGuestIncoming.current) {
+        toast.success("Nuevo mensaje de tu rider", { description: newest.body });
+        try { await new Audio("/sounds/notification.mp3").play(); } catch { /* autoplay may be blocked */ }
+        if ("vibrate" in navigator) navigator.vibrate?.(120);
+      }
+      if (newest) lastGuestIncoming.current = newest.id;
+      setGuestMessages(next); setGuestError("");
+    } catch (error) { setGuestError(error instanceof Error ? error.message : "No se pudo actualizar la conversación."); }
+    finally { setGuestLoading(false); }
+  };
+  useEffect(() => {
+    if (!guestToken) return;
+    void refreshGuest();
+    const timer = window.setInterval(() => void refreshGuest(true), 4_000);
+    const onRealtime = (event: Event) => {
+      const detail = (event as CustomEvent<{ type?: string; payload?: Record<string, unknown> }>).detail;
+      if (detail?.type === "order.rider_message" && String(detail.payload?.publicCode || "") === orderId) void refreshGuest(true);
+      if (detail?.type === "order.status_changed" && String(detail.payload?.publicCode || "") === orderId && ["delivered", "cancelled"].includes(String(detail.payload?.status))) onClose();
+    };
+    window.addEventListener("piki:realtime", onRealtime);
+    return () => { window.clearInterval(timer); window.removeEventListener("piki:realtime", onRealtime); };
+  }, [guestToken, orderId]);
+  const visibleMessages = isAuthenticated ? messages : guestMessages;
+  const loading = isAuthenticated ? isLoading : guestLoading;
+  const error = isAuthenticated ? (messagesError ? "No se pudo actualizar la conversación." : "") : guestError;
+  const submitMessage = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); const text = body.trim(); if (!text) return;
+    if (isAuthenticated) { send.mutate({ id: orderId, body: text }); return; }
+    try { const sent = await guestRequest("send", text); setGuestMessages((previous) => [...previous, ...sent]); setBody(""); } catch (caught) { setGuestError(caught instanceof Error ? caught.message : "Mensaje no enviado."); }
+  };
+  if (!isAuthenticated && !guestToken) return null;
+  return <div className="fixed inset-0 z-[95] grid place-items-center bg-[#171715]/55 p-4 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label="Chat con el rider" className="flex max-h-[78vh] w-full max-w-md flex-col overflow-hidden rounded-[1.75rem] border border-[#dce7d8] bg-[#f5f4ed] shadow-2xl"><div className="flex items-center justify-between border-b border-[#dce7d8] bg-[#173f2d] p-4 text-white"><div className="flex items-center gap-2"><MessageCircle className="h-4 w-4" /><div><p className="text-sm font-extrabold">Chat con tu rider</p><p className="text-xs text-[#d7e9cf]">Mensajes privados mientras el pedido está en reparto.</p></div></div><button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full border border-[#dce6d8] bg-white" aria-label="Cerrar chat"><X className="h-4 w-4" /></button></div><div className="p-4"><div className="mt-3 max-h-64 space-y-2 overflow-y-auto rounded-2xl bg-[#e9eee6] p-3">{error ? <p role="alert" className="text-xs text-[#a04b35]">{error}</p> : loading ? <p className="text-xs text-[#718076]">Cargando conversación…</p> : visibleMessages.length ? visibleMessages.map((message) => <div key={message.id} className={`max-w-[85%] rounded-2xl px-3 py-2.5 text-sm shadow-sm ${message.senderRole === "customer" ? "ml-auto rounded-br-sm bg-[#d9fdd3]" : "mr-auto rounded-bl-sm bg-white"}`}><p>{message.body}</p><span className="mt-1 block text-[10px] text-[#718076]">{new Date(message.createdAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</span></div>) : <p className="text-xs text-[#718076]">Todavía no hay mensajes.</p>}</div><form className="mt-3 flex gap-2" onSubmit={submitMessage}><input value={body} onChange={(event) => setBody(event.target.value)} maxLength={500} placeholder="Escribe un mensaje al rider…" className="min-w-0 flex-1 rounded-xl border border-[#e2eadf] px-3 py-2 text-xs outline-none focus:border-[#315b3f]" disabled={send.isPending || guestLoading} /><button className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#171715] text-white disabled:opacity-50" disabled={!body.trim() || send.isPending || guestLoading} aria-label="Enviar mensaje"><MessageCircle className="h-4 w-4" /></button></form></div></section></div>;
 }
