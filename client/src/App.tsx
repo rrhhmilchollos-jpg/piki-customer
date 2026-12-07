@@ -12,7 +12,6 @@ import { useAuth } from "./_core/hooks/useAuth";
 import { connectPublicCatalogRealtime, invalidateCatalogQueries } from "./lib/catalogRealtime";
 import { connectCustomerRealtime } from "./lib/realtime";
 import Home from "./pages/Home";
-import RiderPortalRedirect from "./pages/RiderPortalRedirect";
 import { getQueryKey } from "@trpc/react-query";
 import { trpc } from "./lib/trpc";
 import { customerIdentitySession } from "./lib/customerIdentitySession";
@@ -21,17 +20,14 @@ import CookieConsent from "./components/CookieConsent";
 import { applyPikiLanguage, getPikiLanguage } from "./lib/localization";
 import { COOKIE_CONSENT_EVENT, optionalCookiesAccepted } from "./lib/cookiePreferences";
 
-const Partners = lazy(() => import("./pages/Partners"));
 const ComoFunciona = lazy(() => import("./pages/ComoFunciona"));
 const WelcomeConditions = lazy(() => import("./pages/WelcomeConditions"));
-const Admin = lazy(() => import("./pages/Admin"));
 const JoinPiki = lazy(() => import("./pages/JoinPiki"));
 const RestaurantRecruitmentLanding = lazy(() => import("./pages/RecruitmentLanding").then(module => ({ default: module.RestaurantRecruitmentLanding })));
 const RiderRecruitmentLanding = lazy(() => import("./pages/RecruitmentLanding").then(module => ({ default: module.RiderRecruitmentLanding })));
 const RiderDocumentation = lazy(() => import("./pages/RiderDocumentation"));
 const LocalSeoPage = lazy(() => import("./pages/LocalSeoPage").then((module) => ({ default: module.LocalSeoPage })));
 const LiveLocalSeoPage = lazy(() => import("./pages/LocalSeoPage").then((module) => ({ default: module.LiveLocalSeoPage })));
-const PrlCoursePage = lazy(() => import("./pages/PrlCoursePage"));
 const PikiClub = lazy(() => import("./pages/PikiClub"));
 const NoticiasIndex = lazy(() => import("./pages/Noticias").then((module) => ({ default: module.NoticiasIndex })));
 const NoticiasArticle = lazy(() => import("./pages/Noticias").then((module) => ({ default: module.NoticiasArticle })));
@@ -46,16 +42,12 @@ function Router() {
         <Route path="/pedido/:id" component={Home} />
         <Route path="/como-funciona" component={ComoFunciona} />
         <Route path="/condiciones-bienvenida" component={WelcomeConditions} />
-        <Route path="/partners" component={Partners} />
-        <Route path="/riders" component={RiderPortalRedirect} />
-        <Route path="/admin" component={Admin} />
         <Route path="/unete" component={JoinPiki} />
         <Route path="/unete-como-restaurante" component={RestaurantRecruitmentLanding} />
         <Route path="/repartidores" component={RiderRecruitmentLanding} />
         <Route path="/repartidores/documentacion/:token" component={RiderDocumentation} />
         <Route path="/piki-club" component={PikiClub} />
         <Route path="/piki-pass" component={PikiClub} />
-        <Route path="/formacion-prl" component={PrlCoursePage} />
         <Route path={/^\/(?:zonas(?:\/|$)|comida-a-domicilio(?:-|\/)|restaurantes-a-domicilio-xativa(?:\/|$)|restaurantes?(?:\/|$)|pizza-a-domicilio(?:-|\/)|hamburguesas(?:-a-domicilio-|\/)|sushi-a-domicilio-|kebab-a-domicilio(?:-|\/)|comida-china-a-domicilio-|cocina\/)/} component={LiveLocalSeoPage} />
         <Route path="/comida-para-recoger-xativa"><LocalSeoPage page="pickup" /></Route>
         <Route path="/hazte-partner-xativa"><LocalSeoPage page="partners" /></Route>
@@ -117,8 +109,7 @@ function CustomerRealtimeBridge() {
 function CustomerCatalogRealtimeBridge() {
   const queryClient = useQueryClient();
   useEffect(() => {
-    // This bundle also serves operational surfaces. Only the anonymous/public
-    // cliente catalogue needs the public event stream.
+    // Only the anonymous/public client catalogue needs the public event stream.
     if (window.location.pathname !== "/") return;
 
     const revalidateCatalogue = () => {
@@ -148,7 +139,7 @@ function CustomerCatalogRealtimeBridge() {
 function RouteAppManifest() {
   useEffect(() => {
     const path = window.location.pathname;
-    const manifest = path.startsWith("/partners") ? "/manifest-partners.json" : path.startsWith("/riders") ? "/manifest-riders.json" : path.startsWith("/admin") ? "/manifest-admin.json" : "/manifest.json";
+    const manifest = "/manifest.json";
     let link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     if (!link) { link = document.createElement("link"); link.rel = "manifest"; document.head.appendChild(link); }
     link.href = manifest;
@@ -193,7 +184,7 @@ export default function App() {
   useEffect(() => {
     const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     if (!manifest) return;
-    manifest.href = window.location.pathname.startsWith("/partners") ? "/manifest-partners.json" : "/manifest.json";
+    manifest.href = "/manifest.json";
   }, []);
   useEffect(() => {
     applyPikiLanguage(getPikiLanguage());

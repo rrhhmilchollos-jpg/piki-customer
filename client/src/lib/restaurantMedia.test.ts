@@ -17,7 +17,8 @@ import {
 describe("restaurantMedia editorial covers and avatars", () => {
   it("ships every editorial cover image asset in client/public", () => {
     for (const coverPath of Object.values(EDITORIAL_COVERS)) {
-      const diskPath = resolve(process.cwd(), "client/public", coverPath.replace(/^\//, ""));
+      const assetPath = coverPath.startsWith("http://") || coverPath.startsWith("https://") ? new URL(coverPath).pathname : coverPath;
+      const diskPath = resolve(process.cwd(), "client/public", assetPath.replace(/^\//, ""));
       expect(existsSync(diskPath), `missing editorial asset: ${coverPath}`).toBe(true);
     }
   });
@@ -50,7 +51,7 @@ describe("restaurantMedia editorial covers and avatars", () => {
       category: "Restaurante japonés",
       image: "/catalog/kazoku/v20261112/kazoku-01.jpg",
     });
-    expect(kazokuXativa.src).toBe("/images/home/sushi-card.webp");
+    expect(kazokuXativa.src).toBe("https://pikidelivery.com/images/home/sushi-card.webp");
     expect(kazokuXativa.source).toBe("store_editorial");
 
     const elevenBurgers = resolveRestaurantCoverImage({

@@ -655,13 +655,10 @@ for (const page of staticPages) {
 const joinPage = pages.find((page) => page.path === "/unete");
 if (joinPage) writeStatic("unete/index.html", appShellPage(appTemplate, joinPage, undefined, joinFallbackHtml()));
 
-const privateRoutes = [
-  { path: "/riders", title: "PIKI Riders", description: "Área operativa de riders de PIKI.", heading: "PIKI Riders", eyebrow: "Área operativa", lead: "", sections: [], cta: ["", "/riders"] },
-  { path: "/partners", title: "PIKI Partners", description: "Área operativa de partners de PIKI.", heading: "PIKI Partners", eyebrow: "Área operativa", lead: "", sections: [], cta: ["", "/partners"] },
-  { path: "/admin", title: "PIKI Admin", description: "Área de administración de PIKI.", heading: "PIKI Admin", eyebrow: "Área operativa", lead: "", sections: [], cta: ["", "/admin"] },
+const customerUtilityPages = [
   { path: "/piki-club", title: "PIKI Club", description: "Ruleta de premios, rachas y créditos PIKI.", heading: "PIKI Club", eyebrow: "Fidelización", lead: "", sections: [], cta: ["", "/piki-club"] },
 ];
-for (const page of privateRoutes) writeStatic(path.join(page.path.slice(1), "index.html"), appShellPage(appTemplate, page, "noindex,nofollow,noarchive"));
+for (const page of customerUtilityPages) writeStatic(path.join(page.path.slice(1), "index.html"), appShellPage(appTemplate, page, "noindex,nofollow,noarchive"));
 
 writeStatic("noticias/index.html", blogIndexHtml());
 for (const post of blog.articles) writeStatic(path.join("noticias", post.slug, "index.html"), blogArticleHtml(post));

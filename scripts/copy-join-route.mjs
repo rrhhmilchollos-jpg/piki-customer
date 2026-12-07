@@ -99,11 +99,6 @@ await mkdir(joinDirectory, { recursive: true });
 await writeFile(new URL("index.html", joinDirectory), joinHtml, "utf8");
 console.log("Generated route-specific recruitment HTML: /unete");
 
-const prlDirectory = new URL("formacion-prl/", outputRoot);
-await mkdir(prlDirectory, { recursive: true });
-await writeFile(new URL("index.html", prlDirectory), source, "utf8");
-console.log("Generated route-specific PRL HTML: /formacion-prl");
-
 // City/category/restaurant documents are served by the shared live SEO renderer.
 // Do not create even a transient Xàtiva landing file in this release step.
 

@@ -111,11 +111,13 @@ describe("customer Home reference sections", () => {
     expect(homeSource).not.toContain('id="como-pedir"');
     expect(appSource).toContain('<Route path="/piki-pass" component={PikiClub} />');
     const footer = homeSource.slice(homeSource.indexOf('<footer id="footer-piki"'));
-    expect(footer).toContain('href="/partners"');
-    expect(footer).toContain('href="/riders"');
+    expect(footer).toContain('href="/unete-como-restaurante"');
+    expect(footer).toContain('href="/repartidores"');
+    expect(footer).not.toContain('href="/partners"');
+    expect(footer).not.toContain('href="/riders"');
     expect(homeSource).not.toContain('id="colabora-con-piki"');
-    expect(homeSource.indexOf('href="/partners"')).toBeGreaterThan(homeSource.indexOf('<footer id="footer-piki"'));
-    expect(homeSource.indexOf('href="/riders"')).toBeGreaterThan(homeSource.indexOf('<footer id="footer-piki"'));
+    expect(footer.indexOf('href="/unete-como-restaurante"')).toBeGreaterThan(-1);
+    expect(footer.indexOf('href="/repartidores"')).toBeGreaterThan(-1);
     expect(homeSource).toContain('aria-label="Ayuda"');
     expect(homeSource).toContain('aria-label="Legal"');
   });

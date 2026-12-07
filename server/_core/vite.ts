@@ -21,7 +21,7 @@ const localPages: Record<string, { title: string; description: string }> = {
 function pwaHtmlForPath(template: string, requestUrl: string) {
   const pathname = requestUrl.split("?")[0].replace(/\/$/, "") || "/";
   const local = localPages[pathname];
-  const app = pathname.startsWith("/riders") ? { manifest: "/manifest-riders.json", title: "PIKI Riders", description: "Rutas, pedidos y operaciones de reparto de PIKI.", theme: "#171715", robots: "noindex,nofollow,noarchive" } : pathname.startsWith("/admin") ? { manifest: "/manifest-admin.json", title: "PIKI Admin", description: "Centro de control de reparto, flotas y documentos de PIKI.", theme: "#143b2b", robots: "noindex,nofollow,noarchive" } : pathname.startsWith("/partners") ? { manifest: "/manifest-partners.json", title: "PIKI Partners", description: "Comandero y pedidos para comercios PIKI.", theme: "#FFD72E", robots: "noindex,nofollow,noarchive" } : local ? { manifest: "/manifest.json", title: local.title, description: local.description, theme: "#FFD72E", robots: "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" } : { manifest: "/manifest.json", title: "Comida a domicilio en Xàtiva | PIKI", description: "Consulta restaurantes y opciones de comida a domicilio disponibles para tu dirección en Xàtiva con PIKI.", theme: "#FFD72E", robots: "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" };
+  const app = local ? { manifest: "/manifest.json", title: local.title, description: local.description, theme: "#FFD72E", robots: "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" } : { manifest: "/manifest.json", title: "Comida a domicilio en Xàtiva | PIKI", description: "Consulta restaurantes y opciones de comida a domicilio disponibles para tu dirección en Xàtiva con PIKI.", theme: "#FFD72E", robots: "index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" };
   const canonical = `${siteOrigin}${pathname === "/" ? "/" : pathname}`;
   return template
     .replace(/<link rel="manifest" href="[^"]*"\s*\/>/, `<link rel="manifest" href="${app.manifest}" />`)
@@ -100,9 +100,6 @@ export function serveStatic(app: Express) {
     "/unete-como-restaurante",
     "/repartidores",
     "/noticias",
-    "/riders",
-    "/partners",
-    "/admin",
   ];
   app.get(generatedPageRoutes, (req, res, next) => {
     const segment = req.path.slice(1);

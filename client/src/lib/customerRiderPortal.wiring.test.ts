@@ -7,15 +7,17 @@ const legacySource = readFileSync(new URL("../pages/Riders.tsx", import.meta.url
 
 const portalUrl = "https://rider.pikidelivery.com/";
 
-describe("customer /riders portal redirect", () => {
-  it("monta el redirector fijo y no carga la UI legacy", () => {
-    expect(appSource).toContain('import RiderPortalRedirect from "./pages/RiderPortalRedirect"');
-    expect(appSource).toContain('<Route path="/riders" component={RiderPortalRedirect} />');
+describe("customer no expone portales internos", () => {
+  it("no monta el portal Rider operativo ni la UI legacy", () => {
+    expect(appSource).not.toContain('import RiderPortalRedirect from "./pages/RiderPortalRedirect"');
+    expect(appSource).not.toContain('<Route path="/riders" component={RiderPortalRedirect} />');
+    expect(appSource).not.toContain('<Route path="/admin"');
+    expect(appSource).not.toContain('<Route path="/partners"');
     expect(appSource).not.toContain('lazy(() => import("./pages/Riders"))');
     expect(appSource).not.toContain("component={Riders}");
   });
 
-  it("redirige una sola vez al portal canonical sin montar un loop", () => {
+  it("mantiene el redirector legacy fuera del router por compatibilidad de código", () => {
     expect(redirectSource).toContain(`export const RIDER_PORTAL_URL = "${portalUrl}"`);
     expect(redirectSource).toContain("window.location.replace(RIDER_PORTAL_URL)");
     expect(redirectSource).toContain("}, []);");

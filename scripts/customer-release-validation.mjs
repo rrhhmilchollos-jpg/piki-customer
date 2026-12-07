@@ -25,7 +25,8 @@ export function assertCustomerHomeRuntime({ homeSource, appSource }) {
     && node.importClause?.namedBindings?.elements?.some(item => item.name.text.startsWith("CUSTOMER_HOME_")));
   const hero = attributes.some(node => node.name.text === "data-home-hero");
   const image = attributes.some(node => node.name.text === "src"
-    && ts.isStringLiteral(node.initializer) && node.initializer.text === "/images/home/burger-hero.webp");
+    && ts.isStringLiteral(node.initializer)
+    && ["/images/home/burger-hero.webp", "https://pikidelivery.com/images/home/burger-hero.webp"].includes(node.initializer.text));
   const homeImport = app.find(node => ts.isImportDeclaration(node)
     && /(?:^|\/)pages\/Home$/.test(node.moduleSpecifier.text));
   const binding = homeImport?.importClause?.name?.text;

@@ -24,7 +24,7 @@ export interface RestaurantMonogram {
 export const EDITORIAL_COVERS = {
   kebab: "/images/home/kebab-card.webp",
   mexicana: "/images/home/tacos-card.webp",
-  japonesa: "/images/home/sushi-card.webp",
+  japonesa: "https://pikidelivery.com/images/home/sushi-card.webp",
   hamburguesas: "/images/home/burger-card.webp",
   pollo: "/images/home/rooster-card.webp",
   pizza: "/images/home/pizza-card.webp",
