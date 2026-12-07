@@ -1257,6 +1257,17 @@ export default function Home() {
       {isCheckoutReturn && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{returnPaymentMessage.title}</strong><p>{returnPaymentMessage.description}</p></div>}
       {requestedOrderId && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{!canReadTracking ? "No se puede verificar este pedido en este dispositivo" : trackingLookupFailed ? "Pedido no verificado" : "Comprobando pedido…"}</strong><p>{trackingLookupFailed ? "No hemos podido verificar este pedido con tu acceso. La referencia no confirma el pedido ni el pago. Contacta con PIKI antes de repetir la compra." : "Comprobaremos el pedido con el acceso guardado en este dispositivo o con su cuenta. Sin ese acceso, contacta con PIKI; una referencia o un retorno de pago no confirman nada."}</p><button type="button" onClick={() => setRequestedOrderId(null)} className="mt-2 font-bold underline">Cerrar comprobación</button></div>}
 
+      {!expansionWaitlist && <section aria-labelledby="go-tacos-news-title" data-home-news="go-tacos-canals" className="mx-auto max-w-7xl px-4 pb-6 pt-3 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-4 overflow-hidden rounded-[1.6rem] border border-[#f0b54b] bg-gradient-to-r from-[#fff0a8] via-[#fff8d8] to-[#fffdf5] p-5 shadow-[0_12px_30px_rgba(190,133,24,.12)] sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div>
+            <p className="mb-1 inline-flex rounded-full bg-[#dc5c35] px-2.5 py-1 text-[11px] font-black uppercase tracking-[.16em] text-white">NOVEDAD!!!</p>
+            <h2 id="go-tacos-news-title" className="font-display text-2xl font-semibold tracking-[-.04em] text-[#171715] sm:text-3xl">Ya disponible Go Tacos Canals</h2>
+            <p className="mt-1 text-sm font-semibold text-[#5c4b24]">Pide a domicilio tus favoritos de Go Tacos en Canals y disfruta de tu pedido en casa.</p>
+          </div>
+          <a href="#restaurantes" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#171715] px-4 py-3 text-sm font-extrabold text-white transition hover:bg-[#34342f]">Pedir ahora <ArrowRight className="h-4 w-4" /></a>
+        </div>
+      </section>}
+
       <main>
         {!expansionWaitlist && <section id="restaurantes" className="mx-auto max-w-7xl scroll-mt-20 px-4 pb-28 pt-2 sm:px-6 lg:px-8">
           <SectionTitle eyebrow="Cerca de ti" title="Restaurantes para pedir" action="Ver restaurantes y pedir" />
