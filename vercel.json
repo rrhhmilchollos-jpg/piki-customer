@@ -7,6 +7,15 @@
   "trailingSlash": false,
   "headers": [
     {
+      "source": "/repartidores/documentacion/([^/]+)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
       "source": "/noticias/rss.xml",
       "headers": [
         {
@@ -257,6 +266,10 @@
     {
       "source": "/repartidores/",
       "destination": "/repartidores/index.html"
+    },
+    {
+      "source": "/repartidores/documentacion/([^/]+)",
+      "destination": "/index.html"
     },
     {
       "source": "/formacion-prl",

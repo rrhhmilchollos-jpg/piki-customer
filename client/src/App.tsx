@@ -163,7 +163,9 @@ function GoogleAnalyticsPageviews() {
   }, []);
   useEffect(() => {
     if (!accepted || !optionalCookiesAccepted()) return;
-    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const isPrivateDocumentationRoute = /^\/repartidores\/documentacion\/[^/]+$/.test(window.location.pathname);
+    const safePath = isPrivateDocumentationRoute ? "/repartidores/documentacion/:token" : location;
+    const currentUrl = isPrivateDocumentationRoute ? safePath : `${window.location.pathname}${window.location.search}${window.location.hash}`;
     if (lastPage.current === currentUrl) return;
     const googleTag = (window as Window & {
       gtag?: (command: string, eventName: string, parameters?: Record<string, string>) => void;
@@ -171,11 +173,11 @@ function GoogleAnalyticsPageviews() {
     if (!googleTag) return;
     googleTag("event", "page_view", {
       page_title: document.title,
-      page_location: window.location.href,
-      page_path: location,
+      page_location: `${window.location.origin}${safePath}`,
+      page_path: safePath,
       page_referrer: lastPage.current || document.referrer,
     });
-    lastPage.current = window.location.href;
+    lastPage.current = currentUrl;
   }, [location, accepted]);
   return null;
 }
