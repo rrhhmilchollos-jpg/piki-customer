@@ -1264,7 +1264,7 @@ export default function Home() {
             <h2 id="go-tacos-news-title" className="font-display text-2xl font-semibold tracking-[-.04em] text-[#171715] sm:text-3xl">Ya disponible Go Tacos Canals</h2>
             <p className="mt-1 text-sm font-semibold text-[#5c4b24]">Pide a domicilio tus favoritos de Go Tacos en Canals y disfruta de tu pedido en casa.</p>
           </div>
-          <a href="#restaurantes" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#171715] px-4 py-3 text-sm font-extrabold text-white transition hover:bg-[#34342f]">Pedir ahora <ArrowRight className="h-4 w-4" /></a>
+          <a href="#restaurantes" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#171715] px-4 py-3 text-sm font-extrabold text-[#FFFFFF] transition hover:bg-[#34342f]">Pedir ahora <ArrowRight className="h-4 w-4" /></a>
         </div>
       </section>}
 
