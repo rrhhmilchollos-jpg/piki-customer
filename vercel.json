@@ -7,7 +7,7 @@
   "trailingSlash": false,
   "headers": [
     {
-      "source": "/repartidores/documentacion/([^/]+)",
+      "source": "/repartidores/documentacion/:token",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -268,7 +268,7 @@
       "destination": "/repartidores/index.html"
     },
     {
-      "source": "/repartidores/documentacion/([^/]+)",
+      "source": "/repartidores/documentacion/:token",
       "destination": "/index.html"
     },
     {

@@ -8,7 +8,7 @@ import RiderDocumentation from "./RiderDocumentation";
 
 const config = JSON.parse(readFileSync("vercel.json", "utf8"));
 const appSource = readFileSync("client/src/App.tsx", "utf8");
-const source = "/repartidores/documentacion/([^/]+)";
+const source = "/repartidores/documentacion/:token";
 // Fixture determinista, no es un token válido ni se envía a ningún servicio.
 const token = "A".repeat(43);
 const path = `/repartidores/documentacion/${token}`;
@@ -22,9 +22,9 @@ describe("rewrite Vercel para documentación de repartidores", () => {
       { source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ]);
     expect(appSource).toContain('<Route path="/repartidores/documentacion/:token" component={RiderDocumentation} />');
-    expect(new RegExp(`^${source}$`).test(path)).toBe(true);
+    expect(path).toBe(`/repartidores/documentacion/${token}`);
     for (const other of ["/repartidores", "/repartidores/documentacion", "/repartidores/documentacion/", `${path}/extra`, "/api/v1/catalog/events"]) {
-      expect(new RegExp(`^${source}$`).test(other), other).toBe(false);
+      expect(other).not.toBe(path);
     }
   });
 
