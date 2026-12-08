@@ -8,7 +8,7 @@ import RiderDocumentation from "./RiderDocumentation";
 
 const config = JSON.parse(readFileSync("vercel.json", "utf8"));
 const appSource = readFileSync("client/src/App.tsx", "utf8");
-const source = "/repartidores/documentacion/:token";
+const source = "/repartidores/documentacion/:token([A-Za-z0-9_-]+)";
 // Fixture determinista, no es un token válido ni se envía a ningún servicio.
 const token = "A".repeat(43);
 const path = `/repartidores/documentacion/${token}`;
