@@ -7,6 +7,7 @@ export type RecruitmentCoverageCheck = "coordinates_required" | "not_operational
 export type RecruitmentLocality = {
   code: string;
   name: string;
+  municipalityName?: string;
   provinceCode: string;
   zoneSlug: string | null;
   acceptingRiders: boolean;
@@ -32,6 +33,21 @@ function stringValue(value: unknown, maximum = 160): string | undefined {
   return normalized && normalized.length <= maximum ? normalized : undefined;
 }
 function booleanValue(value: unknown): boolean | undefined { return typeof value === "boolean" ? value : undefined; }
+function municipalityKey(locality: Pick<RecruitmentLocality, "name" | "municipalityName">): string {
+  return (locality.municipalityName || locality.name).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-ES").replace(/[^a-z0-9]+/g, " ").trim();
+}
+function localityRank(locality: RecruitmentLocality): number {
+  return (locality.intakeMode === "operational_area" ? 100 : 0) + (locality.coverage === "full" ? 20 : 0) + (locality.priorityRecruitment ? 2 : 0) + (locality.zoneSlug ? 1 : 0);
+}
+export function deduplicateRecruitmentLocalities(localities: RecruitmentLocality[]): RecruitmentLocality[] {
+  const canonical = new Map<string, RecruitmentLocality>();
+  for (const locality of localities) {
+    const key = `${locality.provinceCode}:${municipalityKey(locality)}`;
+    const existing = canonical.get(key);
+    if (!existing || localityRank(locality) > localityRank(existing)) canonical.set(key, locality);
+  }
+  return Array.from(canonical.values());
+}
 
 function mapLocality(value: unknown, provinceCode: string): RecruitmentLocality | null {
   if (!isRecord(value)) return null;
@@ -57,7 +73,7 @@ function mapLocality(value: unknown, provinceCode: string): RecruitmentLocality 
     coverageCheck = "coordinates_required";
   }
   return {
-    code, name, provinceCode, zoneSlug: zoneSlug ?? null, acceptingRiders, acceptingPartners, priorityRecruitment,
+    code, name, municipalityName: stringValue(value.municipalityName, 160), provinceCode, zoneSlug: zoneSlug ?? null, acceptingRiders, acceptingPartners, priorityRecruitment,
     coverage, coverageCheck, intakeMode: nationalInterest ? "national_interest" : "operational_area",
     aliases: Array.isArray(value.aliases) ? value.aliases.filter((alias): alias is string => typeof alias === "string" && alias.length > 0 && alias.length <= 160) : [],
   };
@@ -73,7 +89,7 @@ function mapProvince(value: unknown): RecruitmentProvince | null {
 /** The API must explicitly confirm intake; there is no invented local fallback. */
 export function mapRecruitmentAreasPayload(payload: unknown): RecruitmentAreas | null {
   if (!isRecord(payload) || !Array.isArray(payload.provinces)) return null;
-  return { provinces: payload.provinces.map(mapProvince).filter((province): province is RecruitmentProvince => province !== null) };
+  return { provinces: payload.provinces.map(mapProvince).filter((province): province is RecruitmentProvince => province !== null).map((province) => ({ ...province, localities: deduplicateRecruitmentLocalities(province.localities) })) };
 }
 export function recruitmentAreasUrl(apiOrigin = DEFAULT_PUBLIC_API_ORIGIN): string { return `${apiOrigin.replace(/\/$/, "")}${RECRUITMENT_AREAS_PATH}`; }
 export async function fetchRecruitmentAreas(request: PublicFetch = fetch, apiOrigin = import.meta.env.VITE_API_URL ?? DEFAULT_PUBLIC_API_ORIGIN, signal?: AbortSignal): Promise<RecruitmentAreas> {
@@ -110,14 +126,15 @@ function parseRecruitmentLocalitySelectionKey(value: string): [string, string | 
   return null;
 }
 export function availableRecruitmentProvinces(areas: RecruitmentAreas, target: RecruitmentTarget): RecruitmentProvince[] { return areas.provinces.filter((province) => province.localities.some((locality) => localityAcceptsTarget(locality, target))); }
-export function availableRecruitmentLocalities(areas: RecruitmentAreas, target: RecruitmentTarget, provinceCode: string): RecruitmentLocality[] { return areas.provinces.find((province) => province.code === provinceCode)?.localities.filter((locality) => localityAcceptsTarget(locality, target)) ?? []; }
+export function availableRecruitmentLocalities(areas: RecruitmentAreas, target: RecruitmentTarget, provinceCode: string): RecruitmentLocality[] { return deduplicateRecruitmentLocalities(areas.provinces.find((province) => province.code === provinceCode)?.localities.filter((locality) => localityAcceptsTarget(locality, target)) ?? []); }
 export function getRecruitmentSelection(areas: RecruitmentAreas | null, target: RecruitmentTarget, provinceCode: string, localitySelectionKey: string): RecruitmentSelection | null {
   if (!areas || !provinceCode || !localitySelectionKey) return null;
   const province = areas.provinces.find((candidate) => candidate.code === provinceCode);
   if (!province) return null;
   const key = parseRecruitmentLocalitySelectionKey(localitySelectionKey);
   if (localitySelectionKey.startsWith("[") && !key) return null;
-  const matches = key ? province.localities.filter((candidate) => candidate.code === key[0] && candidate.zoneSlug === key[1]) : province.localities.filter((candidate) => candidate.code === localitySelectionKey);
+  const localities = deduplicateRecruitmentLocalities(province.localities);
+  const matches = key ? localities.filter((candidate) => candidate.code === key[0] && candidate.zoneSlug === key[1]) : localities.filter((candidate) => candidate.code === localitySelectionKey);
   if (matches.length !== 1) return null;
   const locality = matches[0];
   return locality.provinceCode === provinceCode && localityAcceptsTarget(locality, target) ? { province, locality } : null;

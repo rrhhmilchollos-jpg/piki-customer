@@ -6,6 +6,7 @@ import RecruitmentLanding from "./RecruitmentLanding";
 vi.mock("wouter", () => ({ Link: (props: Record<string, unknown>) => createElement("a", props) }));
 const locality = { code: "28079", name: "Madrid", provinceCode: "28", zoneSlug: null, acceptingRiders: true, acceptingPartners: true, priorityRecruitment: false, coverage: "not_operational", coverageCheck: "not_operational", intakeMode: "national_interest", aliases: [] };
 const areas = { provinces: [{ code: "28", name: "Madrid", localities: [locality] }] };
+const duplicateCanalsAreas = { provinces: [{ code: "46", name: "Valencia/València", localities: Array.from({ length: 6 }, (_, index) => ({ code: index === 5 ? "46081" : `4608${index + 1}`, name: "Canals", municipalityName: "Canals", provinceCode: "46", zoneSlug: index === 5 ? "canals" : `canals-postal-${index}`, acceptingRiders: true, acceptingPartners: true, priorityRecruitment: index === 5, coverage: index === 5 ? "full" : "partial", coverageCheck: "coordinates_required", intakeMode: "operational_area", aliases: [] })) }] };
 const receipt = { lead: { id: "69d4a50b1f2c3a0011223344", status: "new", applicationCode: "PIKI-R-223344" }, message: "Solicitud recibida para revisión" };
 let root: Root; let container: HTMLDivElement; let request: ReturnType<typeof vi.fn>;
 beforeEach(() => {
@@ -81,6 +82,19 @@ describe("landings nacionales · formularios públicos reales", () => {
     expect(container.querySelector('input[type="file"]')).toBeNull();
     expect(container.textContent).not.toContain("DNI o NIE");
     expect(container.textContent).toContain("Xàtiva, Canals y Algemesí");
+  });
+  it("deduplica seis entradas de Canals, conserva una opción y habilita Enviar solicitud", async () => {
+    request.mockResolvedValueOnce({ ok: true, json: async () => duplicateCanalsAreas });
+    await render("rider");
+    await inputLabel("Nombre y apellidos", "Persona Canals");
+    await inputLabel("Email de contacto", "canals@example.invalid");
+    await inputLabel("Teléfono móvil (con WhatsApp)", "600000000");
+    await inputLabel("Disponibilidad", "Fines de semana");
+    await select("#landing-rider-province", "46");
+    expect(Array.from(container.querySelectorAll<HTMLSelectElement>("#landing-rider-locality option")).filter(option => option.textContent === "Canals")).toHaveLength(1);
+    await select("#landing-rider-locality", JSON.stringify(["46081", "canals"]));
+    await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(false);
   });
   it("no envía sin localidad oficial y sin consentimiento", async () => {
     await render(); await submit(); expect(request).toHaveBeenCalledTimes(1);

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   availableRecruitmentLocalities,
   availableRecruitmentProvinces,
+  deduplicateRecruitmentLocalities,
   fetchRecruitmentAreas,
   filterRecruitmentLocalities,
   getRecruitmentSelection,
@@ -131,6 +132,24 @@ describe("public recruitment areas", () => {
 
   it("targets the central production API origin", () => {
     expect(recruitmentAreasUrl()).toBe("https://api.pikidelivery.com/api/v1/public/recruitment/areas");
+  });
+
+  it("deduplicates six Canals records and keeps one valid rider selection", () => {
+    const canals = Array.from({ length: 6 }, (_, index) => ({
+      code: index === 5 ? "46081" : `4608${index + 1}`,
+      name: "Canals", municipalityName: "Canals", provinceCode: "46",
+      zoneSlug: index === 5 ? "canals" : `canals-postal-${index}`,
+      acceptingRiders: true, acceptingPartners: true, priorityRecruitment: index === 5,
+      coverage: index === 5 ? "full" as const : "partial" as const,
+      coverageCheck: "coordinates_required" as const, intakeMode: "operational_area" as const, aliases: [],
+    }));
+    const areas = mapRecruitmentAreasPayload({ provinces: [{ code: "46", name: "Valencia/València", localities: canals }] });
+    expect(areas).not.toBeNull();
+    const localities = availableRecruitmentLocalities(areas!, "rider", "46");
+    expect(deduplicateRecruitmentLocalities(localities)).toHaveLength(1);
+    const selection = getRecruitmentSelection(areas, "rider", "46", recruitmentLocalitySelectionKey(localities[0]!));
+    expect(selection?.locality.name).toBe("Canals");
+    expect(selection?.locality.zoneSlug).toBe("canals");
   });
 });
 
