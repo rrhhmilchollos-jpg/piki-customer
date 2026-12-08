@@ -32,7 +32,12 @@ function json(value: unknown): string { return JSON.stringify(value).replace(/</
 function absolute(path: string): string { return ORIGIN + path; }
 // Preserve the pre-existing canonical restaurant namespace and Xàtiva landings.
 function restaurantPath(r: Restaurant): string { return `/restaurantes/${r.slug}`; }
-function restaurantAliasPath(r: Restaurant): string { return `/restaurante/${slugify(`${r.name}-${r.locality}`)}`; }
+function restaurantAliasPath(r: Restaurant): string {
+  const nameSlug = slugify(r.name);
+  const localitySlug = slugify(r.locality);
+  const alias = nameSlug.endsWith(`-${localitySlug}`) ? nameSlug : `${nameSlug}-${localitySlug}`;
+  return `/restaurante/${alias}`;
+}
 function cityPath(l: Locality): string { return `/comida-a-domicilio-${l.slug}`; }
 const HISTORIC_CATEGORIES: Record<string, string> = {
   "pizza-a-domicilio": "/pizza-a-domicilio-xativa", "hamburguesas": "/hamburguesas-a-domicilio-xativa",

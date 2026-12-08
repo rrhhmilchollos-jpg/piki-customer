@@ -234,7 +234,7 @@ describe("SEO hiperlocal serverless", () => {
     expect(map.body).toContain("/comida-a-domicilio-canals</loc>");
     expect(map.body).toContain("/hamburguesas/canals</loc>");
     expect(map.body).toContain("/restaurantes/burger-canals</loc>");
-    expect(map.body).not.toContain("/restaurante/burger-canals</loc>");
+    expect(map.body).toContain("/restaurante/burger-canals</loc>");
   });
 
   it("only redirects equivalent new routes towards existing historical canonicals", async () => {
