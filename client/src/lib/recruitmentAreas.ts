@@ -42,7 +42,10 @@ function localityRank(locality: RecruitmentLocality): number {
 export function deduplicateRecruitmentLocalities(localities: RecruitmentLocality[]): RecruitmentLocality[] {
   const canonical = new Map<string, RecruitmentLocality>();
   for (const locality of localities) {
-    const key = `${locality.provinceCode}:${municipalityKey(locality)}`;
+    // An operational municipality and its explicit national-interest intake are
+    // different user intents: the latter must remain available without implying
+    // a delivery zone. Dedupe records only within the same intake mode.
+    const key = `${locality.provinceCode}:${municipalityKey(locality)}:${locality.intakeMode}`;
     const existing = canonical.get(key);
     if (!existing || localityRank(locality) > localityRank(existing)) canonical.set(key, locality);
   }
