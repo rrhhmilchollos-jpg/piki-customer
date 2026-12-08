@@ -17,6 +17,9 @@ function graphOf(html: string): any[] {
   const script = html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1];
   return script ? JSON.parse(script)["@graph"] : [];
 }
+function restaurantOf(html: string): any {
+  return graphOf(html).find(item => [item["@type"]].flat().includes("Restaurant"));
+}
 
 describe("SEO hiperlocal serverless", () => {
   it("defaults to neutral metadata even inside the welcome window until independent QA", async () => {
@@ -75,7 +78,7 @@ describe("SEO hiperlocal serverless", () => {
         expect(result.headers["X-Robots-Tag"]).toContain("noindex");
       }
       const map = await renderSeo({ page: "sitemap" }, fetchCatalog([item]));
-      expect(map.body).toContain("/comida-a-domicilio-algemesi</loc>");
+      expect(map.body).not.toContain("/comida-a-domicilio-algemesi</loc>");
       expect(map.body).not.toContain("/restaurantes/tacos-algemesi</loc>");
     }
     const fakeRating = await renderSeo({ page: "restaurant", slug: newCity.slug }, fetchCatalog([{ ...newCity, rating: 4.9, reviews: 120, ratingSource: "google", reviewCount: 120 }]));
@@ -94,9 +97,9 @@ describe("SEO hiperlocal serverless", () => {
     expect(result.body).not.toContain('<script>alert(1)</script>');
     expect(result.body).not.toMatch(/aggregateRating|priceRange/);
     const graph = graphOf(result.body);
-    expect(graph.find((x: any) => x["@type"] === "Restaurant").name).toBe(pizza.name);
+    expect(restaurantOf(result.body).name).toBe(pizza.name);
     expect(result.body).toContain("\\u003cscript\\u003e");
-    const menu = graph.find((x: any) => x["@type"] === "Restaurant").hasMenu;
+    const menu = restaurantOf(result.body).hasMenu;
     expect(menu["@type"]).toBe("Menu");
     const menuItem = menu.hasMenuSection[0].hasMenuItem.find((x: any) => x.name === pizza.menu[1].name);
     expect(menuItem).toMatchObject({ "@type": "MenuItem", name: "Margarita", offers: { price: "6.00", priceCurrency: "EUR" } });
@@ -107,7 +110,7 @@ describe("SEO hiperlocal serverless", () => {
   it("emits Menu and FAQPage only when their public content is present and visibly concordant", async () => {
     const actual = { ...pizza, menu: [{ id: "dish", name: "Plato & <real>", description: "Descripción pública", price: 12.34 }] };
     const detail = await renderSeo({ page: "restaurant", slug: actual.slug }, fetchCatalog([actual]));
-    const restaurant = graphOf(detail.body).find((item: any) => item["@type"] === "Restaurant");
+    const restaurant = restaurantOf(detail.body);
     expect(detail.body).toContain("Plato &amp; &lt;real&gt;");
     expect(detail.body).toContain("Descripción pública");
     expect(detail.body).toContain("12,34 €");
@@ -123,8 +126,9 @@ describe("SEO hiperlocal serverless", () => {
 
     const requestOnly = { ...actual, menu: [{ id: "request", name: "A consultar", description: "Sin precio público", price: 0, requestOnly: true }] };
     const noMenu = await renderSeo({ page: "restaurant", slug: actual.slug }, fetchCatalog([requestOnly]));
-    const noMenuRestaurant = graphOf(noMenu.body).find((item: any) => item["@type"] === "Restaurant");
+    const noMenuRestaurant = restaurantOf(noMenu.body);
     expect(noMenuRestaurant.hasMenu).toBeUndefined();
+    expect(noMenuRestaurant.potentialAction).toBeUndefined();
     expect(noMenu.body).not.toContain("A consultar");
 
     for (const params of [{ page: "city", slug: "canals" }, { page: "category", segment: "hamburguesas", slug: "canals" }]) {
@@ -136,6 +140,32 @@ describe("SEO hiperlocal serverless", () => {
         expect(page.body).toContain(entry.acceptedAnswer.text);
       }
     }
+  });
+
+  it("marks only a published delivery partner's real ordering CTA without asserting availability or a direct restaurant link", async () => {
+    const detail = await renderSeo({ page: "restaurant", slug: burger.slug }, fetchCatalog([burger]));
+    const restaurant = restaurantOf(detail.body);
+    expect(restaurant["@type"]).toEqual(["Restaurant", "FoodEstablishment"]);
+    expect(restaurant.url).toBe("https://pikidelivery.com/restaurantes/burger-canals");
+    expect(restaurant.potentialAction).toEqual({
+      "@type": "OrderAction",
+      name: "Ir a PIKI y buscar restaurante",
+      description: "En PIKI elige tu localidad y busca el restaurante; el nombre de una localidad puede ser compartido por varios municipios.",
+      target: { "@type": "EntryPoint", urlTemplate: "https://pikidelivery.com/#restaurantes" },
+    });
+    expect(detail.body).toContain('<a class="cta" href="/#restaurantes">Ir a PIKI y buscar restaurante</a>');
+    expect(detail.body).toContain(restaurant.potentialAction.description);
+    expect(readFileSync("client/src/pages/Home.tsx", "utf8")).toContain('<section id="restaurantes"');
+    expect(detail.body).not.toMatch(/\?restaurant=|deliveryMethod|actionStatus/);
+    // A published partner may be closed; this is a potential action, not a
+    // guarantee of an order right now or delivery to an unverified address.
+    expect(burger.canOrder).toBe(false);
+    for (const mode of [undefined, null, "unknown"]) {
+      const noProof = await renderSeo({ page: "restaurant", slug: burger.slug }, fetchCatalog([{ ...burger, fulfillmentMode: mode }]));
+      expect(restaurantOf(noProof.body).potentialAction).toBeUndefined();
+    }
+    const excluded = await renderSeo({ page: "restaurant", slug: burger.slug }, fetchCatalog([{ ...burger, fulfillmentMode: "assisted_purchase" }]));
+    expect(excluded.status).toBe(404);
   });
 
   it("preserves a published restaurant through paused, empty, missing or non-list menus", async () => {
@@ -152,7 +182,7 @@ describe("SEO hiperlocal serverless", () => {
       const map = await renderSeo({ page: "sitemap" }, fetchCatalog([item]));
       expect(map.status).toBe(200);
       expect(map.body).not.toContain("/restaurantes/burger-canals</loc>");
-      expect(map.body).toContain("/comida-a-domicilio-canals</loc>");
+      expect(map.body).not.toContain("/comida-a-domicilio-canals</loc>");
       expect(map.body).not.toContain("/hamburguesas/canals</loc>");
       const city = await renderSeo({ page: "city", slug: "canals" }, fetchCatalog([item]));
       expect(city.status).toBe(200);
@@ -178,13 +208,13 @@ describe("SEO hiperlocal serverless", () => {
     expect(category.body).not.toContain("Pizza &amp;");
   });
 
-  it("resolves editorial restaurant aliases and publishes both canonical paths", async () => {
+  it("resolves editorial restaurant aliases but publishes only the canonical path", async () => {
     const kazoku = { ...burger, _id: "kazoku-id", slug: "kazoku-xativa-internal", name: "Kazoku", locality: "Xàtiva", cuisine: "Japonesa" };
     const detail = await renderSeo({ page: "restaurant", slug: "kazoku-xativa" }, fetchCatalog([kazoku]));
     expect(detail.status).toBe(200);
     expect(detail.body).toContain("<h1>Kazoku</h1>");
     const map = await renderSeo({ page: "sitemap" }, fetchCatalog([kazoku]));
-    expect(map.body).toContain("/restaurante/kazoku-xativa</loc>");
+    expect(map.body).not.toContain("/restaurante/kazoku-xativa</loc>");
     expect(map.body).toContain("/restaurantes/kazoku-xativa-internal</loc>");
   });
 
@@ -221,7 +251,7 @@ describe("SEO hiperlocal serverless", () => {
       expect(result.status).toBe(200);
       expect(result.headers["Content-Type"]).toMatch(/application\/xml/);
       for (const path of historic) {
-        const expected = path === "/comida-a-domicilio-xativa" || (items.length > 0 && path === "/pizza-a-domicilio-xativa");
+        const expected = items.length > 0 && ["/comida-a-domicilio-xativa", "/pizza-a-domicilio-xativa"].includes(path);
         expect(result.body.includes(`<loc>https://pikidelivery.com${path}</loc>`)).toBe(expected);
       }
       expect(result.body).toContain("/noticias/comprobar-cobertura-xativa</loc>");
@@ -234,7 +264,7 @@ describe("SEO hiperlocal serverless", () => {
     expect(map.body).toContain("/comida-a-domicilio-canals</loc>");
     expect(map.body).toContain("/hamburguesas/canals</loc>");
     expect(map.body).toContain("/restaurantes/burger-canals</loc>");
-    expect(map.body).toContain("/restaurante/burger-canals</loc>");
+    expect(map.body).not.toContain("/restaurante/burger-canals</loc>");
   });
 
   it("only redirects equivalent new routes towards existing historical canonicals", async () => {

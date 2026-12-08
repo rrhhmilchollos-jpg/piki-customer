@@ -41,6 +41,12 @@ const rows = [
   { ...base, _id: "kebab", slug: "kebab-canals", name: "Kebab Canals", locality: "Canals", category: "Kebab" },
   { ...base, _id: "tacos", slug: "tacos-canals", name: "Tacos Canals", locality: "Canals", category: "Tacos" },
   { ...base, _id: "empty", slug: "empty-alberic", name: "Empty Alberic", locality: "Alberic", category: "Pizza", menu: [] },
+  // Published identities observed in the public catalogue; menu is a fixture.
+  { ...base, _id: "kazoku-xativa", slug: "kazoku-xativa-mwbj9yzr", name: "Kazoku Xàtiva", locality: "Xàtiva", category: "Japonesa" },
+  { ...base, _id: "kazoku-algemesi", slug: "kazoku-algemesi-mwdjf1zd", name: "Kazoku Algemesí", locality: "Algemesí", category: "Japonesa" },
+  { ...base, _id: "go-tacos", slug: "go-tacos-mxdfk0db-c7c253", name: "Go Tacos", locality: "Canals", category: "Tacos" },
+  { ...base, _id: "eleven", slug: "eleven-burgers-xativa", name: "Eleven Burgers Xàtiva", locality: "Xàtiva", category: "Hamburguesas" },
+  { ...base, _id: "kings", slug: "kings-tacos-xativa", name: "Kings Tacos Xàtiva", locality: "Xàtiva", category: "Tacos" },
 ];
 const nativeFetch = globalThis.fetch;
 const servers: Server[] = [];
@@ -219,6 +225,58 @@ describe("SEO route identity through rewrites and HTTP", () => {
       const response = await nativeFetch(`${origin}${path}${hostile}`, { redirect: "manual", headers });
       expect(response.status, path).toBe(308);
       expect(response.headers.get("location"), path).toBe(location);
+    }
+  });
+
+  it("serves seven canonical restaurant graphs after the existing alias redirects", async () => {
+    const cases = [
+      ["kazoku-xativa", "kazoku-xativa-mwbj9yzr", "Kazoku Xàtiva"],
+      ["kazoku-algemesi", "kazoku-algemesi-mwdjf1zd", "Kazoku Algemesí"],
+      ["go-tacos-canals", "go-tacos-mxdfk0db-c7c253", "Go Tacos"],
+      ["eleven-burgers-xativa", "eleven-burgers-xativa", "Eleven Burgers Xàtiva"],
+      ["kings-tacos-xativa", "kings-tacos-xativa", "Kings Tacos Xàtiva"],
+      ["mr-rooster-xativa", "rooster-kebab-xativa", "Mr Rooster"],
+      ["alibaba-kebab-xativa", "alibaba-kebab-xativa", "Alibaba Kebab"],
+    ];
+    for (const origin of origins) for (const [alias, slug, name] of cases) {
+      const redirect = await nativeFetch(`${origin}/restaurante/${alias}`, { redirect: "manual" });
+      expect(redirect.status, alias).toBe(308);
+      expect(redirect.headers.get("location"), alias).toBe(`/restaurantes/${slug}`);
+      const response = await nativeFetch(`${origin}/restaurante/${alias}`);
+      expect(response.status, alias).toBe(200);
+      const body = await response.text();
+      const canonical = `https://pikidelivery.com/restaurantes/${slug}`;
+      expect(body, alias).toContain(`rel="canonical" href="${canonical}"`);
+      const json = body.match(/<script type="application\/ld\+json">(.*?)<\/script>/)?.[1];
+      expect(json, alias).toBeTruthy();
+      const graph = JSON.parse(json!)["@graph"];
+      const restaurant = graph.find((node: any) => Array.isArray(node["@type"]) && node["@type"].includes("Restaurant"));
+      expect(restaurant, alias).toMatchObject({ "@type": ["Restaurant", "FoodEstablishment"], name, url: canonical, hasMenu: { "@type": "Menu" }, potentialAction: { "@type": "OrderAction", target: { "@type": "EntryPoint", urlTemplate: "https://pikidelivery.com/#restaurantes" } } });
+      expect(restaurant.hasMenu.hasMenuSection[0].hasMenuItem[0]).toMatchObject({ name: "Plato", offers: { price: "10.00", priceCurrency: "EUR" } });
+      expect(graph.some((node: any) => node["@type"] === "FAQPage"), alias).toBe(true);
+      expect(graph.find((node: any) => node["@type"] === "BreadcrumbList").itemListElement.at(-1).item, alias).toBe(canonical);
+    }
+  });
+
+  it("lists only indexable canonical catalogue pages and retains alias redirects", async () => {
+    for (const origin of origins) {
+      const response = await nativeFetch(`${origin}/sitemap.xml`);
+      expect(response.status).toBe(200);
+      const xml = await response.text();
+      const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+      expect(new Set(urls).size).toBe(urls.length);
+      expect(urls.some(url => url.includes("/restaurante/"))).toBe(false);
+      for (const city of ["xativa", "algemesi", "canals"]) expect(urls).toContain(`https://pikidelivery.com/comida-a-domicilio-${city}`);
+      const catalogueUrls = urls.filter(url => /^https:\/\/pikidelivery\.com\/(?:zonas$|comida-a-domicilio-|pizza-a-domicilio|hamburguesas|kebab-a-domicilio|sushi-a-domicilio-|comida-china-a-domicilio-|cocina\/|restaurantes\/)/.test(url));
+      for (const canonical of catalogueUrls) {
+        const path = new URL(canonical).pathname;
+        const page = await nativeFetch(`${origin}${path}`, { redirect: "manual" });
+        expect(page.status, path).toBe(200);
+        expect(page.headers.get("x-robots-tag") ?? "", path).not.toMatch(/noindex/i);
+        const html = await page.text();
+        expect(html, path).toContain(`rel="canonical" href="${canonical}"`);
+        expect(html, path).not.toContain('<meta name="robots" content="noindex');
+      }
     }
   });
 
