@@ -178,6 +178,16 @@ describe("SEO hiperlocal serverless", () => {
     expect(category.body).not.toContain("Pizza &amp;");
   });
 
+  it("resolves editorial restaurant aliases and publishes both canonical paths", async () => {
+    const kazoku = { ...burger, _id: "kazoku-id", slug: "kazoku-xativa-internal", name: "Kazoku", locality: "Xàtiva", cuisine: "Japonesa" };
+    const detail = await renderSeo({ page: "restaurant", slug: "kazoku-xativa" }, fetchCatalog([kazoku]));
+    expect(detail.status).toBe(200);
+    expect(detail.body).toContain("<h1>Kazoku</h1>");
+    const map = await renderSeo({ page: "sitemap" }, fetchCatalog([kazoku]));
+    expect(map.body).toContain("/restaurante/kazoku-xativa</loc>");
+    expect(map.body).toContain("/restaurantes/kazoku-xativa-internal</loc>");
+  });
+
   it("nests only visible catalogue restaurants in city ItemList entities", async () => {
     const city = await renderSeo({ page: "city", slug: "canals" }, fetchCatalog(rows));
     const list = graphOf(city.body).find((item: any) => item["@type"] === "ItemList");

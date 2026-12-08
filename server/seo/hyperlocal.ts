@@ -32,6 +32,7 @@ function json(value: unknown): string { return JSON.stringify(value).replace(/</
 function absolute(path: string): string { return ORIGIN + path; }
 // Preserve the pre-existing canonical restaurant namespace and Xàtiva landings.
 function restaurantPath(r: Restaurant): string { return `/restaurantes/${r.slug}`; }
+function restaurantAliasPath(r: Restaurant): string { return `/restaurante/${slugify(`${r.name}-${r.locality}`)}`; }
 function cityPath(l: Locality): string { return `/comida-a-domicilio-${l.slug}`; }
 const HISTORIC_CATEGORIES: Record<string, string> = {
   "pizza-a-domicilio": "/pizza-a-domicilio-xativa", "hamburguesas": "/hamburguesas-a-domicilio-xativa",
@@ -199,7 +200,7 @@ function directoryHtml(localities: Locality[]): string {
 function sitemap(catalogue: Catalogue): string {
   const restaurants = catalogue.restaurants.filter(r => r.menu.length > 0);
   const localities = catalogue.localities.filter(l => l.restaurants.some(r => r.menu.length > 0));
-  const paths = [...STATIC_PATHS, ...blog.articles.map(post => `/noticias/${post.slug}`), ...(localities.length ? ["/zonas"] : []), ...localities.flatMap(l => [cityPath(l), ...l.categories.filter(c => c.restaurants.some(r => r.menu.length > 0)).map(c => categoryPath(l, c))]), ...restaurants.map(restaurantPath)];
+  const paths = [...STATIC_PATHS, ...blog.articles.map(post => `/noticias/${post.slug}`), ...(localities.length ? ["/zonas"] : []), ...localities.flatMap(l => [cityPath(l), ...l.categories.filter(c => c.restaurants.some(r => r.menu.length > 0)).map(c => categoryPath(l, c))]), ...restaurants.flatMap(r => [restaurantPath(r), restaurantAliasPath(r)])];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Array.from(new Set(paths)).map(path => `  <url><loc>${escape(absolute(path))}</loc></url>`).join("\n")}\n</urlset>\n`;
 }
 function plain(status: number, title: string, extra = ""): SeoResult { return { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Vercel-CDN-Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", ...(status === 503 ? { "Retry-After": "60" } : {}) }, body: `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${escape(title)} | PIKI</title></head><body><main><h1>${escape(title)}</h1><p>${escape(extra)}</p><p><a href="/">Ir a PIKI</a> · <a href="/zonas">Explorar localidades</a></p></main></body></html>` }; }
@@ -224,7 +225,7 @@ export async function renderSeo(params: Record<string, string | undefined>, fetc
     return ok(directoryHtml(localities), undefined, localities.length > 0);
   }
   if (page === "restaurant" || page === "oldRestaurant") {
-    const r = catalog.restaurants.find(item => item.slug === slug); if (!r) return plain(404, "Restaurante no encontrado");
+    const r = catalog.restaurants.find(item => item.slug === slug) || catalog.restaurants.find(item => restaurantAliasPath(item) === `/restaurante/${slug}`); if (!r) return plain(404, "Restaurante no encontrado");
     if (page === "oldRestaurant") return redirect(restaurantPath(r));
     return ok(detailHtml(r, catalog.localities.find(l => l.slug === r.localitySlug)!), undefined, r.menu.length > 0);
   }
