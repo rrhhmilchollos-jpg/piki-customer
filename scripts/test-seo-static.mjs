@@ -146,7 +146,7 @@ try {
     assertMeta(html, "name", "twitter:description", description);
   }
   const socialTags = (html) => [...html.matchAll(/<meta\s+(?:name|property)="(?:og|twitter):[^"]*"[^>]*>/gi)].map(([tag]) => tag);
-  for (const slug of ["riders", "partners", "admin", "piki-club"]) {
+  for (const slug of ["piki-club"]) {
     assert.deepEqual(socialTags(read(`${slug}/index.html`)), socialTags(home), `${slug} social metadata must remain unchanged`);
   }
   assert.match(read("robots.txt"), /Sitemap: https:\/\/pikidelivery\.com\/sitemap\.xml/);

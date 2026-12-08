@@ -75,7 +75,8 @@ describe("SEO hiperlocal serverless", () => {
         expect(result.headers["X-Robots-Tag"]).toContain("noindex");
       }
       const map = await renderSeo({ page: "sitemap" }, fetchCatalog([item]));
-      expect(map.body).not.toMatch(/algemesi|tacos-algemesi/);
+      expect(map.body).toContain("/comida-a-domicilio-algemesi</loc>");
+      expect(map.body).not.toContain("/restaurantes/tacos-algemesi</loc>");
     }
     const fakeRating = await renderSeo({ page: "restaurant", slug: newCity.slug }, fetchCatalog([{ ...newCity, rating: 4.9, reviews: 120, ratingSource: "google", reviewCount: 120 }]));
     expect(fakeRating.body).not.toMatch(/aggregateRating|ratingValue|reviewCount|4\.9|120 opiniones/);
@@ -151,7 +152,7 @@ describe("SEO hiperlocal serverless", () => {
       const map = await renderSeo({ page: "sitemap" }, fetchCatalog([item]));
       expect(map.status).toBe(200);
       expect(map.body).not.toContain("/restaurantes/burger-canals</loc>");
-      expect(map.body).not.toContain("/comida-a-domicilio-canals</loc>");
+      expect(map.body).toContain("/comida-a-domicilio-canals</loc>");
       expect(map.body).not.toContain("/hamburguesas/canals</loc>");
       const city = await renderSeo({ page: "city", slug: "canals" }, fetchCatalog([item]));
       expect(city.status).toBe(200);
@@ -209,7 +210,10 @@ describe("SEO hiperlocal serverless", () => {
       const result = await renderSeo({ page: "sitemap" }, fetchCatalog(items));
       expect(result.status).toBe(200);
       expect(result.headers["Content-Type"]).toMatch(/application\/xml/);
-      for (const path of historic) expect(result.body.includes(`<loc>https://pikidelivery.com${path}</loc>`)).toBe(items.length > 0 && ["/comida-a-domicilio-xativa", "/pizza-a-domicilio-xativa"].includes(path));
+      for (const path of historic) {
+        const expected = path === "/comida-a-domicilio-xativa" || (items.length > 0 && path === "/pizza-a-domicilio-xativa");
+        expect(result.body.includes(`<loc>https://pikidelivery.com${path}</loc>`)).toBe(expected);
+      }
       expect(result.body).toContain("/noticias/comprobar-cobertura-xativa</loc>");
       expect(result.body).toContain("/noticias/politica-editorial</loc>");
       expect(result.body).not.toContain("/comida-a-domicilio/xativa</loc>");

@@ -22,13 +22,13 @@ export interface RestaurantMonogram {
 }
 
 export const EDITORIAL_COVERS = {
-  kebab: "/images/home/kebab-card.webp",
-  mexicana: "/images/home/tacos-card.webp",
+  kebab: "https://pikidelivery.com/images/home/kebab-card.webp",
+  mexicana: "https://pikidelivery.com/images/home/tacos-card.webp",
   japonesa: "https://pikidelivery.com/images/home/sushi-card.webp",
-  hamburguesas: "/images/home/burger-card.webp",
-  pollo: "/images/home/rooster-card.webp",
-  pizza: "/images/home/pizza-card.webp",
-  asiatica: "/images/home/asian-card.webp",
+  hamburguesas: "https://pikidelivery.com/images/home/burger-card.webp",
+  pollo: "https://pikidelivery.com/images/home/rooster-card.webp",
+  pizza: "https://pikidelivery.com/images/home/pizza-card.webp",
+  asiatica: "https://pikidelivery.com/images/home/asian-card.webp",
 } as const;
 
 const LEGACY_PLACEHOLDER_PATTERNS: readonly RegExp[] = [
