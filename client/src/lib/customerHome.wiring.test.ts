@@ -229,7 +229,7 @@ describe("customer Home reference sections", () => {
     expect(accountSource).toContain("setAuthMode(mode); setPanel(\"auth\")");
     expect(accountSource).toContain("utils.auth.me.fetch(undefined, { staleTime: 0 })");
     expect(homeSource).toContain("Pedir ahora");
-    expect(homeSource).toContain('bg-[#171715] px-4 py-3 text-sm font-extrabold text-[#FFFFFF]');
+    expect(homeSource).toContain('go-tacos-cta inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#171715] px-4 py-3 text-sm font-extrabold text-white');
     expect(recipientSource).toContain('type="email"');
     expect(recipientSource).toContain("required aria-invalid={invalidEmail}");
     const submit = homeSource.slice(homeSource.indexOf("const submitOrder = () =>"), homeSource.indexOf("checkoutMutation.mutate("));

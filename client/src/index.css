@@ -78,6 +78,7 @@ button { -webkit-tap-highlight-color: transparent; }
 
 .piki-app .brand-spark { box-shadow: 4px 4px 0 rgba(220,92,53,.22); transform: rotate(-1deg); }
 .piki-app .campaign-sticker { border: 3px solid #171715; box-shadow: 5px 5px 0 #dc5c35; transform: rotate(-2deg); }
+.piki-app a.go-tacos-cta { color: #FFFFFF !important; }
 .piki-app .campaign-sticker:hover { transform: rotate(1deg) translateY(-2px); }
 .piki-app .piki-grid { background-color: #fffdf5; }
 @media (prefers-reduced-motion: no-preference) { .piki-app .brand-spark { animation: piki-wiggle 5s ease-in-out infinite; } @keyframes piki-wiggle { 0%,100%{transform:rotate(-1deg)} 50%{transform:rotate(1deg)} } }
