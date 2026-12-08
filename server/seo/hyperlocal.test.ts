@@ -375,4 +375,13 @@ describe("SEO hiperlocal serverless", () => {
       expect(result.headers["X-Robots-Tag"]).toMatch(/noindex/);
     }
   });
+
+  it("ignores approved catalogue records without a public locality", async () => {
+    const incomplete = { ...burger, _id: "legacy-without-locality", slug: "legacy-without-locality", locality: null };
+    const map = await renderSeo({ page: "sitemap" }, fetchCatalog([incomplete, ...rows]));
+    expect(map.status).toBe(200);
+    expect(map.body).not.toContain("legacy-without-locality");
+    expect(map.body).toContain("/comida-a-domicilio-xativa</loc>");
+    expect((await renderSeo({ page: "city", slug: "xativa" }, fetchCatalog([incomplete, ...rows]))).status).toBe(200);
+  });
 });

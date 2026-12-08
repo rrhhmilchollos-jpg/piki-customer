@@ -70,7 +70,11 @@ export function parseCatalogue(payload: unknown): Catalogue {
     const slug = text(raw.slug, 160).toLowerCase();
     const locality = text(raw.locality);
     const localitySlug = slugify(locality);
-    if (!SAFE_SLUG.test(slug) || !name || !localitySlug || !text(raw.id ?? raw._id, 80)) throw new Error("Identidad de catálogo incompleta");
+    // Some legacy/assisted records can be returned by the public catalogue
+    // endpoint without a public locality yet. They are not indexable, but
+    // must not take down every valid locality page or the sitemap.
+    if (!localitySlug) continue;
+    if (!SAFE_SLUG.test(slug) || !name || !text(raw.id ?? raw._id, 80)) throw new Error("Identidad de catálogo incompleta");
     // A missing/non-list menu means no publishable products, not an absent
     // business. But malformed entries in an actual list signal partial failure.
     if (Array.isArray(raw.menu) && raw.menu.some(item => !record(item) || (item.available !== false && item.orderable !== false && item.requestOnly !== true && (!text(item.id, 80) || !text(item.name) || typeof item.price !== "number" || !Number.isFinite(item.price) || item.price < 0)))) throw new Error("Producto de catálogo inválido");
