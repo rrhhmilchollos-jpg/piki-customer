@@ -343,6 +343,7 @@ export default function Home() {
   const suggestionsVersion = useRef(-1);
   const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
   const [deviceLocationBusy, setDeviceLocationBusy] = useState(false);
+  const browseLocationPrompted = useRef(false);
   const [addressResolving, setAddressResolving] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [locationSuggestions, setLocationSuggestions] = useState<LocationSuggestion[]>([]);
@@ -833,6 +834,15 @@ export default function Home() {
     }
   };
 
+  // Ask once on entry so the catalogue can be scoped to the customer's locality.
+  // The browser may decline prompts without a gesture; the explicit header
+  // button remains available and the existing address flow is unaffected.
+  useEffect(() => {
+    if (browseLocationPrompted.current || address || deliveryLocation || expansionSelection || !navigator.geolocation) return;
+    browseLocationPrompted.current = true;
+    void detectLocationForBrowsing();
+  }, [address, deliveryLocation, expansionSelection]);
+
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0);
   const subtotalCents = basketSubtotalCents(basket);
   const reconciled = publishedRestaurants ? reconcileBasket(basket, publishedRestaurants, hasValidScheduledSlot(basket.restaurant)) : null;
@@ -1264,7 +1274,20 @@ export default function Home() {
             <h2 id="go-tacos-news-title" className="font-display text-2xl font-semibold tracking-[-.04em] text-[#171715] sm:text-3xl">Ya disponible Go Tacos Canals</h2>
             <p className="mt-1 text-sm font-semibold text-[#5c4b24]">Pide a domicilio tus favoritos de Go Tacos en Canals y disfruta de tu pedido en casa.</p>
           </div>
-          <a href="#restaurantes" className="go-tacos-cta inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#171715] px-4 py-3 text-sm font-extrabold text-white transition hover:bg-[#34342f]">Pedir ahora <ArrowRight className="h-4 w-4" /></a>
+          <button type="button" onClick={() => {
+            const goTacos = publishedRestaurants?.find((restaurant) => {
+              const haystack = `${restaurant.name} ${restaurant.slug || ""} ${restaurant.locality || ""}`.toLocaleLowerCase("es-ES");
+              return haystack.includes("go tacos") && haystack.includes("canals") && isCustomerVisibleRestaurant(restaurant);
+            });
+            if (goTacos) {
+              if (selectedRestaurant?.id !== goTacos.id) setScheduledFor(null);
+              setSelectedRestaurant(goTacos);
+              requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+            } else {
+              document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth", block: "start" });
+              toast("Go Tacos no está disponible ahora", { description: "Actualiza la lista para ver la ficha activa del Partner." });
+            }
+          }} className="go-tacos-cta inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#171715] px-4 py-3 text-sm font-extrabold text-white transition hover:bg-[#34342f]">Pedir ahora <ArrowRight className="h-4 w-4" /></button>
         </div>
       </section>}
 
