@@ -269,7 +269,7 @@
     },
     {
       "source": "/repartidores/documentacion/:token([A-Za-z0-9_-]+)",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/formacion-prl",

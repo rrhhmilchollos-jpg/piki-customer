@@ -16,7 +16,7 @@ const path = `/repartidores/documentacion/${token}`;
 describe("rewrite Vercel para documentación de repartidores", () => {
   it("sirve solo el shell principal con una captura anónima y noindex", () => {
     expect(config.rewrites.filter((rule: { source: string }) => rule.source === source)).toEqual([
-      { source, destination: "/index.html" },
+      { source, destination: "/" },
     ]);
     expect(config.headers.filter((rule: { source: string }) => rule.source === source)).toEqual([
       { source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
