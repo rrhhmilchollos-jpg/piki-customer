@@ -1,4 +1,5 @@
-import { PASSWORD_RESET_TTL_MINUTES } from "./passwordResetPolicy";
+import nodemailer from "nodemailer";
+import { passwordResetEmail } from "./emailTemplates";
 
 type ResetEmailInput = {
   to: string;
@@ -6,28 +7,47 @@ type ResetEmailInput = {
   resetUrl: string;
 };
 
+function smtpConfig() {
+  const user = process.env.ZOHO_SMTP_USER || process.env.SMTP_USER;
+  const password = process.env.ZOHO_SMTP_PASSWORD || process.env.SMTP_PASSWORD;
+  const host = process.env.ZOHO_SMTP_HOST || process.env.SMTP_HOST;
+  const port = Number(process.env.ZOHO_SMTP_PORT || process.env.SMTP_PORT || "465");
+  const secure = (process.env.ZOHO_SMTP_SECURE || process.env.SMTP_SECURE || (port === 465 ? "true" : "false")) === "true";
+  const from = process.env.PASSWORD_RESET_FROM_EMAIL || process.env.ZOHO_SMTP_FROM || user;
+
+  if (!user || !password || !host || !Number.isInteger(port) || port < 1 || port > 65535 || !from) return null;
+  return { user, password, host, port, secure, from };
+}
+
 /**
- * Sends through Resend when a sender has been configured in the deployment.
- * The app never logs reset URLs or tokens. During local preview, the caller may
- * expose a temporary reset link to make the complete flow testable.
+ * Sends transactional mail through the configured Zoho SMTP account.
+ * No reset URL, token or password is logged by this module.
  */
 export async function sendPasswordResetEmail(input: ResetEmailInput) {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.PASSWORD_RESET_FROM_EMAIL;
-  if (!apiKey || !from) return false;
+  const config = smtpConfig();
+  if (!config) return false;
 
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from,
-      to: [input.to],
-      subject: "Restablece tu contraseña de PIKI",
-      html: `<div style="font-family:Arial,sans-serif;line-height:1.5;color:#171715"><h2>Hola ${input.recipientName || ""},</h2><p>Hemos recibido una solicitud para restablecer tu contraseña de PIKI.</p><p><a href="${input.resetUrl}" style="display:inline-block;padding:12px 18px;background:#FFD72E;color:#fff;text-decoration:none;border-radius:8px;font-weight:700">Crear una nueva contraseña</a></p><p>Este enlace caduca en ${PASSWORD_RESET_TTL_MINUTES} minutos. Si no has solicitado este cambio, puedes ignorar este email.</p></div>`,
-    }),
+  const template = passwordResetEmail(input);
+  const transporter = nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    auth: { user: config.user, pass: config.password },
   });
-  return response.ok;
+
+  try {
+    await transporter.sendMail({
+      from: config.from,
+      to: input.to,
+      subject: template.subject,
+      text: template.text,
+      html: template.html,
+    });
+    return true;
+  } catch (error) {
+    console.error("Password reset email delivery failed", error instanceof Error ? error.message : "unknown error");
+    return false;
+  } finally {
+    transporter.close();
+  }
 }

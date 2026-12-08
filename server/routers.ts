@@ -284,10 +284,9 @@ export const appRouter = router({
       const plainToken = randomBytes(32).toString("base64url");
       await createResetToken({ userId: user.id, tokenHash: tokenHash(plainToken), expiresAt: passwordResetExpiry() });
       const resetUrl = `${requestOrigin(ctx.req.headers)}/?reset_token=${encodeURIComponent(plainToken)}`;
-      const delivered = await sendPasswordResetEmail({ to: user.email || input.email, recipientName: user.name || "", resetUrl });
-      // Preview-only token makes QA possible until transactional email credentials are configured.
-      const previewToken = process.env.NODE_ENV === "production" || delivered ? null : plainToken;
-      return { accepted: true, previewToken };
+      await sendPasswordResetEmail({ to: user.email || input.email, recipientName: user.name || "", resetUrl });
+      // Never expose reset tokens in API responses, including local or staging environments.
+      return { accepted: true, previewToken: null };
     }),
     resetPassword: publicProcedure.input(z.object({ token: z.string().min(20), password })).mutation(async ({ input, ctx }) => {
       const reset = await consumeResetToken(tokenHash(input.token));
