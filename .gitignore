@@ -119,3 +119,11 @@ android-twa/
 android/app/google-services.json
 .vercel
 .env*
+
+# Firebase local (contiene claves de proyecto)
+google-services.json
+
+# Firma Android
+key.properties
+*.jks
+*.keystore

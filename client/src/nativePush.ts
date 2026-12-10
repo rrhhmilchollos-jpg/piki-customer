@@ -153,13 +153,20 @@ async function fetchWithTimeout(
 }
 
 function authHeaders(): Record<string, string> {
-  return {
+  const headers: Record<string, string> = {
     "Content-Type": "application/json",
     "X-PIKI-Surface": "customer",
     "X-PIKI-Native-Container": "capacitor",
     "X-PIKI-Client-Version": PIKI_RELEASE.version,
     "X-PIKI-Client-Build": PIKI_RELEASE.buildId,
   };
+  try {
+    const token = localStorage.getItem("piki-customer-session");
+    if (token) headers["X-PIKI-Session"] = token;
+  } catch {
+    // Sin almacenamiento local, el endpoint responderá 401 y la UI pedirá iniciar sesión.
+  }
+  return headers;
 }
 
 function orderCodeFromPushData(data: unknown): string {
@@ -180,6 +187,18 @@ function orderCodeFromPushData(data: unknown): string {
 
 function openOrderFromNotification(notification: PushNotificationSchema): void {
   try {
+    const type = String(notification.data?.type || "").trim();
+    if (type === "support.message") {
+      // El tap abre la bandeja de Soporte dentro de la cuenta; nunca navega fuera de la SPA.
+      window.dispatchEvent(
+        new CustomEvent("piki:open-customer-support", {
+          detail: {
+            ticketId: String(notification.data?.ticketId || "").trim(),
+          },
+        })
+      );
+      return;
+    }
     const id = orderCodeFromPushData(notification.data);
     if (!id) return;
     // El tap de una notificación comunica la intención a la SPA; nunca navega ni redirige por sí mismo.
@@ -466,6 +485,11 @@ export async function syncNativeCustomerPush(
       if (permission.receive !== "granted")
         throw uiError(nativePushMessages.permissionDenied);
       await prepareListeners();
+      // Si ya había un token local, register() igualmente consulta a Firebase
+      // para detectar una rotación ocurrida con la app cerrada. El listener
+      // guarda el token nuevo; el cacheado se usa solo como respaldo inmediato.
+      if (latestToken)
+        void PushNotifications.register().catch(() => undefined);
       const token = latestToken || (await requestRegistrationToken());
       await saveNativeTokenOnce(token);
       return "Avisos nativos activados correctamente.";

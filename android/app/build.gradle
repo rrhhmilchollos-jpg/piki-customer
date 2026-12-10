@@ -7,8 +7,8 @@ android {
         applicationId "com.pikidelivery.customer"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 27
-        versionName "1.2.5"
+        versionCode 28
+        versionName "1.2.6"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -33,6 +33,16 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
             if (signingStore) signingConfig signingConfigs.release
         }
+    }
+}
+
+// Un AAB de producción nunca debe generarse sin una firma de subida válida.
+gradle.taskGraph.whenReady { graph ->
+    if (graph.allTasks.any { it.project.path == ':app' && it.name.toLowerCase().contains('release') }) {
+        def required = ['PIKI_SIGNING_STORE_FILE', 'PIKI_SIGNING_STORE_PASSWORD', 'PIKI_SIGNING_KEY_ALIAS', 'PIKI_SIGNING_KEY_PASSWORD']
+        def missing = required.findAll { !System.getenv(it)?.trim() }
+        if (missing) throw new GradleException("Release bloqueada: faltan variables de firma (${missing.join(', ')}). No se genera un AAB sin firmar.")
+        if (!file(System.getenv('PIKI_SIGNING_STORE_FILE')).isFile()) throw new GradleException('Release bloqueada: no existe la keystore de subida configurada.')
     }
 }
 

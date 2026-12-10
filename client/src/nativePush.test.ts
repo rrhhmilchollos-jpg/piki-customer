@@ -219,4 +219,34 @@ describe("native customer push safety", () => {
     expect(mocks.PushNotifications.checkPermissions).not.toHaveBeenCalled();
     expect(mocks.PushNotifications.register).not.toHaveBeenCalled();
   });
+
+  it("envía la sesión Customer al guardar el token FCM nativo", async () => {
+    localStorage.setItem("piki-customer-session", "fixture-session");
+    mocks.PushNotifications.register.mockImplementation(async () => {
+      mocks.listeners.get("registration")?.({ value: "session-bound-token" });
+    });
+    const { syncNativeCustomerPush } = await loadNativePush();
+
+    await expect(syncNativeCustomerPush(true)).resolves.toBe(
+      "Avisos nativos activados correctamente."
+    );
+    const saveCall = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.find(
+      ([url]) => String(url).includes("/api/v1/push/native-subscriptions")
+    );
+    expect(saveCall?.[1]?.headers).toMatchObject({
+      "X-PIKI-Session": "fixture-session",
+      "X-PIKI-Surface": "customer",
+    });
+  });
+
+  it("consulta Firebase al arrancar aunque exista un token cacheado", async () => {
+    localStorage.setItem("piki-customer-fcm-token", "cached-token");
+    localStorage.setItem("piki-customer-session", "fixture-session");
+    const { syncNativeCustomerPush } = await loadNativePush();
+
+    await expect(syncNativeCustomerPush(false)).resolves.toBe(
+      "Avisos nativos activados correctamente."
+    );
+    expect(mocks.PushNotifications.register).toHaveBeenCalled();
+  });
 });
