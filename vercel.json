@@ -228,6 +228,18 @@
       "destination": "https://api.pikidelivery.com/api/trpc/:path*"
     },
     {
+      "source": "/api/stripe/webhook",
+      "destination": "https://api.pikidelivery.com/api/stripe/webhook"
+    },
+    {
+      "source": "/api/webhooks/stripe",
+      "destination": "https://api.pikidelivery.com/api/webhooks/stripe"
+    },
+    {
+      "source": "/webhooks/stripe",
+      "destination": "https://api.pikidelivery.com/webhooks/stripe"
+    },
+    {
       "source": "/api/v1/catalog/events",
       "destination": "https://api.pikidelivery.com/api/v1/catalog/events"
     },
