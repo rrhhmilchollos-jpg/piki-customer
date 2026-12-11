@@ -198,6 +198,16 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
     expect(storage.get(PIKI_LANGUAGE_STORAGE_KEY)).toBe("pt");
   });
 
+  it("ofrece los seis vehículos solicitados en el formulario y los traduce en todos los idiomas", async () => {
+    const tree = await ready();
+    const selector = nodes(byId(tree, "riders")).find(node => node.type === "select" && !node.props.id)!;
+    const values = nodes(selector).filter(node => node.type === "option").map(node => node.props.value);
+    for (const vehicle of ["bicycle", "electric_bike", "electric_scooter", "motorbike", "motorcycle", "car"]) expect(values).toContain(vehicle);
+    for (const { code } of joinLanguages) for (const vehicle of ["bicycle", "motorbike"]) {
+      expect(joinDictionaries[code][`join.vehicles.${vehicle}` as keyof typeof joinDictionaries.es]).toBeTruthy();
+    }
+  });
+
   it.each(["#riders", "#partners"])("conserva %s, todos los datos, consentimientos, búsqueda y selecciones al recorrer seis idiomas", async hash => {
     fakeUrl.hash = hash;
     let tree = await ready("?campaign=local&lang=es");

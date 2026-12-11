@@ -7,10 +7,10 @@ import {
 const placeholders = (value: string) => Array.from(value.matchAll(/\{\w+\}/g)).map(match => match[0]).sort();
 
 describe("JoinPiki · corpus aprobado", () => {
-  it.each(joinLanguages)("$code tiene las mismas 96 claves y parámetros, sin alterar identidad ni importes", ({ code }) => {
+  it.each(joinLanguages)("$code tiene las mismas 98 claves y parámetros, sin alterar identidad ni importes", ({ code }) => {
     const dictionary = joinDictionaries[code];
     expect(Object.keys(dictionary).sort()).toEqual(Object.keys(joinDictionaries.es).sort());
-    expect(Object.keys(dictionary)).toHaveLength(96);
+    expect(Object.keys(dictionary)).toHaveLength(98);
     for (const key of Object.keys(joinDictionaries.es) as Array<keyof typeof dictionary>) {
       expect(typeof dictionary[key]).toBe("string");
       expect(dictionary[key].length).toBeGreaterThan(0);

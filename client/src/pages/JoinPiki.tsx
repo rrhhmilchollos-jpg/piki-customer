@@ -19,12 +19,12 @@ import { useJoinNotifications } from "./join-i18n/useJoinNotifications";
 
 const API_URL = (import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "");
 const REQUEST_TIMEOUT_MS = 15_000;
-type Vehicle = "bike" | "electric_bike" | "electric_scooter" | "motorcycle" | "scooter" | "car";
+type Vehicle = "bicycle" | "bike" | "electric_bike" | "electric_scooter" | "motorbike" | "motorcycle" | "scooter" | "car";
 type LeadStatus = "idle" | "loading" | "success";
 type AreasStatus = "loading" | "ready" | "error";
 type LeadResponse = { message?: string; error?: string };
 
-const vehicles: readonly Vehicle[] = ["bike", "electric_bike", "electric_scooter", "motorcycle", "scooter", "car"];
+const vehicles: readonly Vehicle[] = ["bicycle", "bike", "electric_bike", "electric_scooter", "motorbike", "motorcycle", "scooter", "car"];
 
 async function submitLead(path: string, body: Record<string, unknown>): Promise<LeadResponse> {
   const controller = new AbortController();
