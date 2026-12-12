@@ -1,0 +1,132 @@
+name: Capgo OTA bundle
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: capgo-ota-customer
+  cancel-in-progress: false
+
+env:
+  CAPGO_APP_ID: com.pikidelivery.customer
+  CAPGO_CHANNEL: production
+
+jobs:
+  deploy:
+    name: Validate and publish web bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.9
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate Capacitor OTA identity
+        run: |
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          package = json.loads(Path('package.json').read_text())
+          config = Path('capacitor.config.ts').read_text()
+          expected = {
+              'appId': 'com.pikidelivery.customer',
+              'webDir': 'dist/public',
+              'autoUpdate': 'atBackground',
+              'defaultChannel': 'production',
+          }
+          for key, value in expected.items():
+              pattern = rf'{re.escape(key)}\s*:\s*[\'\"]{re.escape(value)}[\'\"]'
+              if not re.search(pattern, config):
+                  raise SystemExit(f'capacitor.config.ts no contiene {key}={value!r}')
+          if '@capgo/capacitor-updater' not in package.get('dependencies', {}):
+              raise SystemExit('Falta @capgo/capacitor-updater en dependencies')
+          print('OK: appId, webDir, autoUpdate, canal y dependencia Capgo verificados')
+          PY
+
+      - name: Typecheck
+        run: pnpm run check
+
+      - name: Tests
+        run: pnpm test
+
+      - name: SEO static tests
+        run: pnpm test:seo-static
+
+      - name: SEO Node tests
+        run: pnpm test:seo-node-esm
+
+      - name: Build web bundle
+        run: pnpm run build
+
+      - name: Decide whether this commit is OTA-compatible
+        id: eligibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          blocked=$(git diff-tree --no-commit-id --name-only -r "$GITHUB_SHA" | grep -E '^(android/|ios/|capacitor\.config\.(ts|json)$|package\.json$|pnpm-lock\.yaml$)' || true)
+          if [[ -n "$blocked" ]]; then
+            {
+              echo 'eligible=false'
+              echo 'changed='${blocked//$'\n'/','}
+            } >> "$GITHUB_OUTPUT"
+            echo '::notice::Commit no elegible para OTA: contiene cambios nativos, de Capacitor o de dependencias.'
+            printf '%s\n' "$blocked"
+          else
+            echo 'eligible=true' >> "$GITHUB_OUTPUT"
+            echo 'Commit elegible para publicación OTA.'
+          fi
+
+      - name: Require Capgo token
+        if: steps.eligibility.outputs.eligible == 'true'
+        env:
+          CAPGO_TOKEN: ${{ secrets.CAPGO_TOKEN }}
+        run: |
+          if [[ -z "$CAPGO_TOKEN" ]]; then
+            echo '::error::Falta el secreto de Actions CAPGO_TOKEN; no se publica ningún bundle.'
+            exit 1
+          fi
+
+      - name: Upload bundle to Capgo production
+        if: steps.eligibility.outputs.eligible == 'true'
+        env:
+          CAPGO_TOKEN: ${{ secrets.CAPGO_TOKEN }}
+        run: >-
+          pnpm dlx @capgo/cli@latest bundle upload "$CAPGO_APP_ID"
+          --path ./dist/public
+          --channel "$CAPGO_CHANNEL"
+          --auto-bump patch
+          --fail-on-incompatible
+          --comment "GitHub ${GITHUB_REPOSITORY}@${GITHUB_SHA}"
+
+      - name: OTA summary
+        if: always()
+        run: |
+          {
+            echo '### Capgo OTA — Customer'
+            echo '- App ID: `com.pikidelivery.customer`'
+            echo '- Canal: `production`'
+            echo "- Commit elegible: ${{ steps.eligibility.outputs.eligible || 'no determinado' }}"
+            echo '- Bundle: `dist/public` (no se sube el servidor Node de `dist`)'
+            echo '- Los cambios nativos/dependencias requieren un nuevo AAB y no se publican por OTA.'
+          } >> "$GITHUB_STEP_SUMMARY"
