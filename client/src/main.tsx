@@ -1,6 +1,7 @@
 import { trpc } from "@/lib/trpc";
 import { COOKIE_NAME, UNAUTHED_ERR_MSG } from '@shared/const';
 import { Capacitor } from "@capacitor/core";
+import { CapacitorUpdater } from "@capgo/capacitor-updater";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink, TRPCClientError } from "@trpc/client";
 import { createRoot } from "react-dom/client";
@@ -70,3 +71,12 @@ const app = <trpc.Provider client={trpcClient} queryClient={queryClient}><QueryC
 const guardedApp = isPublicJoinRoute ? app : <PikiReleaseGate>{app}</PikiReleaseGate>;
 
 createRoot(document.getElementById("root")!).render(guardedApp);
+
+// La comprobación PWA sigue siendo exclusiva del navegador. En Capacitor,
+// Capgo controla los bundles nativos y esta confirmación permite rollback
+// automático si un bundle remoto no llega a inicializar correctamente.
+if (Capacitor.isNativePlatform()) {
+  void CapacitorUpdater.notifyAppReady().catch((error: unknown) => {
+    console.warn("[CapacitorUpdater] No se pudo confirmar el bundle", error);
+  });
+}
