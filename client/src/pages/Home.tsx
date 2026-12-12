@@ -1272,22 +1272,9 @@ export default function Home() {
           <div>
             <p className="mb-1 inline-flex rounded-full bg-[#dc5c35] px-2.5 py-1 text-[11px] font-black uppercase tracking-[.16em] text-white">NOVEDAD!!!</p>
             <h2 id="go-tacos-news-title" className="font-display text-2xl font-semibold tracking-[-.04em] text-[#171715] sm:text-3xl">Ya disponible Go Tacos Canals</h2>
-            <p className="mt-1 text-sm font-semibold text-[#5c4b24]">Pide a domicilio tus favoritos de Go Tacos en Canals y disfruta de tu pedido en casa.</p>
+            <p className="mt-1 text-sm font-semibold text-[#5c4b24]">Abrimos directamente el catálogo de Canals. La dirección completa confirma la cobertura antes de pedir.</p>
           </div>
-          <button type="button" onClick={() => {
-            const goTacos = publishedRestaurants?.find((restaurant) => {
-              const haystack = `${restaurant.name} ${restaurant.slug || ""} ${restaurant.locality || ""}`.toLocaleLowerCase("es-ES");
-              return haystack.includes("go tacos") && haystack.includes("canals") && isCustomerVisibleRestaurant(restaurant);
-            });
-            if (goTacos) {
-              if (selectedRestaurant?.id !== goTacos.id) setScheduledFor(null);
-              setSelectedRestaurant(goTacos);
-              requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-            } else {
-              document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth", block: "start" });
-              toast("Go Tacos no está disponible ahora", { description: "Actualiza la lista para ver la ficha activa del Partner." });
-            }
-          }} className="go-tacos-cta inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#171715] px-4 py-3 text-sm font-extrabold text-white transition hover:bg-[#34342f]">Pedir ahora <ArrowRight className="h-4 w-4" /></button>
+          <button type="button" onClick={() => window.location.assign("/?municipality=Canals#restaurantes")} className="go-tacos-cta inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#171715] px-4 py-3 text-sm font-extrabold text-white transition hover:bg-[#34342f]">Ver Go Tacos <ArrowRight className="h-4 w-4" /></button>
         </div>
       </section>}
 
