@@ -155,6 +155,21 @@ export async function confirmOperationalPickup(publicCode: string, pickupCode: s
     return { ok: response.ok, message: payload.message };
   } catch { return { ok: false, message: "No se pudo conectar con operaciones" }; }
 }
+
+export async function reactivateOperationalRider(email: string, reason = "Reactivación desde PIKI Admin"): Promise<{ ok: boolean; message?: string; rider?: { id: string; status: string; lifecycleStatus: string }; slot?: unknown }> {
+  const secret = syncSecret();
+  if (!secret || !email.trim()) return { ok: false, message: "Sin conexión segura con operaciones" };
+  try {
+    const response = await fetch(`${apiUrl}/api/v1/internal/riders/reactivate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-piki-customer-sync-secret": secret },
+      body: JSON.stringify({ email: email.trim().toLowerCase(), reason }),
+    });
+    const payload = await response.json().catch(() => ({})) as { message?: string; rider?: { id: string; status: string; lifecycleStatus: string }; slot?: unknown };
+    return { ok: response.ok, message: payload.message || (response.ok ? undefined : "La API operativa no pudo reactivar al rider"), rider: payload.rider, slot: payload.slot };
+  } catch { return { ok: false, message: "No se pudo conectar con operaciones" }; }
+}
+
 export async function fetchOperationalMessages(publicCode: string, customerId: string) {
   const secret = syncSecret(); if (!secret) return null;
   try { const response = await fetch(`${apiUrl}/api/v1/internal/customer-orders/${encodeURIComponent(publicCode)}/messages`, { method: "POST", headers: { "Content-Type": "application/json", "x-piki-customer-sync-secret": secret }, body: JSON.stringify({ action: "list", customerId }) }); return response.ok ? (await response.json() as { messages: Array<{ id: string; senderRole: string; body: string; createdAt: string }> }).messages : null; } catch { return null; }

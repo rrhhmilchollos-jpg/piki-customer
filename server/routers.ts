@@ -84,7 +84,7 @@ import {
   upsertRiderPushSubscription,
   upsertRiderProfile,
 } from "./db";
-import { confirmOperationalPickup, createCustomerSupportTicket, createOperationalTipCheckout, customerStatusFromOperational, fetchOperationalMessages, fetchOperationalTracking, listCustomerSupportTickets, sendOperationalMessage, syncOperationalOrder, writeCanonicalOrder } from "./operationalSync";
+import { confirmOperationalPickup, createCustomerSupportTicket, createOperationalTipCheckout, customerStatusFromOperational, fetchOperationalMessages, fetchOperationalTracking, listCustomerSupportTickets, reactivateOperationalRider, sendOperationalMessage, syncOperationalOrder, writeCanonicalOrder } from "./operationalSync";
 import { syncCustomerRegistration } from "./customerApiBridge";
 import { sendPasswordResetEmail } from "./credentialEmail";
 import { storageGetSignedUrl, storagePut } from "./storage";
@@ -805,6 +805,11 @@ export const appRouter = router({
       const current = await getRiderProfile(riderOpenId);
       if (!current) throw new TRPCError({ code: "NOT_FOUND", message: "No se encontró el perfil de rider." });
       if (patch.status === "active" && current.documentsStatus !== "verified") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Verifica DNI, licencia y seguro antes de activar al rider." });
+      if (patch.status === "active") {
+        const account = await getUserByOpenId(riderOpenId);
+        const operational = account?.email ? await reactivateOperationalRider(account.email, `Reactivación administrativa por ${ctx.user.email || ctx.user.openId}`) : { ok: false, message: "La cuenta Rider no tiene email operativo" };
+        if (!operational.ok) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: operational.message || "La API operativa no confirmó la reactivación del rider." });
+      }
       const rider = await updateRiderProfile(riderOpenId, patch);
       if (!rider) throw new TRPCError({ code: "NOT_FOUND", message: "No se encontró el perfil de rider." });
       await audit(ctx.user.openId, "update_rider", "rider", riderOpenId, patch);
