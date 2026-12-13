@@ -521,7 +521,21 @@ export const appRouter = router({
       if (live && (localLiveStatus !== order.status || live.riderId !== order.riderOpenId || live.riderName !== order.riderName)) await updateOrderRecord(order.publicCode, { status: (localLiveStatus ?? order.status) as typeof order.status, riderName: live.riderName ?? null, riderOpenId: live.riderId ?? null });
       const localRider = !live && order.riderOpenId ? await getUserByOpenId(order.riderOpenId) : null;
       const identity = publicTrackingIdentity(order, live, localRider?.photoUrl ?? null);
-      if (live) return { ...identity, available: Boolean(identity.riderId && live.locationAvailable), vehicle: live.vehicle, phase: live.status === "picked_up" || live.status === "on_the_way" ? "going_to_customer" : "going_to_restaurant", etaMinutes: null, latitude: identity.riderId ? live.latitude ?? undefined : undefined, longitude: identity.riderId ? live.longitude ?? undefined : undefined, destinationLatitude: live.destinationLatitude ?? null, destinationLongitude: live.destinationLongitude ?? null, routeGeometry: live.routeGeometry ?? null, routingDegraded: live.routingDegraded ?? true, accuracyMeters: null, updatedAt: live.updatedAt ?? undefined };
+      if (live) {
+        // During the pickup transition the operational API may already have
+        // changed the order to on_the_way while its Rider GPS sample is still
+        // being replicated. Use the owner-scoped local sample as a short-lived
+        // bridge so the customer does not lose the marker between those two
+        // writes. The normal operational snapshot remains authoritative once
+        // it contains a fresh location.
+        const localLocation = !live.locationAvailable && order.riderOpenId ? await getLatestRiderLocation(order.riderOpenId) : null;
+        const localFresh = Boolean(localLocation && isFreshRiderLocation(localLocation.createdAt));
+        const available = Boolean(identity.riderId && (live.locationAvailable || localFresh));
+        const latitude = live.locationAvailable ? live.latitude ?? undefined : localFresh && localLocation ? localLocation.latitudeE6 / 1_000_000 : undefined;
+        const longitude = live.locationAvailable ? live.longitude ?? undefined : localFresh && localLocation ? localLocation.longitudeE6 / 1_000_000 : undefined;
+        const updatedAt = live.locationAvailable ? live.updatedAt ?? undefined : localFresh && localLocation ? localLocation.createdAt.getTime() : undefined;
+        return { ...identity, available, vehicle: live.vehicle, phase: live.status === "picked_up" || live.status === "on_the_way" ? "going_to_customer" : "going_to_restaurant", etaMinutes: null, latitude: identity.riderId ? latitude : undefined, longitude: identity.riderId ? longitude : undefined, destinationLatitude: live.destinationLatitude ?? null, destinationLongitude: live.destinationLongitude ?? null, routeGeometry: live.routeGeometry ?? null, routingDegraded: live.routingDegraded ?? true, accuracyMeters: localLocation?.accuracyMeters ?? null, updatedAt };
+      }
       if (!mayShareRiderLocation(order, ctx.user.openId)) return { ...identity, available: false as const, reason: "not_in_delivery" as const };
       const location = await getLatestRiderLocation(order.riderOpenId!);
       if (!location || !isFreshRiderLocation(location.createdAt)) return { ...identity, available: false as const, reason: "location_unavailable" as const };

@@ -157,6 +157,18 @@ export default function Riders() {
     return () => { if (locationWatch.current !== null) navigator.geolocation.clearWatch(locationWatch.current); locationWatch.current = null; };
   }, [online]);
 
+  // The pickup button changes the order phase before the next watchPosition
+  // tick arrives. Capture one fresh fix at that boundary so the rider map and
+  // the customer's tracking card receive a position immediately.
+  useEffect(() => {
+    if (!online || !activeOrder || !["picked_up", "delivering"].includes(activeOrder.status) || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      setCurrentPoint({ lat: coords.latitude, lng: coords.longitude });
+      lastLocationSent.current = Date.now();
+      reportLocation.mutate({ latitude: coords.latitude, longitude: coords.longitude, accuracyMeters: coords.accuracy });
+    }, () => undefined, { enableHighAccuracy: true, maximumAge: 5_000, timeout: 12_000 });
+  }, [online, activeOrder?.id, activeOrder?.status]);
+
   useEffect(() => {
     if (!online || !operational) { knownOfferIds.current = null; return; }
     const current = offers.data || [];
