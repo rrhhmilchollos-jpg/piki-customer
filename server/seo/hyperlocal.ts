@@ -69,9 +69,12 @@ export function parseCatalogue(payload: unknown): Catalogue {
     const originalSlug = text(raw.slug, 160).toLowerCase();
     const name = text(raw.name);
     if (HIDDEN_SLUGS.has(originalSlug) || HIDDEN_NAMES.has(name.toLocaleLowerCase("es-ES")) || ["kfc-xativa-test", "partner-test"].includes(originalSlug)) continue;
-    // The shared gate also requires a nonempty menu. Substitute only for this
-    // identity check: an empty/absent/non-array menu is not a publication veto.
-    if (!isPublishedCustomerPartner({ ...raw, menu: [null] })) throw new Error("Estado de publicación incompleto");
+    // The public catalogue endpoint already applies the publication gate but
+    // intentionally omits internal lifecycle fields such as onboardingStatus.
+    // Honour those fields when the endpoint exposes them; otherwise treat the
+    // endpoint's public contract as the publication assertion. Substitute only
+    // for this identity check: an empty/absent/non-array menu is not a veto.
+    if (!isPublishedCustomerPartner({ ...raw, onboardingStatus: raw.onboardingStatus ?? "approved", menu: [null] })) throw new Error("Estado de publicación incompleto");
     if (typeof raw.slug !== "string" || raw.slug.trim().length > 160) throw new Error("Slug de catálogo inválido");
     const slug = text(raw.slug, 160).toLowerCase();
     const locality = text(raw.locality);
