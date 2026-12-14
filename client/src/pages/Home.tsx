@@ -1236,8 +1236,22 @@ export default function Home() {
       <section data-home-hero id="home-lookup" className="home-hero home-section">
         <div className="home-hero-copy">
           <p className="home-eyebrow"><span aria-hidden="true">●</span> Tu barrio. Tus favoritos. PIKI.</p>
-          <h1>Tus restaurantes favoritos de <span>Xàtiva y Algemesí,</span> <em>sin pagar de más.</em></h1>
-          <p className="home-hero-lead">Hoy se cena bien. Descubre tu próximo antojo, consulta la carta y revisa el total antes de pagar.</p>
+          <h1>Tus restaurantes favoritos de <span>Xàtiva, Algemesí y Canals,</span> <em>sin pagar de más.</em></h1>
+          <p className="home-hero-lead">Hoy se cena bien. Descubre tu próximo antojo en Xàtiva, Algemesí y Canals — con <strong>Go Tacos</strong> como novedad —, consulta la carta y revisa el total antes de pagar.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setCategoryFilter("");
+              setExpansionSelection(null);
+              setBrowseMunicipality({ code: "46081", name: "Canals", province: "Valencia/València" });
+              requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }));
+            }}
+            className="mb-3 inline-flex w-fit items-center gap-2 rounded-full border border-[#f0b54b] bg-[#fff4be] px-3.5 py-1.5 text-xs font-extrabold text-[#171715] shadow-sm transition hover:bg-[#ffe88a]"
+          >
+            <span className="rounded-full bg-[#dc5c35] px-2 py-0.5 text-[10px] font-black uppercase tracking-[.14em] text-white">Novedad</span>
+            <span>Canals · Ya disponible Go Tacos</span>
+            <ArrowRight size={14} />
+          </button>
           {address && deliveryLocation ? <div className="home-saved-address" data-home-saved-address>
             <p className="home-eyebrow">Tu dirección seleccionada</p><p>Entregar en: <strong>{address}</strong></p><CoverageNotice state={coverage} /><button type="button" onClick={openAddressDialog}>Cambiar dirección <ArrowRight size={16} /></button>
           </div> : <ExpansionSearch onResolution={selectExpansionResolution} embedded onUseLocation={detectLocationForBrowsing} onBrowse={() => requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }))} />}
@@ -1251,7 +1265,7 @@ export default function Home() {
           <span className="home-hero-photo-label">Fotografía ilustrativa</span>
         </div>
       </section>
-      {!expansionWaitlist && <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6 lg:px-8">
+      {!expansionWaitlist && !(address && deliveryLocation) && <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6 lg:px-8">
         <button type="button" onClick={openAddressDialog} className="flex w-full items-center gap-3 rounded-2xl border border-[#e4c83d] bg-[#fff4be] px-4 py-3 text-left shadow-sm transition hover:bg-[#ffef9a]" aria-label="Abrir selector de dirección">
           <MapPin className="h-5 w-5 shrink-0 text-[#dc5c35]" />
           <span className="min-w-0 flex-1 truncate text-sm font-extrabold text-[#263229]">{address || "¿Dónde te entregamos?"}</span>
@@ -1270,11 +1284,11 @@ export default function Home() {
       {!expansionWaitlist && <section aria-labelledby="go-tacos-news-title" data-home-news="go-tacos-canals" className="mx-auto max-w-7xl px-4 pb-6 pt-3 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-4 overflow-hidden rounded-[1.6rem] border border-[#f0b54b] bg-gradient-to-r from-[#fff0a8] via-[#fff8d8] to-[#fffdf5] p-5 shadow-[0_12px_30px_rgba(190,133,24,.12)] sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div>
-            <p className="mb-1 inline-flex rounded-full bg-[#dc5c35] px-2.5 py-1 text-[11px] font-black uppercase tracking-[.16em] text-white">NOVEDAD!!!</p>
+            <p className="mb-1 inline-flex rounded-full bg-[#dc5c35] px-2.5 py-1 text-[11px] font-black uppercase tracking-[.16em] text-white">Novedad en Canals</p>
             <h2 id="go-tacos-news-title" className="font-display text-2xl font-semibold tracking-[-.04em] text-[#171715] sm:text-3xl">Ya disponible Go Tacos Canals</h2>
             <p className="mt-1 text-sm font-semibold text-[#5c4b24]">Abrimos directamente el catálogo de Canals. La dirección completa confirma la cobertura antes de pedir.</p>
           </div>
-          <button type="button" onClick={() => window.location.assign("/?municipality=Canals#restaurantes")} className="go-tacos-cta inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#171715] px-4 py-3 text-sm font-extrabold text-white transition hover:bg-[#34342f]">Ver Go Tacos <ArrowRight className="h-4 w-4" /></button>
+          <button type="button" onClick={() => { setCategoryFilter(""); setExpansionSelection(null); setBrowseMunicipality({ code: "46081", name: "Canals", province: "Valencia/València" }); requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })); }} className="go-tacos-cta inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#171715] px-4 py-3 text-sm font-extrabold text-white transition hover:bg-[#34342f]">Ver Go Tacos <ArrowRight className="h-4 w-4" /></button>
         </div>
       </section>}
 
