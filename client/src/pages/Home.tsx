@@ -304,6 +304,7 @@ export default function Home() {
   const [globalCashPaymentsEnabled, setGlobalCashPaymentsEnabled] = useState(false);
   const [requestedOrderId, setRequestedOrderId] = useState<string | null>(null);
   const [trackingRealtimeClosedId, setTrackingRealtimeClosedId] = useState<string | null>(null);
+  const [trackingRealtimePatch, setTrackingRealtimePatch] = useState<Partial<CustomerTrackingView> | null>(null);
   const [checkoutReturnOrderId, setCheckoutReturnOrderId] = useState<string | null>(null);
   const [guestAccess, setGuestAccess] = useState<GuestOrderAccess | null>(() => readGuestOrderAccess());
   const submittedBasket = useRef<{ id: string; basketKey: string | null } | null>(null);
@@ -496,6 +497,12 @@ export default function Home() {
     onError: (error) => toast.error("No se pudo guardar la dirección", { description: error.message || "Inténtalo de nuevo." }),
   });
   const trackingId = requestedOrderId ?? tracking?.id ?? "";
+  useEffect(() => {
+    setTrackingRealtimePatch(null);
+    const applyPatch = (event: Event) => setTrackingRealtimePatch((current) => ({ ...current, ...((event as CustomEvent<Partial<CustomerTrackingView>>).detail || {}) }));
+    window.addEventListener("piki:customer-tracking-patch", applyPatch);
+    return () => window.removeEventListener("piki:customer-tracking-patch", applyPatch);
+  }, [trackingId]);
   const trackingGuestToken = guestTokenForOrder(guestAccess, trackingId);
   const canReadTracking = Boolean(!loggingOut && trackingId && (isAuthenticated || trackingGuestToken));
   const trackingInput = useMemo(() => ({ id: trackingId, ...(trackingGuestToken ? { guestToken: trackingGuestToken } : {}) }), [trackingId, trackingGuestToken]);
@@ -512,6 +519,7 @@ export default function Home() {
       id: trackingId,
       refetch: () => Promise.all([orderTrackingQuery.refetch({ cancelRefetch: false }), customerTracking.refetch({ cancelRefetch: false })]),
       onEnd: close,
+      onPatch: (patch) => window.dispatchEvent(new CustomEvent("piki:customer-tracking-patch", { detail: patch })),
     });
     // App owns the authenticated SSE. Guests only connect the verified own order.
     const scope = trackingSession.scope();
@@ -523,7 +531,7 @@ export default function Home() {
     return () => { stopTracking(); stopGuest?.(); };
   }, [trackingId, trackingGuestToken, trackingRealtimeEnabled, isAuthenticated, trackingSession, orderTrackingQuery.refetch, customerTracking.refetch]);
   const riderTracking = canReadTracking && liveTracking && trackingRealtimeClosedId !== trackingId && !orderTrackingQuery.isError && !customerTracking.isError
-    ? latestRiderTracking<CustomerTrackingView>(liveTracking, orderTrackingQuery.dataUpdatedAt, customerTracking.data, customerTracking.dataUpdatedAt)
+    ? { ...latestRiderTracking<CustomerTrackingView>(liveTracking, orderTrackingQuery.dataUpdatedAt, customerTracking.data, customerTracking.dataUpdatedAt), ...trackingRealtimePatch }
     : null;
   const trackingTotalCents = tracking?.totalCents ?? liveTracking?.totalCents;
   const isCheckoutReturn = Boolean(checkoutReturnOrderId && (tracking?.id === checkoutReturnOrderId || requestedOrderId === checkoutReturnOrderId));

@@ -32,7 +32,7 @@ export function isCustomerOrderTrackingEvent(event: CustomerRealtimeEvent, id: s
  * copied from its replay/live frames: only the own-order snapshots authorize GPS.
  * Guests can safely use the same focus/online revalidation without a global SSE.
  */
-export function watchCustomerOrderTracking(options: { id: string; refetch: () => Promise<unknown>; onEnd: () => void }) {
+export function watchCustomerOrderTracking(options: { id: string; refetch: () => Promise<unknown>; onEnd: () => void; onPatch?: (patch: Partial<CustomerGpsSnapshot> & { status?: string; phase?: string }) => void }) {
   let stopped = false;
   let pending = false;
   let queued = false;
@@ -51,6 +51,18 @@ export function watchCustomerOrderTracking(options: { id: string; refetch: () =>
   const event = (raw: Event) => {
     const detail = (raw as CustomEvent<CustomerRealtimeEvent>).detail;
     if (stopped || ended || !isCustomerOrderTrackingEvent(detail, options.id)) return;
+    const payload = detail.payload || {};
+    const latitude = Number(payload.latitude ?? payload.lat);
+    const longitude = Number(payload.longitude ?? payload.lng ?? payload.lon);
+    if (options.onPatch && Number.isFinite(latitude) && Number.isFinite(longitude)) {
+      options.onPatch({
+        latitude,
+        longitude,
+        updatedAt: Date.parse(String(payload.recordedAt || payload.updatedAt || detail.occurredAt || "")) || Date.now(),
+        ...(typeof payload.status === "string" ? { status: payload.status } : {}),
+        ...(typeof payload.phase === "string" ? { phase: payload.phase } : {}),
+      });
+    }
     if (customerTrackingEnded(detail.payload.status)) { ended = true; options.onEnd(); }
     refresh();
   };
