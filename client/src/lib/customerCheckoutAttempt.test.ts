@@ -39,6 +39,12 @@ function fixture(storage: ReturnType<typeof fakeStorage> | null = fakeStorage())
   const attempts = createCustomerCheckoutAttemptStore({ storage, randomKey });
   return { storage, randomKey, attempts };
 }
+function browserFixture() {
+  const storage = fakeStorage(); const legacy = fakeStorage();
+  vi.stubGlobal("window", { localStorage: storage, sessionStorage: legacy });
+  const randomKey = vi.fn().mockReturnValueOnce(key).mockReturnValue(secondKey);
+  return { storage, legacy, randomKey, attempts: createCustomerCheckoutAttemptStore({ randomKey }) };
+}
 const paid = { orderId: "canonical-order", paymentMethod: "stripe", paymentState: "paid" };
 const guestAccess = { id: paid.orderId, guestToken };
 afterEach(() => vi.unstubAllGlobals());
@@ -100,7 +106,7 @@ describe("intento checkout idempotente: snapshot original y scope", () => {
     const f = fixture(); const input = payload();
     const first = f.attempts.prepare("guest", input);
     expect(first.status).toBe("prepared");
-    expect(first).toHaveProperty("persistence", "session");
+    expect(first).toHaveProperty("persistence", "durable");
     const attempt = ready(first);
     expect(attempt.idempotencyKey).toMatch(/^[A-Za-z0-9_-]{32,128}$/);
     expect(attempt.payload).toStrictEqual({ ...input, idempotencyKey: key });
@@ -111,6 +117,44 @@ describe("intento checkout idempotente: snapshot original y scope", () => {
     expect(retry.status).toBe("reused");
     expect(ready(retry)).toStrictEqual(attempt);
     expect(reloadRandom).not.toHaveBeenCalled(); expect(f.randomKey).toHaveBeenCalledOnce();
+  });
+  it("recupera referencia y clave de localStorage tras recarga, sin crear otra solicitud", () => {
+    const f = browserFixture(); const attempt = ready(f.attempts.prepare("account:A", payload()));
+    expect(f.attempts.preserve(attempt, paid)).toEqual({ status: "preserved", persistence: "durable" });
+    const reloadRandom = vi.fn(() => secondKey);
+    const reloaded = createCustomerCheckoutAttemptStore({ randomKey: reloadRandom });
+    expect(reloaded.resume("account:A")).toEqual({ orderId: paid.orderId, persistence: "durable" });
+    expect(reloaded.resume("guest").orderId).toBeNull();
+    expect(reloaded.forOrder("account:A", paid.orderId)).toStrictEqual(attempt);
+    expect(ready(reloaded.prepare("account:A", { ...payload(), expectation: null }))).toStrictEqual(attempt);
+    expect(reloadRandom).not.toHaveBeenCalled(); expect(f.randomKey).toHaveBeenCalledOnce();
+    expect(f.storage.getItem(guestStorageKey)).toBeNull(); expect(f.legacy.values.size).toBe(0);
+  });
+  it("migra sessionStorage a localStorage conservando exactamente clave, pedido y payload", () => {
+    const f = browserFixture(); const original = payload();
+    const legacyAttempt = ready(createCustomerCheckoutAttemptStore({ storage: f.legacy, randomKey: () => key }).prepare("guest", original));
+    createCustomerCheckoutAttemptStore({ storage: f.legacy }).preserve(legacyAttempt, paid);
+    const legacyRaw = f.legacy.getItem(guestStorageKey);
+    expect(f.attempts.resume("guest")).toEqual({ orderId: paid.orderId, persistence: "durable" });
+    expect(f.storage.getItem(guestStorageKey)).toBe(legacyRaw);
+    expect(f.legacy.getItem(guestStorageKey)).toBeNull();
+    expect(ready(f.attempts.prepare("guest", original))).toStrictEqual(legacyAttempt);
+    expect(f.randomKey).not.toHaveBeenCalled();
+  });
+  it("si localStorage está corrupto no sustituye por el intento antiguo ni genera otra clave", () => {
+    const f = browserFixture(); f.storage.setItem(guestStorageKey, "{}");
+    f.legacy.setItem(guestStorageKey, JSON.stringify({ version: 1, scope: "guest", idempotencyKey: key, payload: { ...payload(), idempotencyKey: key } }));
+    expect(f.attempts.prepare("guest", payload())).toEqual({ status: "blocked", reason: "invalid_storage" });
+    expect(f.storage.getItem(guestStorageKey)).toBe("{}"); expect(f.randomKey).not.toHaveBeenCalled();
+  });
+  it("si falla la migración conserva memoria y el legacy, nunca promete durabilidad", () => {
+    const f = browserFixture(); const attempt = ready(createCustomerCheckoutAttemptStore({ storage: f.legacy, randomKey: () => key }).prepare("guest", payload()));
+    createCustomerCheckoutAttemptStore({ storage: f.legacy }).preserve(attempt, paid);
+    const legacyRaw = f.legacy.getItem(guestStorageKey);
+    f.storage.setItem.mockImplementation(() => { throw new Error("quota"); });
+    expect(f.attempts.resume("guest")).toEqual({ orderId: paid.orderId, persistence: "memory" });
+    expect(f.legacy.getItem(guestStorageKey)).toBe(legacyRaw);
+    expect(ready(f.attempts.prepare("guest", payload()))).toStrictEqual(attempt);
   });
   it("errores, respuesta perdida, transacción desconocida y URL online nunca rotan la clave", () => {
     const f = fixture(); const attempt = ready(f.attempts.prepare("guest", payload()));
@@ -200,8 +244,8 @@ describe("almacenamiento no disponible o corrupto: fail-safe", () => {
     expect(f.attempts.prepare("guest", { ...payload(), address: "Otra" })).toEqual({ status: "blocked", reason: "intent_changed" });
     expect(f.randomKey).toHaveBeenCalledOnce();
   });
-  it("tolera acceso a sessionStorage bloqueado y conserva el singleton de pestaña", () => {
-    const win = Object.defineProperty({}, "sessionStorage", { get() { throw new Error("SecurityError"); } });
+  it("tolera acceso a localStorage bloqueado y conserva el singleton de pestaña", () => {
+    const win = Object.defineProperty({}, "localStorage", { get() { throw new Error("SecurityError"); } });
     vi.stubGlobal("window", win);
     const attempts = createCustomerCheckoutAttemptStore({ randomKey: () => key });
     expect(attempts.prepare("guest", payload())).toHaveProperty("persistence", "memory");
@@ -249,6 +293,11 @@ describe("almacenamiento no disponible o corrupto: fail-safe", () => {
     expect(f.attempts.prepare("guest", input as object)).toEqual({ status: "blocked", reason: "invalid_payload" });
     expect(f.randomKey).not.toHaveBeenCalled();
   });
+  it.each(["cardNumber", "cardPan", "pan", "cvc", "cvv", "securityCode", "guestToken", "accessToken", "sessionToken", "password"])("rechaza persistir datos sensibles %s, también anidados", field => {
+    const f = browserFixture();
+    expect(f.attempts.prepare("guest", { ...payload(), payment: { nested: { [field]: "NEVER_PERSIST" } } })).toEqual({ status: "blocked", reason: "invalid_payload" });
+    expect(f.storage.setItem).not.toHaveBeenCalled(); expect(f.randomKey).not.toHaveBeenCalled();
+  });
   it("rechaza ciclos, profundidad desmedida y getters sin ejecutarlos", () => {
     const f = fixture(); const cyclic: any = {}; cyclic.self = cyclic;
     const deep: any = {}; let node = deep; for (let n = 0; n < 40; n++) node = node.next = {};
@@ -293,12 +342,28 @@ describe("aleatoriedad segura y contrato ASCII", () => {
 });
 
 describe("preserve/complete: acceso canónico primero y solo final seguro", () => {
-  it.each(["success", "pending_payment", "pending", "authorized", "failed", "cancelled", "refunded", undefined])("URL o estado online %s no retira retry ni cesta", paymentState => {
+  it.each(["success", "pending_payment", "pending", "authorized", "refunded", undefined])("URL o estado online %s no retira retry ni cesta", paymentState => {
     const f = fixture(); const attempt = ready(f.attempts.prepare("guest", payload()));
     expect(f.attempts.preserve(attempt, paid).status).toBe("preserved");
     expect(f.attempts.complete(attempt, { verified: true, order: { ...paid, paymentState }, guestAccessSaved: true, guestAccess }).status).toBe("blocked");
     expect(f.storage!.getItem(guestStorageKey)).not.toBeNull(); expect(f.storage!.removeItem).not.toHaveBeenCalled();
     expect(ready(f.attempts.prepare("guest", payload()))).toStrictEqual(attempt);
+  });
+  it.each(["failed", "cancelled"])("fallo/cancelación canónico %s elimina el intento pero conserva cesta y acceso", paymentState => {
+    const f = fixture(); const attempt = ready(f.attempts.prepare("guest", payload()));
+    expect(f.attempts.preserve(attempt, paid).status).toBe("preserved");
+    expect(f.attempts.complete(attempt, { verified: true, order: { ...paid, paymentState }, guestAccessSaved: true, guestAccess })).toEqual({ status: "completed" });
+    expect(f.storage!.getItem(guestStorageKey)).toBeNull(); expect(f.randomKey).toHaveBeenCalledOnce();
+  });
+  it.each(["failed", "cancelled", "canceled"])("pedido terminal %s sin paymentState elimina el intento de cuenta", status => {
+    const f = fixture(); const attempt = ready(f.attempts.prepare("account:A", payload()));
+    expect(f.attempts.preserve(attempt, paid).status).toBe("preserved");
+    expect(f.attempts.complete(attempt, { verified: true, order: { ...paid, status, paymentState: undefined } })).toEqual({ status: "completed" });
+  });
+  it("cancelar una autorización no retira el intento sin conciliación final", () => {
+    const f = fixture(); const attempt = ready(f.attempts.prepare("guest", payload()));
+    expect(f.attempts.complete(attempt, { verified: true, order: { ...paid, status: "cancelled", paymentState: "authorized" }, guestAccessSaved: true, guestAccess }).status).toBe("blocked");
+    expect(f.storage!.getItem(guestStorageKey)).not.toBeNull();
   });
   it.each([
     { verified: false }, { guestAccessSaved: false }, { guestAccess: null },
@@ -354,9 +419,10 @@ describe("preserve/complete: acceso canónico primero y solo final seguro", () =
     const previous = ready(persisted.prepare("account:A", payload())); available = false;
     expect(persisted.complete(previous, { verified: true, order: paid })).toEqual({ status: "blocked", reason: "storage_error" });
   });
-  it("helper sin red, URL, logs, storage persistente de navegador ni generador inseguro", () => {
+  it("helper sin red, URL, logs ni generador inseguro y snapshot sin tarjetas", () => {
     const source = readFileSync(new URL("./customerCheckoutAttempt.ts", import.meta.url), "utf8");
+    expect(source).toContain("window.localStorage");
     expect(source).toContain("window.sessionStorage");
-    expect(source).not.toMatch(/localStorage|Math\.random|console\.|fetch\(|location\.|URLSearchParams/);
+    expect(source).not.toMatch(/Math\.random|console\.|fetch\(|location\.|URLSearchParams/);
   });
 });
