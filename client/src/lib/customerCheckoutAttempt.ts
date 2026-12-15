@@ -1,4 +1,4 @@
-import { hasApprovedCashWithoutCard, hasPersistedCustomerOrderId, type CanonicalCustomerOrderPayment } from "./checkoutSafety";
+import { hasApprovedCashWithoutCard, hasPersistedCustomerOrderId, hasVerifiedPayment, isTerminalCustomerCheckout, type CanonicalCustomerOrderPayment } from "./checkoutSafety";
 import { validGuestToken } from "./guestOrderAccess";
 
 export const CUSTOMER_CHECKOUT_ATTEMPT_STORAGE_KEY = "piki-customer-checkout-attempt-v1";
@@ -6,7 +6,7 @@ const MAX_STORED_LENGTH = 256_000;
 const KEY_PATTERN = /^[A-Za-z0-9_-]{32,128}$/;
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export type CustomerCheckoutAttemptScope = "guest" | `account:${string}`;
-export type CheckoutAttemptPersistence = "session" | "memory";
+export type CheckoutAttemptPersistence = "durable" | "memory";
 export type CustomerCheckoutAttempt<T extends object = Record<string, unknown>> = {
   scope: CustomerCheckoutAttemptScope;
   idempotencyKey: string;
@@ -40,6 +40,9 @@ function validScope(scope: unknown): scope is CustomerCheckoutAttemptScope {
 function sessionStorage(): StorageLike | null {
   try { return typeof window === "undefined" ? null : window.sessionStorage; } catch { return null; }
 }
+function durableStorage(): StorageLike | null {
+  try { return typeof window === "undefined" ? null : window.localStorage; } catch { return null; }
+}
 function secureKey(): string {
   const crypto = globalThis.crypto;
   if (typeof crypto?.randomUUID === "function") return crypto.randomUUID();
@@ -49,6 +52,12 @@ function secureKey(): string {
 function plain(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === "object" && !Array.isArray(value)
     && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null));
+}
+const SENSITIVE_FIELDS = new Set(["cardNumber", "cardPan", "pan", "cvc", "cvv", "securityCode", "guestToken", "accessToken", "sessionToken", "password"]);
+function containsSensitiveField(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(containsSensitiveField);
+  if (!plain(value)) return false;
+  return Object.entries(value).some(([key, entry]) => SENSITIVE_FIELDS.has(key) || containsSensitiveField(entry));
 }
 /** Snapshot del transporte JSON: permite undefined SOLO en propiedades omitidas por JSON. */
 function snapshot(value: unknown): Record<string, unknown> | null {
@@ -65,7 +74,8 @@ function snapshot(value: unknown): Record<string, unknown> | null {
   try {
     if (!plain(value) || !visit(value, 0)) return null;
     const raw = JSON.stringify(value);
-    return raw.length <= MAX_STORED_LENGTH ? JSON.parse(raw) : null;
+    const result = raw.length <= MAX_STORED_LENGTH ? JSON.parse(raw) : null;
+    return result && !containsSensitiveField(result) ? result : null;
   } catch { return null; }
 }
 function stable(value: unknown): string {
@@ -95,9 +105,10 @@ function publicAttempt<T extends object>(record: StoredAttempt): CustomerCheckou
 
 /**
  * Una instancia por pestaña. El singleton exportado es la integración normal.
- * No caducan intentos pendientes: perder una respuesta o vencer expectation NO prueba
- * que el pedido no exista. La clave es bearer: no poner este resultado en URL ni logs.
- * El fallback memory no sobrevive a recargas; la UI debe avisarlo antes de navegar.
+ * localStorage sobrevive recargas y reinicios. Los tokens de invitado y tarjetas no
+ * se copian aquí. Sin storage persistente se bloquea el inicio de otro pago; la copia
+ * de memoria solo permite revisar el intento actual, nunca prometer durabilidad.
+ * No caducan intentos pendientes: perder una respuesta NO prueba que el pedido no exista.
  */
 export function createCustomerCheckoutAttemptStore(options: {
   storage?: StorageLike | null | (() => StorageLike | null);
@@ -106,7 +117,7 @@ export function createCustomerCheckoutAttemptStore(options: {
   const memory = new Map<CustomerCheckoutAttemptScope, { record: StoredAttempt; persisted: boolean }>();
   const corrupt = new Set<CustomerCheckoutAttemptScope>();
   const storage = () => {
-    try { return typeof options.storage === "function" ? options.storage() : options.storage === undefined ? sessionStorage() : options.storage; } catch { return null; }
+    try { return typeof options.storage === "function" ? options.storage() : options.storage === undefined ? durableStorage() : options.storage; } catch { return null; }
   };
   const storageKey = (scope: CustomerCheckoutAttemptScope) => `${CUSTOMER_CHECKOUT_ATTEMPT_STORAGE_KEY}:${scope}`;
   function load(scope: CustomerCheckoutAttemptScope) {
@@ -115,7 +126,13 @@ export function createCustomerCheckoutAttemptStore(options: {
     const store = storage();
     if (store) {
       try {
-        const raw = store.getItem(storageKey(scope));
+        let raw = store.getItem(storageKey(scope));
+        let migrated = false;
+        if (raw === null) {
+          const legacy = sessionStorage();
+          if (legacy && legacy !== store) raw = legacy.getItem(storageKey(scope));
+          migrated = raw !== null;
+        }
         if (raw !== null) {
           const record = parse(raw, scope);
           if (!record || (known && (known.record.idempotencyKey !== record.idempotencyKey
@@ -126,8 +143,12 @@ export function createCustomerCheckoutAttemptStore(options: {
           }
           // Una escritura fallida de orderId puede dejar la copia anterior en storage.
           const merged = known?.record.orderId && !record.orderId ? known.record : record;
-          memory.set(scope, { record: merged, persisted: true });
-          return { record: merged, persistence: merged === record ? "session" as const : "memory" as const };
+          const persistence = migrated ? persist(merged) : merged === record ? "durable" : "memory";
+          if (!migrated) memory.set(scope, { record: merged, persisted: true });
+          if (migrated && persistence === "durable") {
+            try { sessionStorage()?.removeItem(storageKey(scope)); } catch { /* La copia local ya es válida. */ }
+          }
+          return { record: memory.get(scope)!.record, persistence };
         }
       } catch { /* Lectura bloqueada: conservar el mismo intento en esta pestaña. */ }
     }
@@ -145,7 +166,7 @@ export function createCustomerCheckoutAttemptStore(options: {
         // Algunos WebViews ignoran escrituras sin lanzar excepción.
         if (store.getItem(storageKey(record.scope)) === JSON.stringify(record)) {
           memory.set(record.scope, { record, persisted: true });
-          return "session";
+          return "durable";
         }
       } catch { /* Sin storage: no rotar nunca la clave de memoria. */ }
     }
@@ -159,6 +180,14 @@ export function createCustomerCheckoutAttemptStore(options: {
     return payload && stable(payload) === stable(loaded.record.payload) ? loaded : null;
   }
   return {
+    /** Solo devuelve una referencia de este scope, sin el snapshot comercial ni tokens. */
+    resume(scope: CustomerCheckoutAttemptScope): { orderId: string | null; persistence: CheckoutAttemptPersistence } {
+      const loaded = validScope(scope) && !corrupt.has(scope) ? load(scope) : null;
+      return {
+        orderId: loaded && "record" in loaded && loaded.record?.orderId ? loaded.record.orderId : null,
+        persistence: loaded && "persistence" in loaded && (loaded.persistence === "durable" || loaded.persistence === "memory") ? loaded.persistence : "memory",
+      };
+    },
     forOrder(scope: CustomerCheckoutAttemptScope, orderId: string): CustomerCheckoutAttempt | null {
       if (!validScope(scope) || !hasPersistedCustomerOrderId(orderId)) return null;
       const loaded = load(scope);
@@ -213,10 +242,14 @@ export function createCustomerCheckoutAttemptStore(options: {
       const id = order?.orderId ?? order?.id;
       const method = loaded.record.payload.paymentMethod;
       const guestSaved = attempt.scope !== "guest" || (completion.guestAccessSaved === true && completion.guestAccess?.id === id && validGuestToken(completion.guestAccess?.guestToken));
-      // «authorized» no es final. Tampoco success en URL, pendientes o fallos ambiguos.
-      const final = method === "cash" ? hasApprovedCashWithoutCard(order)
-        : (method === "stripe" || method === "bizum") && order?.paymentMethod === method && order?.paymentState === "paid";
-      if (completion.verified !== true || !hasPersistedCustomerOrderId(id) || (loaded.record.orderId && loaded.record.orderId !== id) || !guestSaved || !final) return { status: "blocked", reason: "unverified_completion" };
+      if (completion.verified !== true || !hasPersistedCustomerOrderId(id) || (loaded.record.orderId && loaded.record.orderId !== id) || !guestSaved) return { status: "blocked", reason: "unverified_completion" };
+      // Un fallo/cancelación canónico puede cerrar un intento sin borrar la cesta.
+      // «authorized», success en URL y errores de transporte siguen siendo ambiguos.
+      const terminalFailure = isTerminalCustomerCheckout(order) && !hasVerifiedPayment(order.paymentState)
+        && order.paymentState !== "paid" && order.paymentState !== "refunded";
+      const final = terminalFailure || (method === "cash" ? hasApprovedCashWithoutCard(order)
+        : (method === "stripe" || method === "bizum") && order?.paymentMethod === method && order?.paymentState === "paid");
+      if (!final) return { status: "blocked", reason: "unverified_completion" };
       const store = storage();
       if (store) {
         try {
@@ -234,6 +267,7 @@ export function createCustomerCheckoutAttemptStore(options: {
 const tabAttempts = createCustomerCheckoutAttemptStore();
 export const prepareCustomerCheckoutAttempt = tabAttempts.prepare;
 export const preserveCustomerCheckoutAttempt = tabAttempts.preserve;
+export const resumeCustomerCheckoutAttempt = tabAttempts.resume;
 export const completeCustomerCheckoutAttempt = tabAttempts.complete;
 export const customerCheckoutAttemptForOrder = tabAttempts.forOrder;
 export const rejectUncreatedCustomerCheckoutAttempt = tabAttempts.rejectNotCreated;

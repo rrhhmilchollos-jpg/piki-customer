@@ -3,12 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertCustomerHomeSource, CUSTOMER_SHELL_ASSETS } from "./customer-release-validation.mjs";
+import { resolveCustomerReleaseVersion } from "./customer-release-version.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-const version = process.env.PIKI_RELEASE_VERSION || pkg.version;
+const version = resolveCustomerReleaseVersion(pkg.version, process.env.PIKI_RELEASE_VERSION);
 const surface = "customer";
-if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version)) throw new Error(`PIKI_RELEASE_VERSION inválida: ${version}`);
 const homeContent = fs.readFileSync(path.join(root, "shared/customerHomeContent.ts"), "utf8");
 const homeShell = fs.readFileSync(path.join(root, "client/index.html"), "utf8");
 if (!homeContent.includes("Tus restaurantes favoritos de Xàtiva y Algemesí, sin pagar de más")

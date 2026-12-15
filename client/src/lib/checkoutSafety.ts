@@ -24,6 +24,7 @@ export function runCustomerCheckoutAction(
 export type CanonicalCustomerOrderPayment = {
   id?: unknown;
   orderId?: unknown;
+  status?: unknown;
   paymentMethod?: unknown;
   paymentState?: unknown;
   cashWithoutCardApproved?: unknown;
@@ -58,6 +59,14 @@ export function checkoutResponseAction(
 
 export function hasVerifiedPayment(paymentState: unknown): boolean {
   return paymentState === "paid" || paymentState === "authorized";
+}
+
+/** Fallo/cancelación de pago o pedido; nunca borrar una autorización o pago desconocido. */
+export function isTerminalCustomerCheckout(order: CanonicalCustomerOrderPayment | null | undefined): boolean {
+  if (!order || !hasPersistedCustomerOrderId(order.orderId ?? order.id)) return false;
+  if (order.paymentState === "paid" || order.paymentState === "failed" || order.paymentState === "cancelled") return true;
+  return ["failed", "cancelled", "canceled"].includes(String(order.status))
+    && order.paymentState !== "authorized" && order.paymentState !== "refunded";
 }
 
 /** Only pass an owner-scoped server response here, never URL parameters. */

@@ -4,7 +4,7 @@ import { GooglePlayBadge, HomeWhyPiki, HomeApp } from "@/components/HomeConversi
 import { CustomerMarketingFooter, PostOrderAttributionSurvey } from "@/components/CustomerMarketing";
 import { CUSTOMER_HOME_TITLE, CUSTOMER_HOME_DESCRIPTION, CUSTOMER_HOME_PROMOTION, HOME_FOOD_CATEGORIES, matchesHomeFoodCategory } from "@shared/customerHomeContent";
 import { checkoutEmail } from "@/lib/checkoutEmail";
-import { customerCheckoutAttemptScope, prepareCustomerCheckoutAttempt, preserveCustomerCheckoutAttempt, completeCustomerCheckoutAttempt, customerCheckoutAttemptForOrder, rejectUncreatedCustomerCheckoutAttempt } from "@/lib/customerCheckoutAttempt";
+import { customerCheckoutAttemptScope, prepareCustomerCheckoutAttempt, preserveCustomerCheckoutAttempt, resumeCustomerCheckoutAttempt, completeCustomerCheckoutAttempt, customerCheckoutAttemptForOrder, rejectUncreatedCustomerCheckoutAttempt } from "@/lib/customerCheckoutAttempt";
 import { effectivePaymentAvailability, canSelectPaymentForQuote, paymentAvailabilityMessage } from "@shared/customerPaymentAvailability";
 import { CustomerAccountIdentity } from "@/components/CustomerAccountIdentity";
 import { CustomerLiveTracking, type CustomerTrackingView } from "@/components/CustomerLiveTracking";
@@ -34,7 +34,7 @@ import { connectCustomerRealtime } from "@/lib/realtime";
 import { customerIdentitySession } from "@/lib/customerIdentitySession";
 import { checkoutRecipient } from "@/lib/customerCheckout";
 import { CheckoutRecipientFields, GuestCheckoutNotice } from "@/components/CheckoutRecipientFields";
-import { basketConfirmationKey, canClearSubmittedBasket, guestTokenForOrder, readGuestOrderAccess, saveGuestOrderAccess, validGuestToken, type GuestOrderAccess } from "@/lib/guestOrderAccess";
+import { basketConfirmationKey, canClearSubmittedBasket, clearGuestOrderAccess, guestTokenForOrder, readGuestOrderAccess, saveGuestOrderAccess, validGuestToken, type GuestOrderAccess } from "@/lib/guestOrderAccess";
 import { customerChatAvailable, customerChatFinished } from "@shared/customerChat";
 import { RestaurantInfoModal } from "@/components/RestaurantInfoModal";
 import { resolveRestaurantCoverImage } from "@/lib/restaurantMedia";
@@ -53,7 +53,7 @@ import { promotionCampaigns, getActivePromotionCampaigns } from "@/lib/promotion
 import { hasPublishedOrderAvailability, publishedDeliveryEstimate } from "@/lib/customerCardSignals";
 import { customerPollingInterval, isAbortError } from "@/lib/polling";
 import { isRecentActiveCustomerOrder } from "@/lib/orderVisibility";
-import { COD_UNAVAILABLE_MESSAGE, checkoutPaymentMessage, checkoutResponseAction, hasApprovedCashWithoutCard, hasPersistedCustomerOrderId, hasVerifiedPayment, isCustomerCheckoutMethodEnabled, runCustomerCheckoutAction } from "@/lib/checkoutSafety";
+import { COD_UNAVAILABLE_MESSAGE, checkoutPaymentMessage, checkoutResponseAction, hasApprovedCashWithoutCard, hasPersistedCustomerOrderId, hasVerifiedPayment, isCustomerCheckoutMethodEnabled, isTerminalCustomerCheckout, runCustomerCheckoutAction } from "@/lib/checkoutSafety";
 import { customerOrderCanTrackFulfillment, customerOrderPayment, customerOrderTrackingMessage, customerOrderTrackingStage, type CustomerOrderPayment, type TrackingStage } from "@/lib/customerOrderTracking";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { usePikiReleaseCheckoutReady } from "@/pikiReleaseAccess";
@@ -274,9 +274,11 @@ function RestaurantCard({ restaurant, onOpen, now, hasAddress = true }: { restau
 export default function Home() {
   const nativeCustomer = Capacitor.isNativePlatform();
   const releaseCheckoutReady = usePikiReleaseCheckoutReady();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
   const queryClient = useQueryClient();
   const trackingSession = customerIdentitySession(queryClient, getQueryKey(trpc.auth.me, undefined, "query"));
+  const checkoutScope = authLoading ? null : customerCheckoutAttemptScope(isAuthenticated ? String(user!.id) : null);
+  const recoveredCheckoutScope = useRef<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const freeDeliveryCampaignActive = now >= Date.parse("2026-12-06T00:00:00+01:00") && now < Date.parse("2026-12-13T00:00:00+01:00");
   useEffect(() => {
@@ -303,6 +305,7 @@ export default function Home() {
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "stripe" | "bizum">("stripe");
   const [globalCashPaymentsEnabled, setGlobalCashPaymentsEnabled] = useState(false);
   const [requestedOrderId, setRequestedOrderId] = useState<string | null>(null);
+  const [pendingCheckoutOrderId, setPendingCheckoutOrderId] = useState<string | null>(null);
   const [trackingRealtimeClosedId, setTrackingRealtimeClosedId] = useState<string | null>(null);
   const [trackingRealtimePatch, setTrackingRealtimePatch] = useState<Partial<CustomerTrackingView> | null>(null);
   const [checkoutReturnOrderId, setCheckoutReturnOrderId] = useState<string | null>(null);
@@ -313,6 +316,17 @@ export default function Home() {
   const [recipientName, setRecipientName] = useState("");
   const [recipientPhone, setRecipientPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
+  useEffect(() => {
+    if (!checkoutScope || recoveredCheckoutScope.current === checkoutScope) return;
+    const resumed = resumeCustomerCheckoutAttempt(checkoutScope);
+    recoveredCheckoutScope.current = checkoutScope;
+    if (resumed.orderId) {
+      setPendingCheckoutOrderId(resumed.orderId);
+      setRequestedOrderId(current => current || resumed.orderId);
+      toast("Recuperando tu pedido anterior", { description: "No abriremos otro pago. Estamos consultando el pedido y su estado con tu cuenta o acceso guardado." });
+    }
+  }, [checkoutScope]);
+  const checkoutRecoveryPending = !checkoutScope || recoveredCheckoutScope.current !== checkoutScope;
   useEffect(() => {
     document.title = CUSTOMER_HOME_TITLE;
     const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
@@ -996,16 +1010,18 @@ export default function Home() {
   const isCashTracking = trackingPayment?.paymentMethod === "cash";
   const cashNeedsGuaranteeVerification = isCashTracking && !cashWithoutCardApproved && !hasVerifiedPayment(trackingPayment?.paymentState);
   useEffect(() => {
-    if (!liveTracking || orderTrackingQuery.isError || !canReadTracking || !basketHydrated.current) return;
-    const submitted = submittedBasket.current || guestAccess;
-    if (!canClearSubmittedBasket(liveTracking, submitted, basket)) return;
+    if (!liveTracking || orderTrackingQuery.isError || !canReadTracking || !isTerminalCustomerCheckout(liveTracking)) return;
     const completedAttempt = customerCheckoutAttemptForOrder(customerCheckoutAttemptScope(isAuthenticated ? String(user!.id) : null), liveTracking.id);
-    if (completedAttempt) completeCustomerCheckoutAttempt(completedAttempt, { verified: true, order: { ...liveTracking, ...customerOrderPayment(liveTracking) }, guestAccessSaved: guestAccess?.id === liveTracking.id, guestAccess });
-    setBasket(emptyBasket); setDeliveryNote(""); submittedBasket.current = null;
+    if (completedAttempt && completeCustomerCheckoutAttempt(completedAttempt, { verified: true, order: { ...liveTracking, ...customerOrderPayment(liveTracking) }, guestAccessSaved: guestAccess?.id === liveTracking.id, guestAccess }).status !== "completed") return;
+    const submitted = submittedBasket.current || guestAccess;
+    setPendingCheckoutOrderId(current => current === liveTracking.id ? null : current);
     if (guestAccess?.id === liveTracking.id) {
-      const retired = { ...guestAccess, basketKey: null };
-      setGuestAccess(retired); saveGuestOrderAccess(retired);
+      clearGuestOrderAccess();
+      setGuestAccess(null);
     }
+    if (!basketHydrated.current) return;
+    if (!canClearSubmittedBasket(liveTracking, submitted, basket)) return;
+    setBasket(emptyBasket); setDeliveryNote(""); submittedBasket.current = null;
   }, [liveTracking, orderTrackingQuery.isError, canReadTracking, basket, guestAccess]);
   const trackingHeadline = trackingLookupFailed ? "Pedido no verificado" : !trackingFulfillmentVerified ? trackingPaymentMessage.title : tracking?.stage === "cancelled" ? "Pedido cancelado" : tracking?.stage === "delivered" ? "Pedido entregado" : tracking?.stage === "onway" ? "Va de camino" : tracking?.stage === "picked_up" ? "Pedido recogido" : tracking?.stage === "assigned" ? "Tu Rider ya está asignado" : readyForPickup ? "¡Pedido listo!" : tracking?.stage === "confirmed" ? "Pedido registrado" : tracking?.stage === "preparing" ? "Ya están cocinando" : "Comprobando pedido";
 
@@ -1068,6 +1084,7 @@ export default function Home() {
 
   const submitOrder = () => {
     if (!releaseCheckoutReady) { toast("Preparando el pago seguro", { description: "Espera a que termine la comprobación o actualiza PIKI si aparece ese aviso antes de pagar." }); return; }
+    if (checkoutRecoveryPending || pendingCheckoutOrderId) { toast("Revisa tu pedido anterior", { description: "No abriremos otro pago mientras haya un pedido pendiente de verificar. Consulta su estado o contacta con PIKI; tus datos de tarjeta no se guardan." }); return; }
     // Check before any mutation: only the published no-card policy may bypass legacy COD.
     if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled)) {
       toast.error("Efectivo no disponible", { description: COD_UNAVAILABLE_MESSAGE });
@@ -1132,7 +1149,7 @@ export default function Home() {
       return;
     }
     const attempt = prepared.attempt;
-    if (prepared.persistence === "memory") toast("Conserva esta pestaña abierta", { description: "Tu navegador no permite guardar el reintento seguro. No cierres ni recargues la página hasta revisar el pedido." });
+    if (prepared.persistence !== "durable") { toast.error("No se puede guardar el pedido seguro", { description: "Permite el almacenamiento local para evitar duplicados. No se ha iniciado ningún pago ni pedido; contacta con PIKI si tienes una solicitud anterior." }); return; }
     checkoutMutation.mutate(
       attempt.payload,
       {
@@ -1147,7 +1164,12 @@ export default function Home() {
             return;
           }
           submittedBasket.current = { id: orderId, basketKey: submittedBasketKey };
-          preserveCustomerCheckoutAttempt(attempt, response);
+          const preserved = preserveCustomerCheckoutAttempt(attempt, response);
+          if (preserved.status !== "preserved" || preserved.persistence !== "durable") {
+            toast.error("Pedido pendiente de recuperación", { description: "No se pudo conservar su referencia en este navegador. No abriremos el pago; mantén esta solicitud y contacta con PIKI antes de repetirla. Tus datos de tarjeta no se guardan." });
+            return;
+          }
+          setPendingCheckoutOrderId(orderId);
           let savedGuestAccess: GuestOrderAccess | null = null;
           if (submittedAsGuest) {
             if (!validGuestToken(response.guestToken)) {
@@ -1169,7 +1191,9 @@ export default function Home() {
           }
           setCheckoutOpen(false);
           if (action === "cash_request") {
-            completeCustomerCheckoutAttempt(attempt, { verified: true, order: response, guestAccessSaved: savedGuestAccess !== null, guestAccess: savedGuestAccess });
+            const completed = completeCustomerCheckoutAttempt(attempt, { verified: true, order: response, guestAccessSaved: savedGuestAccess !== null, guestAccess: savedGuestAccess });
+            if (completed.status === "completed") setPendingCheckoutOrderId(null);
+            else toast.error("Pedido pendiente de comprobación segura", { description: "El pedido está aceptado y puedes consultarlo en seguimiento. No se permitirá otro pago hasta retirar su referencia local. Contacta con PIKI si el aviso persiste; no guardamos datos de tarjeta." });
             setTracking({ id: orderId, orderNumber, pickupShortCode, shortOrderNumber, restaurant: cartRestaurant.name, eta: "por confirmar", stage: "confirmed", ...customerOrderPayment(response), totalCents });
             setBasket(emptyBasket); setDeliveryNote("");
             toast("Pedido registrado · efectivo al recibir", { description: "Hemos aceptado tu pedido sin garantía con tarjeta. El cobro queda pendiente de la entrega y el Rider se confirma por separado." });
@@ -1206,6 +1230,7 @@ export default function Home() {
 
   return (
     <div className="piki-app conversion-home min-h-screen overflow-x-hidden bg-[#fffaf6] text-[#171715]" data-native-customer={nativeCustomer ? "true" : undefined} data-piki-sensitive-activity={cart.length > 0 || checkoutMutation.isPending ? "true" : undefined}>
+      {pendingCheckoutOrderId && <div role="status" className="mx-auto max-w-7xl px-4 pt-4 sm:px-6"><div className="rounded-2xl border border-[#e9dfd5] bg-white p-4 text-sm"><p className="font-extrabold">Pedido anterior pendiente de comprobar</p><p className="mt-1 text-xs">No enviaremos otra solicitud ni abriremos un pago nuevo. Consulta Mis pedidos con la cuenta que realizó la compra o tu acceso guardado. Si no puedes recuperarlo, contacta con PIKI. No guardamos datos de tarjeta.</p></div></div>}
       {isAuthenticated && recentActiveOrders.some((order) => order.active) && !tracking && <button onClick={() => { const active = recentActiveOrders.find((order) => order.active); if (active) { setRequestedOrderId(active.id); } }} className="fixed bottom-5 left-5 z-40 rounded-full bg-[#143b2b] px-4 py-3 text-sm font-extrabold text-white shadow-lg">Seguir pedido activo</button>}
       <header className="home-header sticky top-0 z-30 border-b border-[#ffe0d3] bg-white/95 backdrop-blur-xl">
         {getActivePromotionCampaigns(now).some(campaign => campaign.code === "BIENVENIDA") && <a href="/condiciones-bienvenida" className="home-promo-strip" data-home-promotion-banner>{CUSTOMER_HOME_PROMOTION}<span>Ver condiciones →</span></a>}
@@ -1696,12 +1721,12 @@ export default function Home() {
   ["cash", "Contrarreembolso · efectivo al Rider", effectivePaymentAvailability(paymentPolicy, "cash") ? `Pagas al recibir, sin garantía con tarjeta. Límite de este comercio: ${money.format((paymentPolicy?.cash.maxOrderCents ?? 4990) / 100)}; mínimo: ${money.format((paymentPolicy?.cash.minOrderCents ?? 0) / 100)}.` : paymentAvailabilityMessage(paymentPolicy?.methods.find(item => item.method === "cash")?.reason, paymentPolicy), Banknote, canSelectPaymentForQuote(paymentPolicy, "cash") && !paymentMethodsQuery.isFetching && cashWithoutCardAvailable],
   ] as const).filter(([method]) => allowedPaymentMethods.includes(method) && (isAuthenticated || method === "stripe" || method === "bizum" || (method === "cash" && cashWithoutCardAvailable))).map(([method, title, note, Icon, enabled]) => <button type="button" key={method} disabled={!enabled} onClick={() => enabled && setPaymentMethod(method)} className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${effectivePaymentMethod === method ? "border-[#171715] bg-[#FFF4BE] shadow-sm" : "border-[#ebe3da]"} ${enabled ? "hover:border-[#c6b8a9]" : "cursor-not-allowed opacity-55"}`}><span className={`mt-0.5 grid h-5 w-5 place-items-center rounded-full border-2 ${effectivePaymentMethod === method ? "border-[#171715] bg-[#171715]" : "border-[#b9b2a9] bg-white"}`}>{effectivePaymentMethod === method && <Check className="h-3 w-3 text-white" />}</span><Icon className="mt-0.5 h-4 w-4 shrink-0" /><span><span className="block text-sm font-extrabold">{title}{!enabled && <span className="ml-2 text-[10px] uppercase tracking-wide text-[#a04b35]">No disponible</span>}</span><span className="mt-0.5 block text-xs leading-relaxed text-[#68756a]">{note}</span></span></button>)}</div>{!paymentMethodReady && <p role="status" className="mt-3 text-xs text-[#a04b35]">{paymentUnavailableMessage} <button type="button" className="font-bold underline" onClick={() => void paymentMethodsQuery.refetch()}>Actualizar métodos</button></p>}{!effectivePaymentMethod && <p role="status" className="mt-3 text-xs text-[#a04b35]">Elige uno de los métodos disponibles para continuar.</p>}</section><div className="flex items-center justify-between rounded-xl bg-[#f3eee7] px-4 py-3"><span className="text-sm font-bold">{quoteReady ? "Total del pedido" : "Importe en preparación"}</span><span className="text-lg font-extrabold">{quoteReady ? money.format(total) : "—"}</span></div></div></div><div className="shrink-0 border-t border-[#e9dfd5] bg-[#FFFDF5] px-6 py-4 shadow-[0_-8px_24px_rgba(23,23,21,.12)] sm:px-8 sm:py-5"><CheckoutSoundControl soundEnabled={checkoutJingle.soundEnabled} soundUnavailable={checkoutJingle.soundUnavailable} onToggle={checkoutJingle.toggleSoundFromGesture} /><button
   type="button"
-  disabled={!releaseCheckoutReady || quoteQuery.isFetching || checkoutMutation.isPending || !basketValid || (quoteReady && (!checkoutEmail(customerEmail) || !paymentMethodReady || !checkoutRecipient(recipientName, recipientPhone) || !deliveryAddressReviewed || coverage !== "covered" || addressOpen || !isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled) || (paymentMethod === "cash" && !cashWithoutCardAvailable) || !effectivePaymentMethod))}
+  disabled={checkoutRecoveryPending || Boolean(pendingCheckoutOrderId) || !releaseCheckoutReady || quoteQuery.isFetching || checkoutMutation.isPending || !basketValid || (quoteReady && (!checkoutEmail(customerEmail) || !paymentMethodReady || !checkoutRecipient(recipientName, recipientPhone) || !deliveryAddressReviewed || coverage !== "covered" || addressOpen || !isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled) || (paymentMethod === "cash" && !cashWithoutCardAvailable) || !effectivePaymentMethod))}
   onClick={() => runCustomerCheckoutAction(quoteReady, () => { void refreshQuoteBeforeCheckout(); }, submitOrder)}
   aria-label={quoteReady ? "Pedir ahora" : "Actualizar importe para continuar"}
   className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FFD72E] px-6 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] text-sm font-extrabold text-[#171715] shadow-sm transition hover:bg-[#E8C600] disabled:opacity-60"
 >
-  {!releaseCheckoutReady ? "Preparando el pago seguro…" : checkoutMutation.isPending ? "Iniciando el pago…" : quoteQuery.isFetching ? "Actualizando importe…" : !quoteReady ? "Actualizar importe para continuar" : !effectivePaymentMethod ? "Elige un método de pago" : effectivePaymentMethod === "stripe" ? "Continuar al pago seguro" : effectivePaymentMethod === "bizum" ? "Solicitar pedido con Bizum" : cashPaymentsEnabled ? "Confirmar pedido en efectivo" : "Efectivo temporalmente no disponible"}
+  {pendingCheckoutOrderId ? "Pedido anterior pendiente de comprobar" : checkoutRecoveryPending ? "Recuperando pedido seguro…" : !releaseCheckoutReady ? "Preparando el pago seguro…" : checkoutMutation.isPending ? "Iniciando el pago…" : quoteQuery.isFetching ? "Actualizando importe…" : !quoteReady ? "Actualizar importe para continuar" : !effectivePaymentMethod ? "Elige un método de pago" : effectivePaymentMethod === "stripe" ? "Continuar al pago seguro" : effectivePaymentMethod === "bizum" ? "Solicitar pedido con Bizum" : cashPaymentsEnabled ? "Confirmar pedido en efectivo" : "Efectivo temporalmente no disponible"}
   <ArrowRight className="h-4 w-4" />
 </button>
 <p className="mt-3 text-center text-xs leading-relaxed text-[#7b857d]">{!quoteReady ? "Actualiza el importe para comprobar precio y disponibilidad; esta acción no crea el pedido ni inicia el pago. " : effectivePaymentMethod === "cash" && cashWithoutCardAvailable ? "Pagarás en efectivo al recibir, sin garantía con tarjeta. El máximo es 49,90 € por pedido; si se supera, tendrás que usar tarjeta o Bizum. " : "El importe se verifica automáticamente antes de confirmar. "}Sólo se ofrecen métodos publicados para este comercio y su modalidad de entrega.</p></div></div></div>}

@@ -53,20 +53,21 @@ function homeHarness(quote = apiQuote(), options: { releaseReady?: boolean; auth
   const toast = Object.assign(vi.fn(), { error: effects.errors, success: effects.success });
   // Una sesión y crypto deterministas por harness: ningún test comparte bearer keys.
   const sessionValues = new Map<string, string>();
-  const sessionStorage = { getItem: (name: string) => sessionValues.get(name) ?? null, setItem: (name: string, value: string) => { sessionValues.set(name, value); }, removeItem: (name: string) => { sessionValues.delete(name); } };
+  const localStorage = { getItem: vi.fn((name: string) => sessionValues.get(name) ?? null), setItem: vi.fn((name: string, value: string) => { sessionValues.set(name, value); }), removeItem: vi.fn((name: string) => { sessionValues.delete(name); }) };
   const crypto = { randomUUID: vi.fn().mockReturnValueOnce("00000000-0000-4000-8000-000000000001").mockReturnValue("00000000-0000-4000-8000-000000000002") };
-  const attempts = createCustomerCheckoutAttemptStore({ storage: sessionStorage, randomKey: crypto.randomUUID });
+  const attempts = createCustomerCheckoutAttemptStore({ storage: localStorage, randomKey: crypto.randomUUID });
   const context = {
     releaseCheckoutReady: options.releaseReady ?? true,
+    checkoutRecoveryPending: false, pendingCheckoutOrderId: null, setPendingCheckoutOrderId: vi.fn(),
     paymentMethod: options.method ?? "stripe", cashPaymentsEnabled: options.cashEnabled ?? false, cashWithoutCardAvailable: options.cashWithoutCardAvailable ?? false, allowedPaymentMethods: options.allowed ?? ["stripe", "bizum", "cash"], isCustomerCheckoutMethodEnabled, isRestaurantOrderable, scheduledFor: null, COD_UNAVAILABLE_MESSAGE: "cash blocked", cartRestaurant: { id: "r", name: "R" }, cart: input.items,
     paymentMethodReady: true, paymentUnavailableMessage: "Método no disponible", paymentMethodsQuery: { refetch: vi.fn() },
-    customerEmail: "checkout@example.test", checkoutEmail, crypto, sessionStorage,
+    customerEmail: "checkout@example.test", checkoutEmail, crypto, localStorage,
     user: (options.authenticated ?? true) ? { id: "A" } : null,
     customerCheckoutAttemptScope, prepareCustomerCheckoutAttempt: attempts.prepare, preserveCustomerCheckoutAttempt: vi.fn(attempts.preserve), completeCustomerCheckoutAttempt: attempts.complete, rejectUncreatedCustomerCheckoutAttempt: vi.fn(attempts.rejectNotCreated),
     quoteReady: options.ready ?? true, checkoutMutation: { isPending: false, mutate: vi.fn((p, c) => { payload = p; callbacks = c; }) },
     quoteReadyForCheckout, quoteQuery: { data: quote, isCurrent: () => current, isFetching: false, isError: false, dataUpdatedAt: Date.now(), refetch: effects.refetch },
     subtotalCents: 1000, deliveryLocation: input.deliveryLocation, basketValid: true, catalogUpdatedAt: 1, quoteMessage: "recotiza", isAuthenticated: options.authenticated ?? true,
-    toast, window: { location: { origin: "https://example.test", assign: effects.assign }, open: effects.open, dispatchEvent: vi.fn(), crypto, sessionStorage }, CustomEvent: class {},
+    toast, window: { location: { origin: "https://example.test", assign: effects.assign }, open: effects.open, dispatchEvent: vi.fn(), crypto, localStorage }, CustomEvent: class {},
     deliveryAddressReviewed: true, coverage: "covered", addressOpen: false, openAddressDialog: vi.fn(),
     guestPaymentAllowed: (options.authenticated ?? true) || ["stripe", "bizum"].includes(options.method ?? "stripe"),
     checkoutRecipient, basketConfirmationKey, basket: emptyBasket, submittedBasket: { current: null }, validGuestToken,
@@ -93,7 +94,7 @@ function homeHarness(quote = apiQuote(), options: { releaseReady?: boolean; auth
 }
 afterEach(() => vi.unstubAllGlobals());
 describe("guest -> existing tRPC checkout (real submit AST, offline mocks)", () => {
-  const guestToken = "opaque-guest-order-token-0123456789";
+  const guestToken = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq";
   const acknowledgement = { orderId: "guest-test-order", paymentMethod: "stripe", paymentState: "pending_payment", checkoutUrl: "https://checkout.stripe.com/c/pay/mock", totalCents: 1349, creditAppliedCents: 0, guestToken };
   it("submits as guest with the exact official expectation and recipient, without login; stores the access before payment", () => {
     const quote = apiQuote(300, false, null);
@@ -118,6 +119,14 @@ describe("guest -> existing tRPC checkout (real submit AST, offline mocks)", () 
     h.callbacks.onSuccess(acknowledgement);
     expect(h.effects.open).not.toHaveBeenCalled(); expect(h.effects.assign).not.toHaveBeenCalled(); expect(h.effects.basket).not.toHaveBeenCalled();
   });
+  it("no abre Stripe ni guarda acceso invitado si el orderId no se puede persistir durablemente", () => {
+    const h = homeHarness(apiQuote(0, false, null), { authenticated: false });
+    h.context.preserveCustomerCheckoutAttempt.mockReturnValue({ status: "preserved", persistence: "memory" });
+    h.submit(); h.callbacks.onSuccess(acknowledgement);
+    expect(h.effects.errors).toHaveBeenCalled(); expect(h.effects.open).not.toHaveBeenCalled();
+    expect(h.context.saveGuestOrderAccess).not.toHaveBeenCalled(); expect(h.context.setPendingCheckoutOrderId).not.toHaveBeenCalled();
+    expect(h.effects.basket).not.toHaveBeenCalled();
+  });
   it.each([{ coverage: "not_covered" }, { coverage: "error" }, { deliveryAddressReviewed: false }, { addressOpen: true }, { recipientName: "" }, { recipientPhone: "+34 960 000 000" }, { customerEmail: "" }, { customerEmail: "malformed" }])("blocks final recipient/address/email guard before mutation %#", changes => {
     const h = homeHarness(apiQuote(0, false, null), { authenticated: false, guards: changes }); h.submit();
     expect(h.payload).toBeUndefined(); expect(h.effects.basket).not.toHaveBeenCalled(); expect(h.effects.jingle).not.toHaveBeenCalled();
@@ -130,6 +139,26 @@ describe("API quote -> real Home submit/callback (AST, mocks; not DOM/E2E)", () 
     expect(h.payload).toBeUndefined();
     expect(h.effects.jingle).not.toHaveBeenCalled();
     expect(h.effects.basket).not.toHaveBeenCalled();
+  });
+
+  it("persiste clave e intención en localStorage antes de invocar la mutación de checkout", () => {
+    const h = homeHarness(); h.submit();
+    expect(h.context.localStorage.setItem).toHaveBeenCalledOnce();
+    expect(h.context.localStorage.setItem.mock.invocationCallOrder[0]).toBeLessThan(h.context.checkoutMutation.mutate.mock.invocationCallOrder[0]);
+    expect(h.payload.idempotencyKey).toBe("00000000-0000-4000-8000-000000000001");
+  });
+  it.each(["write throws", "write ignored"])("sin almacenamiento durable bloquea antes de la mutación: %s", failure => {
+    const h = homeHarness();
+    if (failure === "write throws") h.context.localStorage.setItem.mockImplementation(() => { throw new Error("quota"); });
+    if (failure === "write ignored") h.context.localStorage.setItem.mockImplementation(() => undefined);
+    h.submit();
+    expect(h.payload).toBeUndefined(); expect(h.effects.errors).toHaveBeenCalled();
+    expect(h.effects.open).not.toHaveBeenCalled(); expect(h.effects.jingle).not.toHaveBeenCalled();
+  });
+  it.each([{ checkoutRecoveryPending: true }, { pendingCheckoutOrderId: "pending-order" }])("no crea otro pedido ni paga durante recuperación: %j", guard => {
+    const h = homeHarness(apiQuote(), { guards: guard }); h.submit();
+    expect(h.payload).toBeUndefined(); expect(h.context.localStorage.setItem).not.toHaveBeenCalled();
+    expect(h.effects.open).not.toHaveBeenCalled(); expect(h.effects.jingle).not.toHaveBeenCalled();
   });
 
   it("Bizum uses its own quote expectation with zero card-only credits", () => {
@@ -222,6 +251,15 @@ describe("approved cash -> real Home submit/callback (offline AST)", () => {
     expect(h.effects.basket).toHaveBeenCalledWith(emptyBasket);
     expect(h.effects.open).not.toHaveBeenCalled(); expect(h.effects.assign).not.toHaveBeenCalled(); expect(h.effects.success).not.toHaveBeenCalled();
   });
+  it("si falla el borrado durable de cash mantiene el pedido pendiente y no permite otra solicitud", () => {
+    const h = homeHarness(quote(), options); h.submit();
+    h.context.localStorage.removeItem.mockImplementation(() => { throw new Error("bloqueado"); });
+    h.callbacks.onSuccess(ack);
+    expect(h.effects.errors).toHaveBeenCalled();
+    expect(h.context.setPendingCheckoutOrderId).toHaveBeenCalledWith(ack.orderId);
+    expect(h.context.setPendingCheckoutOrderId).not.toHaveBeenCalledWith(null);
+    expect(h.effects.tracking).toHaveBeenCalled(); expect(h.effects.basket).toHaveBeenCalled();
+  });
   it.each([{ cashWithoutCardApproved: undefined }, { cashWithoutCardApproved: false }, { cashWithoutCardApproved: "true" }, { paymentMethod: undefined }, { paymentMethod: "stripe" }, { paymentState: "authorized" }, { paymentState: "paid" }, { paymentState: undefined }, { orderId: undefined }, { orderId: "" }, { orderId: "  " }, { checkoutUrl: "https://checkout.stripe.com/c/pay/mock" }, { totalCents: 1350 }])("keeps basket and never opens card for invalid cash acknowledgement %j", changes => {
     const h = homeHarness(quote(), options); h.submit(); h.callbacks.onSuccess({ ...ack, ...changes });
     expect(h.effects.errors).toHaveBeenCalled(); expect(h.effects.basket).not.toHaveBeenCalled();
@@ -261,7 +299,7 @@ describe.each([false, true])("Home onError -> intento real y recotización offli
     expect(h.context.preserveCustomerCheckoutAttempt).toHaveBeenCalledWith(expect.objectContaining({ scope, payload: firstPayload }));
     expect(h.context.rejectUncreatedCustomerCheckoutAttempt).toHaveBeenCalledWith(expect.objectContaining({ scope, payload: firstPayload }), metadata);
     expect(h.context.rejectUncreatedCustomerCheckoutAttempt.mock.results[0].value).toEqual({ status: "completed" });
-    expect(h.context.sessionStorage.getItem(storageKey)).toBeNull();
+    expect(h.context.localStorage.getItem(storageKey)).toBeNull();
     expect(h.context.toast).toHaveBeenCalledWith("Actualiza el importe", expect.any(Object));
     expect(h.effects.refetch).toHaveBeenCalledOnce();
     expect(h.context.checkoutMutation.mutate).toHaveBeenCalledOnce(); expect(h.effects.jingle).toHaveBeenCalledOnce();
@@ -274,18 +312,18 @@ describe.each([false, true])("Home onError -> intento real y recotización offli
     expect(h.payload).toStrictEqual({ ...firstPayload, idempotencyKey: "00000000-0000-4000-8000-000000000002", total: nextQuote.totalCents / 100, expectation: nextQuote.expectation });
     expect(h.payload.idempotencyKey).not.toBe(firstPayload.idempotencyKey);
     expect(h.context.crypto.randomUUID).toHaveBeenCalledTimes(2);
-    expect(JSON.parse(h.context.sessionStorage.getItem(storageKey)!)).toMatchObject({ scope, payload: h.payload });
+    expect(JSON.parse(h.context.localStorage.getItem(storageKey)!)).toMatchObject({ scope, payload: h.payload });
     expectNoFinalEffects(h);
   });
 
   it.each([undefined, null, {}, { checkoutNotCreated: false }, { checkoutNotCreated: "true" }])("QUOTE_CHANGED con metadata ambigua %j conserva snapshot y clave; no admite importe distinto", metadata => {
     const original = quote(); const h = homeHarness(original, { authenticated }); h.submit();
     const firstPayload = structuredClone(h.payload);
-    const stored = h.context.sessionStorage.getItem(storageKey);
+    const stored = h.context.localStorage.getItem(storageKey);
     h.callbacks.onError({ message: "QUOTE_CHANGED: la cotización ha cambiado", ...(metadata === undefined ? {} : { data: metadata }) });
     expect(h.context.rejectUncreatedCustomerCheckoutAttempt).toHaveBeenCalledWith(expect.objectContaining({ scope, payload: firstPayload }), metadata);
     expect(h.context.rejectUncreatedCustomerCheckoutAttempt.mock.results[0].value).toEqual({ status: "blocked", reason: "unverified_completion" });
-    expect(h.context.sessionStorage.getItem(storageKey)).toBe(stored);
+    expect(h.context.localStorage.getItem(storageKey)).toBe(stored);
     expect(h.effects.refetch).toHaveBeenCalledOnce();
     expect(h.context.checkoutMutation.mutate).toHaveBeenCalledOnce();
     expectNoFinalEffects(h);
@@ -298,7 +336,7 @@ describe.each([false, true])("Home onError -> intento real y recotización offli
     expect(h.context.checkoutMutation.mutate).toHaveBeenCalledTimes(2);
     expect(h.context.toast.error).toHaveBeenLastCalledWith("Revisa el pedido anterior antes de continuar", expect.any(Object));
     expect(h.context.crypto.randomUUID).toHaveBeenCalledOnce();
-    expect(h.context.sessionStorage.getItem(storageKey)).toBe(stored);
+    expect(h.context.localStorage.getItem(storageKey)).toBe(stored);
     expectNoFinalEffects(h);
   });
 
@@ -319,11 +357,11 @@ describe.each([false, true])("Home onError -> intento real y recotización offli
     const firstPayload = structuredClone(h.payload);
     const order = { orderId: "canonical-preserved-order", paymentMethod: "stripe", paymentState: "pending_payment", checkoutUrl: null, totalCents: original.totalCents, creditAppliedCents: 0 };
     h.callbacks.onSuccess(order);
-    const stored = h.context.sessionStorage.getItem(storageKey);
+    const stored = h.context.localStorage.getItem(storageKey);
     h.callbacks.onError({ message: "QUOTE_CHANGED", data: { checkoutNotCreated: true } });
     expect(h.context.rejectUncreatedCustomerCheckoutAttempt.mock.results[0].value).toEqual({ status: "blocked", reason: "unverified_completion" });
     expect(h.attempts.forOrder(scope, order.orderId)).toMatchObject({ scope, payload: firstPayload });
-    expect(h.context.sessionStorage.getItem(storageKey)).toBe(stored);
+    expect(h.context.localStorage.getItem(storageKey)).toBe(stored);
     h.setQuote(refreshedQuote(original)); h.submit();
     expect(h.context.checkoutMutation.mutate).toHaveBeenCalledOnce(); expect(h.context.crypto.randomUUID).toHaveBeenCalledOnce();
     expectNoFinalEffects(h);
@@ -332,17 +370,17 @@ describe.each([false, true])("Home onError -> intento real y recotización offli
   it("fallar el borrado de storage con metadata true conserva el reintento y bloquea una nueva intención", () => {
     const original = quote(); const h = homeHarness(original, { authenticated }); h.submit();
     const firstPayload = structuredClone(h.payload);
-    const stored = h.context.sessionStorage.getItem(storageKey);
-    vi.spyOn(h.context.sessionStorage, "removeItem").mockImplementation(() => { throw new Error("Storage bloqueado"); });
+    const stored = h.context.localStorage.getItem(storageKey);
+    vi.spyOn(h.context.localStorage, "removeItem").mockImplementation(() => { throw new Error("Storage bloqueado"); });
     h.callbacks.onError({ message: "Error de transporte", data: { checkoutNotCreated: true } });
     expect(h.context.rejectUncreatedCustomerCheckoutAttempt.mock.results[0].value).toEqual({ status: "blocked", reason: "storage_error" });
-    expect(h.context.sessionStorage.getItem(storageKey)).toBe(stored);
+    expect(h.context.localStorage.getItem(storageKey)).toBe(stored);
     expect(h.effects.refetch).not.toHaveBeenCalled();
     h.setQuote(refreshedQuote(original, false)); h.submit();
     expect(h.payload).toStrictEqual(firstPayload);
     h.setQuote(refreshedQuote(original)); h.submit();
     expect(h.context.checkoutMutation.mutate).toHaveBeenCalledTimes(2); expect(h.context.crypto.randomUUID).toHaveBeenCalledOnce();
-    expect(h.context.sessionStorage.getItem(storageKey)).toBe(stored);
+    expect(h.context.localStorage.getItem(storageKey)).toBe(stored);
     expectNoFinalEffects(h);
   });
 });
