@@ -15,7 +15,6 @@ import {
 import {
   apiRequiresPikiSecurityUpdate,
   canNavigateToPikiTarget,
-  canUsePikiNetworkUpdateFallback,
   fetchPikiStaticRelease,
   getPikiWebTarget,
   markPikiTargetNavigation,
@@ -23,8 +22,6 @@ import {
   readPikiActivatedTarget,
   readPikiUpdateProgress,
   shouldCheckPikiVersion,
-  waitForPikiControllerChange,
-  waitForPikiWaitingWorker,
   type PikiPwaTarget,
 } from "./pikiPwaUpdate";
 import { shouldShowPushConsent } from "./pushConsentPolicy";
@@ -38,6 +35,12 @@ const apiOrigin = (
 ).replace(/\/$/, "");
 const apiHost = new URL(apiOrigin, window.location.origin).origin;
 const requestTimeoutMs = 15_000;
+
+function reloadPikiPage(): void {
+  const testReload = (window as Window & { __pikiTestReload?: () => void }).__pikiTestReload;
+  if (testReload) testReload();
+  else window.location.reload();
+}
 
 function isInstalledAndroidApp(): boolean {
   const standalone =
@@ -442,7 +445,7 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
   const [updateProgress, setUpdateProgress] = useState(0);
   const [deferredUpdate, setDeferredUpdate] = useState(false);
   const [nativeSecurityUpdate, setNativeSecurityUpdate] = useState(false);
-  const sensitiveActivityRef = useRef(false);
+  const stripeCheckoutOpenRef = useRef(false);
   const targetRef = useRef<PikiPwaTarget | null>(null);
   const activatedTargetRef = useRef<PikiPwaTarget | null>(null);
   const activationCheckRef = useRef(false);
@@ -455,7 +458,7 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
   const isSafeToReload = useCallback(() => ({
     online: navigator.onLine,
     visible: document.visibilityState === "visible",
-    hasSensitiveActivity: sensitiveActivityRef.current || Boolean(document.querySelector("[data-piki-sensitive-activity='true'], form :focus, input:focus, textarea:focus, select:focus, [contenteditable='true']:focus")),
+    hasSensitiveActivity: stripeCheckoutOpenRef.current,
   }), []);
 
   const getRegistration = useCallback(async () => {
@@ -470,7 +473,7 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
     if (!canApplyPwaUpdate(isSafeToReload())) {
       setDeferredUpdate(true);
       setUpdating(false);
-      setDetail("Termina el formulario o la acción en curso antes de cargar la nueva versión.");
+      setDetail("Termina el checkout de Stripe antes de cargar la nueva versión.");
       return false;
     }
     let storage: Storage;
@@ -488,14 +491,6 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
     window.location.replace(pikiTargetNavigationUrl(window.location.href, target!.buildId));
     return true;
   }, [isSafeToReload]);
-
-  const fallbackToPublishedBuild = useCallback((target: PikiPwaTarget, message: string) => {
-    const safe = canApplyPwaUpdate(isSafeToReload());
-    if (!canUsePikiNetworkUpdateFallback({ target, current: PIKI_RELEASE, online: navigator.onLine, safe })) return false;
-    setUpdateProgress(85);
-    setDetail(message);
-    return navigateToTarget(target, true);
-  }, [isSafeToReload, navigateToTarget]);
 
   const check = useCallback(async (reason: "initial" | "focus" | "visible" | "interval" | "manual") => {
     if (!shouldCheckPikiVersion({ now: Date.now(), lastCheckedAt: lastCheckAtRef.current, visible: document.visibilityState === "visible", reason, needsDeferredActivation: deferredUpdate })) return;
@@ -578,50 +573,26 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
     return () => { window.removeEventListener("focus", onFocus); document.removeEventListener("visibilitychange", onVisible); window.clearInterval(timer); if ("serviceWorker" in navigator) navigator.serviceWorker.removeEventListener("message", onWorkerMessage); };
   }, [check, getRegistration, navigateToTarget]);
 
-  const update = useCallback(async () => {
+  const update = useCallback(() => {
     if (Capacitor.isNativePlatform() || updating) return;
-    const target = targetRef.current;
-    if (!target) { setDetail("No se ha confirmado una nueva versión web para esta superficie."); return; }
-    if (!canApplyPwaUpdate(isSafeToReload())) { setDeferredUpdate(true); setDetail("Termina el formulario o la acción en curso antes de actualizar PIKI."); return; }
-    setUpdating(true); setUpdateProgress(0); setDetail("Actualización 0% · preparando la descarga…");
-    try {
-      const registration = await getRegistration();
-      if (!registration) {
-        if (fallbackToPublishedBuild(target, "No pudimos preparar la actualización; cargando la última versión…")) return;
-        throw new Error("Este navegador no puede iniciar la actualización PWA.");
-      }
-      setUpdateProgress(15); setDetail("Actualización 15% · comprobando la nueva versión…");
-      await Promise.race([registration.update().catch(() => undefined), new Promise<void>((resolve) => window.setTimeout(resolve, 10_000))]);
-      setUpdateProgress(40); setDetail("Actualización 40% · descargando los recursos de la aplicación…");
-      const waiting = await waitForPikiWaitingWorker(registration, 10_000);
-      if (!waiting) {
-        if (fallbackToPublishedBuild(target, "La actualización tarda más de lo normal; cargamos la última versión…")) return;
-        throw new Error("La nueva versión no pudo instalarse por completo. Comprueba la conexión y vuelve a pulsar Actualizar.");
-      }
-      // The user may have started checkout while the worker was downloading.
-      if (!canApplyPwaUpdate(isSafeToReload())) { setDeferredUpdate(true); setUpdating(false); setDetail("Actualización descargada. Termina la cesta o el pago antes de activarla."); return; }
-      activationRequestedRef.current = true;
-      const previous = navigator.serviceWorker.controller;
-      const changed = waitForPikiControllerChange(navigator.serviceWorker, previous, 10_000);
-      waiting.postMessage({ type: "SKIP_WAITING" });
-      if (!(await changed)) {
-        activationRequestedRef.current = false;
-        if (fallbackToPublishedBuild(target, "No pudimos activar la actualización; cargando la última versión…")) return;
-        throw new Error("La nueva versión se descargó, pero no pudimos activarla. Vuelve a intentarlo.");
-      }
-      activationRequestedRef.current = false;
-      setUpdateProgress(98); setDetail("Actualización 98% · activando la nueva versión…");
-      navigateToTarget(target, true);
-    } catch (error) { activationRequestedRef.current = false; setUpdating(false); setDetail(error instanceof Error ? error.message : "No se pudo actualizar la PWA."); }
-  }, [fallbackToPublishedBuild, getRegistration, isSafeToReload, navigateToTarget, updating]);
+    setUpdating(true);
+    const message = { type: "SKIP_WAITING" } as const;
+    // Manual update is an explicit user action: do not inspect focus, forms,
+    // basket state or the checkout guard. Tell the active worker immediately.
+    navigator.serviceWorker.controller?.postMessage(message);
+    void getRegistration().then(registration => {
+      registration?.waiting?.postMessage(message);
+    });
+    reloadPikiPage();
+  }, [getRegistration, updating]);
 
   useEffect(() => {
     const resumeActivatedUpdate = () => {
       if (activatedTargetRef.current && canApplyPwaUpdate(isSafeToReload())) navigateToTarget(activatedTargetRef.current);
     };
     const setSensitiveActivity = (event: Event) => {
-      sensitiveActivityRef.current = Boolean((event as CustomEvent<{ active?: boolean }>).detail?.active);
-      if (!sensitiveActivityRef.current && deferredUpdate && canApplyPwaUpdate(isSafeToReload())) {
+      stripeCheckoutOpenRef.current = Boolean((event as CustomEvent<{ active?: boolean }>).detail?.active);
+      if (!stripeCheckoutOpenRef.current && deferredUpdate && canApplyPwaUpdate(isSafeToReload())) {
         if (activatedTargetRef.current) resumeActivatedUpdate();
         else setState(securityCheckoutBlocked ? "required" : "available");
       }
