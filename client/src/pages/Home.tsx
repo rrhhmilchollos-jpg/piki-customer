@@ -34,7 +34,7 @@ import { connectCustomerRealtime } from "@/lib/realtime";
 import { customerIdentitySession } from "@/lib/customerIdentitySession";
 import { checkoutRecipient } from "@/lib/customerCheckout";
 import { CheckoutRecipientFields, GuestCheckoutNotice } from "@/components/CheckoutRecipientFields";
-import { basketConfirmationKey, canClearSubmittedBasket, guestTokenForOrder, readGuestOrderAccess, saveGuestOrderAccess, validGuestToken, type GuestOrderAccess } from "@/lib/guestOrderAccess";
+import { basketConfirmationKey, canClearSubmittedBasket, clearGuestOrderAccess, guestTokenForOrder, readGuestOrderAccess, saveGuestOrderAccess, validGuestToken, type GuestOrderAccess } from "@/lib/guestOrderAccess";
 import { customerChatAvailable, customerChatFinished } from "@shared/customerChat";
 import { RestaurantInfoModal } from "@/components/RestaurantInfoModal";
 import { resolveRestaurantCoverImage } from "@/lib/restaurantMedia";
@@ -1013,15 +1013,15 @@ export default function Home() {
     if (!liveTracking || orderTrackingQuery.isError || !canReadTracking || !isTerminalCustomerCheckout(liveTracking)) return;
     const completedAttempt = customerCheckoutAttemptForOrder(customerCheckoutAttemptScope(isAuthenticated ? String(user!.id) : null), liveTracking.id);
     if (completedAttempt && completeCustomerCheckoutAttempt(completedAttempt, { verified: true, order: { ...liveTracking, ...customerOrderPayment(liveTracking) }, guestAccessSaved: guestAccess?.id === liveTracking.id, guestAccess }).status !== "completed") return;
-    setPendingCheckoutOrderId(current => current === liveTracking.id ? null : current);
-    if (!basketHydrated.current) return;
     const submitted = submittedBasket.current || guestAccess;
+    setPendingCheckoutOrderId(current => current === liveTracking.id ? null : current);
+    if (guestAccess?.id === liveTracking.id) {
+      clearGuestOrderAccess();
+      setGuestAccess(null);
+    }
+    if (!basketHydrated.current) return;
     if (!canClearSubmittedBasket(liveTracking, submitted, basket)) return;
     setBasket(emptyBasket); setDeliveryNote(""); submittedBasket.current = null;
-    if (guestAccess?.id === liveTracking.id) {
-      const retired = { ...guestAccess, basketKey: null };
-      setGuestAccess(retired); saveGuestOrderAccess(retired);
-    }
   }, [liveTracking, orderTrackingQuery.isError, canReadTracking, basket, guestAccess]);
   const trackingHeadline = trackingLookupFailed ? "Pedido no verificado" : !trackingFulfillmentVerified ? trackingPaymentMessage.title : tracking?.stage === "cancelled" ? "Pedido cancelado" : tracking?.stage === "delivered" ? "Pedido entregado" : tracking?.stage === "onway" ? "Va de camino" : tracking?.stage === "picked_up" ? "Pedido recogido" : tracking?.stage === "assigned" ? "Tu Rider ya está asignado" : readyForPickup ? "¡Pedido listo!" : tracking?.stage === "confirmed" ? "Pedido registrado" : tracking?.stage === "preparing" ? "Ya están cocinando" : "Comprobando pedido";
 

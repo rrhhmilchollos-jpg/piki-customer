@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { CheckoutRecipientFields, GuestCheckoutNotice } from "../components/CheckoutRecipientFields";
 import { checkoutRecipient, hasVerifiedCustomerOrder } from "./customerCheckout";
-import { basketConfirmationKey, canClearSubmittedBasket, guestTokenForOrder, readGuestOrderAccess, saveGuestOrderAccess, GUEST_ORDER_STORAGE_KEY, type GuestOrderAccess } from "./guestOrderAccess";
+import { basketConfirmationKey, canClearSubmittedBasket, clearGuestOrderAccess, guestTokenForOrder, readGuestOrderAccess, saveGuestOrderAccess, GUEST_ORDER_STORAGE_KEY, GUEST_ORDER_TOKEN_TTL_MS, type GuestOrderAccess } from "./guestOrderAccess";
 import { addBasketItem, emptyBasket } from "./customerBasket";
 
-const token = "opaque-per-order-token-1234567890";
+const token = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq";
 const access: GuestOrderAccess = { version: 1, id: "test-order", guestToken: token, savedAt: 1000, basketKey: null };
 const restaurant = { id: "test-restaurant", name: "Test", menu: [{ id: "test-item", name: "Item", description: "", price: 8 }], canOrder: true };
 const basket = addBasketItem(emptyBasket, restaurant, restaurant.menu[0], []);
@@ -63,13 +63,19 @@ describe("token invitado por pedido, sin PII ni confirmaciones locales", () => {
     const raw = store.getItem(GUEST_ORDER_STORAGE_KEY)!;
     expect(raw).not.toMatch(/recipientName|recipientPhone|address|paid/);
     const storageSource = readFileSync(new URL("./guestOrderAccess.ts", import.meta.url), "utf8");
-    expect(storageSource).toContain("window.sessionStorage"); expect(storageSource).not.toContain("window.localStorage");
+    expect(storageSource).toContain("window.localStorage"); expect(storageSource).not.toContain("window.sessionStorage");
+    expect(readGuestOrderAccess(store, 1000 + GUEST_ORDER_TOKEN_TTL_MS)).toBeNull();
   });
   it("fails closed on blocked storage, malformed tokens and expired records", () => {
     expect(saveGuestOrderAccess(access, { getItem: () => null, removeItem: vi.fn(), setItem: () => { throw new Error("blocked"); } })).toBe(false);
     const store = memoryStore(); store.setItem(GUEST_ORDER_STORAGE_KEY, "invalid JSON"); expect(readGuestOrderAccess(store, 1001)).toBeNull();
     store.setItem(GUEST_ORDER_STORAGE_KEY, JSON.stringify({ ...access, guestToken: "short" })); expect(readGuestOrderAccess(store, 1001)).toBeNull();
-    saveGuestOrderAccess(access, store); expect(readGuestOrderAccess(store, 8 * 24 * 60 * 60 * 1000)).toBeNull();
+    saveGuestOrderAccess(access, store); expect(readGuestOrderAccess(store, 1000 + GUEST_ORDER_TOKEN_TTL_MS)).toBeNull();
+    expect(store.getItem(GUEST_ORDER_STORAGE_KEY)).toBeNull();
+  });
+  it("permite invalidar el acceso local únicamente mediante limpieza explícita", () => {
+    const store = memoryStore(); saveGuestOrderAccess(access, store);
+    expect(clearGuestOrderAccess(store)).toBe(true);
     expect(store.getItem(GUEST_ORDER_STORAGE_KEY)).toBeNull();
   });
   it("clears only the unchanged submitted basket after canonical paid state, not URLs, pending/manual/authorized/cancelled", () => {

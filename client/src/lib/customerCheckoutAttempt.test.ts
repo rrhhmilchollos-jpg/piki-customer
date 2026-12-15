@@ -10,7 +10,7 @@ import {
 
 const key = "00000000-0000-4000-8000-000000000001";
 const secondKey = "00000000-0000-4000-8000-000000000002";
-const guestToken = "opaque-per-order-token-0123456789";
+const guestToken = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq";
 const guestStorageKey = `${CUSTOMER_CHECKOUT_ATTEMPT_STORAGE_KEY}:guest`;
 function fakeStorage() {
   const values = new Map<string, string>();

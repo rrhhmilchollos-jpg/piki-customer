@@ -94,7 +94,7 @@ function homeHarness(quote = apiQuote(), options: { releaseReady?: boolean; auth
 }
 afterEach(() => vi.unstubAllGlobals());
 describe("guest -> existing tRPC checkout (real submit AST, offline mocks)", () => {
-  const guestToken = "opaque-guest-order-token-0123456789";
+  const guestToken = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq";
   const acknowledgement = { orderId: "guest-test-order", paymentMethod: "stripe", paymentState: "pending_payment", checkoutUrl: "https://checkout.stripe.com/c/pay/mock", totalCents: 1349, creditAppliedCents: 0, guestToken };
   it("submits as guest with the exact official expectation and recipient, without login; stores the access before payment", () => {
     const quote = apiQuote(300, false, null);
