@@ -48,7 +48,13 @@ async function startServer() {
   registerStorageProxy(app);
   registerOAuthRoutes(app);
   registerCustomerRealtime(app);
-  app.use("/api/trpc", createExpressMiddleware({ router: appRouter, createContext }));
+  // Production has one tRPC authority: piki-api. Vercel rewrites /api/trpc
+  // to api.pikidelivery.com, while local tRPC remains available only for
+  // development. This prevents a missing PIKI_API_URL from silently creating
+  // a second auth/order/Mongo authority with a different router.
+  if (process.env.NODE_ENV !== "production") {
+    app.use("/api/trpc", createExpressMiddleware({ router: appRouter, createContext }));
+  }
   if (process.env.NODE_ENV === "development") await setupVite(app, server); else serveStatic(app);
   const preferredPort = parseInt(process.env.PORT || "3000");
   const port = await findAvailablePort(preferredPort);
