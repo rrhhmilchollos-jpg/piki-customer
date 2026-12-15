@@ -40,6 +40,7 @@ afterEach(async () => {
   await act(async () => { resolvePolicy(compatible); await Promise.resolve(); });
   await act(async () => root.unmount());
   container.remove();
+  delete (window as Window & { __pikiTestReload?: () => void }).__pikiTestReload;
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -50,7 +51,8 @@ async function renderGate() {
 
 function workerContainer() {
   const controller = { postMessage: vi.fn() };
-  const registration = { update: vi.fn(async () => undefined), waiting: null, installing: null };
+  const waiting = { postMessage: vi.fn() };
+  const registration = { update: vi.fn(async () => undefined), waiting, installing: null };
   const serviceWorker = Object.assign(new EventTarget(), { controller, register: vi.fn(async () => registration) });
   vi.stubGlobal("navigator", { serviceWorker, onLine: true, userAgent: "test" });
   const announce = async (buildId: string, source: unknown = controller) => {
@@ -59,7 +61,7 @@ function workerContainer() {
       await Promise.resolve();
     });
   };
-  return { controller, registration, serviceWorker, announce };
+  return { controller, registration, waiting, serviceWorker, announce };
 }
 
 describe("safe automatic service-worker takeover", () => {
@@ -71,6 +73,42 @@ describe("safe automatic service-worker takeover", () => {
     expect(container.querySelector<HTMLButtonElement>("[data-payment]")!.disabled).toBe(true);
     await sw.announce(PIKI_RELEASE.buildId);
     expect(container.querySelector("[data-basket]")).not.toBeNull();
+  });
+
+  it("manual update sends SKIP_WAITING and reloads without checking form focus", async () => {
+    const sw = workerContainer();
+    const next = { ...PIKI_RELEASE, buildId: "manual-reload-next" };
+    const reload = vi.fn();
+    (window as Window & { __pikiTestReload?: () => void }).__pikiTestReload = reload;
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => String(input).includes("/release.json")
+      ? Promise.resolve(new Response(JSON.stringify(next), { status: 200 }))
+      : Promise.resolve(new Response(JSON.stringify({ ...compatible, buildId: next.buildId }), { status: 200 }))));
+    await renderGate();
+    await sw.announce(next.buildId);
+    const input = document.createElement("input");
+    document.body.append(input);
+    input.focus();
+    await act(async () => {
+      Array.from(container.querySelectorAll("button")).find(button => button.textContent === "Actualizar")?.click();
+      await Promise.resolve();
+    });
+    expect(sw.controller.postMessage).toHaveBeenCalledWith({ type: "SKIP_WAITING" });
+    expect(sw.waiting.postMessage).toHaveBeenCalledWith({ type: "SKIP_WAITING" });
+    expect(reload).toHaveBeenCalledOnce();
+    input.remove();
+  });
+
+  it("blocks automatic takeover only while the Stripe checkout modal is open", async () => {
+    const sw = workerContainer();
+    const next = { ...PIKI_RELEASE, buildId: "checkout-block-next" };
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => String(input).includes("/release.json")
+      ? Promise.resolve(new Response(JSON.stringify(next), { status: 200 }))
+      : Promise.resolve(new Response(JSON.stringify(compatible), { status: 200 }))));
+    await renderGate();
+    await act(async () => window.dispatchEvent(new CustomEvent("piki-sensitive-activity", { detail: { active: true } })));
+    await sw.announce(next.buildId);
+    expect(container.textContent).toContain("Termina el checkout de Stripe antes de cargar la nueva versión.");
+    await act(async () => window.dispatchEvent(new CustomEvent("piki-sensitive-activity", { detail: { active: false } })));
   });
 
   it("never registers or updates web workers in the signed native container", async () => {

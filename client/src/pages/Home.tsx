@@ -387,10 +387,11 @@ export default function Home() {
     return () => { active = false; };
   }, []);
   useEffect(() => {
-    const active = cart.length > 0 || checkoutOpen;
-    window.dispatchEvent(new CustomEvent("piki-sensitive-activity", { detail: { active } }));
+    // Solo el modal literal de Stripe es sensible a una sustitución del worker.
+    // Una cesta abierta o el foco de un formulario no deben bloquear el PWA.
+    window.dispatchEvent(new CustomEvent("piki-sensitive-activity", { detail: { active: checkoutOpen } }));
     return () => { window.dispatchEvent(new CustomEvent("piki-sensitive-activity", { detail: { active: false } })); };
-  }, [cart.length, checkoutOpen]);
+  }, [checkoutOpen]);
   // AccountHub owns a different useAuth instance. Observe logout globally too.
   const loggingOut = useIsMutating({ mutationKey: getMutationKey(trpc.auth.logout) }) > 0;
   const checkoutJingle = useCheckoutJingle({
