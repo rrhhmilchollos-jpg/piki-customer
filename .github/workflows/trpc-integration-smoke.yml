@@ -1,0 +1,43 @@
+name: Customer tRPC integration smoke
+
+# Deliberately manual: this is a read-only probe against a selected deployment.
+# It never logs in, creates accounts, changes orders, or sends credentials.
+on:
+  workflow_dispatch:
+    inputs:
+      web_url:
+        description: "Customer web origin / rewrite to test"
+        required: true
+        default: "https://pikidelivery.com"
+      api_url:
+        description: "Direct piki-api origin to compare"
+        required: true
+        default: "https://api.pikidelivery.com"
+      timeout_ms:
+        description: "Per-request timeout in milliseconds"
+        required: false
+        default: "15000"
+
+permissions:
+  contents: read
+
+jobs:
+  trpc-smoke:
+    name: Verify Customer rewrite and session contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TRPC_SMOKE_WEB_URL: ${{ inputs.web_url }}
+      TRPC_SMOKE_API_URL: ${{ inputs.api_url }}
+      TRPC_SMOKE_TIMEOUT_MS: ${{ inputs.timeout_ms }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate HTTPS origins
+        run: |
+          case "$TRPC_SMOKE_WEB_URL" in https://*) ;; *) echo "::error::web_url debe usar HTTPS"; exit 1 ;; esac
+          case "$TRPC_SMOKE_API_URL" in https://*) ;; *) echo "::error::api_url debe usar HTTPS"; exit 1 ;; esac
+      - name: Run read-only tRPC smoke test
+        run: node scripts/trpc-rewrite-smoke.mjs

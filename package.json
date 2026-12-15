@@ -10,6 +10,7 @@
     "check": "tsc --noEmit",
     "test:seo-static": "node scripts/test-seo-static.mjs",
     "test:seo-node-esm": "node scripts/test-seo-node-esm.mjs",
+    "test:integration:trpc": "node scripts/trpc-rewrite-smoke.mjs",
     "format": "prettier --write .",
     "db:push": "drizzle-kit generate && drizzle-kit migrate",
     "test": "vitest run --root . --config vitest.customer-marketing.config.mjs"
