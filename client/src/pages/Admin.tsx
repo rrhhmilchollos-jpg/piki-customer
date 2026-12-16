@@ -16,6 +16,7 @@ import {
   FileWarning,
   Filter,
   Flag,
+  Clock3,
   LayoutDashboard,
   Loader2,
   MapPinned,
@@ -24,6 +25,7 @@ import {
   PauseCircle,
   Plus,
   Radio,
+  MapPin,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -39,7 +41,7 @@ import { Link } from "wouter";
 import { toast } from "sonner";
 import { buildDailyOrderMetrics, buildZoneOrderMetrics, getOperationalAlerts } from "@/lib/opsMetrics";
 
-type Tab = "overview" | "riders" | "sos" | "partners" | "fleets" | "zones" | "incidents" | "users" | "audit";
+type Tab = "overview" | "presence" | "riders" | "sos" | "partners" | "fleets" | "zones" | "incidents" | "users" | "audit";
 type NavItem = { key: Tab; label: string; icon: LucideIcon; admin?: boolean; urgent?: boolean };
 type Filters = { search: string; order: string; rider: string; document: string; zone: string };
 const money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
@@ -62,7 +64,8 @@ export default function Admin() {
   const overview = trpc.ops.overview.useQuery(undefined, { enabled: isOps, refetchInterval: 8_000 });
   const users = trpc.ops.listUsers.useQuery(undefined, { enabled: isAdmin });
   const audit = trpc.ops.listAudit.useQuery(undefined, { enabled: isOps && tab === "audit", refetchInterval: 12_000 });
-  const refresh = () => { void overview.refetch(); void users.refetch(); void audit.refetch(); };
+  const presence = trpc.ops.riderPresence.useQuery(undefined, { enabled: Boolean(user?.email && isAdmin && tab === "presence"), refetchInterval: 5_000, retry: false });
+  const refresh = () => { void overview.refetch(); void users.refetch(); void audit.refetch(); if (isAdmin) void presence.refetch(); };
   const updateOrder = trpc.order.updateStatus.useMutation({ onSuccess: () => { toast.success("Estado de pedido actualizado"); refresh(); } });
   const updatePartner = trpc.ops.updatePartner.useMutation({ onSuccess: () => { toast.success("Estado del partner actualizado"); refresh(); } });
   const updateRider = trpc.ops.updateRider.useMutation({ onSuccess: () => { toast.success("Perfil de rider actualizado"); refresh(); } });
@@ -76,6 +79,18 @@ export default function Admin() {
   const createZone = trpc.ops.createZone.useMutation({ onSuccess: () => { toast.success("Zona operativa creada"); setZoneModal(false); setZoneDraft({ name: "", city: "", baseFee: "3.99", payout: "3.50" }); refresh(); } });
   const createFleet = trpc.ops.createFleet.useMutation({ onSuccess: () => { toast.success("Flota creada y pendiente de activación"); setFleetModal(false); setFleetDraft({ name: "", zoneId: "", phone: "" }); refresh(); } });
   const data = overview.data;
+
+  useEffect(() => {
+    if (!presence.data?.alerts?.length) return;
+    const alertKey = presence.data.alerts.map((item) => `${item.riderId}:${item.code}`).sort().join("|");
+    const previous = sessionStorage.getItem("piki-owner-presence-alerts");
+    sessionStorage.setItem("piki-owner-presence-alerts", alertKey);
+    if (previous && previous !== alertKey) {
+      const newest = presence.data.alerts[0];
+      toast.warning("Alerta de presencia de rider", { description: `${newest.riderName}: ${newest.message}` });
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") new Notification("PIKI · Alerta de rider", { body: `${newest.riderName}: ${newest.message}` });
+    }
+  }, [presence.data]);
 
   useEffect(() => {
     const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
@@ -110,7 +125,7 @@ export default function Admin() {
   };
   if (loading) return <div className="grid min-h-screen place-items-center bg-[#f6f7f3]"><Loader2 className="h-7 w-7 animate-spin text-[#171715]" /></div>;
   if (!isOps) return <OpsGate />;
-  const allNavigation: NavItem[] = [{ key: "overview", label: "Operación", icon: LayoutDashboard }, { key: "riders", label: "Riders", icon: Users }, { key: "sos", label: "Alertas SOS", icon: ShieldAlert, urgent: metrics.sos > 0 }, { key: "partners", label: "Partners", icon: Store }, { key: "fleets", label: "Flotas", icon: Truck, admin: true }, { key: "zones", label: "Zonas", icon: MapPinned, admin: true }, { key: "incidents", label: "Incidencias", icon: Flag }, { key: "users", label: "Roles", icon: UserCog, admin: true }, { key: "audit", label: "Auditoría", icon: ClipboardList }];
+  const allNavigation: NavItem[] = [{ key: "overview", label: "Operación", icon: LayoutDashboard }, { key: "presence", label: "Presencia y jornada", icon: Clock3, admin: true, urgent: Boolean(presence.data?.summary.alerts) }, { key: "riders", label: "Riders", icon: Users }, { key: "sos", label: "Alertas SOS", icon: ShieldAlert, urgent: metrics.sos > 0 }, { key: "partners", label: "Partners", icon: Store }, { key: "fleets", label: "Flotas", icon: Truck, admin: true }, { key: "zones", label: "Zonas", icon: MapPinned, admin: true }, { key: "incidents", label: "Incidencias", icon: Flag }, { key: "users", label: "Roles", icon: UserCog, admin: true }, { key: "audit", label: "Auditoría", icon: ClipboardList }];
   const navigation = allNavigation.filter((item) => !item.admin || isAdmin);
 
   return <div className="piki-app min-h-screen bg-[#f6f7f3] text-[#171715]"><PikiSplash service="admin" /><header className="sticky top-0 z-30 border-b border-[#e0e5dc] bg-[#fbfcfa]/95 backdrop-blur"><div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-4 sm:px-6"><div className="flex items-center gap-3"><Link href="/" className="grid h-9 w-9 place-items-center rounded-full border border-[#d8e1d5] bg-white"><ArrowLeft className="h-4 w-4" /></Link><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#62806a]">PIKI · Centro de control</p><h1 className="font-display text-xl font-semibold tracking-[-.04em]">PIKI Admin</h1></div></div><div className="flex items-center gap-2"><span className="hidden items-center gap-2 rounded-full bg-[#e7f2e4] px-3 py-2 text-xs font-extrabold text-[#171715] sm:flex"><Radio className="h-3.5 w-3.5" /> Datos cada 8 s</span><ThemeToggle compact /><button onClick={() => setMobileMenu(true)} className="grid h-9 w-9 place-items-center rounded-full border border-[#d8e1d5] bg-white lg:hidden" aria-label="Abrir navegación"><Menu className="h-4.5 w-4.5" /></button></div></div></header>
@@ -121,6 +136,7 @@ export default function Admin() {
         {tab === "overview" && <HistoricalAnalytics orders={filtered.orders} zones={data?.zones || []} />}
         {tab === "overview" && <PerformanceAnalytics orders={filtered.orders} riders={filtered.riders} />}
         {tab === "overview" && <Overview metrics={metrics} orders={filtered.orders} updateOrder={updateOrder} />}
+        {tab === "presence" && <PresencePanel data={presence.data} loading={presence.isLoading} onRequestNotifications={() => { if (typeof Notification !== "undefined") void Notification.requestPermission(); }} />}
         {tab === "riders" && <RidersPanel riders={filtered.riders} fleets={data?.fleets || []} updateRider={updateRider} reviewDocument={reviewDocument} onExport={exportDocuments} onOpenDocument={(rider: any, document: any) => { setDocumentReview({ rider, document: { ...document, viewedAt: new Date().toISOString() } }); setReviewNote(document.reviewNote || ""); viewDocument.mutate({ documentId: document.id }); }} />}
         {tab === "sos" && <SosPanel alerts={data?.sos || []} riders={data?.riders || []} updateSOS={updateSOS} />}
         {tab === "partners" && <PartnersPanel stores={data?.partners || []} updatePartner={updatePartner} />}
@@ -165,6 +181,20 @@ function HistoricalAnalytics({ orders, zones }: { orders: any[]; zones: any[] })
   const zoneRows = buildZoneOrderMetrics(orders, zones);
   const maxZone = Math.max(1, ...zoneRows.map((item) => item.value));
   return <section className="mb-7 rounded-2xl border border-[#dce5d9] bg-white p-5 shadow-sm sm:p-7"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#62806a]">Históricos</p><h3 className="mt-1 font-display text-3xl font-semibold tracking-[-.05em]">Días y zonas</h3><p className="mt-2 text-sm text-[#718076]">Pedidos visibles en los últimos siete días y distribución aproximada por zona de dirección.</p></div><Activity className="h-5 w-5 text-[#171715]" /></div><div className="mt-6 grid gap-7 lg:grid-cols-2"><div><div className="mb-3 flex items-center justify-between"><p className="text-xs font-extrabold uppercase tracking-[.14em] text-[#62806a]">Pedidos por día</p><span className="text-xs font-bold text-[#718076]">7 días</span></div><div className="flex h-44 items-end gap-2 rounded-xl bg-[#f6f8f5] p-4">{daily.map((item) => <div key={item.label} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-2"><span className="text-[10px] font-extrabold text-[#171715]">{item.value}</span><div className="w-full rounded-t-lg bg-[#171715] transition-all" style={{ height: `${Math.max(8, (item.value / maxDay) * 100)}%` }} /><span className="text-[10px] font-bold capitalize text-[#718076]">{item.label}</span></div>)}</div></div><div><div className="mb-3 flex items-center justify-between"><p className="text-xs font-extrabold uppercase tracking-[.14em] text-[#62806a]">Pedidos por zona</p><span className="text-xs font-bold text-[#718076]">Top 5</span></div><div className="space-y-3">{zoneRows.map((item) => <div key={item.name}><div className="mb-1 flex justify-between text-xs font-bold"><span className="truncate">{item.name}</span><span>{item.value}</span></div><div className="h-2.5 overflow-hidden rounded-full bg-[#edf1eb]"><div className="h-full rounded-full bg-[#FFD72E]" style={{ width: `${(item.value / maxZone) * 100}%` }} /></div></div>)}</div></div></div></section>;
+}
+
+function PresencePanel({ data, loading, onRequestNotifications }: { data?: any; loading: boolean; onRequestNotifications: () => void }) {
+  const riders = data?.riders || [];
+  const alerts = data?.alerts || [];
+  const stateLabel = (state: string) => ({ connected: "Conectado", gps_stale: "GPS antiguo", missed_shift_start: "No inició turno", offline_on_shift: "Fuera de línea en turno", off_shift: "Fuera de turno" } as Record<string, string>)[state] || state;
+  const stateTone = (state: string) => state === "connected" ? "green" : state === "off_shift" ? "amber" : "red";
+  return <><PanelHead eyebrow="Solo propietario" title="Presencia y jornada" text="Estado de conexión, inicio de turno, horas registradas, última señal GPS y alertas del equipo. Actualización automática cada 5 segundos." action={<button onClick={onRequestNotifications} className="rounded-full bg-[#143b2b] px-4 py-2.5 text-xs font-extrabold text-white">Activar notificaciones</button>} />
+    {loading && !data ? <Skeleton /> : <>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"><Metric icon={Users} label="Riders" value={String(data?.summary.total || 0)} note="Equipo monitorizado" /><Metric icon={Radio} label="Conectados" value={String(data?.summary.connected || 0)} note="Estado y GPS recientes" dark /><Metric icon={Clock3} label="En turno" value={String(data?.summary.onShift || 0)} note="Franja operativa actual" /><Metric icon={AlertTriangle} label="Alertas" value={String(data?.summary.alerts || 0)} note={data?.summary.alerts ? "Revisión necesaria" : "Sin incidencias"} alert={Boolean(data?.summary.alerts)} /><Metric icon={MapPin} label="En línea" value={String(data?.summary.online || 0)} note="Disponible o en reparto" /></div>
+      {alerts.length > 0 && <section className="mt-7 rounded-2xl border border-[#efc9b9] bg-[#fff8f4] p-5"><div className="flex items-center gap-3"><AlertTriangle className="h-5 w-5 text-[#b34c31]" /><div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#a85135]">Alertas en tiempo real</p><p className="mt-1 text-sm font-extrabold">{alerts.length} rider(s) requieren revisión</p></div></div><div className="mt-4 grid gap-3 md:grid-cols-2">{alerts.map((alert: any) => <div key={`${alert.riderId}-${alert.code}`} className="rounded-xl border border-[#f0d6ca] bg-white p-4"><p className="text-sm font-extrabold">{alert.riderName}</p><p className="mt-1 text-xs text-[#718076]">{alert.message}</p></div>)}</div></section>}
+      <section className="mt-7 overflow-hidden rounded-2xl border border-[#dce5d9] bg-white shadow-sm"><div className="border-b border-[#edf1ea] p-5"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#62806a]">Monitor de jornada</p><p className="mt-1 text-sm text-[#718076]">La ubicación se muestra únicamente en esta cuenta propietaria y solo como última posición comunicada por el dispositivo.</p></div><div className="divide-y divide-[#edf1ea]">{riders.length ? riders.map((rider: any) => { const coordinates = rider.location?.coordinates; const mapUrl = Array.isArray(coordinates) && coordinates.length >= 2 ? `https://www.google.com/maps?q=${coordinates[1]},${coordinates[0]}` : null; return <div key={rider.id} className="grid gap-3 p-5 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr_auto] lg:items-center"><div><div className="flex flex-wrap items-center gap-2"><p className="text-sm font-extrabold">{rider.name || rider.email}</p><Status text={stateLabel(rider.presenceState)} tone={stateTone(rider.presenceState) as "green" | "red" | "amber"} /></div><p className="mt-1 text-xs text-[#718076]">{rider.riderCode} · {rider.vehicle || "Vehículo pendiente"} · {rider.city || "Sin ciudad"}</p></div><div><p className="text-[10px] font-bold uppercase tracking-wide text-[#718076]">Turno</p><p className="mt-1 text-xs font-extrabold">{rider.slot ? `${rider.slot.startTime}–${rider.slot.endTime}` : "Sin turno actual"}</p><p className="mt-1 text-[11px] text-[#718076]">{rider.session?.startedAt ? `Inicio: ${new Date(rider.session.startedAt).toLocaleTimeString("es-ES")}` : rider.shiftState === "scheduled" ? "Pendiente de conexión" : "—"}</p></div><div><p className="text-[10px] font-bold uppercase tracking-wide text-[#718076]">Conexión / GPS</p><p className="mt-1 text-xs font-extrabold">{rider.connectionState === "online" ? "En línea" : "Fuera de línea"} · {rider.gpsState === "fresh" ? "GPS reciente" : rider.gpsAgeSeconds !== null ? `GPS hace ${rider.gpsAgeSeconds}s` : "Sin GPS"}</p><p className="mt-1 text-[11px] text-[#718076]">{rider.lastLocationAt ? new Date(rider.lastLocationAt).toLocaleString("es-ES") : "Sin señal recibida"}</p></div><div>{rider.slot ? <div className="h-2 overflow-hidden rounded-full bg-[#edf1ea]"><div className={`h-full rounded-full ${rider.presenceState === "connected" ? "bg-[#143b2b]" : "bg-[#e39a43]"}`} style={{ width: `${Math.min(100, Math.max(5, rider.session?.trackedSeconds ? (rider.session.trackedSeconds / 3600) * 12 : 8))}%` }} /></div> : <span className="text-xs text-[#718076]">No está en jornada activa</span>}</div>{mapUrl ? <a href={mapUrl} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#d8e1d5] px-3 py-2 text-xs font-extrabold text-[#214d31]"><MapPin className="h-3.5 w-3.5" />Mapa</a> : <span className="text-center text-xs text-[#9aa39a]">Sin posición</span>}</div>; }) : <Empty icon={Users} title="No hay riders monitorizados" text="Los riders operativos aparecerán aquí cuando exista información central de jornada." />}</div></section>
+    </>}
+  </>;
 }
 
 function OpsAlerts({ orders, riders }: { orders: any[]; riders: any[] }) {

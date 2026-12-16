@@ -84,7 +84,7 @@ import {
   upsertRiderPushSubscription,
   upsertRiderProfile,
 } from "./db";
-import { confirmOperationalPickup, createCustomerSupportTicket, createOperationalTipCheckout, customerStatusFromOperational, fetchOperationalMessages, fetchOperationalTracking, listCustomerSupportTickets, reactivateOperationalRider, sendOperationalMessage, syncOperationalOrder, writeCanonicalOrder } from "./operationalSync";
+import { confirmOperationalPickup, createCustomerSupportTicket, createOperationalTipCheckout, customerStatusFromOperational, fetchOperationalMessages, fetchOperationalRiderPresence, fetchOperationalTracking, listCustomerSupportTickets, reactivateOperationalRider, sendOperationalMessage, syncOperationalOrder, writeCanonicalOrder } from "./operationalSync";
 import { syncCustomerRegistration } from "./customerApiBridge";
 import { sendPasswordResetEmail } from "./credentialEmail";
 import { storageGetSignedUrl, storagePut } from "./storage";
@@ -222,6 +222,9 @@ function assertOperations(role: string) {
 }
 function assertAdmin(role: string) {
   if (role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Solo una cuenta admin puede realizar esta acción." });
+}
+function assertOwner(user: { role: string; email?: string | null }) {
+  if (user.role !== "admin" || !ENV.ownerEmail || String(user.email || "").trim().toLowerCase() !== ENV.ownerEmail) throw new TRPCError({ code: "FORBIDDEN", message: "Solo la cuenta propietaria puede consultar la presencia y ubicación de riders." });
 }
 async function audit(actorOpenId: string, action: string, entityType: string, entityId: string, detail?: unknown) {
   await createOpsAuditEvent({ actorOpenId, action, entityType, entityId, detail });
@@ -759,6 +762,12 @@ export const appRouter = router({
     }),
   }),
   ops: router({
+    riderPresence: protectedProcedure.query(async ({ ctx }) => {
+      assertOwner(ctx.user);
+      const presence = await fetchOperationalRiderPresence();
+      if (!presence) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "La API operativa de presencia no está disponible." });
+      return presence;
+    }),
     overview: protectedProcedure.query(async ({ ctx }) => {
       assertOperations(ctx.user.role);
       const [orders, riders, partners, fleets, zones, incidents, documents, locations, sos] = await Promise.all([

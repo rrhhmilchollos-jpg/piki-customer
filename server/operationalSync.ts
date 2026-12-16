@@ -170,6 +170,24 @@ export async function reactivateOperationalRider(email: string, reason = "Reacti
   } catch { return { ok: false, message: "No se pudo conectar con operaciones" }; }
 }
 
+export type OperationalRiderPresence = {
+  refreshedAt: string;
+  serverClock: unknown;
+  thresholds: unknown;
+  summary: { total: number; connected: number; online: number; onShift: number; alerts: number };
+  alerts: Array<{ riderId: string; riderName: string; code: string | null; detectedAt: string; message: string }>;
+  riders: Array<Record<string, unknown>>;
+};
+
+export async function fetchOperationalRiderPresence(): Promise<OperationalRiderPresence | null> {
+  const secret = syncSecret();
+  if (!secret) return null;
+  try {
+    const response = await fetch(`${apiUrl}/api/v1/internal/admin/riders/presence`, { headers: { "x-piki-customer-sync-secret": secret, Accept: "application/json" }, cache: "no-store" });
+    return response.ok ? await response.json() as OperationalRiderPresence : null;
+  } catch { return null; }
+}
+
 export async function fetchOperationalMessages(publicCode: string, customerId: string) {
   const secret = syncSecret(); if (!secret) return null;
   try { const response = await fetch(`${apiUrl}/api/v1/internal/customer-orders/${encodeURIComponent(publicCode)}/messages`, { method: "POST", headers: { "Content-Type": "application/json", "x-piki-customer-sync-secret": secret }, body: JSON.stringify({ action: "list", customerId }) }); return response.ok ? (await response.json() as { messages: Array<{ id: string; senderRole: string; body: string; createdAt: string }> }).messages : null; } catch { return null; }
