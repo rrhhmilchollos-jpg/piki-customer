@@ -40,6 +40,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import { buildDailyOrderMetrics, buildZoneOrderMetrics, getOperationalAlerts } from "@/lib/opsMetrics";
+import { enableAdminPush } from "@/lib/adminPush";
 
 type Tab = "overview" | "presence" | "riders" | "sos" | "partners" | "fleets" | "zones" | "incidents" | "users" | "audit";
 type NavItem = { key: Tab; label: string; icon: LucideIcon; admin?: boolean; urgent?: boolean };
@@ -136,7 +137,7 @@ export default function Admin() {
         {tab === "overview" && <HistoricalAnalytics orders={filtered.orders} zones={data?.zones || []} />}
         {tab === "overview" && <PerformanceAnalytics orders={filtered.orders} riders={filtered.riders} />}
         {tab === "overview" && <Overview metrics={metrics} orders={filtered.orders} updateOrder={updateOrder} />}
-        {tab === "presence" && <PresencePanel data={presence.data} loading={presence.isLoading} onRequestNotifications={() => { if (typeof Notification !== "undefined") void Notification.requestPermission(); }} />}
+        {tab === "presence" && <PresencePanel data={presence.data} loading={presence.isLoading} onRequestNotifications={() => { void enableAdminPush().then(() => toast.success("Notificaciones push activadas", { description: "Recibirás alertas aunque el panel esté cerrado." })).catch((error) => toast.error("No se pudieron activar las notificaciones", { description: String(error?.message || "Revisa los permisos del navegador y la configuración VAPID.") })); }} />}
         {tab === "riders" && <RidersPanel riders={filtered.riders} fleets={data?.fleets || []} updateRider={updateRider} reviewDocument={reviewDocument} onExport={exportDocuments} onOpenDocument={(rider: any, document: any) => { setDocumentReview({ rider, document: { ...document, viewedAt: new Date().toISOString() } }); setReviewNote(document.reviewNote || ""); viewDocument.mutate({ documentId: document.id }); }} />}
         {tab === "sos" && <SosPanel alerts={data?.sos || []} riders={data?.riders || []} updateSOS={updateSOS} />}
         {tab === "partners" && <PartnersPanel stores={data?.partners || []} updatePartner={updatePartner} />}
