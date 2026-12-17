@@ -50,6 +50,15 @@ function stringValue(value: unknown, maximum = 10_000): string | undefined {
     : undefined;
 }
 
+function timestampValue(value: unknown): string | undefined {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return undefined;
+  const datePart = value.slice(0, 10);
+  const calendarDate = new Date(`${datePart}T00:00:00Z`);
+  if (!Number.isFinite(calendarDate.getTime()) || calendarDate.toISOString().slice(0, 10) !== datePart) return undefined;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : undefined;
+}
+
 function numberValue(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value)
     ? value
@@ -302,6 +311,7 @@ export function mapPublicCatalogueRestaurant(
     catalogOnboardingStatuses
   ) as CatalogOnboardingStatus | undefined;
   const slug = stringValue(value.slug, 160);
+  const updatedAt = timestampValue(value.updatedAt);
   const cashPaymentsEnabled =
     booleanValue(value.cashPaymentsEnabled) ??
     (slug === "rooster-kebab-xativa" ? true : undefined);
@@ -328,6 +338,7 @@ export function mapPublicCatalogueRestaurant(
     cashCardGuaranteeRequired: booleanValue(value.cashCardGuaranteeRequired) ?? true,
     ...(value.fulfillmentModel === "partner_managed" || value.fulfillmentModel === "rider_purchase" ? { fulfillmentModel: value.fulfillmentModel } : {}),
     ...(slug ? { slug } : {}),
+    ...(updatedAt ? { updatedAt } : {}),
     ...(stringValue(value.localityCode, 5) ? { localityCode: stringValue(value.localityCode, 5) } : {}),
     ...(stringValue(value.provinceCode, 2) ? { provinceCode: stringValue(value.provinceCode, 2) } : {}),
     ...(stringValue(value.province, 160) ? { province: stringValue(value.province, 160) } : {}),

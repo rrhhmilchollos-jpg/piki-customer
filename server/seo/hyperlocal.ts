@@ -18,7 +18,7 @@ const HIDDEN_NAMES = new Set(["la papa king", "nakama sushi xàtiva"]);
 const STATIC_PATHS = ["/", "/como-funciona", "/trabajo-rider-xativa", "/hazte-partner-xativa", "/cobertura", "/unete", "/noticias", "/noticias/politica-editorial", "/noticias/autoria-y-transparencia", "/legal/politica-privacidad", "/legal/terminos", "/legal/cookies", "/legal/eliminacion-cuenta"];
 const SAFE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 type RecordValue = Record<string, unknown>;
-type Restaurant = { slug: string; name: string; locality: string; localitySlug: string; localityCode: string; province: string; provinceCode: string; address: string; cuisine: string; category: string; menu: MenuItem[]; partnerDelivery: boolean; welcomeDeliveryPossible: boolean };
+type Restaurant = { slug: string; name: string; locality: string; localitySlug: string; localityCode: string; province: string; provinceCode: string; address: string; cuisine: string; category: string; menu: MenuItem[]; updatedAt?: string; partnerDelivery: boolean; welcomeDeliveryPossible: boolean };
 type Category = { segment: string; label: string; restaurants: Restaurant[] };
 type Locality = { slug: string; name: string; restaurants: Restaurant[]; categories: Category[] };
 type Catalogue = { restaurants: Restaurant[]; localities: Locality[] };
@@ -28,6 +28,19 @@ function record(value: unknown): value is RecordValue { return !!value && typeof
 function text(value: unknown, max = 160): string { return typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max) : ""; }
 function slugify(value: string): string { return value.toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100).replace(/-+$/, ""); }
 function escape(value: string): string { return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+function sitemapDate(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const datePart = value.slice(0, 10);
+  const calendarDate = new Date(`${datePart}T00:00:00Z`);
+  if (!Number.isFinite(calendarDate.getTime()) || calendarDate.toISOString().slice(0, 10) !== datePart) return undefined;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return undefined;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : undefined;
+}
+function latestLastmod(restaurants: Restaurant[]): string | undefined {
+  return restaurants.map(item => sitemapDate(item.updatedAt)).filter((value): value is string => !!value).sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+}
 function json(value: unknown): string { return JSON.stringify(value).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029"); }
 function absolute(path: string): string { return ORIGIN + path; }
 // Preserve the pre-existing canonical restaurant namespace and Xàtiva landings.
@@ -93,7 +106,7 @@ export function parseCatalogue(payload: unknown): Catalogue {
     // A zero public delivery tariff cannot support the combined welcome offer.
     // An absent tariff is not a quote; the visible conditions require validation.
     const welcomeDeliveryPossible = customer.fee === undefined || customer.fee > 0;
-    mapped.push({ slug, name, locality, localitySlug, localityCode: text(raw.localityCode, 5), province: text(raw.province), provinceCode: text(raw.provinceCode, 2), address: text(raw.address, 280), cuisine: text(raw.cuisine), category: text(raw.category), menu, partnerDelivery: raw.fulfillmentMode === "partner_delivery", welcomeDeliveryPossible });
+    mapped.push({ slug, name, locality, localitySlug, localityCode: text(raw.localityCode, 5), province: text(raw.province), provinceCode: text(raw.provinceCode, 2), address: text(raw.address, 280), cuisine: text(raw.cuisine), category: text(raw.category), menu, updatedAt: customer.updatedAt, partnerDelivery: raw.fulfillmentMode === "partner_delivery", welcomeDeliveryPossible });
   }
   // A repeated slug cannot safely identify one business; do not serve an
   // incomplete but apparently successful sitemap during catalogue corruption.
@@ -212,13 +225,30 @@ function directoryHtml(localities: Locality[]): string {
   const body = `<section class="hero"><span class="badge">Explorar PIKI</span><h1>Localidades y restaurantes</h1><p class="lead">${escape(description)}</p><p>Elige tu localidad y escribe tu calle para comprobar si llegamos a tu puerta.</p><a class="cta" href="/">Ir a PIKI</a></section><section class="panel"><h2>Localidades con restaurantes en PIKI</h2>${localities.length ? `<ul>${localities.map(l => `<li><a href="${cityPath(l)}">${escape(l.name)}</a></li>`).join("")}</ul>` : "<p>Estamos sumando restaurantes. Vuelve pronto.</p>"}</section>`;
   return shell("/zonas", title, description, body, [breadcrumb([["PIKI", "/"], ["Localidades", "/zonas"]])], localities.length > 0);
 }
-function sitemap(catalogue: Catalogue, generatedAt: number): string {
+function sitemap(catalogue: Catalogue): string {
   const restaurants = catalogue.restaurants.filter(r => r.menu.length > 0);
   const localities = catalogue.localities.filter(l => l.restaurants.some(r => r.menu.length > 0));
-  const paths = [...STATIC_PATHS, ...blog.articles.map(post => `/noticias/${post.slug}`), ...(localities.length ? ["/zonas"] : []), ...localities.flatMap(l => [cityPath(l), ...l.categories.filter(c => c.restaurants.some(r => r.menu.length > 0)).map(c => categoryPath(l, c))]), ...restaurants.map(restaurantPath)];
-  const lastmod = new Date(generatedAt).toISOString().slice(0, 10);
+  const entries = new Map<string, string | undefined>();
+  const add = (path: string, lastmod?: string) => {
+    const previous = entries.get(path);
+    if (!entries.has(path) || (lastmod && (!previous || Date.parse(lastmod) > Date.parse(previous)))) entries.set(path, lastmod);
+  };
+  STATIC_PATHS.forEach(path => add(path));
+  const articles = blog.articles as Array<{ slug: string; dateModified?: string }>;
+  const articleDates = articles.map(post => sitemapDate(post.dateModified)).filter((value): value is string => !!value);
+  articles.forEach(post => add(`/noticias/${post.slug}`, sitemapDate(post.dateModified)));
+  add("/noticias", articleDates.sort((a, b) => Date.parse(b) - Date.parse(a))[0]);
+  if (localities.length) add("/zonas", latestLastmod(restaurants));
+  for (const locality of localities) {
+    const published = locality.restaurants.filter(r => r.menu.length > 0);
+    add(cityPath(locality), latestLastmod(published));
+    for (const category of locality.categories.filter(c => c.restaurants.some(r => r.menu.length > 0))) {
+      add(categoryPath(locality, category), latestLastmod(category.restaurants.filter(r => r.menu.length > 0)));
+    }
+  }
+  restaurants.forEach(restaurant => add(restaurantPath(restaurant), sitemapDate(restaurant.updatedAt)));
   const priority = (path: string): string => path === "/" ? "1.0" : path === "/zonas" || /^\/comida-a-domicilio-/.test(path) ? "0.9" : path.startsWith("/restaurantes/") || /^\/(?:pizza-a-domicilio(?:-|\/)|hamburguesas(?:-|\/)|kebab-a-domicilio(?:-|\/)|cocina\/)/.test(path) ? "0.8" : "0.6";
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Array.from(new Set(paths)).map(path => `  <url><loc>${escape(absolute(path))}</loc><lastmod>${lastmod}</lastmod><priority>${priority(path)}</priority></url>`).join("\n")}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Array.from(entries, ([path, lastmod]) => `  <url><loc>${escape(absolute(path))}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}<priority>${priority(path)}</priority></url>`).join("\n")}\n</urlset>\n`;
 }
 function plain(status: number, title: string, extra = ""): SeoResult { return { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Vercel-CDN-Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", ...(status === 503 ? { "Retry-After": "60" } : {}) }, body: `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${escape(title)} | PIKI</title></head><body><main><h1>${escape(title)}</h1><p>${escape(extra)}</p><p><a href="/">Ir a PIKI</a> · <a href="/zonas">Explorar localidades</a></p></main></body></html>` }; }
 export async function renderSeo(params: Record<string, string | undefined>, fetcher: typeof fetch = fetch, now?: number, verified = WELCOME_SEO_VERIFIED): Promise<SeoResult> {
@@ -236,7 +266,7 @@ export async function renderSeo(params: Record<string, string | undefined>, fetc
     return { status: 200, headers: { "Content-Type": type, "Cache-Control": cacheable ? "public, max-age=0, must-revalidate" : "no-store", "Vercel-CDN-Cache-Control": cacheable ? (expiresAt === undefined ? PUBLIC_CDN_CACHE : `public, s-maxage=${seconds}, must-revalidate`) : "no-store", ...(!indexable ? { "X-Robots-Tag": "noindex, follow" } : {}) }, body };
   };
   const redirect = (path: string): SeoResult => ({ status: 308, headers: { Location: path, "Cache-Control": "no-store", "Vercel-CDN-Cache-Control": "no-store" }, body: "" });
-  if (page === "sitemap") return ok(sitemap(catalog, timestamp), "application/xml; charset=utf-8");
+  if (page === "sitemap") return ok(sitemap(catalog), "application/xml; charset=utf-8");
   if (page === "directory") {
     const localities = catalog.localities.filter(l => l.restaurants.some(r => r.menu.length > 0));
     return ok(directoryHtml(localities), undefined, localities.length > 0);
