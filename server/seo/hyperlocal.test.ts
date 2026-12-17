@@ -258,13 +258,17 @@ describe("SEO hiperlocal serverless", () => {
       expect(result.body).toContain("/noticias/politica-editorial</loc>");
       expect(result.body).not.toContain("/comida-a-domicilio/xativa</loc>");
       expect(result.body).not.toContain("/pizza-a-domicilio/xativa</loc>");
-      expect(result.body).not.toContain("<lastmod>");
+      expect(result.body).toContain("<lastmod>2026-11-29</lastmod>");
+      expect(result.body).toContain("<priority>1.0</priority>");
     }
     const map = await renderSeo({ page: "sitemap" }, fetchCatalog(rows));
     expect(map.body).toContain("/comida-a-domicilio-canals</loc>");
     expect(map.body).toContain("/hamburguesas/canals</loc>");
     expect(map.body).toContain("/restaurantes/burger-canals</loc>");
     expect(map.body).not.toContain("/restaurante/burger-canals</loc>");
+    expect(map.body).toContain("<priority>0.9</priority>");
+    expect(map.body).toContain("<priority>0.8</priority>");
+    expect(map.body).toMatch(/<loc>https:\/\/pikidelivery\.com\/restaurantes\/burger-canals<\/loc><lastmod>2026-11-29<\/lastmod><priority>0\.8<\/priority>/);
   });
 
   it("only redirects equivalent new routes towards existing historical canonicals", async () => {

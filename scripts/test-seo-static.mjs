@@ -150,6 +150,10 @@ try {
     assert.deepEqual(socialTags(read(`${slug}/index.html`)), socialTags(home), `${slug} social metadata must remain unchanged`);
   }
   assert.match(read("robots.txt"), /Sitemap: https:\/\/pikidelivery\.com\/sitemap\.xml/);
+  for (const path of ["/admin", "/fleet", "/soporte", "/api", "/checkout", "/perfil"]) {
+    assert.match(read("robots.txt"), new RegExp(`Disallow: ${path.replaceAll("/", "\\/")}(?:\\n|$)`));
+  }
+  assert.match(read("robots.txt"), /Allow: \/\n/);
 
   // Expiry/verification cannot be frozen into catalogue pages by a release.
   execFileSync(process.execPath, [path.join(projectRoot, "scripts", "generate-seo-static.mjs")], { cwd: fixture, env: { ...process.env, PIKI_SEO_ROOT: fixture, PIKI_SEO_NOW: "2027-01-01T00:00:00+01:00" }, stdio: "pipe" });

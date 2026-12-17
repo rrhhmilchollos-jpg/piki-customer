@@ -212,11 +212,13 @@ function directoryHtml(localities: Locality[]): string {
   const body = `<section class="hero"><span class="badge">Explorar PIKI</span><h1>Localidades y restaurantes</h1><p class="lead">${escape(description)}</p><p>Elige tu localidad y escribe tu calle para comprobar si llegamos a tu puerta.</p><a class="cta" href="/">Ir a PIKI</a></section><section class="panel"><h2>Localidades con restaurantes en PIKI</h2>${localities.length ? `<ul>${localities.map(l => `<li><a href="${cityPath(l)}">${escape(l.name)}</a></li>`).join("")}</ul>` : "<p>Estamos sumando restaurantes. Vuelve pronto.</p>"}</section>`;
   return shell("/zonas", title, description, body, [breadcrumb([["PIKI", "/"], ["Localidades", "/zonas"]])], localities.length > 0);
 }
-function sitemap(catalogue: Catalogue): string {
+function sitemap(catalogue: Catalogue, generatedAt: number): string {
   const restaurants = catalogue.restaurants.filter(r => r.menu.length > 0);
   const localities = catalogue.localities.filter(l => l.restaurants.some(r => r.menu.length > 0));
   const paths = [...STATIC_PATHS, ...blog.articles.map(post => `/noticias/${post.slug}`), ...(localities.length ? ["/zonas"] : []), ...localities.flatMap(l => [cityPath(l), ...l.categories.filter(c => c.restaurants.some(r => r.menu.length > 0)).map(c => categoryPath(l, c))]), ...restaurants.map(restaurantPath)];
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Array.from(new Set(paths)).map(path => `  <url><loc>${escape(absolute(path))}</loc></url>`).join("\n")}\n</urlset>\n`;
+  const lastmod = new Date(generatedAt).toISOString().slice(0, 10);
+  const priority = (path: string): string => path === "/" ? "1.0" : path === "/zonas" || /^\/comida-a-domicilio-/.test(path) ? "0.9" : path.startsWith("/restaurantes/") || /^\/(?:pizza-a-domicilio(?:-|\/)|hamburguesas(?:-|\/)|kebab-a-domicilio(?:-|\/)|cocina\/)/.test(path) ? "0.8" : "0.6";
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Array.from(new Set(paths)).map(path => `  <url><loc>${escape(absolute(path))}</loc><lastmod>${lastmod}</lastmod><priority>${priority(path)}</priority></url>`).join("\n")}\n</urlset>\n`;
 }
 function plain(status: number, title: string, extra = ""): SeoResult { return { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Vercel-CDN-Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", ...(status === 503 ? { "Retry-After": "60" } : {}) }, body: `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${escape(title)} | PIKI</title></head><body><main><h1>${escape(title)}</h1><p>${escape(extra)}</p><p><a href="/">Ir a PIKI</a> · <a href="/zonas">Explorar localidades</a></p></main></body></html>` }; }
 export async function renderSeo(params: Record<string, string | undefined>, fetcher: typeof fetch = fetch, now?: number, verified = WELCOME_SEO_VERIFIED): Promise<SeoResult> {
@@ -234,7 +236,7 @@ export async function renderSeo(params: Record<string, string | undefined>, fetc
     return { status: 200, headers: { "Content-Type": type, "Cache-Control": cacheable ? "public, max-age=0, must-revalidate" : "no-store", "Vercel-CDN-Cache-Control": cacheable ? (expiresAt === undefined ? PUBLIC_CDN_CACHE : `public, s-maxage=${seconds}, must-revalidate`) : "no-store", ...(!indexable ? { "X-Robots-Tag": "noindex, follow" } : {}) }, body };
   };
   const redirect = (path: string): SeoResult => ({ status: 308, headers: { Location: path, "Cache-Control": "no-store", "Vercel-CDN-Cache-Control": "no-store" }, body: "" });
-  if (page === "sitemap") return ok(sitemap(catalog), "application/xml; charset=utf-8");
+  if (page === "sitemap") return ok(sitemap(catalog, timestamp), "application/xml; charset=utf-8");
   if (page === "directory") {
     const localities = catalog.localities.filter(l => l.restaurants.some(r => r.menu.length > 0));
     return ok(directoryHtml(localities), undefined, localities.length > 0);
