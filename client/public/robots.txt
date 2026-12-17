@@ -1,11 +1,13 @@
 User-agent: *
 Allow: /
-Disallow: /api/
-Disallow: /auth/
-Disallow: /checkout/
 Disallow: /admin
-Disallow: /fleet/
-Disallow: /rider/
+Disallow: /fleet
+Disallow: /soporte
+Disallow: /api
+Disallow: /checkout
+Disallow: /perfil
+Disallow: /auth
+Disallow: /rider
 Disallow: /riders
 Disallow: /partners
 

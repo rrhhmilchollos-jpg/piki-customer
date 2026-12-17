@@ -74,6 +74,8 @@ export type Restaurant = {
   id: string;
   name: string;
   slug?: string;
+  /** Canonical catalogue document modification timestamp, when exposed by the API. */
+  updatedAt?: string;
   localityCode?: string;
   provinceCode?: string;
   province?: string;

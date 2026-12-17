@@ -7,8 +7,8 @@ const NOW = Date.parse("2026-11-29T12:00:00+01:00");
 const renderSeo = (params: Record<string, string | undefined>, fetcher?: typeof fetch) => renderSeoAtTime(params, fetcher, NOW);
 
 const base = { isActive: true, onboardingStatus: "approved", availabilityStatus: "available", listingType: "official_partner", fulfillmentMode: "partner_delivery", menu: [{ id: "dish", name: "Plato real", price: 10 }], isOpen: false, canOrder: false, withinHours: false };
-const pizza = { ...base, _id: "pizza-id", slug: "pizzeria-xativa", name: "Pizza & <script>alert(1)</script>", locality: "Xàtiva", category: "Pizza", cuisine: "Italiana", address: "Calle <Mayor> 1", menu: [{ id: "one", name: "</script><img src=x onerror=alert(1)>", price: 5 }, { id: "two", name: "Margarita", price: 6 }] };
-const burger = { ...base, _id: "burger-id", slug: "burger-canals", name: "Burger Canals", locality: "Canals", category: "Hamburguesas", menu: [{ id: "burger", name: "Burger real", price: 8 }] };
+const pizza = { ...base, _id: "pizza-id", updatedAt: "2026-11-24T10:00:00.000Z", slug: "pizzeria-xativa", name: "Pizza & <script>alert(1)</script>", locality: "Xàtiva", category: "Pizza", cuisine: "Italiana", address: "Calle <Mayor> 1", menu: [{ id: "one", name: "</script><img src=x onerror=alert(1)>", price: 5 }, { id: "two", name: "Margarita", price: 6 }] };
+const burger = { ...base, _id: "burger-id", updatedAt: "2026-11-29T11:30:00.000Z", slug: "burger-canals", name: "Burger Canals", locality: "Canals", category: "Hamburguesas", menu: [{ id: "burger", name: "Burger real", price: 8 }] };
 const rows = [pizza, burger];
 const fetchCatalog = (items: unknown[]): typeof fetch => (async () => new Response(JSON.stringify({ restaurants: items }), { status: 200, headers: { "Content-Type": "application/json" } })) as typeof fetch;
 const failure: typeof fetch = (async () => { throw new Error("down"); }) as typeof fetch;
@@ -258,13 +258,26 @@ describe("SEO hiperlocal serverless", () => {
       expect(result.body).toContain("/noticias/politica-editorial</loc>");
       expect(result.body).not.toContain("/comida-a-domicilio/xativa</loc>");
       expect(result.body).not.toContain("/pizza-a-domicilio/xativa</loc>");
-      expect(result.body).not.toContain("<lastmod>");
+      expect(result.body).toContain("<lastmod>2026-11-12</lastmod>");
+      expect(result.body).not.toContain("<lastmod>2026-11-29</lastmod>");
+      expect(result.body).toContain("<priority>1.0</priority>");
     }
     const map = await renderSeo({ page: "sitemap" }, fetchCatalog(rows));
     expect(map.body).toContain("/comida-a-domicilio-canals</loc>");
     expect(map.body).toContain("/hamburguesas/canals</loc>");
     expect(map.body).toContain("/restaurantes/burger-canals</loc>");
     expect(map.body).not.toContain("/restaurante/burger-canals</loc>");
+    expect(map.body).toContain("<priority>0.9</priority>");
+    expect(map.body).toContain("<priority>0.8</priority>");
+    expect(map.body).toMatch(/<loc>https:\/\/pikidelivery\.com\/restaurantes\/burger-canals<\/loc><lastmod>2026-11-29T11:30:00\.000Z<\/lastmod><priority>0\.8<\/priority>/);
+    expect(map.body).toMatch(/<loc>https:\/\/pikidelivery\.com\/comida-a-domicilio-canals<\/loc><lastmod>2026-11-29T11:30:00\.000Z<\/lastmod><priority>0\.9<\/priority>/);
+    expect(map.body).toMatch(/<loc>https:\/\/pikidelivery\.com\/hamburguesas\/canals<\/loc><lastmod>2026-11-29T11:30:00\.000Z<\/lastmod><priority>0\.8<\/priority>/);
+    for (const updatedAt of ["ayer", "2026-02-30T10:00:00.000Z"]) {
+      const withoutDate = await renderSeo({ page: "sitemap" }, fetchCatalog([{ ...burger, updatedAt }]));
+      expect(withoutDate.body).toMatch(/<loc>https:\/\/pikidelivery\.com\/restaurantes\/burger-canals<\/loc><priority>0\.8<\/priority>/);
+      expect(withoutDate.body).not.toMatch(/<loc>https:\/\/pikidelivery\.com\/restaurantes\/burger-canals<\/loc><lastmod>/);
+      expect(withoutDate.body).not.toContain("2026-02-30");
+    }
   });
 
   it("only redirects equivalent new routes towards existing historical canonicals", async () => {
