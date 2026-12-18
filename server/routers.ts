@@ -85,6 +85,7 @@ import {
   upsertRiderProfile,
 } from "./db";
 import { confirmOperationalPickup, createCustomerSupportTicket, createOperationalTipCheckout, customerStatusFromOperational, fetchOperationalMessages, fetchOperationalRiderPresence, fetchOperationalTracking, listCustomerSupportTickets, reactivateOperationalRider, sendOperationalMessage, syncOperationalOrder, writeCanonicalOrder } from "./operationalSync";
+import { isRiderPresenceOwner } from "./riderPresence";
 import { syncCustomerRegistration } from "./customerApiBridge";
 import { sendPasswordResetEmail } from "./credentialEmail";
 import { storageGetSignedUrl, storagePut } from "./storage";
@@ -224,7 +225,7 @@ function assertAdmin(role: string) {
   if (role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "Solo una cuenta admin puede realizar esta acción." });
 }
 function assertOwner(user: { role: string; email?: string | null }) {
-  if (user.role !== "admin" || !ENV.ownerEmail || String(user.email || "").trim().toLowerCase() !== ENV.ownerEmail) throw new TRPCError({ code: "FORBIDDEN", message: "Solo la cuenta propietaria puede consultar la presencia y ubicación de riders." });
+  if (!isRiderPresenceOwner(user)) throw new TRPCError({ code: "FORBIDDEN", message: "Solo la cuenta propietaria puede consultar la presencia y ubicación de riders." });
 }
 async function audit(actorOpenId: string, action: string, entityType: string, entityId: string, detail?: unknown) {
   await createOpsAuditEvent({ actorOpenId, action, entityType, entityId, detail });

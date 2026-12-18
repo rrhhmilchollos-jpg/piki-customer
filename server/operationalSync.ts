@@ -2,6 +2,7 @@ import { buildOrderQuote } from "./catalog";
 import type { CheckoutLine } from "./catalog";
 import { parseCanonicalOrderIdentity } from "../shared/orderReference";
 import type { CanonicalOrderIdentity } from "../shared/orderReference";
+import { fetchRiderPresence } from "./riderPresence";
 
 const apiUrl = (process.env.PIKI_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "");
 const syncSecret = () => process.env.PIKI_CUSTOMER_SYNC_SECRET || "";
@@ -180,12 +181,8 @@ export type OperationalRiderPresence = {
 };
 
 export async function fetchOperationalRiderPresence(): Promise<OperationalRiderPresence | null> {
-  const secret = syncSecret();
-  if (!secret) return null;
-  try {
-    const response = await fetch(`${apiUrl}/api/v1/internal/admin/riders/presence`, { headers: { "x-piki-customer-sync-secret": secret, Accept: "application/json" }, cache: "no-store" });
-    return response.ok ? await response.json() as OperationalRiderPresence : null;
-  } catch { return null; }
+  try { return await fetchRiderPresence() as unknown as OperationalRiderPresence; }
+  catch { return null; }
 }
 
 export async function fetchOperationalMessages(publicCode: string, customerId: string) {
