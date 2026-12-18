@@ -1,6 +1,10 @@
 export const RIDER_PRESENCE_OWNER_EMAIL = "administración@pikydelivery.com";
 const PRESENCE_ENDPOINT = "/api/v1/internal/admin/riders/presence";
 
+function normalizeOwnerEmail(value: string): string {
+  return value.trim().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
 export type RiderPresenceEntry = {
   id: string;
   name: string;
@@ -45,7 +49,7 @@ export type RiderPresenceSnapshot = {
 export function isRiderPresenceOwner(user: { email?: string | null; role?: string | null } | null | undefined): boolean {
   return user?.role === "admin"
     && typeof user.email === "string"
-    && user.email.trim().normalize("NFKC").toLowerCase() === RIDER_PRESENCE_OWNER_EMAIL;
+    && normalizeOwnerEmail(user.email) === normalizeOwnerEmail(RIDER_PRESENCE_OWNER_EMAIL);
 }
 
 function apiOrigin(configured: string | undefined): string {

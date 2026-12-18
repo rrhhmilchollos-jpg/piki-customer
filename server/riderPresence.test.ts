@@ -4,9 +4,10 @@ import { fetchRiderPresence, isRiderPresenceOwner, RIDER_PRESENCE_OWNER_EMAIL } 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("presencia de riders: autorización y puente privado", () => {
-  it("autoriza solo el usuario admin con el email exacto del propietario", () => {
+  it("autoriza solo la identidad admin normalizada del propietario", () => {
     expect(isRiderPresenceOwner({ email: RIDER_PRESENCE_OWNER_EMAIL, role: "admin" })).toBe(true);
     expect(isRiderPresenceOwner({ email: ` ${RIDER_PRESENCE_OWNER_EMAIL.toUpperCase()} `, role: "admin" })).toBe(true);
+    expect(isRiderPresenceOwner({ email: "administracion@pikydelivery.com", role: "admin" })).toBe(true);
     expect(isRiderPresenceOwner({ email: RIDER_PRESENCE_OWNER_EMAIL, role: "fleet_manager" })).toBe(false);
     expect(isRiderPresenceOwner({ email: "otro@pikydelivery.com", role: "admin" })).toBe(false);
     expect(isRiderPresenceOwner(null)).toBe(false);
