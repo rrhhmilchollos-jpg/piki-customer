@@ -238,4 +238,10 @@ describe("customer Home reference sections", () => {
     expect(submit).toContain("if (!deliveryAddressReviewed");
     expect(submit).toContain("checkoutRecipient(recipientName, recipientPhone)");
   });
+
+  it("does not query the private profile when Home opens Profile", () => {
+    expect(accountSource).toContain('panel === "account"');
+    expect(accountSource).not.toContain('panel === "account" || panel === "profile"');
+    expect(accountSource).toContain('window.addEventListener("piki:open-customer-profile"');
+  });
 });
