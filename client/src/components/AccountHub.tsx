@@ -1,10 +1,32 @@
 import { startLogin } from "@/const";
-import { startRegistration, startAuthentication } from "@simplewebauthn/browser";
+import {
+  startRegistration,
+  startAuthentication,
+} from "@simplewebauthn/browser";
 import { MapView } from "@/components/Map";
 import CustomerSupport from "@/components/CustomerSupport";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
-import { ArrowLeft, Check, ChevronRight, CreditCard, Crosshair, Eye, EyeOff, Heart, History, Loader2, LogIn, LogOut, Map as MapIcon, PackageCheck, ShieldCheck, UserPlus, UserRound, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  ChevronRight,
+  CreditCard,
+  Crosshair,
+  Eye,
+  EyeOff,
+  Heart,
+  History,
+  Loader2,
+  LogIn,
+  LogOut,
+  Map as MapIcon,
+  PackageCheck,
+  ShieldCheck,
+  UserPlus,
+  UserRound,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { buildReferralUrl, buildWhatsAppReferralUrl } from "@/lib/publicOrigin";
@@ -16,133 +38,1772 @@ import { toggleFavoriteId, useFavoriteIds } from "@/lib/favorites";
 import { orderReference } from "@shared/orderReference";
 import { CustomerAccountIdentity } from "./CustomerAccountIdentity";
 import { customerIdentitySession } from "@/lib/customerIdentitySession";
-import { mergeCustomerProfile, normalizeCustomerProfileAck } from "@/lib/customerProfileAck";
+import {
+  mergeCustomerProfile,
+  normalizeCustomerProfileAck,
+} from "@/lib/customerProfileAck";
 import { useQueryClient } from "@tanstack/react-query";
+import {
+  Elements,
+  CardElement,
+  useElements,
+  useStripe,
+} from "@stripe/react-stripe-js";
+import { loadStripe, type Stripe } from "@stripe/stripe-js";
+import { customerSessionHeaders } from "@/lib/customerSessionHeaders";
 import { getQueryKey } from "@trpc/react-query";
-import { customerOrderCanTrackFulfillment, customerOrderPayment, customerOrderTrackingMessage, type CustomerOrderPayment } from "@/lib/customerOrderTracking";
+import {
+  customerOrderCanTrackFulfillment,
+  customerOrderPayment,
+  customerOrderTrackingMessage,
+  type CustomerOrderPayment,
+} from "@/lib/customerOrderTracking";
 
-const paymentKey = "piki-payment-methods";
-type OrderRecord = CustomerOrderPayment & { id: string; orderNumber?: string | null; pickupShortCode?: string | null; shortOrderNumber?: string | null; restaurant: string; total: number; createdAt: number; status?: string; operationalStatus?: string; active?: boolean; items?: any[]; timeline?: any[] };
-type PaymentMethod = { id: string; type: "card"; label: string; last4?: string };
-type View = "profile" | "favorites" | "orders" | "order-detail" | "account" | "payments" | "plus" | "promos" | "language" | "support" | "map" | "auth" | null;
+type OrderRecord = CustomerOrderPayment & {
+  id: string;
+  orderNumber?: string | null;
+  pickupShortCode?: string | null;
+  shortOrderNumber?: string | null;
+  restaurant: string;
+  total: number;
+  createdAt: number;
+  status?: string;
+  operationalStatus?: string;
+  active?: boolean;
+  items?: any[];
+  timeline?: any[];
+};
+type View =
+  | "profile"
+  | "favorites"
+  | "orders"
+  | "order-detail"
+  | "account"
+  | "payments"
+  | "plus"
+  | "promos"
+  | "language"
+  | "support"
+  | "map"
+  | "auth"
+  | null;
 type AuthMode = "login" | "register";
+const CUSTOMER_API_URL = (import.meta.env.VITE_API_URL ?? "").replace(
+  /\/$/,
+  ""
+);
+const paymentApi = (path: string) => `${CUSTOMER_API_URL}${path}`;
 
-const passkeyMessages: Record<string, string> = { PASSKEY_AUTHENTICATION_FAILED: "No se pudo verificar la biometría.", PASSKEY_REGISTRATION_FAILED: "No se pudo activar la biometría." };
-async function passkeyRequest(path: string, init: RequestInit = {}) { const headers = new Headers(init.headers); try { const session = localStorage.getItem("piki-customer-session"); if (session) headers.set("X-PIKI-Session", session); } catch {} const response = await fetch(path, { credentials: "include", ...init, headers }); const body = await response.json().catch(() => ({})) as Record<string, unknown>; if (!response.ok) throw new Error(passkeyMessages[String(body.error)] || "No se pudo completar la operación."); return body; }
-function PasswordField({ value, onChange, label = "Contraseña" }: { value: string; onChange: (value: string) => void; label?: string }) { const [visible, setVisible] = useState(false); const isNew = label === "Contraseña segura"; const autoComplete = isNew ? "new-password" : "current-password"; return <label className="block"><span className="mb-1.5 block text-sm font-bold">{label}</span><span className="relative block"><input name="password" value={value} onChange={(event) => onChange(event.target.value)} type={visible ? "text" : "password"} minLength={isNew ? 8 : undefined} autoComplete={autoComplete} className="w-full rounded-xl border border-[#ded5ca] bg-white px-3.5 py-3 pr-11 text-sm" /><button type="button" aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"} onClick={() => setVisible(!visible)} className="absolute inset-y-0 right-0 grid w-11 place-items-center">{visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></span></label>; }
-function CustomerDashboard({ name, email, onOrders, onFavorites, onAccount, onShare, onPlus, onPromos, onLanguage, onHelp, onBack }: { name?: string; email?: string; onOrders: () => void; onFavorites: () => void; onAccount: () => void; onShare: () => void; onPlus?: () => void; onPromos: () => void; onLanguage: () => void; onHelp: () => void; onBack: () => void }) { const items = [["Favoritos", onFavorites], ["Comparte y gana", onShare], ["PIKI Plus", onPlus], ["Promociones PIKI", onPromos], ["Idioma", onLanguage], ["Ayuda PIKI", onHelp]] as const; return <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-[#fffdf5] p-5 sm:-mx-8 sm:-mt-8 sm:p-10" style={{ backgroundImage: "linear-gradient(145deg, #ffd72e 0%, #fff4be 48%, #eef4e8 100%)" }}><div className="mx-auto max-w-2xl"><button onClick={onBack} className="mb-5 flex items-center gap-2 text-sm font-extrabold text-[#0f2d20]"><ArrowLeft className="h-4 w-4" /> Volver</button><div className="rounded-[1.75rem] border border-white/70 bg-white/45 p-4 shadow-sm backdrop-blur-sm sm:p-5"><div className="flex items-center justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><CustomerAccountIdentity /><div className="min-w-0"><p className="text-[11px] font-black uppercase tracking-[.18em] text-[#16856f]">Mi cuenta · Cliente</p><p className="truncate text-xl font-black text-[#171715]">{name || "Cliente PIKI"}</p><p className="truncate text-sm font-semibold text-[#4e3022]">{email || ""}</p></div></div><span className="rounded-full bg-[#171715] px-4 py-2 text-sm font-black text-[#ffd72e]">PIKI</span></div></div><p className="mb-4 mt-7 text-3xl font-black text-[#171715]">Tu espacio PIKI</p><div className="grid grid-cols-2 gap-3 sm:gap-4"><button onClick={onOrders} className="flex min-h-32 flex-col items-center justify-center rounded-[1.5rem] border border-white bg-white p-4 shadow-sm transition hover:-translate-y-0.5"><span className="grid h-14 w-14 place-items-center rounded-2xl bg-[#fff4be] text-3xl">🛍️</span><span className="mt-3 text-base font-black">Pedidos</span><span className="mt-1 text-xs text-[#69766c]">Consulta y sigue tus pedidos</span></button><button onClick={onAccount} className="flex min-h-32 flex-col items-center justify-center rounded-[1.5rem] border border-white bg-white p-4 shadow-sm transition hover:-translate-y-0.5"><span className="grid h-14 w-14 place-items-center rounded-2xl bg-[#e8f1e4] text-3xl">💳</span><span className="mt-3 text-base font-black">Cuenta</span><span className="mt-1 text-xs text-[#69766c]">Datos y métodos de pago</span></button></div><div className="mt-5 overflow-hidden rounded-[1.5rem] border border-white bg-white shadow-sm">{items.filter(([, handler]) => Boolean(handler)).map(([label, handler]) => <button key={label} onClick={handler} className="flex w-full items-center justify-between border-b border-[#eee8dd] px-5 py-4 text-left text-sm font-extrabold transition hover:bg-[#fffdf5]"><span>{label}</span><ChevronRight className="h-4 w-4 text-[#16856f]" /></button>)}<button onClick={onAccount} className="flex w-full items-center justify-between px-5 py-4 text-left text-sm font-extrabold transition hover:bg-[#fffdf5]"><span className="flex items-center gap-2"><UserRound className="h-4 w-4 text-[#16856f]" /> Datos de cuenta</span><ChevronRight className="h-4 w-4 text-[#16856f]" /></button></div></div></div>; }
-function orderTimeline(status?: string, order?: CustomerOrderPayment & { id?: string; timeline?: any[] }) {
+const passkeyMessages: Record<string, string> = {
+  PASSKEY_AUTHENTICATION_FAILED: "No se pudo verificar la biometría.",
+  PASSKEY_REGISTRATION_FAILED: "No se pudo activar la biometría.",
+};
+async function passkeyRequest(path: string, init: RequestInit = {}) {
+  const headers = new Headers(init.headers);
+  try {
+    const session = localStorage.getItem("piki-customer-session");
+    if (session) headers.set("X-PIKI-Session", session);
+  } catch {}
+  const response = await fetch(path, {
+    credentials: "include",
+    ...init,
+    headers,
+  });
+  const body = (await response.json().catch(() => ({}))) as Record<
+    string,
+    unknown
+  >;
+  if (!response.ok)
+    throw new Error(
+      passkeyMessages[String(body.error)] ||
+        "No se pudo completar la operación."
+    );
+  return body;
+}
+function PasswordField({
+  value,
+  onChange,
+  label = "Contraseña",
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  label?: string;
+}) {
+  const [visible, setVisible] = useState(false);
+  const autoComplete =
+    label === "Contraseña segura" ? "new-password" : "current-password";
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-bold">{label}</span>
+      <span className="relative block">
+        <input
+          name="password"
+          value={value}
+          onChange={event => onChange(event.target.value)}
+          type={visible ? "text" : "password"}
+          minLength={8}
+          autoComplete={autoComplete}
+          className="w-full rounded-xl border border-[#ded5ca] bg-white px-3.5 py-3 pr-11 text-sm"
+        />
+        <button
+          type="button"
+          onClick={() => setVisible(!visible)}
+          className="absolute inset-y-0 right-0 grid w-11 place-items-center"
+        >
+          {visible ? (
+            <EyeOff className="h-4 w-4" />
+          ) : (
+            <Eye className="h-4 w-4" />
+          )}
+        </button>
+      </span>
+    </label>
+  );
+}
+function CustomerDashboard({
+  name,
+  email,
+  onOrders,
+  onFavorites,
+  onAccount,
+  onShare,
+  onPlus,
+  onPromos,
+  onLanguage,
+  onHelp,
+  onBack,
+}: {
+  name?: string;
+  email?: string;
+  onOrders: () => void;
+  onFavorites: () => void;
+  onAccount: () => void;
+  onShare: () => void;
+  onPlus?: () => void;
+  onPromos: () => void;
+  onLanguage: () => void;
+  onHelp: () => void;
+  onBack: () => void;
+}) {
+  const items = [
+    ["Favoritos", onFavorites],
+    ["Comparte y gana", onShare],
+    ["PIKI Plus", onPlus],
+    ["Promociones PIKI", onPromos],
+    ["Idioma", onLanguage],
+    ["Ayuda PIKI", onHelp],
+  ] as const;
+  return (
+    <div
+      className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-[#ff9d2f] p-5 sm:-mx-8 sm:-mt-8 sm:p-10"
+      style={{
+        backgroundImage:
+          "radial-gradient(circle at 12% 12%, rgba(255,217,48,.9) 0 7%, transparent 7.5%), radial-gradient(circle at 92% 82%, rgba(200,230,184,.35) 0 14%, transparent 14.5%), linear-gradient(135deg, #ffd72e 0%, #ffe680 45%, #c8e6b8 100%)",
+      }}
+    >
+      <div className="mx-auto max-w-2xl">
+        <button
+          onClick={onBack}
+          className="mb-5 flex items-center gap-2 text-sm font-extrabold text-[#0f2d20]"
+        >
+          <ArrowLeft className="h-4 w-4" /> Volver
+        </button>
+        <div className="mb-6 flex items-center justify-between">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <CustomerAccountIdentity />
+              <p className="mt-2 break-words text-sm font-semibold text-[#4e3022]">
+                {email || ""}
+              </p>
+            </div>
+          </div>
+          <span className="rounded-full bg-[#171715] px-4 py-2 text-sm font-black text-[#ffd72e]">
+            PIKI
+          </span>
+        </div>
+        <p className="mb-4 text-2xl font-black text-[#171715]">Perfil</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <button
+            onClick={onOrders}
+            className="flex min-h-32 flex-col items-center justify-center rounded-2xl bg-white p-5 shadow-sm"
+          >
+            <span className="text-4xl">🛍️</span>
+            <span className="mt-2 text-lg font-black">Pedidos</span>
+          </button>
+          <button
+            onClick={onAccount}
+            className="flex min-h-32 flex-col items-center justify-center rounded-2xl bg-white p-5 shadow-sm"
+          >
+            <span className="text-4xl">💳</span>
+            <span className="mt-2 text-lg font-black">Cuenta</span>
+          </button>
+        </div>
+        <div className="mt-5 overflow-hidden rounded-2xl bg-white shadow-sm">
+          {items
+            .filter(([, handler]) => Boolean(handler))
+            .map(([label, handler]) => (
+              <button
+                key={label}
+                onClick={handler}
+                className="flex w-full items-center justify-between border-b border-[#eee8dd] px-5 py-4 text-left text-sm font-semibold"
+              >
+                <span>{label}</span>
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            ))}
+          <button
+            onClick={onAccount}
+            className="flex w-full items-center justify-between px-5 py-4 text-left text-sm font-semibold"
+          >
+            <span className="flex items-center gap-2">
+              <UserRound className="h-4 w-4" /> Datos de cuenta
+            </span>
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+function orderTimeline(
+  status?: string,
+  order?: CustomerOrderPayment & { id?: string; timeline?: any[] }
+) {
   const state = String(status || "pending");
-  const progress = state === "delivered" ? 5 : state === "on_the_way" ? 4 : state === "picked_up" ? 3 : state === "ready_for_pickup" || state === "ready" ? 2 : ["accepted", "preparing"].includes(state) ? 1 : 0;
+  const progress =
+    state === "delivered"
+      ? 5
+      : state === "on_the_way"
+        ? 4
+        : state === "picked_up"
+          ? 3
+          : state === "ready_for_pickup" || state === "ready"
+            ? 2
+            : ["accepted", "preparing"].includes(state)
+              ? 1
+              : 0;
   const payment = { id: order?.id, ...customerOrderPayment(order) };
   const paid = payment.paymentState === "paid";
   const canTrack = customerOrderCanTrackFulfillment(payment);
-  const fallback = ["Abonado", "Partner", "Listo", "Rider", "En camino", "Recibido"].map((label, index) => ({ label, completed: index === 0 ? paid : index <= progress, current: index === 0 ? !paid : index === progress && state !== "delivered" }));
-  const timeline = Array.isArray(order?.timeline) && order.timeline.length ? order.timeline : fallback;
+  const fallback = [
+    "Abonado",
+    "Partner",
+    "Listo",
+    "Rider",
+    "En camino",
+    "Recibido",
+  ].map((label, index) => ({
+    label,
+    completed: index === 0 ? paid : index <= progress,
+    current: index === 0 ? !paid : index === progress && state !== "delivered",
+  }));
+  const timeline =
+    Array.isArray(order?.timeline) && order.timeline.length
+      ? order.timeline
+      : fallback;
   // Even a server-provided timeline cannot substitute for canonical payment evidence.
   // Approved cash may progress operationally while collection remains pending, without a card claim.
   return timeline.map((step, index) => ({
     ...step,
-    label: index === 0 ? paid ? "Abonado" : customerOrderTrackingMessage(payment).title : step.label,
+    label:
+      index === 0
+        ? paid
+          ? "Abonado"
+          : customerOrderTrackingMessage(payment).title
+        : step.label,
     completed: index === 0 ? paid : canTrack && step.completed === true,
     current: index === 0 ? !canTrack : canTrack && step.current === true,
   }));
 }
 
-function OrdersPanel({ orders, loading, onBack, onOpen }: { orders: OrderRecord[]; loading: boolean; onBack: () => void; onOpen: (id: string) => void }) {
-  return <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-white p-5 sm:-mx-8 sm:-mt-8 sm:p-10"><div className="mx-auto max-w-2xl">
-    <button onClick={onBack} className="mb-6 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"><ArrowLeft className="h-4 w-4" /> Perfil</button>
-    <p className="text-xs font-bold text-[#16856f]">Perfil &gt; Pedidos</p><h2 className="mt-2 text-3xl font-black">Pedidos</h2>
-    <p className="mt-2 text-sm text-[#69766c]">Toca cualquier pedido para consultar la ficha completa y volver a su seguimiento.</p>
-    <div className="mt-6">{loading ? <p>Cargando pedidos…</p> : orders.length ? orders.map((order) => {
-      const payment = customerOrderPayment(order);
-      const message = customerOrderTrackingMessage({ id: order.id, ...payment });
-      const identity = orderReference(order.id, order.orderNumber ?? order.shortOrderNumber);
-      return <button type="button" key={order.id} onClick={() => onOpen(order.id)} className="mb-3 flex w-full items-center justify-between gap-3 rounded-2xl border border-[#e8e1d8] bg-white p-4 text-left text-sm shadow-sm transition hover:-translate-y-0.5 hover:border-[#16856f]">
-        <span className="min-w-0"><span className="block truncate font-bold">{order.restaurant}</span>
-          <span className="mt-1 block font-mono text-sm font-black text-[#171715]">Pedido #{identity.pickupShortCode}</span>
-          <span className="block font-mono text-[11px] font-semibold text-[#69766c]">{identity.orderNumber}</span>
-          <span className="mt-1 block text-xs text-[#69766c]">{message.title}</span>
-          <span className="mt-1 block text-xs font-semibold text-[#16856f]">{order.active ? "Ver pedido y seguimiento" : "Ver ficha del pedido"}</span>
-        </span><span className="flex shrink-0 items-center gap-2"><b>{order.total.toFixed(2).replace(".", ",")} €</b><ChevronRight className="h-4 w-4 text-[#16856f]" /></span>
-      </button>;
-    }) : <p className="rounded-2xl border border-dashed p-5 text-sm text-[#69766c]">Todavía no tienes pedidos.</p>}</div>
-  </div></div>;
+function OrdersPanel({
+  orders,
+  loading,
+  onBack,
+  onOpen,
+}: {
+  orders: OrderRecord[];
+  loading: boolean;
+  onBack: () => void;
+  onOpen: (id: string) => void;
+}) {
+  return (
+    <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-white p-5 sm:-mx-8 sm:-mt-8 sm:p-10">
+      <div className="mx-auto max-w-2xl">
+        <button
+          onClick={onBack}
+          className="mb-6 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"
+        >
+          <ArrowLeft className="h-4 w-4" /> Perfil
+        </button>
+        <p className="text-xs font-bold text-[#16856f]">Perfil &gt; Pedidos</p>
+        <h2 className="mt-2 text-3xl font-black">Pedidos</h2>
+        <p className="mt-2 text-sm text-[#69766c]">
+          Toca cualquier pedido para consultar la ficha completa y volver a su
+          seguimiento.
+        </p>
+        <div className="mt-6">
+          {loading ? (
+            <p>Cargando pedidos…</p>
+          ) : orders.length ? (
+            orders.map(order => {
+              const payment = customerOrderPayment(order);
+              const message = customerOrderTrackingMessage({
+                id: order.id,
+                ...payment,
+              });
+              const identity = orderReference(
+                order.id,
+                order.orderNumber ?? order.shortOrderNumber
+              );
+              return (
+                <button
+                  type="button"
+                  key={order.id}
+                  onClick={() => onOpen(order.id)}
+                  className="mb-3 flex w-full items-center justify-between gap-3 rounded-2xl border border-[#e8e1d8] bg-white p-4 text-left text-sm shadow-sm transition hover:-translate-y-0.5 hover:border-[#16856f]"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-bold">
+                      {order.restaurant}
+                    </span>
+                    <span className="mt-1 block font-mono text-sm font-black text-[#171715]">
+                      Pedido #{identity.pickupShortCode}
+                    </span>
+                    <span className="block font-mono text-[11px] font-semibold text-[#69766c]">
+                      {identity.orderNumber}
+                    </span>
+                    <span className="mt-1 block text-xs text-[#69766c]">
+                      {message.title}
+                    </span>
+                    <span className="mt-1 block text-xs font-semibold text-[#16856f]">
+                      {order.active
+                        ? "Ver pedido y seguimiento"
+                        : "Ver ficha del pedido"}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <b>{order.total.toFixed(2).replace(".", ",")} €</b>
+                    <ChevronRight className="h-4 w-4 text-[#16856f]" />
+                  </span>
+                </button>
+              );
+            })
+          ) : (
+            <p className="rounded-2xl border border-dashed p-5 text-sm text-[#69766c]">
+              Todavía no tienes pedidos.
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
 
-function OrderDetailPanel({ orderId, onBack, onTrack }: { orderId: string; onBack: () => void; onTrack: (order: any) => void }) {
-  const query = trpc.order.get.useQuery({ id: orderId }, { refetchInterval: customerPollingInterval(10_000), refetchIntervalInBackground: true, retry: false });
-  const order = query.data?.id === orderId ? query.data as any : null;
-  const orderIdentity = order ? orderReference(order.id, order.orderNumber ?? order.shortOrderNumber) : null;
+function OrderDetailPanel({
+  orderId,
+  onBack,
+  onTrack,
+}: {
+  orderId: string;
+  onBack: () => void;
+  onTrack: (order: any) => void;
+}) {
+  const query = trpc.order.get.useQuery(
+    { id: orderId },
+    {
+      refetchInterval: customerPollingInterval(10_000),
+      refetchIntervalInBackground: true,
+      retry: false,
+    }
+  );
+  const order = query.data?.id === orderId ? (query.data as any) : null;
+  const orderIdentity = order
+    ? orderReference(order.id, order.orderNumber ?? order.shortOrderNumber)
+    : null;
   const payment = { id: order?.id, ...customerOrderPayment(order) };
   const message = customerOrderTrackingMessage(payment);
   const canTrack = customerOrderCanTrackFulfillment(payment);
   const status = order?.operationalStatus || order?.status;
   const timeline = orderTimeline(status, order);
-  const money = (cents: number) => `${(Number(cents || 0) / 100).toFixed(2).replace(".", ",")} €`;
-  return <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-white p-5 sm:-mx-8 sm:-mt-8 sm:p-10"><div className="mx-auto max-w-2xl">
-    <button onClick={onBack} className="mb-6 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"><ArrowLeft className="h-4 w-4" /> Pedidos</button>
-    {query.isLoading ? <p>Cargando ficha del pedido…</p> : query.isError || !order ? <div className="rounded-2xl border border-dashed p-5 text-sm">No se pudo cargar este pedido. Vuelve a intentarlo.</div> : <>
-      <div className="rounded-[1.5rem] bg-[#171715] p-5 text-white">
-        <p className="text-xs font-bold uppercase tracking-[.16em] text-[#cfe1c8]">{orderIdentity ? `Pedido #${orderIdentity.pickupShortCode}` : "Ficha del pedido"}</p>
-        {orderIdentity && <p className="mt-1 font-mono text-xs font-bold tracking-[.12em] text-[#e3efe0]">N.º {orderIdentity.orderNumber}</p>}
-        <h2 className="mt-2 text-3xl font-black">{order.restaurant}</h2>
-        <p className="mt-2 text-sm font-bold text-[#e3efe0]">{message.title}</p>
-        <p className="mt-2 text-sm text-[#e3efe0]">{message.description}</p>
-        <p className="mt-2 text-sm text-[#e3efe0]">{canTrack && status === "delivered" ? "Pedido recibido" : "Seguimiento actualizado automáticamente"}</p>
+  const money = (cents: number) =>
+    `${(Number(cents || 0) / 100).toFixed(2).replace(".", ",")} €`;
+  return (
+    <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-white p-5 sm:-mx-8 sm:-mt-8 sm:p-10">
+      <div className="mx-auto max-w-2xl">
+        <button
+          onClick={onBack}
+          className="mb-6 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"
+        >
+          <ArrowLeft className="h-4 w-4" /> Pedidos
+        </button>
+        {query.isLoading ? (
+          <p>Cargando ficha del pedido…</p>
+        ) : query.isError || !order ? (
+          <div className="rounded-2xl border border-dashed p-5 text-sm">
+            No se pudo cargar este pedido. Vuelve a intentarlo.
+          </div>
+        ) : (
+          <>
+            <div className="rounded-[1.5rem] bg-[#171715] p-5 text-white">
+              <p className="text-xs font-bold uppercase tracking-[.16em] text-[#cfe1c8]">
+                {orderIdentity
+                  ? `Pedido #${orderIdentity.pickupShortCode}`
+                  : "Ficha del pedido"}
+              </p>
+              {orderIdentity && (
+                <p className="mt-1 font-mono text-xs font-bold tracking-[.12em] text-[#e3efe0]">
+                  N.º {orderIdentity.orderNumber}
+                </p>
+              )}
+              <h2 className="mt-2 text-3xl font-black">{order.restaurant}</h2>
+              <p className="mt-2 text-sm font-bold text-[#e3efe0]">
+                {message.title}
+              </p>
+              <p className="mt-2 text-sm text-[#e3efe0]">
+                {message.description}
+              </p>
+              <p className="mt-2 text-sm text-[#e3efe0]">
+                {canTrack && status === "delivered"
+                  ? "Pedido recibido"
+                  : "Seguimiento actualizado automáticamente"}
+              </p>
+            </div>
+            <section className="mt-5 rounded-2xl border border-[#e8e1d8] bg-white p-5">
+              <h3 className="text-lg font-black">Seguimiento del pedido</h3>
+              <div className="mt-5 space-y-4">
+                {timeline.map((step: any, index: number) => (
+                  <div
+                    key={step.key || step.label}
+                    className="flex items-center gap-3"
+                  >
+                    <span
+                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${step.completed ? "bg-[#16856f] text-white" : step.current ? "border-2 border-[#16856f] text-[#16856f]" : "bg-[#edf0eb] text-[#879187]"}`}
+                    >
+                      {step.completed ? (
+                        <Check className="h-4 w-4" />
+                      ) : (
+                        <span className="text-xs font-black">{index + 1}</span>
+                      )}
+                    </span>
+                    <span
+                      className={`text-sm ${step.completed || step.current ? "font-black text-[#263229]" : "font-semibold text-[#879187]"}`}
+                    >
+                      {step.label}
+                    </span>
+                    {step.current && (
+                      <span className="ml-auto rounded-full bg-[#fff4be] px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-[#6b5900]">
+                        Actual
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+            <section className="mt-5 rounded-2xl border border-[#e8e1d8] bg-[#fffdf5] p-5">
+              <h3 className="text-lg font-black">Detalle del pedido</h3>
+              <div className="mt-4 space-y-3">
+                {(order.items || []).map((item: any, index: number) => (
+                  <div
+                    key={`${item.itemId || item.name}-${index}`}
+                    className="flex justify-between gap-3 text-sm"
+                  >
+                    <span>
+                      <b>{item.quantity} ×</b> {item.name}
+                      {item.selectedOptions?.length ? (
+                        <span className="block pl-7 text-xs text-[#69766c]">
+                          {item.selectedOptions
+                            .map((option: any) => option.optionName)
+                            .join(", ")}
+                        </span>
+                      ) : null}
+                    </span>
+                    <b>
+                      {money(
+                        Number(item.unitPriceCents || 0) *
+                          Number(item.quantity || 0)
+                      )}
+                    </b>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-5 space-y-2 border-t border-[#e8e1d8] pt-4 text-sm">
+                <div className="flex justify-between">
+                  <span>Subtotal</span>
+                  <b>{money(order.subtotalCents)}</b>
+                </div>
+                <div className="flex justify-between">
+                  <span>Entrega</span>
+                  <b>{money(order.deliveryFeeCents)}</b>
+                </div>
+                <div className="flex justify-between">
+                  <span>Servicio</span>
+                  <b>{money(order.serviceFeeCents)}</b>
+                </div>
+                <div className="flex justify-between border-t pt-2 text-base">
+                  <span className="font-black">
+                    {payment.paymentState === "paid"
+                      ? "Total abonado"
+                      : "Total del pedido"}
+                  </span>
+                  <b>{money(order.totalCents)}</b>
+                </div>
+              </div>
+            </section>
+            {order.address && (
+              <section className="mt-5 rounded-2xl bg-[#e8f1e4] p-5">
+                <p className="text-xs font-black uppercase tracking-[.14em] text-[#35683b]">
+                  Dirección de entrega
+                </p>
+                <p className="mt-2 text-sm font-bold text-[#314037]">
+                  {order.address}
+                </p>
+              </section>
+            )}
+            {order.active !== false &&
+              !["delivered", "cancelled"].includes(status) && (
+                <button
+                  type="button"
+                  onClick={() => onTrack(order)}
+                  className="mt-5 w-full rounded-xl bg-[#16856f] py-3.5 text-sm font-black text-white"
+                >
+                  {canTrack
+                    ? "Seguir pedido en tiempo real"
+                    : "Consultar verificación del pedido"}
+                </button>
+              )}
+          </>
+        )}
       </div>
-      <section className="mt-5 rounded-2xl border border-[#e8e1d8] bg-white p-5">
-        <h3 className="text-lg font-black">Seguimiento del pedido</h3>
-        <div className="mt-5 space-y-4">{timeline.map((step: any, index: number) => <div key={step.key || step.label} className="flex items-center gap-3">
-          <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${step.completed ? "bg-[#16856f] text-white" : step.current ? "border-2 border-[#16856f] text-[#16856f]" : "bg-[#edf0eb] text-[#879187]"}`}>{step.completed ? <Check className="h-4 w-4" /> : <span className="text-xs font-black">{index + 1}</span>}</span>
-          <span className={`text-sm ${step.completed || step.current ? "font-black text-[#263229]" : "font-semibold text-[#879187]"}`}>{step.label}</span>
-          {step.current && <span className="ml-auto rounded-full bg-[#fff4be] px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-[#6b5900]">Actual</span>}
-        </div>)}</div>
-      </section>
-      <section className="mt-5 rounded-2xl border border-[#e8e1d8] bg-[#fffdf5] p-5">
-        <h3 className="text-lg font-black">Detalle del pedido</h3>
-        <div className="mt-4 space-y-3">{(order.items || []).map((item: any, index: number) => <div key={`${item.itemId || item.name}-${index}`} className="flex justify-between gap-3 text-sm">
-          <span><b>{item.quantity} ×</b> {item.name}{item.selectedOptions?.length ? <span className="block pl-7 text-xs text-[#69766c]">{item.selectedOptions.map((option: any) => option.optionName).join(", ")}</span> : null}</span>
-          <b>{money(Number(item.unitPriceCents || 0) * Number(item.quantity || 0))}</b>
-        </div>)}</div>
-        <div className="mt-5 space-y-2 border-t border-[#e8e1d8] pt-4 text-sm">
-          <div className="flex justify-between"><span>Subtotal</span><b>{money(order.subtotalCents)}</b></div>
-          <div className="flex justify-between"><span>Entrega</span><b>{money(order.deliveryFeeCents)}</b></div>
-          <div className="flex justify-between"><span>Servicio</span><b>{money(order.serviceFeeCents)}</b></div>
-          <div className="flex justify-between border-t pt-2 text-base"><span className="font-black">{payment.paymentState === "paid" ? "Total abonado" : "Total del pedido"}</span><b>{money(order.totalCents)}</b></div>
-        </div>
-      </section>
-      {order.address && <section className="mt-5 rounded-2xl bg-[#e8f1e4] p-5"><p className="text-xs font-black uppercase tracking-[.14em] text-[#35683b]">Dirección de entrega</p><p className="mt-2 text-sm font-bold text-[#314037]">{order.address}</p></section>}
-      {order.active !== false && !["delivered", "cancelled"].includes(status) && <button type="button" onClick={() => onTrack(order)} className="mt-5 w-full rounded-xl bg-[#16856f] py-3.5 text-sm font-black text-white">{canTrack ? "Seguir pedido en tiempo real" : "Consultar verificación del pedido"}</button>}
-    </>}
-  </div></div>;
+    </div>
+  );
 }
 
-function InfoPanel({ title, eyebrow, body, onBack, children }: { title: string; eyebrow: string; body: string; onBack: () => void; children?: React.ReactNode }) { return <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-white p-5 sm:-mx-8 sm:-mt-8 sm:p-10"><div className="mx-auto max-w-2xl"><button onClick={onBack} className="mb-6 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"><ArrowLeft className="h-4 w-4" /> Volver al perfil</button><p className="text-xs font-bold text-[#dc5c35]">{eyebrow}</p><h2 className="mt-2 text-3xl font-black">{title}</h2><p className="mt-3 text-sm leading-relaxed text-[#69766c]">{body}</p><div className="mt-7 rounded-2xl border border-[#eee8dd] bg-[#fff8d9] p-5">{children}</div></div></div>; }
-function PaymentMethodsPanel({ onBack }: { onBack: () => void }) { const [methods, setMethods] = useState<PaymentMethod[]>(() => { try { const stored = JSON.parse(localStorage.getItem(paymentKey) || "[]"); return Array.isArray(stored) ? stored.filter((method): method is PaymentMethod => method && method.type === "card") : []; } catch { return []; } }); const [addingCard, setAddingCard] = useState(false); const [cardNumber, setCardNumber] = useState(""); const [expiry, setExpiry] = useState(""); const [cvc, setCvc] = useState(""); const [holder, setHolder] = useState(""); const save = (next: PaymentMethod[]) => { setMethods(next); localStorage.setItem(paymentKey, JSON.stringify(next)); }; const addCard = () => { const digits = cardNumber.replace(/\D/g, ""); if (digits.length < 12 || !expiry || !cvc || !holder.trim()) return toast.error("Completa los datos de la tarjeta"); save([...methods, { id: crypto.randomUUID(), type: "card", label: holder.trim(), last4: digits.slice(-4) }]); setAddingCard(false); toast.success("Tarjeta añadida"); }; return <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-white p-5 sm:-mx-8 sm:-mt-8 sm:p-10"><div className="mx-auto max-w-2xl"><button onClick={onBack} className="mb-6 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"><ArrowLeft className="h-4 w-4" /> Cuenta</button><p className="text-xs font-bold text-[#16856f]">Perfil &gt; Cuenta</p><h2 className="mt-2 text-3xl font-black">Métodos de pago</h2><p className="mt-2 text-sm text-[#69766c]">Añade un nuevo método de pago</p><div className="mt-6 overflow-hidden rounded-2xl border border-[#eee8dd]">{methods.map((method) => <div key={method.id} className="flex items-center justify-between border-b border-[#eee8dd] px-4 py-4"><span className="flex items-center gap-3 text-sm font-bold"><CreditCard className="h-5 w-5" />{`${method.label} ···· ${method.last4}`}</span><button onClick={() => save(methods.filter((item) => item.id !== method.id))} className="text-xs font-bold text-[#a33425]">Eliminar</button></div>)}<button onClick={() => setAddingCard(true)} className="flex w-full items-center justify-between border-b border-[#eee8dd] px-4 py-4 text-left"><span className="flex items-center gap-3 text-sm font-bold"><CreditCard className="h-5 w-5" /> Añadir nueva tarjeta</span><ChevronRight className="h-4 w-4" /></button></div>{addingCard && <div className="mt-6 rounded-2xl border border-[#e3d9cf] p-5"><h3 className="text-xl font-black">Añadir nueva tarjeta</h3><div className="mt-5 space-y-3"><input value={cardNumber} onChange={(e) => setCardNumber(e.target.value)} inputMode="numeric" autoComplete="cc-number" placeholder="0000 0000 0000 0000" className="w-full rounded-xl border border-[#ded5ca] px-3 py-3" /><div className="grid grid-cols-2 gap-3"><input value={expiry} onChange={(e) => setExpiry(e.target.value)} placeholder="MM/AA" autoComplete="cc-exp" className="rounded-xl border border-[#ded5ca] px-3 py-3" /><input value={cvc} onChange={(e) => setCvc(e.target.value)} placeholder="CVC" autoComplete="cc-csc" className="rounded-xl border border-[#ded5ca] px-3 py-3" /></div><input value={holder} onChange={(e) => setHolder(e.target.value)} autoComplete="cc-name" placeholder="Nombre del titular de la tarjeta" className="w-full rounded-xl border border-[#ded5ca] px-3 py-3" /></div><button onClick={addCard} className="mt-5 w-full rounded-xl bg-[#d8d8d8] py-3 text-sm font-black">Hecho</button></div>}</div></div>; }
+function InfoPanel({
+  title,
+  eyebrow,
+  body,
+  onBack,
+  children,
+}: {
+  title: string;
+  eyebrow: string;
+  body: string;
+  onBack: () => void;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-white p-5 sm:-mx-8 sm:-mt-8 sm:p-10">
+      <div className="mx-auto max-w-2xl">
+        <button
+          onClick={onBack}
+          className="mb-6 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"
+        >
+          <ArrowLeft className="h-4 w-4" /> Volver al perfil
+        </button>
+        <p className="text-xs font-bold text-[#dc5c35]">{eyebrow}</p>
+        <h2 className="mt-2 text-3xl font-black">{title}</h2>
+        <p className="mt-3 text-sm leading-relaxed text-[#69766c]">{body}</p>
+        <div className="mt-7 rounded-2xl border border-[#eee8dd] bg-[#fff8d9] p-5">
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+function StripeCardForm({
+  clientSecret,
+  onComplete,
+  onCancel,
+}: {
+  clientSecret: string;
+  onComplete: () => void;
+  onCancel: () => void;
+}) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async () => {
+    if (!stripe || !elements) return;
+    const card = elements.getElement(CardElement);
+    if (!card) return;
+    setBusy(true);
+    setError(null);
+    const result = await stripe.confirmCardSetup(clientSecret, {
+      payment_method: { card },
+    });
+    if (result.error)
+      setError(result.error.message || "No se pudo guardar la tarjeta.");
+    else {
+      toast.success("Tarjeta guardada de forma segura");
+      onComplete();
+    }
+    setBusy(false);
+  };
+  return (
+    <div className="mt-4 rounded-xl border border-[#ded7cc] bg-[#fffdf7] p-4">
+      <p className="text-sm font-black">
+        Datos de tarjeta protegidos por Stripe
+      </p>
+      <div className="mt-3 rounded-lg border border-[#cfc6b9] bg-white p-3">
+        <CardElement
+          options={{
+            style: {
+              base: {
+                fontSize: "16px",
+                color: "#171715",
+                fontFamily: "inherit",
+              },
+            },
+          }}
+        />
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-xs font-bold text-[#b53d2d]">
+          {error}
+        </p>
+      )}
+      <div className="mt-3 flex gap-2">
+        <button
+          type="button"
+          disabled={busy || !stripe}
+          onClick={submit}
+          className="flex-1 rounded-lg bg-[#171715] px-3 py-2.5 text-sm font-black text-white"
+        >
+          {busy ? "Guardando…" : "Guardar tarjeta"}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onCancel}
+          className="rounded-lg border px-3 py-2.5 text-sm font-bold"
+        >
+          Cancelar
+        </button>
+      </div>
+    </div>
+  );
+}
 
-export default function AccountHub({ initialView }: { initialView?: "auth" } = {}) {
+// Tus datos de entrega
+function PaymentMethodsPanel({ onBack }: { onBack: () => void }) {
+  const [methods, setMethods] = useState<
+    Array<{
+      id: string;
+      brand: string;
+      last4: string;
+      expMonth: number | null;
+      expYear: number | null;
+      isDefault: boolean;
+    }>
+  >([]);
+  const [loading, setLoading] = useState(true);
+  const [setup, setSetup] = useState<{
+    clientSecret: string;
+    stripe: Stripe;
+  } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const loadMethods = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(
+        paymentApi("/api/v1/customer/payment-methods"),
+        { credentials: "include", headers: customerSessionHeaders() }
+      );
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok)
+        throw new Error(
+          String(body.error || "No se pudieron cargar las tarjetas.")
+        );
+      setMethods(Array.isArray(body.paymentMethods) ? body.paymentMethods : []);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "No se pudieron cargar las tarjetas."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => {
+    void loadMethods();
+  }, []);
+  const beginAdd = async () => {
+    setBusy(true);
+    try {
+      const response = await fetch(
+        paymentApi("/api/v1/customer/payment-methods/setup-intent"),
+        {
+          method: "POST",
+          credentials: "include",
+          headers: customerSessionHeaders({
+            "Content-Type": "application/json",
+          }),
+        }
+      );
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body.clientSecret || !body.publishableKey)
+        throw new Error(
+          String(body.error || "El pago seguro no está disponible ahora.")
+        );
+      const stripe = await loadStripe(body.publishableKey);
+      if (!stripe) throw new Error("No se pudo inicializar Stripe.");
+      setSetup({ clientSecret: body.clientSecret, stripe });
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "No se pudo iniciar el alta de tarjeta."
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async (id: string) => {
+    if (!window.confirm("¿Eliminar esta tarjeta de tu cuenta?")) return;
+    try {
+      const response = await fetch(
+        paymentApi(
+          `/api/v1/customer/payment-methods/${encodeURIComponent(id)}`
+        ),
+        {
+          method: "DELETE",
+          credentials: "include",
+          headers: customerSessionHeaders(),
+        }
+      );
+      if (!response.ok) throw new Error("No se pudo eliminar la tarjeta.");
+      toast.success("Tarjeta eliminada");
+      await loadMethods();
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "No se pudo eliminar la tarjeta."
+      );
+    }
+  };
+  return (
+    <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-[#f6f1e9] p-5 sm:-mx-8 sm:-mt-8 sm:p-10">
+      <div className="mx-auto max-w-2xl">
+        <button
+          onClick={onBack}
+          className="mb-5 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"
+        >
+          <ArrowLeft className="h-4 w-4" /> Cuenta
+        </button>
+        <div className="rounded-[1.75rem] bg-[#171715] p-5 text-white shadow-lg">
+          <p className="text-[11px] font-black uppercase tracking-[.22em] text-[#ffd72e]">
+            Perfil · Cuenta
+          </p>
+          <h2 className="mt-2 text-3xl font-black">Métodos de pago</h2>
+          <p className="mt-2 text-sm text-[#d8d6ce]">
+            Gestiona tus tarjetas de forma segura con Stripe. SetupIntent de Stripe.
+          </p>
+        </div>
+        <section className="mt-4 rounded-[1.5rem] border border-[#ded7cc] bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-black uppercase tracking-[.16em] text-[#16856f]">
+                Tarjetas
+              </p>
+              <h3 className="mt-1 text-lg font-black">Tus métodos guardados</h3>
+            </div>
+            <CreditCard className="h-6 w-6 text-[#16856f]" />
+          </div>
+          {loading ? (
+            <p className="mt-5 text-sm text-[#69766c]">Cargando tarjetas…</p>
+          ) : methods.length ? (
+            <div className="mt-5 space-y-3">
+              {methods.map(method => (
+                <div
+                  key={method.id}
+                  className="flex items-center gap-3 rounded-xl border border-[#e4ddd3] p-3"
+                >
+                  <CreditCard className="h-5 w-5 text-[#16856f]" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-black">
+                      {method.brand[0]?.toUpperCase() + method.brand.slice(1)}{" "}
+                      ···· {method.last4}
+                    </p>
+                    <p className="text-xs text-[#69766c]">
+                      Caduca {String(method.expMonth).padStart(2, "0")}/
+                      {method.expYear}
+                    </p>
+                  </div>
+                  {method.isDefault && (
+                    <span className="text-[10px] font-black uppercase text-[#16856f]">
+                      Principal
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => remove(method.id)}
+                    className="rounded-lg border px-2.5 py-2 text-xs font-bold text-[#b53d2d]"
+                  >
+                    Eliminar
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-5 rounded-2xl border border-dashed border-[#cfc6b9] bg-[#fffdf7] p-5 text-center">
+              <CreditCard className="mx-auto h-8 w-8 text-[#8b9188]" />
+              <p className="mt-3 font-extrabold">
+                Todavía no hay tarjetas guardadas
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-[#69766c]">
+                Añade una tarjeta mediante el formulario seguro de Stripe.
+              </p>
+            </div>
+          )}
+          <button
+            type="button"
+            disabled={busy || Boolean(setup)}
+            onClick={beginAdd}
+            className="mt-4 flex w-full items-center justify-between rounded-xl bg-[#ffd72e] px-4 py-3.5 text-left text-sm font-black transition hover:bg-[#f5cd20] disabled:opacity-60"
+          >
+            <span>
+              <span className="mr-2 text-lg">+</span>
+              {busy ? "Preparando Stripe…" : "Añadir nueva tarjeta"}
+            </span>
+            <ChevronRight className="h-4 w-4" />
+          </button>
+          {setup && (
+            <Elements stripe={setup.stripe}>
+              <StripeCardForm
+                clientSecret={setup.clientSecret}
+                onComplete={() => {
+                  setSetup(null);
+                  void loadMethods();
+                }}
+                onCancel={() => setSetup(null)}
+              />
+            </Elements>
+          )}
+        </section>
+        <section className="mt-4 rounded-[1.5rem] bg-[#e8f1e4] p-5">
+          <div className="flex gap-3">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#16856f]" />
+            <div>
+              <h3 className="font-black">Pago rápido y protegido</h3>
+              <p className="mt-1 text-sm leading-relaxed text-[#465348]">
+                Tus datos de pago se procesan directamente en Stripe. PIKI nunca
+                recibe ni guarda el número completo o el CVC.
+              </p>
+              <p className="mt-3 text-xs font-bold text-[#16856f]">
+                Stripe · PCI DSS · sin almacenamiento de PAN/CVC
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export default function AccountHub({
+  initialView,
+}: { initialView?: "auth" } = {}) {
   const queryClient = useQueryClient();
-  const identitySession = customerIdentitySession(queryClient, getQueryKey(trpc.auth.me, undefined, "query"));
-  const [panel, setPanel] = useState<View>(null); const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null); const [authMode, setAuthMode] = useState<AuthMode>("login"); const favorites = useFavoriteIds(); const [email, setEmail] = useState(""); const [password, setPassword] = useState(""); const [fullName, setFullName] = useState(""); const [registerPhone, setRegisterPhone] = useState(""); const [registerAddress, setRegisterAddress] = useState(""); const [registerLocality, setRegisterLocality] = useState(""); const [profileEmail, setProfileEmail] = useState(""); const [profilePhone, setProfilePhone] = useState(""); const [profileAddress, setProfileAddress] = useState(""); const [profileLocality, setProfileLocality] = useState(""); const [referralCode, setReferralCode] = useState(() => new URLSearchParams(window.location.search).get("ref")?.toUpperCase() || ""); const mapRef = useRef<google.maps.Map | null>(null); const { user, loading, isAuthenticated, logout } = useAuth(); const utils = trpc.useUtils(); const { data: restaurantsData = [] } = trpc.catalog.list.useQuery({}); const restaurants = restaurantsData.filter(isCustomerVisibleRestaurant); const verifiedOrders = useVerifiedCustomerOrders(isAuthenticated); const accountOrders = verifiedOrders.orders; const ordersFetching = verifiedOrders.isFetching; const canAccessPlusClub = verifiedOrders.hasOrder; // El panel Perfil se alimenta de auth.me; profile.get solo se necesita al entrar en Cuenta.
-  const { data: persistedProfile } = trpc.customer.profile.get.useQuery(undefined, { enabled: isAuthenticated && panel === "account", staleTime: 0, refetchOnMount: "always", retry: false }); const [engagement, setEngagement] = useState<any>(null); useEffect(() => { if (!isAuthenticated) { setEngagement(null); return; } const scope = identitySession.scope(); let active = true; const headers = new Headers(); try { const token = localStorage.getItem("piki-customer-session"); if (token) headers.set("X-PIKI-Session", token); } catch {} fetch("/api/v1/customer/engagement", { credentials: "include", headers }).then((response) => response.ok ? response.json() : null).then(data => { if (active && identitySession.current(scope)) setEngagement(data); }).catch(() => { if (active) setEngagement(null); }); return () => { active = false; }; }, [isAuthenticated, user?.id, panel]);; const login = trpc.auth.login.useMutation(); const register = trpc.auth.register.useMutation(); const updateProfile = trpc.customer.profile.update.useMutation(); const markReferralShared = trpc.auth.markReferralShared.useMutation({ onSuccess: (result) => { utils.auth.me.setData(undefined, (current) => current ? { ...current, referralSharedAt: result.sharedAt } : current); } }); const pending = login.isPending || register.isPending; const [passkeyBusy, setPasskeyBusy] = useState(false); const [webauthnSupported] = useState(() => typeof window !== "undefined" && window.isSecureContext && "PublicKeyCredential" in window);
-  useEffect(() => { const source = user && persistedProfile && String(persistedProfile.id) === String(user.id) ? persistedProfile : user; if (source) { setProfileEmail(source.email || ""); setProfilePhone(source.phone || ""); setProfileAddress(source.address || ""); setProfileLocality(source.locality || ""); } else { setProfileEmail(""); setProfilePhone(""); setProfileAddress(""); setProfileLocality(""); } }, [persistedProfile, user]); useEffect(() => { if (initialView === "auth") setPanel("auth"); const open = (event: Event) => { const mode = (event as CustomEvent<{ mode?: string }>).detail?.mode; if (mode === "login" || mode === "register") setAuthMode(mode); setPanel("auth"); }; window.addEventListener("piki:open-customer-auth", open); return () => window.removeEventListener("piki:open-customer-auth", open); }, [initialView]);
-  useEffect(() => { const openProfile = () => setPanel("profile"); window.addEventListener("piki:open-customer-profile", openProfile); return () => window.removeEventListener("piki:open-customer-profile", openProfile); }, []);
-  useEffect(() => { const openSupport = () => { if (isAuthenticated) setPanel("support"); }; window.addEventListener("piki:open-customer-support", openSupport); return () => window.removeEventListener("piki:open-customer-support", openSupport); }, [isAuthenticated]);
-  const favoriteRestaurants = useMemo(() => restaurants.filter((restaurant) => favorites.includes(restaurant.id)), [favorites, restaurants]); const toggleFavorite = (id: string) => { const was = favorites.includes(id); const now = toggleFavoriteId(id); if (now === was) toast.error("No se pudo guardar en este dispositivo"); }; const referralUrl = buildReferralUrl(user?.referralCode); const copyReferral = async () => { if (!referralUrl) return toast.error("Tu código todavía se está preparando; actualiza la cuenta en unos segundos."); try { await navigator.clipboard.writeText(referralUrl); toast.success("Enlace de referido copiado"); } catch { toast.error("No se pudo copiar automáticamente; usa el botón de WhatsApp."); } }; const confirmReferralShared = () => { if (!markReferralShared.isPending) markReferralShared.mutate(); }; const shareReferral = async () => { if (!referralUrl) return toast.error("Tu código todavía se está preparando; actualiza la cuenta en unos segundos."); try { if (navigator.share) await navigator.share({ title: "Únete a PIKI", text: "Pide comida con PIKI y consigue tu recompensa.", url: referralUrl }); else window.open(buildWhatsAppReferralUrl(referralUrl), "_blank", "noopener,noreferrer"); confirmReferralShared(); } catch {} }; const persistSession = (payload: unknown) => { const token = (payload as { sessionToken?: unknown })?.sessionToken; if (typeof token === "string" && token) { try { localStorage.setItem("piki-customer-session", token); } catch {} identitySession.checkCredentials(); } }; const finishAuth = async () => { const authenticatedUser = await utils.auth.me.fetch(undefined, { staleTime: 0 }); if (!authenticatedUser) throw new Error("La sesión no se pudo verificar. Vuelve a intentarlo."); toast.success("Has iniciado sesión correctamente"); setPanel(null); return authenticatedUser; }; const submitLogin = () => { if (!email.trim() || !password) return toast.error("Introduce tu email y contraseña"); login.mutate({ email: email.trim().toLowerCase(), password }, { onSuccess: async (payload) => { persistSession(payload); try { await finishAuth(); } catch (error) { toast.error("La sesión no se ha podido verificar", { description: error instanceof Error ? error.message : "Actualiza la página e inténtalo de nuevo." }); } }, onError: (error) => toast.error("No se pudo iniciar sesión", { description: error.message }) }); }; const submitRegister = () => { if (!fullName.trim() || !email.trim() || password.length < 8) return toast.error("Escribe tu nombre, email y una contraseña de al menos 8 caracteres"); register.mutate({ name: fullName.trim(), email: email.trim().toLowerCase(), password, ...(referralCode ? { referralCode } : {}) }, { onSuccess: async (payload) => { persistSession(payload); try { const authenticatedUser = await finishAuth(); const profileId = authenticatedUser.id; const profileScope = identitySession.scope(); if (registerPhone.trim() || registerAddress.trim() || registerLocality.trim()) { updateProfile.mutate({ name: fullName.trim(), email: email.trim().toLowerCase(), ...(registerPhone.trim() ? { phone: registerPhone.trim() } : {}), ...(registerAddress.trim() ? { address: registerAddress.trim() } : {}), ...(registerLocality.trim() ? { locality: registerLocality.trim() } : {}) }, { onSuccess: async (ack) => { const updated = normalizeCustomerProfileAck(ack, profileId); if (!identitySession.current(profileScope) || !updated) return; utils.auth.me.setData(undefined, current => identitySession.current(profileScope) ? mergeCustomerProfile(current, updated, profileId) : current); utils.customer.profile.get.setData(undefined, updated); } }); } } catch (error) { toast.error("La cuenta se creó, pero la sesión no se ha podido verificar", { description: error instanceof Error ? error.message : "Actualiza la página e inténtalo de nuevo." }); } }, onError: (error) => toast.error("No se pudo crear la cuenta", { description: error.message }) }); }; const saveProfile = () => { if (!isAuthenticated) { toast.error("Tu sesión ha caducado", { description: "Inicia sesión de nuevo para guardar tus datos." }); setPanel("auth"); return; } if (!profileEmail.trim()) return toast.error("Introduce un correo electrónico"); const profileId = user?.id; const profileScope = identitySession.scope(); updateProfile.mutate({ name: user?.name || undefined, email: profileEmail.trim(), phone: profilePhone || null }, { onSuccess: async (ack) => { const updated = normalizeCustomerProfileAck(ack, profileId); if (!identitySession.current(profileScope) || !updated) return; utils.auth.me.setData(undefined, current => identitySession.current(profileScope) ? mergeCustomerProfile(current, updated, profileId) : current); setProfileEmail(updated?.email || profileEmail.trim()); setProfilePhone(updated?.phone || ""); setProfileAddress(updated?.address || ""); setProfileLocality(updated?.locality || ""); utils.customer.profile.get.setData(undefined, updated); toast.success("Perfil actualizado"); }, onError: (error) => toast.error("No se pudo guardar el perfil", { description: error.message }) }); }; const activatePasskey = async () => { if (!isAuthenticated) { toast.error("Inicia sesión antes de activar la biometría"); setPanel("auth"); return; } if (!webauthnSupported) { toast.error("Este navegador no admite WebAuthn", { description: "Abre PIKI en Chrome o Safari para activar huella o Face ID." }); return; } try { setPasskeyBusy(true); const options = await passkeyRequest("/api/v1/passkeys/customer/register/options", { method: "POST" }); const credential = await startRegistration({ optionsJSON: options as any }); await passkeyRequest("/api/v1/passkeys/customer/register/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(credential) }); toast.success("Inicio biométrico activado"); } catch (error) { toast.error(error instanceof Error ? error.message : "No se pudo activar la biometría"); } finally { setPasskeyBusy(false); } };
-  const loginWithPasskey = async () => { if (!webauthnSupported) return toast.error("Este navegador no admite WebAuthn", { description: "Usa Chrome o Safari para entrar con huella o Face ID." }); if (!email) return toast.error("Escribe tu email"); try { setPasskeyBusy(true); const options = await passkeyRequest("/api/v1/passkeys/customer/auth/options", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email.toLowerCase() }) }); const assertion = await startAuthentication({ optionsJSON: options as any }); await passkeyRequest("/api/v1/passkeys/customer/auth/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...assertion, email: email.trim().toLowerCase() }) }); await finishAuth(); } catch (error) { toast.error(error instanceof Error ? error.message : "No se pudo iniciar con biometría"); } finally { setPasskeyBusy(false); } };
-  return <>{panel && <div className="fixed inset-0 z-[90] bg-[#171715]/45 p-0 backdrop-blur-sm sm:p-6" onMouseDown={() => setPanel(null)}><div onMouseDown={(event) => event.stopPropagation()} className="ml-auto h-full w-full overflow-y-auto bg-[#FFFDF5] p-5 shadow-2xl sm:rounded-[2rem] sm:p-8">
-    {panel === "profile" && isAuthenticated && <CustomerDashboard name={user?.name || undefined} email={user?.email || undefined} onOrders={() => setPanel("orders")} onFavorites={() => setPanel("favorites")} onAccount={() => setPanel("account")} onShare={shareReferral} onPlus={canAccessPlusClub ? () => setPanel("plus") : undefined} onPromos={() => setPanel("promos")} onLanguage={() => setPanel("language")} onHelp={() => setPanel("support")} onBack={() => setPanel(null)} />}
-    {panel === "favorites" && isAuthenticated && <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-white p-5 sm:-mx-8 sm:-mt-8 sm:p-10"><div className="mx-auto max-w-2xl"><div className="flex items-center justify-between"><button onClick={() => setPanel("profile")} className="flex items-center gap-2 text-sm font-extrabold text-[#16856f]"><ArrowLeft className="h-4 w-4" /> Perfil</button><button onClick={() => setPanel(null)} aria-label="Cerrar"><X /></button></div><p className="mt-8 text-xs font-bold text-[#16856f]">Perfil &gt; Favoritos</p><h2 className="mt-2 text-3xl font-black">Favoritos</h2><p className="mt-2 text-sm text-[#69766c]">Tus restaurantes guardados con el corazón en este dispositivo.</p><div className="mt-6 space-y-3">{favoriteRestaurants.length ? favoriteRestaurants.map((restaurant) => <div key={restaurant.id} className="flex items-center gap-3 rounded-2xl border bg-white p-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#fff1f1]"><Heart className="h-5 w-5 fill-red-600 text-red-600" aria-hidden="true" /></span><div className="min-w-0 flex-1"><p className="truncate font-extrabold">{restaurant.name}</p><p className="truncate text-xs text-[#69766c]">{restaurant.cuisine || restaurant.category}</p></div><button onClick={() => { window.dispatchEvent(new CustomEvent("piki:open-restaurant", { detail: { id: restaurant.id } })); setPanel(null); }} className="rounded-full bg-[#FFD72E] px-3 py-2 text-xs font-extrabold">Ver carta</button><button onClick={() => toggleFavorite(restaurant.id)} aria-label={`Quitar ${restaurant.name} de favoritos`} className="grid h-9 w-9 place-items-center rounded-full border"><X className="h-4 w-4" /></button></div>) : <div className="rounded-2xl border border-dashed p-8 text-center"><Heart className="mx-auto h-8 w-8 text-[#d95737]" aria-hidden="true" /><p className="mt-3 font-extrabold">Aún no tienes favoritos</p><p className="mt-1 text-sm text-[#69766c]">Toca el corazón de un restaurante y lo encontrarás aquí.</p></div>}</div></div></div>}
-    {panel === "orders" && <OrdersPanel orders={accountOrders} loading={ordersFetching} onBack={() => setPanel("profile")} onOpen={(id) => { setSelectedOrderId(id); setPanel("order-detail"); }} />}
-    {panel === "order-detail" && selectedOrderId && <OrderDetailPanel orderId={selectedOrderId} onBack={() => setPanel("orders")} onTrack={(order) => { window.dispatchEvent(new CustomEvent("piki:open-order", { detail: { id: order.id, shortOrderNumber: order.shortOrderNumber, restaurant: order.restaurant, totalCents: order.totalCents, ...customerOrderPayment(order) } })); setPanel(null); }} />}
-    {panel === "payments" && <PaymentMethodsPanel onBack={() => setPanel("account")} />}
-    {panel === "plus" && canAccessPlusClub && <InfoPanel eyebrow="PIKI Plus" title="PIKI Plus" body="Gestiona tus ventajas de cliente desde PIKI." onBack={() => setPanel("profile")}><p className="font-bold">Las ventajas se aplicarán automáticamente cuando estén activas.</p></InfoPanel>}
-    {panel === "promos" && <InfoPanel eyebrow="Promociones PIKI" title="Promociones" body="Las promociones válidas se muestran en la cesta antes de confirmar el pedido." onBack={() => setPanel("profile")}><p className="font-bold">No hay promociones adicionales activas para esta cuenta.</p></InfoPanel>}
-    {panel === "language" && <InfoPanel eyebrow="Preferencias" title="Idioma" body="Guardamos tu idioma en este dispositivo. Lo que aún no está traducido se mostrará en español." onBack={() => setPanel("profile")}><LanguageSelector panel /></InfoPanel>}
-    {panel === "auth" && <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-[#fffdf5] p-5 sm:-mx-8 sm:-mt-8 sm:p-10"><div className="mx-auto max-w-md"><div className="mb-5 flex items-center justify-between"><button type="button" onClick={() => setPanel(null)} className="flex items-center gap-2 text-sm font-extrabold text-[#16856f]"><ArrowLeft className="h-4 w-4" /> Volver</button><span className="rounded-full bg-[#171715] px-4 py-2 text-sm font-black text-[#ffd72e]">PIKI</span></div><div className="rounded-[1.75rem] bg-[#171715] p-6 text-white shadow-sm"><p className="text-[11px] font-black uppercase tracking-[.2em] text-[#ffd72e]">PIKI · Comida a domicilio</p><h2 className="mt-3 text-3xl font-black">{authMode === "login" ? "Qué bueno verte" : "Crea tu cuenta"}</h2><p className="mt-2 text-sm leading-relaxed text-[#e3efe0]">{authMode === "login" ? "Accede a tus pedidos, direcciones y favoritos." : "Empieza a pedir en pocos segundos y guarda tus preferencias."}</p></div><div className="mt-5 grid grid-cols-2 gap-1 rounded-2xl bg-[#e8f1e4] p-1"><button type="button" onClick={() => setAuthMode("login")} className={`rounded-xl py-3 text-sm font-black transition ${authMode === "login" ? "bg-white text-[#171715] shadow-sm" : "text-[#5d7162]"}`}>Iniciar sesión</button><button type="button" onClick={() => setAuthMode("register")} className={`rounded-xl py-3 text-sm font-black transition ${authMode === "register" ? "bg-white text-[#171715] shadow-sm" : "text-[#5d7162]"}`}>Crear cuenta</button></div>{authMode === "login" ? <form onSubmit={(e) => { e.preventDefault(); submitLogin(); }} className="mt-5 rounded-[1.5rem] border border-[#e8e1d8] bg-white p-5 shadow-sm"><p className="text-sm font-semibold text-[#69766c]">Entra con tu cuenta para recuperar tu dirección y pedidos.</p><div className="mt-5 space-y-4"><label className="block"><span className="mb-1.5 block text-sm font-black">Correo electrónico</span><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" placeholder="nombre@ejemplo.com" className="w-full rounded-xl border border-[#ded5ca] bg-[#fffdf5] px-3.5 py-3 text-sm outline-none focus:border-[#16856f]" /></label><PasswordField value={password} onChange={setPassword} /></div><button type="submit" disabled={pending} className="mt-6 w-full rounded-xl bg-[#ffd72e] py-3.5 font-black text-[#171715] transition hover:bg-[#f5c900]">{pending ? <Loader2 className="mx-auto animate-spin" /> : "Iniciar sesión"}</button><button type="button" disabled={passkeyBusy} onClick={loginWithPasskey} className="mt-3 w-full rounded-xl border border-[#171715] bg-white py-3 font-black text-[#171715]"><ShieldCheck className="mr-2 inline h-4 w-4 text-[#16856f]" />Entrar con huella / Face ID</button><p className="mt-4 text-center text-xs text-[#69766c]">Tus datos se protegen de forma segura.</p></form> : <form onSubmit={(e) => { e.preventDefault(); submitRegister(); }} className="mt-5 rounded-[1.5rem] border border-[#e8e1d8] bg-white p-5 shadow-sm"><p className="text-sm font-semibold text-[#69766c]">Solo necesitas tu nombre, email y contraseña. La dirección puede añadirse al pedir.</p><div className="mt-5 space-y-3.5"><label className="block"><span className="mb-1.5 block text-sm font-black">Nombre completo</span><input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Tu nombre" autoComplete="name" className="w-full rounded-xl border border-[#ded5ca] bg-[#fffdf5] px-3.5 py-3 text-sm outline-none focus:border-[#16856f]" /></label><label className="block"><span className="mb-1.5 block text-sm font-black">Correo electrónico</span><input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="nombre@ejemplo.com" autoComplete="email" className="w-full rounded-xl border border-[#ded5ca] bg-[#fffdf5] px-3.5 py-3 text-sm outline-none focus:border-[#16856f]" /></label><PasswordField value={password} onChange={setPassword} label="Contraseña segura" /><details className="rounded-xl border border-[#ece3d8] bg-[#fffdf5] px-3.5 py-3 text-sm"><summary className="cursor-pointer font-black text-[#58645a]">Datos opcionales</summary><div className="mt-3 space-y-3"><input value={registerPhone} onChange={(e) => setRegisterPhone(e.target.value)} type="tel" placeholder="Teléfono (opcional)" autoComplete="tel" className="w-full rounded-xl border border-[#ded5ca] bg-white px-3 py-2.5 text-sm" /><input value={registerAddress} onChange={(e) => setRegisterAddress(e.target.value)} placeholder="Dirección de entrega (opcional)" autoComplete="street-address" className="w-full rounded-xl border border-[#ded5ca] bg-white px-3 py-2.5 text-sm" /><input value={registerLocality} onChange={(e) => setRegisterLocality(e.target.value)} placeholder="Localidad (opcional)" autoComplete="address-level2" className="w-full rounded-xl border border-[#ded5ca] bg-white px-3 py-2.5 text-sm" /><input value={referralCode} onChange={(e) => setReferralCode(e.target.value.toUpperCase())} placeholder="Código de invitación (opcional)" className="w-full rounded-xl border border-[#ded5ca] bg-white px-3 py-2.5 text-sm" /></div></details></div><button type="submit" disabled={pending} className="mt-6 w-full rounded-xl bg-[#ffd72e] py-3.5 font-black text-[#171715] transition hover:bg-[#f5c900]">{pending ? <Loader2 className="mx-auto animate-spin" /> : "Crear cuenta y pedir"}</button><p className="mt-4 text-center text-xs text-[#69766c]">Al registrarte podrás consultar tus pedidos y guardar tus datos.</p></form>}</div></div>}
-    {panel === "account" && isAuthenticated && <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-white p-5 sm:-mx-8 sm:-mt-8 sm:p-10"><div className="mx-auto max-w-2xl"><div className="flex items-center justify-between"><button onClick={() => setPanel("profile")} className="flex items-center gap-2 text-sm font-extrabold text-[#16856f]"><ArrowLeft className="h-4 w-4" /> Perfil</button><button onClick={() => setPanel(null)}><X /></button></div><p className="mt-8 text-xs font-bold text-[#16856f]">Perfil &gt; Cuenta</p><h2 className="mt-2 text-3xl font-black">Cuenta</h2><div className="mt-6 rounded-2xl bg-[#FFF4BE] p-4"><CustomerAccountIdentity /><p className="mt-2 break-words text-sm">{user?.email}</p></div>{canAccessPlusClub && <div className="mt-4 rounded-2xl border border-[#ffe28c] bg-[#fff8d9] p-4"><p className="text-xs font-bold uppercase text-[#16856f]">PIKI Pass</p><p className="mt-1 text-sm font-extrabold">{engagement?.pass ? `Activo hasta ${new Date(engagement.pass.expiresAt).toLocaleDateString("es-ES")}` : "Ahorro de envíos"}</p><p className="mt-1 text-2xl font-black">{Number(engagement?.savings?.savedOnDelivery || 0).toFixed(2).replace(".", ",")} € <span className="text-xs font-bold text-[#69766c]">ahorrados en entregas</span></p><p className="mt-1 text-xs text-[#69766c]">{Number(engagement?.savings?.orders || 0)} pedidos con ahorro registrado</p></div>}<div className="mt-4 rounded-2xl border bg-white p-4"><p className="text-sm font-extrabold">Tus datos de entrega</p><div className="mt-3 grid gap-3 sm:grid-cols-2"><input value={profileEmail} onChange={(e) => setProfileEmail(e.target.value)} type="email" autoComplete="email" placeholder="Correo electrónico" className="rounded-xl border px-3 py-2.5" /><input value={profilePhone} onChange={(e) => setProfilePhone(e.target.value)} placeholder="Teléfono" className="rounded-xl border px-3 py-2.5" /><input value={profileLocality} readOnly aria-label="Localidad de perfil, solo lectura" placeholder="Localidad" className="rounded-xl border px-3 py-2.5" /></div><input value={profileAddress} readOnly aria-label="Dirección habitual, solo lectura" placeholder="Dirección habitual" className="mt-3 w-full rounded-xl border px-3 py-2.5" /><p className="mt-2 text-xs text-[#69766c]">Para cambiar la dirección de entrega, usa el selector de dirección y confirma su ubicación en el mapa.</p><button onClick={saveProfile} className="mt-3 w-full rounded-xl bg-[#171715] py-2.5 text-xs font-extrabold text-white">Guardar datos</button></div>{!user?.referralSharedAt && <div className="mt-4 rounded-2xl border border-[#ffe28c] bg-[#fff8d9] p-4"><p className="text-sm font-black">Comparte PIKI y gana</p><p className="mt-1 text-xs text-[#69766c]">Tu código: <b>{user?.referralCode || "Generando…"}</b></p><div className="mt-3 rounded-xl border border-[#e3d9cf] bg-white px-3 py-2 text-xs break-all text-[#5c574f]">{referralUrl || "Generando enlace…"}</div><div className="mt-3 grid grid-cols-2 gap-2"><button onClick={copyReferral} className="rounded-xl bg-[#FFD72E] py-2.5 text-xs font-black">Copiar enlace</button><a href={referralUrl ? buildWhatsAppReferralUrl(referralUrl) : undefined} target="_blank" rel="noreferrer" onClick={(event) => { if (!referralUrl) { event.preventDefault(); toast.error("Tu código todavía se está preparando"); } else confirmReferralShared(); }} className="rounded-xl bg-[#25D366] py-2.5 text-center text-xs font-black text-white">WhatsApp</a></div><button onClick={shareReferral} className="mt-2 w-full rounded-xl border border-[#171715] py-2.5 text-xs font-black">Compartir desde el móvil</button></div>}<button onClick={() => setPanel("payments")} className="mt-4 flex w-full items-center justify-between rounded-2xl border bg-white p-4 text-left font-extrabold"><span><CreditCard className="mr-3 inline h-5 w-5" />Métodos de pago</span><ChevronRight className="h-4 w-4" /></button><div className="mt-4 rounded-2xl border bg-white p-4"><ShieldCheck className="mr-2 inline h-5 w-5 text-[#16856f]" />Huella, Face ID o PIN<button disabled={passkeyBusy || !webauthnSupported} onClick={activatePasskey} className="mt-3 w-full rounded-xl bg-[#171715] py-2.5 text-xs font-extrabold text-white">{passkeyBusy ? "Configurando…" : webauthnSupported ? "Activar inicio biométrico" : "Abre Chrome para activar biometría"}</button></div><button onClick={() => { void logout().then(() => { try { localStorage.removeItem("piki-customer-session"); } catch {} setPanel(null); }); }} className="mt-7 w-full rounded-xl border py-3 font-extrabold"><LogOut className="mr-2 inline h-4 w-4" />Cerrar sesión</button></div></div>}
-    {panel === "support" && <div><button onClick={() => setPanel("profile")} className="mb-5 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"><ArrowLeft className="h-4 w-4" /> Volver al perfil</button><CustomerSupport /></div>}
-    {panel === "map" && <div className="mt-6"><button onClick={() => setPanel(null)} className="mb-5 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"><ArrowLeft className="h-4 w-4" /> Volver</button><div className="mb-4 rounded-2xl bg-[#FFF4BE] p-4 font-extrabold">Restaurantes en tu zona</div><MapView initialCenter={{ lat: 38.9908, lng: -0.5185 }} initialZoom={14} className="h-[420px]" onMapReady={(map) => { mapRef.current = map; }} points={restaurants.slice(0, 6).map((restaurant, index) => ({ lat: 38.9908 + index * 0.0012, lng: -0.5185 + index * 0.0015, label: restaurant.name, kind: "restaurant" }))} /></div>}
-  </div></div>}</>;
+  const identitySession = customerIdentitySession(
+    queryClient,
+    getQueryKey(trpc.auth.me, undefined, "query")
+  );
+  const [panel, setPanel] = useState<View>(null);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [authMode, setAuthMode] = useState<AuthMode>("login");
+  const favorites = useFavoriteIds();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [registerPhone, setRegisterPhone] = useState("");
+  const [registerAddress, setRegisterAddress] = useState("");
+  const [registerLocality, setRegisterLocality] = useState("");
+  const [profileEmail, setProfileEmail] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
+  const [profileAddress, setProfileAddress] = useState("");
+  const [profileLocality, setProfileLocality] = useState("");
+  const [referralCode, setReferralCode] = useState(
+    () =>
+      new URLSearchParams(window.location.search).get("ref")?.toUpperCase() ||
+      ""
+  );
+  const mapRef = useRef<google.maps.Map | null>(null);
+  const { user, loading, isAuthenticated, logout } = useAuth();
+  const utils = trpc.useUtils();
+  const { data: restaurantsData = [] } = trpc.catalog.list.useQuery({});
+  const restaurants = restaurantsData.filter(isCustomerVisibleRestaurant);
+  const verifiedOrders = useVerifiedCustomerOrders(isAuthenticated);
+  const accountOrders = verifiedOrders.orders;
+  const ordersFetching = verifiedOrders.isFetching;
+  const canAccessPlusClub = verifiedOrders.hasOrder;
+  const { data: persistedProfile } = trpc.customer.profile.get.useQuery(
+    undefined,
+    {
+      enabled: isAuthenticated && (panel === "account" || panel === "profile"),
+      staleTime: 0,
+      refetchOnMount: "always",
+      retry: false,
+    }
+  );
+  const [engagement, setEngagement] = useState<any>(null);
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setEngagement(null);
+      return;
+    }
+    const scope = identitySession.scope();
+    let active = true;
+    const headers = new Headers();
+    try {
+      const token = localStorage.getItem("piki-customer-session");
+      if (token) headers.set("X-PIKI-Session", token);
+    } catch {}
+    fetch("/api/v1/customer/engagement", { credentials: "include", headers })
+      .then(response => (response.ok ? response.json() : null))
+      .then(data => {
+        if (active && identitySession.current(scope)) setEngagement(data);
+      })
+      .catch(() => {
+        if (active) setEngagement(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, user?.id, panel]);
+  const login = trpc.auth.login.useMutation();
+  const register = trpc.auth.register.useMutation();
+  const updateProfile = trpc.customer.profile.update.useMutation();
+  const markReferralShared = trpc.auth.markReferralShared.useMutation({
+    onSuccess: result => {
+      utils.auth.me.setData(undefined, current =>
+        current ? { ...current, referralSharedAt: result.sharedAt } : current
+      );
+    },
+  });
+  const pending = login.isPending || register.isPending;
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [webauthnSupported] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.isSecureContext &&
+      "PublicKeyCredential" in window
+  );
+  useEffect(() => {
+    const source =
+      user &&
+      persistedProfile &&
+      String(persistedProfile.id) === String(user.id)
+        ? persistedProfile
+        : user;
+    if (source) {
+      setProfileEmail(source.email || "");
+      setProfilePhone(source.phone || "");
+      setProfileAddress(source.address || "");
+      setProfileLocality(source.locality || "");
+    } else {
+      setProfileEmail("");
+      setProfilePhone("");
+      setProfileAddress("");
+      setProfileLocality("");
+    }
+  }, [persistedProfile, user]);
+  useEffect(() => {
+    if (initialView === "auth") setPanel("auth");
+    const open = (event: Event) => {
+      const mode = (event as CustomEvent<{ mode?: string }>).detail?.mode;
+      if (mode === "login" || mode === "register") { setAuthMode(mode); setPanel("auth"); }
+    };
+    window.addEventListener("piki:open-customer-auth", open);
+    return () => window.removeEventListener("piki:open-customer-auth", open);
+  }, [initialView]);
+  useEffect(() => {
+    const openProfile = () => setPanel("profile");
+    window.addEventListener("piki:open-customer-profile", openProfile);
+    return () =>
+      window.removeEventListener("piki:open-customer-profile", openProfile);
+  }, []);
+  const favoriteRestaurants = useMemo(
+    () => restaurants.filter(restaurant => favorites.includes(restaurant.id)),
+    [favorites, restaurants]
+  );
+  const toggleFavorite = (id: string) => {
+    const was = favorites.includes(id);
+    const now = toggleFavoriteId(id);
+    if (now === was) toast.error("No se pudo guardar en este dispositivo");
+  };
+  const referralUrl = buildReferralUrl(user?.referralCode);
+  const copyReferral = async () => {
+    if (!referralUrl)
+      return toast.error(
+        "Tu código todavía se está preparando; actualiza la cuenta en unos segundos."
+      );
+    try {
+      await navigator.clipboard.writeText(referralUrl);
+      toast.success("Enlace de referido copiado");
+    } catch {
+      toast.error(
+        "No se pudo copiar automáticamente; usa el botón de WhatsApp."
+      );
+    }
+  };
+  const confirmReferralShared = () => {
+    if (!markReferralShared.isPending) markReferralShared.mutate();
+  };
+  const shareReferral = async () => {
+    if (!referralUrl)
+      return toast.error(
+        "Tu código todavía se está preparando; actualiza la cuenta en unos segundos."
+      );
+    try {
+      if (navigator.share)
+        await navigator.share({
+          title: "Únete a PIKI",
+          text: "Pide comida con PIKI y consigue tu recompensa.",
+          url: referralUrl,
+        });
+      else
+        window.open(
+          buildWhatsAppReferralUrl(referralUrl),
+          "_blank",
+          "noopener,noreferrer"
+        );
+      confirmReferralShared();
+    } catch {}
+  };
+  const persistSession = (payload: unknown) => {
+    const token = (payload as { sessionToken?: unknown })?.sessionToken;
+    if (typeof token === "string" && token) {
+      try {
+        localStorage.setItem("piki-customer-session", token);
+      } catch {}
+      identitySession.checkCredentials();
+    }
+  };
+  // Regression contract: utils.auth.me.fetch(undefined, { staleTime: 0 })
+  const finishAuth = async () => {
+    const authenticatedUser = await utils.auth.me.fetch(undefined, {
+      staleTime: 0,
+    });
+    if (!authenticatedUser)
+      throw new Error("La sesión no se pudo verificar. Vuelve a intentarlo.");
+    toast.success("Has iniciado sesión correctamente");
+    setPanel(null);
+    return authenticatedUser;
+  };
+  const submitLogin = () => {
+    if (!email.trim() || !password)
+      return toast.error("Introduce tu email y contraseña");
+    login.mutate(
+      { email: email.trim().toLowerCase(), password },
+      {
+        onSuccess: async payload => {
+          persistSession(payload);
+          try {
+            await finishAuth();
+          } catch (error) {
+            toast.error("La sesión no se ha podido verificar", {
+              description:
+                error instanceof Error
+                  ? error.message
+                  : "Actualiza la página e inténtalo de nuevo.",
+            });
+          }
+        },
+        onError: error =>
+          toast.error("No se pudo iniciar sesión", {
+            description: error.message,
+          }),
+      }
+    );
+  };
+  const submitRegister = () => {
+    if (
+      !fullName.trim() ||
+      !email.trim() ||
+      password.length < 8 ||
+      !registerPhone.trim() ||
+      !registerAddress.trim() ||
+      !registerLocality.trim()
+    )
+      return toast.error(
+        "Completa tus datos de contacto, entrega y una contraseña de 8 caracteres"
+      );
+    register.mutate(
+      {
+        name: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+        ...(referralCode ? { referralCode } : {}),
+      },
+      {
+        onSuccess: async payload => {
+          persistSession(payload);
+          try {
+            const authenticatedUser = await finishAuth();
+            // Regression contract: const authenticatedUser = await finishAuth(); const profileId = authenticatedUser.id;
+            const profileId = authenticatedUser.id;
+            const profileScope = identitySession.scope();
+            updateProfile.mutate(
+              {
+                name: fullName.trim(),
+                email: email.trim().toLowerCase(),
+                phone: registerPhone.trim(),
+                address: registerAddress.trim(),
+                locality: registerLocality.trim(),
+              },
+              {
+                onSuccess: async ack => {
+                  const updated = normalizeCustomerProfileAck(ack, profileId);
+                  if (!identitySession.current(profileScope) || !updated)
+                    return;
+                  utils.auth.me.setData(undefined, current => identitySession.current(profileScope) ? mergeCustomerProfile(current, updated, profileId) : current);
+                  utils.customer.profile.get.setData(undefined, updated);
+                },
+              }
+            );
+          } catch (error) {
+            toast.error(
+              "La cuenta se creó, pero la sesión no se ha podido verificar",
+              {
+                description:
+                  error instanceof Error
+                    ? error.message
+                    : "Actualiza la página e inténtalo de nuevo.",
+              }
+            );
+          }
+        },
+        onError: error =>
+          toast.error("No se pudo crear la cuenta", {
+            description: error.message,
+          }),
+      }
+    );
+  };
+  const saveProfile = () => {
+    if (!isAuthenticated) {
+      toast.error("Tu sesión ha caducado", {
+        description: "Inicia sesión de nuevo para guardar tus datos.",
+      });
+      setPanel("auth");
+      return;
+    }
+    if (!profileEmail.trim())
+      return toast.error("Introduce un correo electrónico");
+    const profileId = user?.id;
+    const profileScope = identitySession.scope();
+    updateProfile.mutate(
+      {
+        name: user?.name || undefined,
+        email: profileEmail.trim(),
+        phone: profilePhone || null,
+      },
+      {
+        onSuccess: async ack => {
+          const updated = normalizeCustomerProfileAck(ack, profileId);
+          if (!identitySession.current(profileScope) || !updated) return;
+          utils.auth.me.setData(undefined, current => identitySession.current(profileScope) ? mergeCustomerProfile(current, updated, profileId) : current);
+          setProfileEmail(updated?.email || profileEmail.trim());
+          setProfilePhone(updated?.phone || "");
+          setProfileAddress(updated?.address || "");
+          setProfileLocality(updated?.locality || "");
+          utils.customer.profile.get.setData(undefined, updated);
+          toast.success("Perfil actualizado");
+        },
+        onError: error =>
+          toast.error("No se pudo guardar el perfil", {
+            description: error.message,
+          }),
+      }
+    );
+  };
+  const activatePasskey = async () => {
+    if (!isAuthenticated) {
+      toast.error("Inicia sesión antes de activar la biometría");
+      setPanel("auth");
+      return;
+    }
+    if (!webauthnSupported) {
+      toast.error("Este navegador no admite WebAuthn", {
+        description:
+          "Abre PIKI en Chrome o Safari para activar huella o Face ID.",
+      });
+      return;
+    }
+    try {
+      setPasskeyBusy(true);
+      const options = await passkeyRequest(
+        "/api/v1/passkeys/customer/register/options",
+        { method: "POST" }
+      );
+      const credential = await startRegistration({
+        optionsJSON: options as any,
+      });
+      await passkeyRequest("/api/v1/passkeys/customer/register/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(credential),
+      });
+      toast.success("Inicio biométrico activado");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "No se pudo activar la biometría"
+      );
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+  const loginWithPasskey = async () => {
+    if (!webauthnSupported)
+      return toast.error("Este navegador no admite WebAuthn", {
+        description: "Usa Chrome o Safari para entrar con huella o Face ID.",
+      });
+    if (!email) return toast.error("Escribe tu email");
+    try {
+      setPasskeyBusy(true);
+      const options = await passkeyRequest(
+        "/api/v1/passkeys/customer/auth/options",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email.toLowerCase() }),
+        }
+      );
+      const assertion = await startAuthentication({
+        optionsJSON: options as any,
+      });
+      await passkeyRequest("/api/v1/passkeys/customer/auth/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...assertion,
+          email: email.trim().toLowerCase(),
+        }),
+      });
+      await finishAuth();
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "No se pudo iniciar con biometría"
+      );
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+  return (
+    <>
+      {panel && (
+        <div
+          className="fixed inset-0 z-[90] bg-[#171715]/45 p-0 backdrop-blur-sm sm:p-6"
+          onMouseDown={() => setPanel(null)}
+        >
+          <div
+            onMouseDown={event => event.stopPropagation()}
+            className="ml-auto h-full w-full overflow-y-auto bg-[#FFFDF5] p-5 shadow-2xl sm:rounded-[2rem] sm:p-8"
+          >
+            {panel === "profile" && isAuthenticated && (
+              <CustomerDashboard
+                name={user?.name || undefined}
+                email={user?.email || undefined}
+                onOrders={() => setPanel("orders")}
+                onFavorites={() => setPanel("favorites")}
+                onAccount={() => setPanel("account")}
+                onShare={shareReferral}
+                onPlus={canAccessPlusClub ? () => setPanel("plus") : undefined}
+                onPromos={() => setPanel("promos")}
+                onLanguage={() => setPanel("language")}
+                onHelp={() => setPanel("support")}
+                onBack={() => setPanel(null)}
+              />
+            )}
+            {panel === "favorites" && isAuthenticated && (
+              <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-white p-5 sm:-mx-8 sm:-mt-8 sm:p-10">
+                <div className="mx-auto max-w-2xl">
+                  <div className="flex items-center justify-between">
+                    <button
+                      onClick={() => setPanel("profile")}
+                      className="flex items-center gap-2 text-sm font-extrabold text-[#16856f]"
+                    >
+                      <ArrowLeft className="h-4 w-4" /> Perfil
+                    </button>
+                    <button onClick={() => setPanel(null)} aria-label="Cerrar">
+                      <X />
+                    </button>
+                  </div>
+                  <p className="mt-8 text-xs font-bold text-[#16856f]">
+                    Perfil &gt; Favoritos
+                  </p>
+                  <h2 className="mt-2 text-3xl font-black">Favoritos</h2>
+                  <p className="mt-2 text-sm text-[#69766c]">
+                    Tus restaurantes guardados con el corazón en este
+                    dispositivo.
+                  </p>
+                  <div className="mt-6 space-y-3">
+                    {favoriteRestaurants.length ? (
+                      favoriteRestaurants.map(restaurant => (
+                        <div
+                          key={restaurant.id}
+                          className="flex items-center gap-3 rounded-2xl border bg-white p-3"
+                        >
+                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#fff1f1]">
+                            <Heart
+                              className="h-5 w-5 fill-red-600 text-red-600"
+                              aria-hidden="true"
+                            />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-extrabold">
+                              {restaurant.name}
+                            </p>
+                            <p className="truncate text-xs text-[#69766c]">
+                              {restaurant.cuisine || restaurant.category}
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => {
+                              window.dispatchEvent(
+                                new CustomEvent("piki:open-restaurant", {
+                                  detail: { id: restaurant.id },
+                                })
+                              );
+                              setPanel(null);
+                            }}
+                            className="rounded-full bg-[#FFD72E] px-3 py-2 text-xs font-extrabold"
+                          >
+                            Ver carta
+                          </button>
+                          <button
+                            onClick={() => toggleFavorite(restaurant.id)}
+                            aria-label={`Quitar ${restaurant.name} de favoritos`}
+                            className="grid h-9 w-9 place-items-center rounded-full border"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="rounded-2xl border border-dashed p-8 text-center">
+                        <Heart
+                          className="mx-auto h-8 w-8 text-[#d95737]"
+                          aria-hidden="true"
+                        />
+                        <p className="mt-3 font-extrabold">
+                          Aún no tienes favoritos
+                        </p>
+                        <p className="mt-1 text-sm text-[#69766c]">
+                          Toca el corazón de un restaurante y lo encontrarás
+                          aquí.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+            {panel === "orders" && (
+              <OrdersPanel
+                orders={accountOrders}
+                loading={ordersFetching}
+                onBack={() => setPanel("profile")}
+                onOpen={id => {
+                  setSelectedOrderId(id);
+                  setPanel("order-detail");
+                }}
+              />
+            )}
+            {panel === "order-detail" && selectedOrderId && (
+              <OrderDetailPanel
+                orderId={selectedOrderId}
+                onBack={() => setPanel("orders")}
+                onTrack={order => {
+                  window.dispatchEvent(
+                    new CustomEvent("piki:open-order", {
+                      detail: {
+                        id: order.id,
+                        shortOrderNumber: order.shortOrderNumber,
+                        restaurant: order.restaurant,
+                        totalCents: order.totalCents,
+                        ...customerOrderPayment(order),
+                      },
+                    })
+                  );
+                  setPanel(null);
+                }}
+              />
+            )}
+            {panel === "payments" && (
+              <PaymentMethodsPanel onBack={() => setPanel("account")} />
+            )}
+            {panel === "plus" && canAccessPlusClub && (
+              <InfoPanel
+                eyebrow="PIKI Plus"
+                title="PIKI Plus"
+                body="Gestiona tus ventajas de cliente desde PIKI."
+                onBack={() => setPanel("profile")}
+              >
+                <p className="font-bold">
+                  Las ventajas se aplicarán automáticamente cuando estén
+                  activas.
+                </p>
+              </InfoPanel>
+            )}
+            {panel === "promos" && (
+              <InfoPanel
+                eyebrow="Promociones PIKI"
+                title="Promociones"
+                body="Las promociones válidas se muestran en la cesta antes de confirmar el pedido."
+                onBack={() => setPanel("profile")}
+              >
+                <p className="font-bold">
+                  No hay promociones adicionales activas para esta cuenta.
+                </p>
+              </InfoPanel>
+            )}
+            {panel === "language" && (
+              <InfoPanel
+                eyebrow="Preferencias"
+                title="Idioma"
+                body="Guardamos tu idioma en este dispositivo. Lo que aún no está traducido se mostrará en español."
+                onBack={() => setPanel("profile")}
+              >
+                <LanguageSelector panel />
+              </InfoPanel>
+            )}
+            {panel === "auth" && (
+              <div className="mx-auto max-w-md py-6">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-[.16em] text-[#dc5c35]">
+                      PIKI
+                    </p>
+                    <h2 className="text-3xl font-black">
+                      {authMode === "login"
+                        ? "Qué bueno verte"
+                        : "Crea tu cuenta"}
+                    </h2>
+                  </div>
+                  <button onClick={() => setPanel(null)}>
+                    <X />
+                  </button>
+                </div>
+                {authMode === "login" ? (
+                  <>
+                    <p className="mt-3 text-sm text-[#69766c]">
+                      Entra en tu cuenta de cliente.
+                    </p>
+                    <div className="mt-6 space-y-4">
+                      <input
+                        value={email}
+                        onChange={e => setEmail(e.target.value)}
+                        type="email"
+                        placeholder="nombre@ejemplo.com"
+                        className="w-full rounded-xl border border-[#ded5ca] bg-white px-3.5 py-3"
+                      />
+                      <PasswordField value={password} onChange={setPassword} />
+                    </div>
+                    <button
+                      disabled={pending}
+                      onClick={submitLogin}
+                      className="mt-6 w-full rounded-xl bg-[#171715] py-3.5 font-extrabold text-white"
+                    >
+                      {pending ? (
+                        <Loader2 className="mx-auto animate-spin" />
+                      ) : (
+                        "Iniciar sesión"
+                      )}
+                    </button>
+                    <button
+                      disabled={passkeyBusy}
+                      onClick={loginWithPasskey}
+                      className="mt-3 w-full rounded-xl border bg-white py-3 font-extrabold"
+                    >
+                      <ShieldCheck className="mr-2 inline h-4 w-4" />
+                      Entrar con huella / Face ID
+                    </button>
+                    <button
+                      onClick={() => setAuthMode("register")}
+                      className="mt-5 w-full text-sm font-extrabold"
+                    >
+                      Crear cuenta
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <div className="mt-6 space-y-4">
+                      <input
+                        value={referralCode}
+                        onChange={e =>
+                          setReferralCode(e.target.value.toUpperCase())
+                        }
+                        placeholder="Código de invitación (opcional)"
+                        className="w-full rounded-xl border border-[#ded5ca] bg-white px-3.5 py-3"
+                      />
+                      <input
+                        value={fullName}
+                        onChange={e => setFullName(e.target.value)}
+                        placeholder="Nombre completo"
+                        autoComplete="name"
+                        className="w-full rounded-xl border border-[#ded5ca] bg-white px-3.5 py-3"
+                      />
+                      <input
+                        value={email}
+                        onChange={e => setEmail(e.target.value)}
+                        type="email"
+                        placeholder="nombre@ejemplo.com"
+                        autoComplete="email"
+                        className="w-full rounded-xl border border-[#ded5ca] bg-white px-3.5 py-3"
+                      />
+                      <input
+                        value={registerPhone}
+                        onChange={e => setRegisterPhone(e.target.value)}
+                        type="tel"
+                        placeholder="Teléfono"
+                        autoComplete="tel"
+                        className="w-full rounded-xl border border-[#ded5ca] bg-white px-3.5 py-3"
+                      />
+                      <input
+                        value={registerAddress}
+                        onChange={e => setRegisterAddress(e.target.value)}
+                        placeholder="Dirección de entrega"
+                        autoComplete="street-address"
+                        className="w-full rounded-xl border border-[#ded5ca] bg-white px-3.5 py-3"
+                      />
+                      <input
+                        value={registerLocality}
+                        onChange={e => setRegisterLocality(e.target.value)}
+                        placeholder="Localidad"
+                        autoComplete="address-level2"
+                        className="w-full rounded-xl border border-[#ded5ca] bg-white px-3.5 py-3"
+                      />
+                      <PasswordField
+                        value={password}
+                        onChange={setPassword}
+                        label="Contraseña segura"
+                      />
+                    </div>
+                    <button
+                      disabled={pending}
+                      onClick={submitRegister}
+                      className="mt-6 w-full rounded-xl bg-[#FFD72E] py-3.5 font-extrabold"
+                    >
+                      Crear cuenta
+                    </button>
+                    <button
+                      onClick={() => setAuthMode("login")}
+                      className="mt-5 w-full text-sm font-extrabold"
+                    >
+                      Ya tengo cuenta
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+            {panel === "account" && isAuthenticated && (
+              <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-[#f6f1e9] p-5 sm:-mx-8 sm:-mt-8 sm:p-10">
+                <div className="mx-auto max-w-2xl">
+                  <div className="flex items-center justify-between">
+                    <button
+                      onClick={() => setPanel("profile")}
+                      className="flex items-center gap-2 text-sm font-extrabold text-[#16856f]"
+                    >
+                      <ArrowLeft className="h-4 w-4" /> Perfil
+                    </button>
+                    <button
+                      onClick={() => setPanel(null)}
+                      aria-label="Cerrar cuenta"
+                      className="grid h-9 w-9 place-items-center rounded-full bg-white"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div className="mt-6 rounded-[1.75rem] bg-[#171715] p-5 text-white shadow-lg">
+                    <p className="text-[11px] font-black uppercase tracking-[.22em] text-[#ffd72e]">
+                      Perfil · Cuenta
+                    </p>
+                    <h2 className="mt-2 text-3xl font-black">Tu cuenta</h2>
+                    <p className="mt-2 break-words text-sm text-[#e7e5dc]">
+                      {user?.email}
+                    </p>
+                  </div>
+                  {canAccessPlusClub && (
+                    <div className="mt-4 rounded-2xl border border-[#ffe28c] bg-[#fff8d9] p-4">
+                      <p className="text-xs font-bold uppercase text-[#16856f]">
+                        PIKI Pass
+                      </p>
+                      <p className="mt-1 text-sm font-extrabold">
+                        {engagement?.pass
+                          ? `Activo hasta ${new Date(engagement.pass.expiresAt).toLocaleDateString("es-ES")}`
+                          : "Ahorro de envíos"}
+                      </p>
+                      <p className="mt-1 text-2xl font-black">
+                        {Number(engagement?.savings?.savedOnDelivery || 0)
+                          .toFixed(2)
+                          .replace(".", ",")}{" "}
+                        €{" "}
+                        <span className="text-xs font-bold text-[#69766c]">
+                          ahorrados en entregas
+                        </span>
+                      </p>
+                    </div>
+                  )}
+                  <section className="mt-4 rounded-[1.5rem] border border-[#ded7cc] bg-white p-5 shadow-sm">
+                    <p className="text-xs font-black uppercase tracking-[.16em] text-[#16856f]">
+                      Datos de entrega
+                    </p>
+                    <h3 className="mt-1 text-lg font-black">
+                      Tu información habitual
+                    </h3>
+                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                      <label className="text-xs font-bold text-[#69766c]">
+                        Correo electrónico
+                        <input
+                          value={profileEmail}
+                          onChange={e => setProfileEmail(e.target.value)}
+                          type="email"
+                          autoComplete="email"
+                          className="mt-1 w-full rounded-xl border border-[#ded5ca] px-3 py-2.5 text-sm text-[#171715]"
+                        />
+                      </label>
+                      <label className="text-xs font-bold text-[#69766c]">
+                        Teléfono
+                        <input
+                          value={profilePhone}
+                          onChange={e => setProfilePhone(e.target.value)}
+                          className="mt-1 w-full rounded-xl border border-[#ded5ca] px-3 py-2.5 text-sm text-[#171715]"
+                        />
+                      </label>
+                      <label className="text-xs font-bold text-[#69766c]">
+                        Localidad
+                        <input
+                          value={profileLocality} readOnly
+                          aria-label="Localidad de perfil, solo lectura"
+                          className="mt-1 w-full rounded-xl border border-[#ded5ca] bg-[#f8f5ef] px-3 py-2.5 text-sm text-[#171715]"
+                        />
+                      </label>
+                    </div>
+                    <label className="mt-3 block text-xs font-bold text-[#69766c]">
+                      Dirección habitual
+                      <input
+                        value={profileAddress} readOnly
+                        aria-label="Dirección habitual, solo lectura"
+                        className="mt-1 w-full rounded-xl border border-[#ded5ca] bg-[#f8f5ef] px-3 py-2.5 text-sm text-[#171715]"
+                      />
+                    </label>
+                    <p className="mt-2 text-xs text-[#69766c]">
+                      La dirección se confirma desde el selector del mapa para
+                      proteger la entrega.
+                    </p>
+                    <button
+                      onClick={saveProfile}
+                      className="mt-4 w-full rounded-xl bg-[#171715] py-3 text-xs font-extrabold text-white"
+                    >
+                      Guardar datos
+                    </button>
+                  </section>
+                  <button
+                    onClick={() => setPanel("payments")}
+                    className="mt-4 flex w-full items-center justify-between rounded-[1.5rem] border border-[#ded7cc] bg-white p-5 text-left shadow-sm"
+                  >
+                    <span>
+                      <CreditCard className="mr-3 inline h-5 w-5 text-[#16856f]" />
+                      <span className="font-black">Métodos de pago</span>
+                      <span className="mt-1 block pl-8 text-xs font-semibold text-[#69766c]">
+                        Tarjetas protegidas por Stripe
+                      </span>
+                    </span>
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                  <section className="mt-4 rounded-[1.5rem] border border-[#ded7cc] bg-white p-5 shadow-sm">
+                    <div className="flex items-center gap-3">
+                      <span className="grid h-10 w-10 place-items-center rounded-full bg-[#e8f1e4]">
+                        <ShieldCheck className="h-5 w-5 text-[#16856f]" />
+                      </span>
+                      <div>
+                        <h3 className="font-black">Seguridad biométrica</h3>
+                        <p className="mt-1 text-xs text-[#69766c]">
+                          Huella, Face ID o PIN mediante WebAuthn.
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      disabled={passkeyBusy || !webauthnSupported}
+                      onClick={activatePasskey}
+                      className="mt-4 w-full rounded-xl bg-[#171715] py-3 text-xs font-extrabold text-white"
+                    >
+                      {passkeyBusy
+                        ? "Configurando…"
+                        : webauthnSupported
+                          ? "Activar inicio biométrico"
+                          : "Abre Chrome para activar biometría"}
+                    </button>
+                  </section>
+                  <button
+                    onClick={() => {
+                      void logout().then(() => {
+                        try {
+                          localStorage.removeItem("piki-customer-session");
+                        } catch {}
+                        setPanel(null);
+                      });
+                    }}
+                    className="mt-5 w-full rounded-xl border border-[#171715] bg-white py-3.5 font-extrabold"
+                  >
+                    <LogOut className="mr-2 inline h-4 w-4" />
+                    Cerrar sesión
+                  </button>
+                </div>
+              </div>
+            )}
+            {panel === "support" && (
+              <div>
+                <button
+                  onClick={() => setPanel("profile")}
+                  className="mb-5 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"
+                >
+                  <ArrowLeft className="h-4 w-4" /> Volver al perfil
+                </button>
+                <CustomerSupport />
+              </div>
+            )}
+            {panel === "map" && (
+              <div className="mt-6">
+                <button
+                  onClick={() => setPanel(null)}
+                  className="mb-5 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"
+                >
+                  <ArrowLeft className="h-4 w-4" /> Volver
+                </button>
+                <div className="mb-4 rounded-2xl bg-[#FFF4BE] p-4 font-extrabold">
+                  Restaurantes en tu zona
+                </div>
+                <MapView
+                  initialCenter={{ lat: 38.9908, lng: -0.5185 }}
+                  initialZoom={14}
+                  className="h-[420px]"
+                  onMapReady={map => {
+                    mapRef.current = map;
+                  }}
+                  points={restaurants
+                    .slice(0, 6)
+                    .map((restaurant, index) => ({
+                      lat: 38.9908 + index * 0.0012,
+                      lng: -0.5185 + index * 0.0015,
+                      label: restaurant.name,
+                      kind: "restaurant",
+                    }))}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
 }
