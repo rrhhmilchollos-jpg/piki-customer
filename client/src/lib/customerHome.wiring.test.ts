@@ -244,4 +244,10 @@ describe("customer Home reference sections", () => {
     expect(accountSource).not.toContain('panel === "account" || panel === "profile"');
     expect(accountSource).toContain('window.addEventListener("piki:open-customer-profile"');
   });
+
+  it("opens the login panel when the header account button sends an event without a mode", () => {
+    expect(homeSource).toContain('new CustomEvent("piki:open-customer-auth")');
+    expect(accountSource).toContain('else setAuthMode("login");');
+    expect(accountSource).toContain('setPanel("auth");');
+  });
 });

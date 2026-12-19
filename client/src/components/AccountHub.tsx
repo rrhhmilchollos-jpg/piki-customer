@@ -1015,7 +1015,9 @@ export default function AccountHub({
     if (initialView === "auth") setPanel("auth");
     const open = (event: Event) => {
       const mode = (event as CustomEvent<{ mode?: string }>).detail?.mode;
-      if (mode === "login" || mode === "register") { setAuthMode(mode); setPanel("auth"); }
+      if (mode === "login" || mode === "register") setAuthMode(mode);
+      else setAuthMode("login");
+      setPanel("auth");
     };
     window.addEventListener("piki:open-customer-auth", open);
     return () => window.removeEventListener("piki:open-customer-auth", open);
