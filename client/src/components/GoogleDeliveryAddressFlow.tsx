@@ -34,7 +34,6 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
   const [selected, setSelected] = useState<ResolvedGoogleAddress | null>(null);
   const [mapPoint, setMapPoint] = useState<DeliveryPoint | null>(null);
   const [mapConfirmed, setMapConfirmed] = useState(false);
-  const [reviewed, setReviewed] = useState(false);
   const [withoutNumber, setWithoutNumber] = useState(false);
   const [approximate, setApproximate] = useState(false);
   const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
@@ -50,17 +49,17 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
 
   const invalidate = () => {
     version.current++;
-    setSelected(null); setMapPoint(null); setMapConfirmed(false); setReviewed(false);
+    setSelected(null); setMapPoint(null); setMapConfirmed(false);
     setWithoutNumber(false); setApproximate(false); setGpsAccuracy(null); setBusy(false);
   };
   const applyCandidate = (candidate: ResolvedGoogleAddress, isApproximate: boolean, confirmed = false) => {
     setSelected(candidate); setDraft(googleStreet(candidate)); setPostalCode(candidate.postalCode);
     setLocality(candidate.municipality); setMapPoint(candidate.point); setMapConfirmed(confirmed);
-    setReviewed(false); setWithoutNumber(false); setApproximate(isApproximate); setError("");
+    setWithoutNumber(false); setApproximate(isApproximate); setError("");
   };
   const applyGoogleSelection = async (candidate: GoogleAddressCandidate) => {
     const request = ++version.current;
-    setSelected(null); setMapConfirmed(false); setReviewed(false); setBusy(true); setError("");
+    setSelected(null); setMapConfirmed(false); setBusy(true); setError("");
     try {
       const result = resolveGoogleAddress(candidate, await loadOfficialMunicipalities());
       if (request !== version.current) return;
@@ -100,7 +99,7 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
   };
   const enterMap = () => {
     if (!selected) return;
-    setMapPoint(selected.point); setMapConfirmed(false); setReviewed(false); setStage("map");
+    setMapPoint(selected.point); setMapConfirmed(false); setStage("map");
   };
   const confirmMap = async () => {
     if (!selected || !mapPoint) return;
@@ -118,7 +117,7 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
     } finally { if (request === version.current) { setBusy(false); setStage("form"); } }
   };
   const save = () => {
-    if (!selected || !mapConfirmed || !reviewed || busy || saving || !samePoint(selected.point, mapPoint || { latitude: 0, longitude: 0 })) return;
+    if (!selected || !mapConfirmed || busy || saving || !samePoint(selected.point, mapPoint || { latitude: 0, longitude: 0 })) return;
     if (!addressHasStreetNumber(draft) && (!withoutNumber || !isSpecificUnnumberedStreet(draft))) { setError("Indica el número o confirma que la vía no tiene número."); return; }
     if (hasEmbeddedPostalCode(draft) || savedInstructions.ambiguous || /instrucciones\s*:/i.test(draft)) { setError("Revisa la dirección y las instrucciones anteriores."); return; }
     const address = composeDeliveryInstructions(composeDeliveryAddress(addressWithGeography(draft, postalCode, locality), portal, floor, door), instructions);
@@ -152,13 +151,12 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
         </div>
         <p className="mt-2 text-xs text-[#68746a]">Elige una sugerencia para asociar un punto. Si editas la dirección, CP o localidad, vuelve a seleccionarla.</p>
         {approximate && <p className="mt-2 text-xs text-[#526052]">La dirección inversa es aproximada: puede ser un lugar cercano. Comprueba calle, número, CP y localidad.{gpsAccuracy !== null ? ` Precisión GPS aproximada: ${Math.round(gpsAccuracy)} m.` : ""}</p>}
-        {selected?.numberMissing && <label className="mt-2 flex items-start gap-2 text-xs"><input type="checkbox" checked={withoutNumber} onChange={event => { setWithoutNumber(event.target.checked); setReviewed(false); }} />Mi dirección no tiene número de calle</label>}
-        <div className="mt-3 grid grid-cols-3 gap-2">{[["Portal", portal, setPortal], ["Planta", floor, setFloor], ["Puerta", door, setDoor]].map(([label, value, setter]) => <label key={label as string} className="text-xs font-bold">{label as string}<input value={value as string} onChange={event => { (setter as (value: string) => void)(event.target.value); setReviewed(false); }} className="mt-1 w-full rounded-xl border px-3 py-2 text-sm font-normal" /></label>)}</div>
-        <label className="mt-3 block text-xs font-bold">Instrucciones de entrega (opcionales; se guardan con la dirección)<textarea value={instructions} onChange={event => { setInstructions(event.target.value); setReviewed(false); }} maxLength={100} rows={2} className="mt-1 w-full rounded-xl border px-3 py-2 text-sm font-normal" /></label>
+        {selected?.numberMissing && <label className="mt-2 flex items-start gap-2 text-xs"><input type="checkbox" checked={withoutNumber} onChange={event => setWithoutNumber(event.target.checked)} />Mi dirección no tiene número de calle</label>}
+        <div className="mt-3 grid grid-cols-3 gap-2">{[["Portal", portal, setPortal], ["Planta", floor, setFloor], ["Puerta", door, setDoor]].map(([label, value, setter]) => <label key={label as string} className="text-xs font-bold">{label as string}<input value={value as string} onChange={event => (setter as (value: string) => void)(event.target.value)} className="mt-1 w-full rounded-xl border px-3 py-2 text-sm font-normal" /></label>)}</div>
+        <label className="mt-3 block text-xs font-bold">Instrucciones de entrega (opcionales; se guardan con la dirección)<textarea value={instructions} onChange={event => setInstructions(event.target.value)} maxLength={100} rows={2} className="mt-1 w-full rounded-xl border px-3 py-2 text-sm font-normal" /></label>
         {error && <p role="alert" className="mt-3 text-xs font-semibold text-red-700">{error}</p>}
         <button type="button" onClick={enterMap} disabled={!selected || busy} className="mt-4 w-full rounded-xl border border-[#171715] py-3 text-sm font-bold disabled:opacity-50">{mapConfirmed ? "Revisar el punto" : "Continuar"}</button>
-        {mapConfirmed && <label className="mt-3 flex items-start gap-2 text-xs"><input type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)} />He revisado la dirección y confirmado el punto de entrega.</label>}
-        <button type="button" onClick={save} disabled={!selected || !mapConfirmed || !reviewed || busy || saving} className="mt-4 w-full rounded-xl bg-[#171715] py-3 text-sm font-extrabold text-white disabled:opacity-50">{saving ? "Guardando…" : guest ? "Usar esta dirección" : "Guardar esta dirección"}</button>
+        <button type="button" onClick={save} disabled={!selected || !mapConfirmed || busy || saving} className="mt-4 w-full rounded-xl bg-[#171715] py-3 text-sm font-extrabold text-white disabled:opacity-50">{saving ? "Guardando…" : guest ? "Usar esta dirección" : "Guardar esta dirección"}</button>
         <p className="mt-2 text-center text-xs text-[#68746a]">{guest ? "La usaremos solo para este pedido, sin crear una cuenta." : "La guardaremos para próximos envíos."} La disponibilidad se comprueba después.</p>
 
       </fieldset>
