@@ -117,7 +117,7 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
     } finally { if (request === version.current) { setBusy(false); setStage("form"); } }
   };
   const save = () => {
-    if (!selected || !mapConfirmed || !reviewed || busy || saving || !samePoint(selected.point, mapPoint || { latitude: 0, longitude: 0 })) return;
+    if (!selected || !mapConfirmed || busy || saving || !samePoint(selected.point, mapPoint || { latitude: 0, longitude: 0 })) return;
     const hasStreetOrPortalNumber = addressHasStreetNumber(draft) || /^\d{1,4}[a-z]?$/i.test(portal.trim());
     if (!hasStreetOrPortalNumber && (!withoutNumber || !isSpecificUnnumberedStreet(draft))) { setError("Indica el número en la calle o en Portal, o confirma que la vía no tiene número."); return; }
     if (hasEmbeddedPostalCode(draft) || savedInstructions.ambiguous || /instrucciones\s*:/i.test(draft)) { setError("Revisa la dirección y las instrucciones anteriores."); return; }

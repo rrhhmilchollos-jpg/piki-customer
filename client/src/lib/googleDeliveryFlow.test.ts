@@ -72,8 +72,6 @@ describe("flujo Google simulado", () => {
     await click(byText("Confirmar este punto"));
     expect(host.querySelector("[data-map]")).toBeNull();
     expect(save).not.toHaveBeenCalled();
-    const checkbox = host.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
-    await click(checkbox);
     await click(byText("Guardar esta dirección"));
     expect(save).toHaveBeenCalledWith("Carrer de la Reina 12, 46800, Xàtiva", { latitude: 38.99, longitude: -0.52 }, fakes.municipalities[0], "google_places");
   });
@@ -83,7 +81,7 @@ describe("flujo Google simulado", () => {
     expect(host.querySelector("[data-map]")).toBeNull();
     expect(input("Dirección").value).toBe("Carrer Nou 7");
     expect(host.textContent).toContain("dirección inversa es aproximada");
-    await click(host.querySelector<HTMLInputElement>('input[type="checkbox"]')!); await click(byText("Guardar esta dirección"));
+    await click(byText("Guardar esta dirección"));
     expect(save).toHaveBeenCalledWith("Carrer Nou 7, 46800, Xàtiva", { latitude: 38.98, longitude: -0.51 }, fakes.municipalities[0], "google_geocoding");
   });
   it("el GPS aplica la inversa al punto del dispositivo y exige confirmar el pin", async () => {
@@ -93,7 +91,7 @@ describe("flujo Google simulado", () => {
     expect(host.textContent).toContain("15 m");
     expect(byText("Guardar esta dirección").disabled).toBe(true);
     await click(byText("Continuar")); await click(byText("Confirmar este punto"));
-    await click(host.querySelector<HTMLInputElement>('input[type="checkbox"]')!); await click(byText("Guardar esta dirección"));
+    await click(byText("Guardar esta dirección"));
     expect(save.mock.calls[0][1]).toEqual({ latitude: 38.99, longitude: -0.52 });
   });
   it("ignora una selección pendiente si se edita el widget antes de resolver", async () => {
