@@ -142,21 +142,21 @@ describe("SEO hiperlocal serverless", () => {
     }
   });
 
-  it("marks only a published delivery partner's real ordering CTA without asserting availability or a direct restaurant link", async () => {
+  it("marks a published delivery partner's identity-preserving CTA without asserting availability", async () => {
     const detail = await renderSeo({ page: "restaurant", slug: burger.slug }, fetchCatalog([burger]));
     const restaurant = restaurantOf(detail.body);
     expect(restaurant["@type"]).toEqual(["Restaurant", "FoodEstablishment"]);
     expect(restaurant.url).toBe("https://pikidelivery.com/restaurantes/burger-canals");
     expect(restaurant.potentialAction).toEqual({
       "@type": "OrderAction",
-      name: "Ir a PIKI y buscar restaurante",
-      description: "En PIKI elige tu localidad y busca el restaurante; el nombre de una localidad puede ser compartido por varios municipios.",
-      target: { "@type": "EntryPoint", urlTemplate: "https://pikidelivery.com/#restaurantes" },
+      name: "Ver carta y pedir en PIKI",
+      description: "La carta se abre directamente en PIKI. Elige tu localidad y valida tu dirección completa, horario y condiciones antes de pedir; el nombre de una localidad puede ser compartido por varios municipios.",
+      target: { "@type": "EntryPoint", urlTemplate: "https://pikidelivery.com/?restaurant=burger-canals#restaurantes" },
     });
-    expect(detail.body).toContain('<a class="cta" href="/#restaurantes">Ir a PIKI y buscar restaurante</a>');
+    expect(detail.body).toContain('<a class="cta" href="/?restaurant=burger-canals#restaurantes">Ver carta y pedir en PIKI</a>');
     expect(detail.body).toContain(restaurant.potentialAction.description);
     expect(readFileSync("client/src/pages/Home.tsx", "utf8")).toContain('<section id="restaurantes"');
-    expect(detail.body).not.toMatch(/\?restaurant=|deliveryMethod|actionStatus/);
+    expect(detail.body).not.toMatch(/deliveryMethod|actionStatus/);
     // A published partner may be closed; this is a potential action, not a
     // guarantee of an order right now or delivery to an unverified address.
     expect(burger.canOrder).toBe(false);
@@ -238,7 +238,7 @@ describe("SEO hiperlocal serverless", () => {
     for (const params of [{ page: "city", slug: "san-martin" }, { page: "category", slug: "san-martin", segment: "cocina/tacos" }, { page: "restaurant", slug: burger.slug }]) {
       const page = await renderSeo(params, fetchCatalog([homonym]));
       expect(page.status).toBe(200);
-      expect(page.body).toContain('href="/#restaurantes"');
+      expect(page.body).toContain(params.page === "restaurant" ? `href="/?restaurant=${burger.slug}#restaurantes"` : 'href="/#restaurantes"');
       expect(page.body).not.toMatch(/\?(locality|localityCode|province|provinceCode)=/);
       expect(page.body).toMatch(/elige tu localidad|selecciona tu municipio/i);
       expect(page.body).toContain("compartido por varios municipios");

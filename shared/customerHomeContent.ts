@@ -1,7 +1,9 @@
-export const CUSTOMER_HOME_TITLE = "PIKI | Comida a domicilio en Xàtiva y Algemesí";
-export const CUSTOMER_HOME_DESCRIPTION = "Tus restaurantes favoritos de Xàtiva y Algemesí, sin pagar de más. Comprueba tu dirección, descubre la carta y revisa el total antes de pagar en PIKI.";
-export const CUSTOMER_HOME_HEADING = "Tus restaurantes favoritos de Xàtiva y Algemesí, sin pagar de más";
-export const CUSTOMER_HOME_PROMOTION = "🎁 ¡Tu primer pedido con descuento! Usa el código BIENVENIDA al pagar";
+import { WELCOME_PROMOTION_FALLBACK } from "./publicWelcomePromotion";
+
+export const CUSTOMER_HOME_TITLE = "PIKI | Comida a domicilio en Xàtiva, Algemesí y Canals";
+export const CUSTOMER_HOME_DESCRIPTION = "Tus restaurantes favoritos de Xàtiva, Algemesí y Canals, sin pagar de más. Comprueba tu dirección, descubre la carta y revisa el total antes de pagar en PIKI.";
+export const CUSTOMER_HOME_HEADING = "Tus restaurantes favoritos de Xàtiva, Algemesí y Canals, sin pagar de más";
+export const CUSTOMER_HOME_PROMOTION = WELCOME_PROMOTION_FALLBACK;
 
 export const HOME_FOOD_CATEGORIES = [
   { key: "burgers", label: "Burgers", emoji: "🍔", image: "https://pikidelivery.com/images/home/burger-card.webp", pattern: /hamburgues|burger|smash/i },

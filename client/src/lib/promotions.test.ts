@@ -4,16 +4,16 @@ import { getActivePromotionCampaigns, isPromotionActive, promotionCampaigns } fr
 const welcome = promotionCampaigns.find((campaign) => campaign.id === "launch-offers")!;
 
 describe("promoción de bienvenida", () => {
-  it("publica solo el código y condiciones conocidas, con beneficio desde el mínimo de 8 €", () => {
+  it("mantiene fallback sin cifras, automático y condicionado a elegibilidad personal", () => {
     expect(welcome.code).toBe("BIENVENIDA");
     const text = `${welcome.title} ${welcome.description} ${welcome.finePrint} ${welcome.eyebrow}`;
-    expect(text).toContain("Tu primera cena con 5 € de regalo");
-    expect(text).toContain("5 € de regalo y envío gratis en pedidos desde 8 €");
-    expect(text).toContain("Pedido mínimo vigente: 8 €");
-    expect(text).toContain("se aplica solo al pagar");
+    expect(text).toContain("se aplica automáticamente");
+    expect(text).toContain("si tu cuenta y cesta cumplen las condiciones");
+    expect(text).toContain("Comprueba el descuento en el resumen");
+    expect(text).toContain("no garantiza tu elegibilidad personal");
     expect(text).toContain("sin pedidos previos");
     expect(text).toContain("31-12-2026");
-    expect(text).not.toMatch(/12 €|PIKI1/);
+    expect(text).not.toMatch(/€|gratis|PIKI1/i);
   });
   it("usa límites inclusivo/exclusivo de Madrid y no congela la fecha al importar", () => {
     expect(isPromotionActive(welcome, Date.parse("2026-11-21T22:59:59.999Z"))).toBe(false);
