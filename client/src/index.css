@@ -86,38 +86,7 @@ button { -webkit-tap-highlight-color: transparent; }
 html, body, #root { max-width: 100%; overflow-x: hidden; }
 @media (max-width: 520px) { .piki-app { width: 100%; min-width: 0; overflow-x: hidden; } .piki-app img, .piki-app video, .piki-app iframe { max-width: 100%; } .piki-app button, .piki-app a { -webkit-tap-highlight-color: transparent; } }
 
-/* The header/footer never scroll. The flex-constrained options pane does.
-   vh is the fallback for older WebViews; dvh follows mobile browser chrome. */
-.product-customizer-dialog {
-  height: 94vh;
-  max-height: 94vh;
-  min-height: 0;
-}
-.product-customizer-body {
-  min-height: 0;
-  min-width: 0;
-  overflow: hidden;
-  touch-action: pan-y;
-}
-.product-customizer-scroll {
-  overflow-x: hidden;
-  overflow-y: scroll;
-  min-height: 0;
-  flex: 1 1 0%;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-y: contain;
-  touch-action: pan-y pinch-zoom;
-  scroll-padding-block: 1rem;
-}
-@supports (height: 100dvh) {
-  .product-customizer-dialog { height: 94dvh; max-height: 94dvh; }
-}
-@media (min-width: 640px) {
-  .product-customizer-dialog { height: min(780px, 92vh); max-height: min(780px, 92vh); }
-  @supports (height: 100dvh) {
-    .product-customizer-dialog { height: min(780px, 92dvh); max-height: min(780px, 92dvh); }
-  }
-}
+/* Product sheet layout is scoped in components/ProductCustomizer.css. */
 
 
 @keyframes piki-bob {

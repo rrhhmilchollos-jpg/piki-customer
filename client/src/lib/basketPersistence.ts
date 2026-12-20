@@ -1,10 +1,11 @@
 import type { ModifierSelection, Restaurant } from "../../../server/catalog";
 import { emptyBasket, selectionsAreValid, type CartLine, type CustomerBasket } from "./customerBasket";
-import { getMenuItemUnitPrice, normaliseSelections, selectionKey } from "./menu";
+import { getMenuItemUnitPrice, normaliseSelections } from "./menu";
+import { basketLineKey, normaliseProductNotes } from "./productNotes";
 
 /**
  * La cesta del cliente sobrevive a recargas, al segundo plano y a reinicios de la app.
- * Solo se guardan identificadores y cantidades: los precios y la disponibilidad se
+ * Solo se guardan identificadores, cantidades y notas: los precios y la disponibilidad se
  * vuelven a leer siempre del catálogo actual, nunca de lo que había guardado.
  */
 export const BASKET_STORAGE_KEY = "piki-basket-v1";
@@ -14,7 +15,7 @@ export type StoredBasket = {
   version: 1;
   savedAt: number;
   restaurantId: string;
-  lines: Array<{ itemId: string; selections: ModifierSelection[]; quantity: number }>;
+  lines: Array<{ itemId: string; selections: ModifierSelection[]; quantity: number; notes?: string }>;
 };
 
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -33,7 +34,7 @@ export function serializeBasket(basket: CustomerBasket, now = Date.now()): Store
     version: 1,
     savedAt: now,
     restaurantId: basket.restaurant.id,
-    lines: basket.lines.map(line => ({ itemId: line.item.id, selections: normaliseSelections(line.selections), quantity: line.quantity })),
+    lines: basket.lines.map(line => ({ itemId: line.item.id, selections: normaliseSelections(line.selections), quantity: line.quantity, ...(normaliseProductNotes(line.notes) ? { notes: normaliseProductNotes(line.notes) } : {}) })),
   };
 }
 
@@ -60,7 +61,9 @@ export function parseStoredBasket(raw: string | null, now = Date.now()): StoredB
     for (const line of data.lines) {
       const selections = parseSelections(line?.selections);
       if (!line || typeof line.itemId !== "string" || !selections || !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 20) return null;
-      lines.push({ itemId: line.itemId, selections, quantity: line.quantity });
+      if (line.notes !== undefined && (typeof line.notes !== "string" || line.notes.length > 500)) return null;
+      const notes = normaliseProductNotes(line.notes);
+      lines.push({ itemId: line.itemId, selections, quantity: line.quantity, ...(notes ? { notes } : {}) });
     }
     return { version: 1, savedAt: data.savedAt, restaurantId: data.restaurantId, lines };
   } catch {
@@ -109,10 +112,11 @@ export function restoreStoredBasket(stored: StoredBasket, published: readonly Re
     if (!item || !selectionsAreValid(item, saved.selections)) continue;
     const unitPrice = getMenuItemUnitPrice(item, saved.selections);
     if (!Number.isFinite(unitPrice) || unitPrice < 0) continue;
-    const key = selectionKey(item.id, saved.selections);
+    const notes = normaliseProductNotes(saved.notes);
+    const key = basketLineKey(item.id, saved.selections, notes);
     const existing = lines.find(line => line.key === key);
     if (existing) { existing.quantity = Math.min(20, existing.quantity + saved.quantity); continue; }
-    lines.push({ key, item, selections: normaliseSelections(saved.selections), quantity: saved.quantity, unitPrice });
+    lines.push({ key, item, selections: normaliseSelections(saved.selections), quantity: saved.quantity, unitPrice, ...(notes ? { notes } : {}) });
   }
   return lines.length ? { status: "restored", basket: { restaurant, lines } } : { status: "empty" };
 }

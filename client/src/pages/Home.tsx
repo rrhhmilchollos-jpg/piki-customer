@@ -42,7 +42,7 @@ import { basketConfirmationKey, canClearSubmittedBasket, clearGuestOrderAccess, 
 import { customerChatAvailable, customerChatFinished } from "@shared/customerChat";
 import { RestaurantInfoModal } from "@/components/RestaurantInfoModal";
 import { resolveRestaurantCoverImage } from "@/lib/restaurantMedia";
-import { isMenuItemOrderable, selectedOptionNames, selectionKey } from "@/lib/menu";
+import { isMenuItemOrderable, selectedOptionNames } from "@/lib/menu";
 import { MapView } from "@/components/Map";
 import CustomerNotificationCenter from "@/components/CustomerNotificationCenter";
 import CodCardGuarantee from "@/components/CodCardGuarantee";
@@ -1058,7 +1058,8 @@ export default function Home() {
     item: MenuItem,
     selections: ModifierSelection[],
     quantity = 1,
-    silent = false
+    silent = false,
+    notes?: string
   ) => {
     if (restaurant.availabilityStatus !== "available" || (!isRestaurantOrderable(restaurant) && !hasValidScheduledSlot(restaurant))) {
       setCustomizing(null);
@@ -1069,7 +1070,7 @@ export default function Home() {
     const currentItem = currentRestaurant?.menu.find(p => p.id === item.id);
     if (!currentRestaurant || currentRestaurant.availabilityStatus !== "available" || !isMenuItemOrderable(currentItem) || catalogError || (!isRestaurantOrderable(currentRestaurant) && !hasValidScheduledSlot(currentRestaurant))) { toast.error("Actualiza la carta o selecciona una franja antes de añadir productos."); return; }
     if (!selectionsAreValid(currentItem, selections)) { toast.error("Las opciones del producto han cambiado. Revisa la carta antes de añadirlo."); return; }
-    setBasket(current => addBasketItem(current, currentRestaurant, currentItem, selections, quantity, hasValidScheduledSlot(currentRestaurant)));
+    setBasket(current => addBasketItem(current, currentRestaurant, currentItem, selections, quantity, hasValidScheduledSlot(currentRestaurant), notes));
     if (cartRestaurant && cartRestaurant.id !== restaurant.id) toast("Hemos iniciado una nueva cesta", { description: `Tu pedido ahora será de ${restaurant.name}.` });
     else if (!silent) toast.success(`${item.name} añadido`);
     setCustomizing(null);
@@ -1510,10 +1511,6 @@ export default function Home() {
                           .filter(line => line.item.id === item.id)
                           .reduce((sum, line) => sum + line.quantity, 0);
                         const hasCustomisation = Boolean(item.modifierGroups?.length);
-                        // Productos sin opciones (p. ej. bebidas): se añaden directamente con selector de unidades.
-                        const simpleLineKey = selectionKey(item.id, []);
-                        const simpleQuantity =
-                          (cartRestaurant?.id === selectedRestaurant.id ? cart.find(line => line.key === simpleLineKey)?.quantity : 0) ?? 0;
                         return (
                           <article
                             key={item.id}
@@ -1533,7 +1530,6 @@ export default function Home() {
                               {hasCustomisation && <p className="mt-1 text-xs font-semibold text-[#7a887b]">Personalizable · elige tus complementos</p>}
                               {quantity > 0 && <p className="mt-1 text-xs font-bold text-[#526952]">{quantity} en tu cesta</p>}
                             </div>
-                            {hasCustomisation ? (
                               <button
                                 disabled={!isMenuItemOrderable(item) || (!isRestaurantOrderable(selectedRestaurant) && !hasValidScheduledSlot(selectedRestaurant))}
                                 onClick={() => { if (isMenuItemOrderable(item) && (isRestaurantOrderable(selectedRestaurant) || hasValidScheduledSlot(selectedRestaurant))) setCustomizing({ restaurant: selectedRestaurant, item }); }}
@@ -1542,23 +1538,6 @@ export default function Home() {
                               >
                                 <Plus className="h-4 w-4" /> Añadir
                               </button>
-                            ) : simpleQuantity > 0 ? (
-                              <div className="shrink-0 self-center">
-                                <QuantityControl
-                                  quantity={simpleQuantity}
-                                  onChange={next => changeQuantity(simpleLineKey, Math.min(20, next))}
-                                />
-                              </div>
-                            ) : (
-                              <button
-                                disabled={!isMenuItemOrderable(item) || (!isRestaurantOrderable(selectedRestaurant) && !hasValidScheduledSlot(selectedRestaurant))}
-                                onClick={() => addItem(selectedRestaurant, item, [], 1, true)}
-                                className="grid h-9 w-9 shrink-0 self-center place-items-center rounded-full bg-[#FFD72E] text-[#171715] shadow-sm transition hover:bg-[#E8C600] active:scale-95"
-                                aria-label={`Añadir ${item.name}`}
-                              >
-                                <Plus className="h-5 w-5" />
-                              </button>
-                            )}
                           </article>
                         );
                       })}
@@ -1589,11 +1568,12 @@ export default function Home() {
 
       {customizing && (
         <ProductCustomizer
+          key={`${customizing.restaurant.id}:${customizing.item.id}`}
           item={customizing.item}
           restaurant={customizing.restaurant}
           onClose={() => setCustomizing(null)}
-          onAdd={selections =>
-            addItem(customizing.restaurant, customizing.item, selections)
+          onAdd={(selections, quantity, notes) =>
+            addItem(customizing.restaurant, customizing.item, selections, quantity, false, notes)
           }
           />
       )}
@@ -1661,6 +1641,7 @@ export default function Home() {
                                 {options.join(" · ")}
                               </p>
                             )}
+                            {line.notes && <p className="mt-1 text-xs leading-relaxed text-[#8a5a35]">Para el restaurante: {line.notes}</p>}
                             <p className="mt-1 text-sm text-[#68746a]">
                               {money.format(line.unitPrice)} · unidad
                             </p>

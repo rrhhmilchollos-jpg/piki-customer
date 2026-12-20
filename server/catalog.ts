@@ -15,6 +15,7 @@ export type MenuModifierOption = {
   price: number;
   available?: boolean;
   description?: string;
+  image?: string;
 };
 
 export type MenuModifierGroup = {

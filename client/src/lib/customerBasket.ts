@@ -1,8 +1,9 @@
 import type { MenuItem, ModifierSelection, Restaurant } from "../../../server/catalog";
-import { getMenuItemUnitPrice, isMenuItemOrderable, normaliseSelections, selectionKey, selectionMinimum, selectionMaximum } from "./menu";
+import { getMenuItemUnitPrice, isMenuItemOrderable, normaliseSelections, selectionMinimum, selectionMaximum } from "./menu";
 import { selectCustomerPaymentMethod, type CanonicalCustomerPaymentMethod } from "./customerPaymentMethods";
+import { basketLineKey, normaliseProductNotes } from "./productNotes";
 
-export type CartLine = { key: string; item: MenuItem; selections: ModifierSelection[]; quantity: number; unitPrice: number };
+export type CartLine = { key: string; item: MenuItem; selections: ModifierSelection[]; quantity: number; unitPrice: number; notes?: string };
 export type CustomerBasket = { restaurant: Restaurant | null; lines: CartLine[]; invalidReason?: string };
 export const emptyBasket: CustomerBasket = { restaurant: null, lines: [] };
 export function selectionsAreValid(item: MenuItem, selections: ModifierSelection[]): boolean {
@@ -16,13 +17,14 @@ export function selectionsAreValid(item: MenuItem, selections: ModifierSelection
       ids.every(id => group.options.some(option => option.id === id && option.available !== false));
   });
 }
-export function addBasketItem(current: CustomerBasket, restaurant: Restaurant, item: MenuItem, selections: ModifierSelection[], quantity = 1, scheduledReservation = false): CustomerBasket {
+export function addBasketItem(current: CustomerBasket, restaurant: Restaurant, item: MenuItem, selections: ModifierSelection[], quantity = 1, scheduledReservation = false, notes?: string): CustomerBasket {
   const canonicalItem = restaurant.menu.find(p => p.id === item.id);
   if (!canonicalItem) return current;
   item = canonicalItem;
   if ((restaurant.availabilityStatus !== undefined && restaurant.availabilityStatus !== "available") || (restaurant.canOrder === false && !scheduledReservation) || item.available === false || !selectionsAreValid(item, selections) || !Number.isInteger(quantity) || quantity < 1 || quantity > 20 || !Number.isFinite(item.price) || item.price < 0) return current;
-  const key = selectionKey(item.id, selections);
-  const line: CartLine = { key, item, selections: normaliseSelections(selections), quantity, unitPrice: getMenuItemUnitPrice(item, selections) };
+  const cleanNotes = normaliseProductNotes(notes);
+  const key = basketLineKey(item.id, selections, cleanNotes);
+  const line: CartLine = { key, item, selections: normaliseSelections(selections), quantity, unitPrice: getMenuItemUnitPrice(item, selections), ...(cleanNotes ? { notes: cleanNotes } : {}) };
   const lines = current.restaurant?.id === restaurant.id ? current.lines : [];
   const existing = lines.some(p => p.key === key);
   if ((lines.find(p => p.key === key)?.quantity || 0) + quantity > 20) return current;
@@ -53,5 +55,5 @@ export function reconcileBasket(current: CustomerBasket, published: readonly Res
 }
 export const basketSubtotalCents = (basket: CustomerBasket) => basket.lines.reduce((sum, line) => sum + Math.round(line.unitPrice * 100) * line.quantity, 0);
 export function basketQuoteInput(basket: CustomerBasket, deliveryLocation: { latitude: number; longitude: number } | null, paymentMethod: CanonicalCustomerPaymentMethod | null = selectCustomerPaymentMethod(basket.restaurant, "stripe"), scheduledFor?: string | null) {
-  return { restaurantId: basket.restaurant?.id || "", items: basket.lines.map(p => ({ id: p.item.id, quantity: p.quantity, selections: normaliseSelections(p.selections) })), ...(deliveryLocation ? { deliveryLocation } : {}), ...(paymentMethod ? { paymentMethod } : {}), ...(scheduledFor ? { scheduledFor } : {}) };
+  return { restaurantId: basket.restaurant?.id || "", items: basket.lines.map(p => ({ id: p.item.id, quantity: p.quantity, selections: normaliseSelections(p.selections), ...(normaliseProductNotes(p.notes) ? { notes: normaliseProductNotes(p.notes) } : {}) })), ...(deliveryLocation ? { deliveryLocation } : {}), ...(paymentMethod ? { paymentMethod } : {}), ...(scheduledFor ? { scheduledFor } : {}) };
 }
