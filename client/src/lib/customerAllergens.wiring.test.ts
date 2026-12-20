@@ -10,7 +10,7 @@ describe("Customer product allergen wiring · offline", () => {
     expect(product).toContain("<ProductAllergens allergens={item.allergens} />");
     expect(product).not.toContain("item.allergens?.length");
     expect(product).not.toContain("Puede contener trazas");
-    expect(product.indexOf("<ProductAllergens")).toBeLessThan(product.indexOf("onClick={() => addItem(selectedRestaurant, item, [], 1, true)}"));
+    expect(product.indexOf("<ProductAllergens")).toBeLessThan(product.indexOf("setCustomizing({ restaurant: selectedRestaurant, item })"));
   });
   it("keeps the same shared display visible in the customizer before modifier controls", () => {
     const source = read("../components/ProductCustomizer.tsx");
@@ -21,6 +21,6 @@ describe("Customer product allergen wiring · offline", () => {
     expect(source).toContain("disabled={!isValid}");
     // The click must revalidate as well as disable the button; expecting the old
     // unguarded handler would reject the intentional catalogue-safety protection.
-    expect(source).toContain("onClick={() => { if (selectionsAreValid(item, selections)) onAdd(selections, quantity); }}");
+    expect(source).toContain("onClick={() => { if (selectionsAreValid(item, selections)) onAdd(selections, quantity, notes.trim()); }}");
   });
 });

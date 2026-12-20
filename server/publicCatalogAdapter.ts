@@ -174,10 +174,12 @@ function mapModifierOption(
   const name = stringValue(value.name, 160);
   const price = numberValue(value.price) ?? fallback?.price;
   if (!id || !name || price === undefined || price < 0) return null;
+  const image = stringValue(value.image, 2_000) ?? stringValue(value.imageUrl, 2_000) ?? stringValue(value.photoUrl, 2_000);
   return {
     id,
     name,
     price,
+    ...(image ? { image } : {}),
     ...(stringValue(value.description, 1_000)
       ? { description: stringValue(value.description, 1_000) }
       : {}),

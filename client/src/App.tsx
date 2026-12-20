@@ -20,6 +20,7 @@ import { CUSTOMER_PRIVATE_AUTH_REQUIRED } from "./lib/customerSessionHeaders";
 import CookieConsent from "./components/CookieConsent";
 import { applyPikiLanguage, getPikiLanguage } from "./lib/localization";
 import { COOKIE_CONSENT_EVENT, optionalCookiesAccepted } from "./lib/cookiePreferences";
+import { anonymizeAnalyticsUrl } from "./lib/customerAnalyticsPrivacy";
 
 const Partners = lazy(() => import("./pages/Partners"));
 const ComoFunciona = lazy(() => import("./pages/ComoFunciona"));
@@ -180,11 +181,11 @@ function GoogleAnalyticsPageviews() {
     if (!googleTag) return;
     googleTag("event", "page_view", {
       page_title: document.title,
-      page_location: window.location.href,
-      page_path: location,
-      page_referrer: lastPage.current || document.referrer,
+      page_location: anonymizeAnalyticsUrl(window.location.href),
+      page_path: anonymizeAnalyticsUrl(location),
+      page_referrer: anonymizeAnalyticsUrl(lastPage.current ? `${window.location.origin}${lastPage.current}` : document.referrer),
     });
-    lastPage.current = window.location.href;
+    lastPage.current = currentUrl;
   }, [location, accepted]);
   return null;
 }

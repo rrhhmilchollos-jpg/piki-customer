@@ -118,7 +118,7 @@ const basketInput = z.object({
   restaurantId: z.string().min(1),
   address: z.string().min(5),
   deliveryNote: z.string().trim().max(500).default(""),
-  items: z.array(z.object({ id: z.string(), quantity: z.number().int().min(1).max(20), selections: z.array(modifierSelectionInput).max(12).optional() })).min(1),
+  items: z.array(z.object({ id: z.string(), quantity: z.number().int().min(1).max(20), selections: z.array(modifierSelectionInput).max(12).optional(), notes: z.string().trim().max(500).optional() })).min(1),
   // Kept only for backward compatible callers; never trusted by the server.
   total: z.number().positive().optional(),
   customerName: z.string().max(160).optional(),
