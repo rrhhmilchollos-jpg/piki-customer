@@ -32,7 +32,7 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain('data-home-hero id="home-lookup"');
     expect(homeSource).toContain('<ExpansionSearch onResolution={selectExpansionResolution}');
     expect(homeSource).toContain('loading="lazy"');
-    expect(homeSource).toContain("<CheckoutSoundControl");
+    expect(homeSource).not.toContain("<CheckoutSoundControl");
   });
 
   it("usa lenguaje comercial en los textos visibles del cliente", () => {

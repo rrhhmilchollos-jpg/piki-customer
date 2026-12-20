@@ -18,7 +18,7 @@ describe("checkout jingle wiring · static regressions (not E2E)", () => {
     }
     expect(home.match(/checkoutJingle\.beginPendingFromGesture\(\)/g)).toHaveLength(1);
     expect(home).toContain("onInputCapture={checkoutJingle.interrupt}");
-    expect(home).toContain("onToggle={checkoutJingle.toggleSoundFromGesture}");
+    expect(home).not.toContain("onToggle={checkoutJingle.toggleSoundFromGesture}");
   });
 
   it("stops in hook-level mutation callbacks before redirect, and explicitly on checkout close", () => {

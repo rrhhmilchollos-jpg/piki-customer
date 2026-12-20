@@ -51,14 +51,16 @@ describe("customer checkout safety wiring (static regression)", () => {
     expect(breakdown).not.toContain("fetch(");
     expect(breakdown).not.toContain("creditsCents");
   });
-  it("refreshes the amount before submitting, with the final step available without an address", () => {
+  it("requires a verified address before quoting and keeps the final payment step available", () => {
     expect(home).toContain(">Actualizar importe</button>");
     expect(home).toContain('toast("Actualizando el importe"');
     expect(home).toContain("await quoteQuery.refetch()");
     expect(home).toContain("Pedir ahora");
     expect(home).toContain("setCheckoutOpen(true)");
-    expect(home).toContain("Actualizar importe para continuar");
-    expect(home).toContain("disabled={checkoutRecoveryPending || Boolean(pendingCheckoutOrderId) || !releaseCheckoutReady || quoteQuery.isFetching || checkoutMutation.isPending || !basketValid || (quoteReady &&");
+    expect(home).toContain("Añadir dirección para continuar");
+    expect(home).toContain("const checkoutNeedsAddress = !deliveryLocation || !address || coverage !== \"covered\"");
+    expect(home).toContain("setCheckoutOpen(false);\n      openAddressDialog();");
+    expect(home).not.toContain("Importe en preparación");
   });
   it("continues to checkout only after the refreshed quote is current and ready", () => {
     const refresh = home.slice(home.indexOf("const refreshQuoteBeforeCheckout = async"), home.indexOf("const submitOrder = () =>"));
