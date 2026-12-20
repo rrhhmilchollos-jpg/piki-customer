@@ -110,7 +110,7 @@ export function ProductCustomizer({ item, restaurant, onClose, onAdd }: ProductC
                 <h2 id={`${id}-title`}>{item.name}</h2>
                 {item.description && <p className="product-customizer-copy">{item.description}</p>}
                 <p className="product-customizer-base">{money.format(item.price)} <span>precio base</span></p>
-                <ProductAllergens allergens={item.allergens} />
+                <ProductAllergens allergens={item.allergens} showPending={false} />
               </div>
             </div>
             <main className="product-customizer-options">

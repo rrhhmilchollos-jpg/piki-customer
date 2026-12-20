@@ -43,6 +43,7 @@ import { customerChatAvailable, customerChatFinished } from "@shared/customerCha
 import { RestaurantInfoModal } from "@/components/RestaurantInfoModal";
 import { resolveRestaurantCoverImage } from "@/lib/restaurantMedia";
 import { isMenuItemOrderable, selectedOptionNames } from "@/lib/menu";
+import { PENDING_ALLERGEN_INFORMATION } from "../../../shared/menuAllergens";
 import { MapView } from "@/components/Map";
 import CustomerNotificationCenter from "@/components/CustomerNotificationCenter";
 import CodCardGuarantee from "@/components/CodCardGuarantee";
@@ -1523,7 +1524,7 @@ export default function Home() {
                                 {item.vegetarian && <Leaf className="h-3.5 w-3.5 text-[#4f883c]" />}
                               </div>
                               <p className="mt-1 text-sm leading-relaxed text-[#68746a]">{item.description || "Preparado al momento con ingredientes seleccionados."}</p>
-                              <ProductAllergens allergens={item.allergens} />
+                              <ProductAllergens allergens={item.allergens} showPending={false} />
                               <p className="mt-2 text-sm font-extrabold text-[#263229]">{money.format(item.price)}</p>
                               {hasCustomisation && <p className="mt-1 text-xs font-semibold text-[#7a887b]">Personalizable · elige tus complementos</p>}
                               {quantity > 0 && <p className="mt-1 text-xs font-bold text-[#526952]">{quantity} en tu cesta</p>}
@@ -1542,6 +1543,9 @@ export default function Home() {
                     </div>
                   </section>
                 ))}
+                <p className="border-t border-[#e5dbd0] pt-4 text-xs leading-relaxed text-[#8a5a35]">
+                  {PENDING_ALLERGEN_INFORMATION}
+                </p>
               </div>
             </div>
             {cartCount > 0 && (
