@@ -29,6 +29,8 @@ describe("Home · búsqueda nacional y lista de espera", () => {
     expect(container.querySelector("h1")?.textContent).toBe("¿Dónde te lo llevamos?");
     expect(request).not.toHaveBeenCalled();
     expect(container.textContent).toContain("GeoNames");
+    expect(container.textContent).toContain("Xàtiva, Algemesí, Canals u otra localidad");
+    expect(container.textContent).toContain("el comercio y el horario");
     await clickText("Prefiero explorar"); expect(onBrowse).toHaveBeenCalledOnce();
   });
   it("CP activo pasa inmediatamente al catálogo sólo como contexto no verificado", async () => {
@@ -36,7 +38,9 @@ describe("Home · búsqueda nacional y lista de espera", () => {
     expect(onResolution).toHaveBeenLastCalledWith(active);
     expect(container.textContent).toContain("Consulta las opciones de delivery disponibles en Xàtiva");
     expect(container.textContent).toContain("no confirma el reparto a tu puerta");
-    expect(container.textContent).toContain("Consulta elegibilidad; el descuento se confirmará al revisar el pedido.");
+    expect(container.textContent).toContain("Se aplica automáticamente si tu cuenta y cesta cumplen los requisitos");
+    expect(container.textContent).toContain("no es una garantía personal");
+    expect(container.textContent).not.toMatch(/5 €|8 €|Envío Gratis/);
     expect(container.querySelector("[data-expansion-waitlist]")).toBeNull();
     expect(localStorage.length).toBe(0);
   });
@@ -82,8 +86,9 @@ describe("Home · búsqueda nacional y lista de espera", () => {
   });
   it("fuera de zona muestra copy condicionado, no fecha y consentimiento sin marcar", async () => {
     await resolve([outside]);
-    expect(container.textContent).toContain("queremos llegar a Madrid"); expect(container.textContent).toContain("Oferta de lanzamiento prevista");
-    expect(container.textContent).toContain("sujeta a activación y condiciones que confirmaremos al abrir");
+    expect(container.textContent).toContain("queremos llegar a Madrid"); expect(container.textContent).toContain("Condiciones de lanzamiento por confirmar");
+    expect(container.textContent).toContain("La campaña actual no garantiza una oferta futura");
+    expect(container.textContent).not.toMatch(/5 €|Envío Gratis/);
     expect(container.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(false);
     expect(container.querySelector('a[href="/legal/politica-privacidad"]')).not.toBeNull();
     expect(container.querySelector('input[name="website"]')?.getAttribute("tabindex")).toBe("-1");

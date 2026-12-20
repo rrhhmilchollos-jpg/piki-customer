@@ -8,6 +8,7 @@ const appSource = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
 const accountSource = readFileSync(new URL("../components/AccountHub.tsx", import.meta.url), "utf8");
 const restaurantModalSource = readFileSync(new URL("../components/RestaurantInfoModal.tsx", import.meta.url), "utf8");
 const languageSource = readFileSync(new URL("../components/LanguageSelector.tsx", import.meta.url), "utf8");
+const restaurantLinkSource = readFileSync(new URL("../hooks/useRestaurantLink.ts", import.meta.url), "utf8");
 
 function position(source: string, marker: string) {
   const index = source.indexOf(marker);
@@ -81,12 +82,13 @@ describe("customer Home reference sections", () => {
     expect(accountSource).toContain('panel === "favorites"');
     expect(accountSource).toContain('["Favoritos", onFavorites]');
     expect(accountSource).toContain("Aún no tienes favoritos");
-    expect(homeSource).toContain('"piki:open-restaurant"');
+    expect(homeSource).toContain("useRestaurantLink()");
+    expect(restaurantLinkSource).toContain('"piki:open-restaurant"');
   });
 
   it("la cesta se restaura al recargar y solo se vacía cuando el cliente la vacía", () => {
     expect(homeSource).toContain("readStoredBasket()");
-    expect(homeSource).toContain("restoreStoredBasket(stored, publishedRestaurants)");
+    expect(homeSource).toContain("restoreStoredBasket(stored, menuCatalogue || publishedRestaurants)");
     expect(homeSource).toContain("writeStoredBasket(basket)");
     expect(homeSource).toContain("skipBasketWrite");
   });
@@ -183,7 +185,7 @@ describe("customer Home reference sections", () => {
     expect(homeSource).not.toContain("isExpansionRestaurantOpen(r)");
     expect(homeSource).toContain("hasPublishedOrderAvailability as isRestaurantOrderable");
     const expansionSource = readFileSync(new URL("../components/ExpansionSearch.tsx", import.meta.url), "utf8");
-    expect(expansionSource).toContain("El código postal permite explorar; la dirección completa confirma el reparto.");
+    expect(expansionSource).toContain("El código postal permite explorar; la disponibilidad del reparto se comprueba con la dirección completa, el comercio y el horario.");
     expect(expansionSource).toContain("Prefiero explorar sin dirección");
     expect(expansionSource).toContain("reset(); onBrowse();");
     expect(homeSource).toContain("onUseLocation={detectLocationForBrowsing}");

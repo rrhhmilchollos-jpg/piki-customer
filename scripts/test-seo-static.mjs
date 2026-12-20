@@ -93,7 +93,11 @@ try {
   assert.match(home, /¿Por qué pedir en PIKI/);
   assert.match(home, /Comprueba envío con tu dirección/);
   assertMeta(home, "property", "og:image", "https://pikidelivery.com/images/home/burger-hero.webp");
-  assert.match(home, /¡Tu primer pedido con descuento!/);
+  assert.match(home, /BIENVENIDA: consulta las condiciones de tu primer pedido elegible/);
+  assert.match(home, /Xàtiva, Algemesí y Canals/);
+  assert.match(home, /href="\/restaurantes\/go-tacos-mxdfk0db-c7c253"/);
+  assert.match(home, /se aplica automáticamente/);
+  assert.doesNotMatch(home, /Usa el código BIENVENIDA|Introduce BIENVENIDA/);
   for (const name of ["Kazoku Xàtiva", "Eleven Burgers", "Kings Tacos", "Mr Rooster", "Alibaba Kebab", "Kazoku Algemesí"]) assert.doesNotMatch(home, new RegExp(name));
   for (const category of ["burgers", "sushi", "tacos", "pizza", "kebab"]) assert.ok(home.includes(`/?category=${category}#restaurantes`));
   assert.match(home, /href="\/unete-como-restaurante"/);
@@ -154,6 +158,8 @@ try {
   // Expiry/verification cannot be frozen into catalogue pages by a release.
   execFileSync(process.execPath, [path.join(projectRoot, "scripts", "generate-seo-static.mjs")], { cwd: fixture, env: { ...process.env, PIKI_SEO_ROOT: fixture, PIKI_SEO_NOW: "2027-01-01T00:00:00+01:00" }, stdio: "pipe" });
   for (const forbidden of ["sitemap.xml", ...dynamicPaths]) assert.equal(fs.existsSync(path.join(fixture, "dist/public", forbidden)), false);
+  assert.equal(read("index.html"), home, "initial Home must remain a timeless, no-amount fallback after expiry");
+  assert.doesNotMatch(read("index.html"), /5 €|8 €|envío gratis en tu primer pedido/i);
 
   console.log("SEO static generator checks passed.");
 } finally {

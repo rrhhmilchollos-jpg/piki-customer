@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Restaurant } from "../../../server/catalog";
-import { HOME_FOOD_CATEGORIES, matchesHomeFoodCategory } from "@shared/customerHomeContent";
+import { CUSTOMER_HOME_TITLE, CUSTOMER_HOME_DESCRIPTION, CUSTOMER_HOME_HEADING, CUSTOMER_HOME_PROMOTION, HOME_FOOD_CATEGORIES, matchesHomeFoodCategory } from "@shared/customerHomeContent";
 import { HomeApp, HomeWhyPiki, PIKI_CUSTOMER_GOOGLE_PLAY_URL } from "./HomeConversion";
 import { visibleCustomerCatalogue, strictOperationalZoneCatalogue } from "@/lib/customerCatalogueView";
 
@@ -14,6 +14,19 @@ const homeContentSource = readFileSync(new URL("../../../shared/customerHomeCont
 const homeTemplate = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
 
 describe("Home conversion · categorías y cobertura", () => {
+  it("sincroniza Canals en todos los metadatos, H1 y fallback promocional sin prometer areaServed", () => {
+    expect(homeTemplate).toContain(`<title>${CUSTOMER_HOME_TITLE}</title>`);
+    for (const key of ["og:title", "twitter:title"]) expect(homeTemplate).toContain(`${key}" content="${CUSTOMER_HOME_TITLE}"`);
+    for (const key of ["description", "og:description", "twitter:description"]) expect(homeTemplate).toContain(`${key}" content="${CUSTOMER_HOME_DESCRIPTION}"`);
+    const graph = JSON.parse(homeTemplate.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1])["@graph"];
+    expect(graph.find((item: any) => item["@type"] === "WebPage")).toMatchObject({ name: CUSTOMER_HOME_TITLE, description: CUSTOMER_HOME_DESCRIPTION });
+    const heading = homeTemplate.match(/<h1>(.*?)<\/h1>/)![1].replace(/<[^>]+>/g, "").replace(/\.$/, "");
+    expect(heading).toBe(CUSTOMER_HOME_HEADING);
+    expect(graph.find((item: any) => item["@type"] === "Service").areaServed.map((item: any) => item.name)).toEqual(["Xàtiva", "Algemesí"]);
+    expect(homeTemplate).toContain(CUSTOMER_HOME_PROMOTION);
+    expect(CUSTOMER_HOME_PROMOTION).not.toMatch(/€|gratis|Usa el código/i);
+    expect(homeTemplate).toContain('href="/restaurantes/go-tacos-mxdfk0db-c7c253"');
+  });
   it.each([
     ["burgers", "Hamburguesas"], ["sushi", "Restaurante japonés"], ["tacos", "Mexicana"], ["pizza", "Pizzería"], ["kebab", "Kebab"],
   ])("%s filtra una categoría publicada real: %s", (key, category) => {

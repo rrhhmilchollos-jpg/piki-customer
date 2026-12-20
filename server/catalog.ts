@@ -606,7 +606,7 @@ export const restaurants: Restaurant[] = [
 ];
 
 export function findRestaurant(id: string, catalogue: Restaurant[] = restaurants) {
-  return catalogue.find(restaurant => restaurant.id === id);
+  return catalogue.find(restaurant => restaurant.id === id) ?? catalogue.find(restaurant => restaurant.slug === id);
 }
 
 function toCents(amount: number) {

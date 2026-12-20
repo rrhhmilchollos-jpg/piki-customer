@@ -1,6 +1,10 @@
 import { trpc } from "@/lib/trpc";
 import AccountHub from "@/components/AccountHub";
 import { GooglePlayBadge, HomeWhyPiki, HomeApp } from "@/components/HomeConversion";
+import { welcomePromotionCopy, welcomePromotionConditions } from "@shared/publicWelcomePromotion";
+import { loadPublicWelcomePromotion } from "@/lib/publicWelcomePromotion";
+import { catalogueWithLinkedRestaurant, GO_TACOS_CANALS, restaurantMatchesIdentifier } from "@/lib/restaurantLinks";
+import { useRestaurantLink } from "@/hooks/useRestaurantLink";
 import { CustomerMarketingFooter, PostOrderAttributionSurvey } from "@/components/CustomerMarketing";
 import { CUSTOMER_HOME_TITLE, CUSTOMER_HOME_DESCRIPTION, CUSTOMER_HOME_PROMOTION, HOME_FOOD_CATEGORIES, matchesHomeFoodCategory } from "@shared/customerHomeContent";
 import { checkoutEmail } from "@/lib/checkoutEmail";
@@ -49,7 +53,7 @@ import { useCheckoutJingle } from "@/hooks/useCheckoutJingle";
 import { useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getMutationKey, getQueryKey } from "@trpc/react-query";
 import { LanguageSelector } from "@/components/LanguageSelector";
-import { promotionCampaigns, getActivePromotionCampaigns } from "@/lib/promotions";
+import { promotionCampaigns } from "@/lib/promotions";
 import { hasPublishedOrderAvailability, publishedDeliveryEstimate } from "@/lib/customerCardSignals";
 import { customerPollingInterval, isAbortError } from "@/lib/polling";
 import { isRecentActiveCustomerOrder } from "@/lib/orderVisibility";
@@ -280,19 +284,29 @@ export default function Home() {
   const checkoutScope = authLoading ? null : customerCheckoutAttemptScope(isAuthenticated ? String(user!.id) : null);
   const recoveredCheckoutScope = useRef<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const welcomePromotionQuery = useQuery({
+    queryKey: ["public-welcome-promotion", API_URL], queryFn: ({ signal }) => loadPublicWelcomePromotion(API_URL, signal),
+    staleTime: 30_000, refetchInterval: customerPollingInterval(60_000), refetchOnWindowFocus: true, retry: false,
+  });
+  const welcomePromotion = welcomePromotionQuery.isError ? null : welcomePromotionQuery.data;
+  const homePromotion = welcomePromotion ? welcomePromotionCopy(welcomePromotion, now) : CUSTOMER_HOME_PROMOTION;
   const freeDeliveryCampaignActive = now >= Date.parse("2026-12-06T00:00:00+01:00") && now < Date.parse("2026-12-13T00:00:00+01:00");
   useEffect(() => {
-    const nextBoundary = promotionCampaigns.flatMap((campaign) => [campaign.startsAt, campaign.endsAt])
+    const nextBoundary = [...promotionCampaigns.flatMap((campaign) => [campaign.startsAt, campaign.endsAt]), welcomePromotion?.startsAt, welcomePromotion?.endsAt]
       .map((value) => value ? Date.parse(value) : NaN).filter((value) => Number.isFinite(value) && value > now)
       .reduce((next, value) => Math.min(next, value), Infinity);
     const timeout = window.setTimeout(() => setNow(Date.now()), Math.max(1, Math.min(30_000, 60_000 - now % 60_000, nextBoundary - now)));
     const refresh = () => setNow(Date.now());
     document.addEventListener("visibilitychange", refresh);
     return () => { window.clearTimeout(timeout); document.removeEventListener("visibilitychange", refresh); };
-  }, [now]);
+  }, [now, welcomePromotion?.startsAt, welcomePromotion?.endsAt]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
   const [scheduledFor, setScheduledFor] = useState<string | null>(null);
+  const { request: restaurantLink, open: openRestaurantLink } = useRestaurantLink();
+  const handledRestaurantLink = useRef<string | null>(null);
+  const linkedModalRestaurantId = useRef<string | null>(null);
+  const failedRestaurantLink = useRef<string | null>(null);
   const hasValidScheduledSlot = (restaurant: Restaurant | null | undefined) => Boolean(
     restaurant && canScheduleCustomerRestaurant(restaurant) && scheduledFor && nextOpeningSlots(restaurant).some(slot => slot.value === scheduledFor)
   );
@@ -429,6 +443,29 @@ export default function Home() {
     refetchIntervalInBackground: false,
     retry: false,
   });
+  const linkedRestaurantQuery = trpc.catalog.byId.useQuery({ id: restaurantLink.identifier || "" }, {
+    enabled: Boolean(restaurantLink.identifier), retry: false,
+    refetchInterval: customerPollingInterval(30_000), refetchOnWindowFocus: true, refetchIntervalInBackground: false,
+  });
+  const linkedRestaurant = useMemo(() => !linkedRestaurantQuery.isError && restaurantLink.identifier && restaurantMatchesIdentifier(linkedRestaurantQuery.data, restaurantLink.identifier)
+    ? linkedRestaurantQuery.data : null, [linkedRestaurantQuery.data, linkedRestaurantQuery.isError, restaurantLink.identifier]);
+  // Keep browse/address context untouched. A canonical location-scoped row wins
+  // when present; the linked public menu can also be read outside that filter.
+  const menuCatalogue = useMemo(() => catalogueWithLinkedRestaurant(publishedRestaurants, linkedRestaurant), [publishedRestaurants, linkedRestaurant]);
+  useEffect(() => {
+    if (!restaurantLink.identifier || linkedRestaurantQuery.isLoading || linkedRestaurantQuery.isFetching) return;
+    const key = `${restaurantLink.version}:${restaurantLink.identifier}`;
+    if (handledRestaurantLink.current === key) return;
+    if (!linkedRestaurant) {
+      if (failedRestaurantLink.current !== key) toast("No hemos podido abrir esta carta", { description: "El restaurante no está publicado o la consulta ha fallado. Puedes volver a intentarlo; tu cesta y dirección se conservan." });
+      failedRestaurantLink.current = key;
+      return;
+    }
+    handledRestaurantLink.current = key;
+    linkedModalRestaurantId.current = linkedRestaurant.id;
+    if (selectedRestaurant?.id !== linkedRestaurant.id) setScheduledFor(null);
+    setSelectedRestaurant(linkedRestaurant);
+  }, [restaurantLink, linkedRestaurant, linkedRestaurantQuery.isLoading, linkedRestaurantQuery.isFetching, selectedRestaurant?.id]);
   const partnerInformationQuery = useQuery({
     queryKey: ["public-partner-information", API_URL],
     queryFn: ({ signal }) => loadPartnerInformation(API_URL, signal),
@@ -569,11 +606,12 @@ export default function Home() {
   useEffect(() => {
     if (!restaurants) return;
 
-    // The catalogue list contains each public menu. Keep the open detail and
-    // customizer bound to its refreshed restaurant instead of retaining an
-    // object captured before a partner changed a product or availability.
+    // Direct cards have their own canonical query. Absence from the default
+    // municipality filter is NOT evidence that the public restaurant vanished.
     if (selectedRestaurant) {
-      const refreshed = restaurants.find((restaurant) => restaurant.id === selectedRestaurant.id);
+      const direct = linkedModalRestaurantId.current === selectedRestaurant.id;
+      const refreshed = direct ? linkedRestaurant : restaurants.find((restaurant) => restaurant.id === selectedRestaurant.id);
+      if (direct && linkedRestaurantQuery.isFetching && !linkedRestaurantQuery.isError) return;
       if (!refreshed) {
         setSelectedRestaurant(null);
         setRestaurantInfoOpen(false);
@@ -583,27 +621,16 @@ export default function Home() {
     }
     setCustomizing((current) => {
       if (!current) return current;
-      const restaurant = restaurants.find((candidate) => candidate.id === current.restaurant.id);
+      const restaurant = menuCatalogue?.find((candidate) => candidate.id === current.restaurant.id);
       const item = restaurant?.menu.find((candidate) => candidate.id === current.item.id);
       return restaurant && isMenuItemOrderable(item) && isRestaurantOrderable(restaurant)
         ? { restaurant, item }
         : null;
     });
-  }, [restaurants, selectedRestaurant, catalogInput]);
+  }, [restaurants, selectedRestaurant, catalogInput, linkedRestaurant, linkedRestaurantQuery.isFetching, linkedRestaurantQuery.isError, menuCatalogue]);
   useEffect(() => {
-    if (publishedRestaurants) setBasket(current => reconcileBasket(current, publishedRestaurants, hasValidScheduledSlot(current.restaurant)));
-  }, [publishedRestaurants, scheduledFor]);
-  useEffect(() => {
-    const openRestaurant = (event: Event) => {
-      const id = (event as CustomEvent<{ id?: string }>).detail?.id;
-      const target = publishedRestaurants?.find(candidate => candidate.id === id);
-      if (!target) { toast("Este restaurante no está disponible ahora", { description: "Prueba de nuevo en unos minutos." }); return; }
-      if (selectedRestaurant?.id !== target.id) setScheduledFor(null);
-      setSelectedRestaurant(target);
-    };
-    window.addEventListener("piki:open-restaurant", openRestaurant);
-    return () => window.removeEventListener("piki:open-restaurant", openRestaurant);
-  }, [publishedRestaurants, selectedRestaurant?.id]);
+    if (menuCatalogue) setBasket(current => reconcileBasket(current, menuCatalogue, hasValidScheduledSlot(current.restaurant)));
+  }, [menuCatalogue, scheduledFor]);
   // La cesta sobrevive a recargas y al segundo plano: se restaura con el catálogo actual y solo se vacía si el cliente la vacía.
   const basketHydrated = useRef(false);
   const skipBasketWrite = useRef(false);
@@ -612,12 +639,12 @@ export default function Home() {
     if (basket.lines.length) { basketHydrated.current = true; return; }
     const stored = readStoredBasket();
     if (!stored) { basketHydrated.current = true; return; }
-    const restored = restoreStoredBasket(stored, publishedRestaurants);
+    const restored = restoreStoredBasket(stored, menuCatalogue || publishedRestaurants);
     if (restored.status === "waiting") return;
     basketHydrated.current = true;
     if (restored.status === "restored") { skipBasketWrite.current = true; setBasket(restored.basket); }
     else writeStoredBasket(emptyBasket);
-  }, [publishedRestaurants, basket.lines.length]);
+  }, [publishedRestaurants, menuCatalogue, basket.lines.length]);
   useEffect(() => {
     if (skipBasketWrite.current) { skipBasketWrite.current = false; return; }
     if (basketHydrated.current) writeStoredBasket(basket);
@@ -868,7 +895,7 @@ export default function Home() {
 
   const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0);
   const subtotalCents = basketSubtotalCents(basket);
-  const reconciled = publishedRestaurants ? reconcileBasket(basket, publishedRestaurants, hasValidScheduledSlot(basket.restaurant)) : null;
+  const reconciled = menuCatalogue ? reconcileBasket(basket, menuCatalogue, hasValidScheduledSlot(basket.restaurant)) : null;
   const paymentRestaurant = reconciled?.restaurant ?? cartRestaurant;
   const cashPaymentsEnabled = globalCashPaymentsEnabled || paymentRestaurant?.cashPaymentsEnabled === true;
   const cashWithoutCardAvailable = customerCashWithoutCardAvailable(paymentRestaurant, cashPaymentsEnabled);
@@ -1038,7 +1065,7 @@ export default function Home() {
       toast.error("Selecciona una franja de apertura para programar el pedido.");
       return;
     }
-    const currentRestaurant = publishedRestaurants?.find(r => r.id === restaurant.id);
+    const currentRestaurant = menuCatalogue?.find(r => r.id === restaurant.id);
     const currentItem = currentRestaurant?.menu.find(p => p.id === item.id);
     if (!currentRestaurant || currentRestaurant.availabilityStatus !== "available" || !isMenuItemOrderable(currentItem) || catalogError || (!isRestaurantOrderable(currentRestaurant) && !hasValidScheduledSlot(currentRestaurant))) { toast.error("Actualiza la carta o selecciona una franja antes de añadir productos."); return; }
     if (!selectionsAreValid(currentItem, selections)) { toast.error("Las opciones del producto han cambiado. Revisa la carta antes de añadirlo."); return; }
@@ -1049,7 +1076,7 @@ export default function Home() {
   };
 
   const changeQuantity = (lineKey: string, quantity: number) => {
-    setBasket(current => reconcileBasket(changeBasketQuantity(current, lineKey, quantity), publishedRestaurants || [], hasValidScheduledSlot(current.restaurant)));
+    setBasket(current => reconcileBasket(changeBasketQuantity(current, lineKey, quantity), menuCatalogue || [], hasValidScheduledSlot(current.restaurant)));
   };
 
   const refreshQuoteBeforeCheckout = async (continueToCheckout = false) => {
@@ -1231,10 +1258,12 @@ export default function Home() {
 
   return (
     <div className="piki-app conversion-home min-h-screen overflow-x-hidden bg-[#fffaf6] text-[#171715]" data-native-customer={nativeCustomer ? "true" : undefined} data-piki-sensitive-activity={cart.length > 0 || checkoutMutation.isPending ? "true" : undefined}>
+      {restaurantLink.identifier && linkedRestaurantQuery.isLoading && <p role="status" className="mx-auto max-w-7xl px-4 py-3 text-sm">Consultando la carta del restaurante…</p>}
+      {restaurantLink.identifier && !linkedRestaurantQuery.isLoading && !linkedRestaurantQuery.isFetching && !linkedRestaurant && <div role="status" className="mx-auto max-w-7xl px-4 py-3 text-sm"><p>No hemos podido abrir esta carta. Tu cesta y dirección se conservan.</p><button type="button" className="mt-2 font-bold underline" onClick={() => void linkedRestaurantQuery.refetch()}>Reintentar carta</button></div>}
       {pendingCheckoutOrderId && <div role="status" className="mx-auto max-w-7xl px-4 pt-4 sm:px-6"><div className="rounded-2xl border border-[#e9dfd5] bg-white p-4 text-sm"><p className="font-extrabold">Pedido anterior pendiente de comprobar</p><p className="mt-1 text-xs">No enviaremos otra solicitud ni abriremos un pago nuevo. Consulta Mis pedidos con la cuenta que realizó la compra o tu acceso guardado. Si no puedes recuperarlo, contacta con PIKI. No guardamos datos de tarjeta.</p></div></div>}
       {isAuthenticated && recentActiveOrders.some((order) => order.active) && !tracking && <button onClick={() => { const active = recentActiveOrders.find((order) => order.active); if (active) { setRequestedOrderId(active.id); } }} className="fixed bottom-5 left-5 z-40 rounded-full bg-[#143b2b] px-4 py-3 text-sm font-extrabold text-white shadow-lg">Seguir pedido activo</button>}
       <header className="home-header sticky top-0 z-30 border-b border-[#ffe0d3] bg-white/95 backdrop-blur-xl">
-        {getActivePromotionCampaigns(now).some(campaign => campaign.code === "BIENVENIDA") && <a href="/condiciones-bienvenida" className="home-promo-strip" data-home-promotion-banner>{CUSTOMER_HOME_PROMOTION}<span>Ver condiciones →</span></a>}
+        <a href="/condiciones-bienvenida" className="home-promo-strip" data-home-promotion-banner>{homePromotion}<span>Ver condiciones →</span></a>
         <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <button className="flex items-center gap-2" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Inicio de PIKI">
             <img src="/piki-mascot.png" alt="PIKI" className="h-10 w-10 rounded-[13px] object-cover shadow-[0_7px_15px_rgba(255,215,46,.32)]" />
@@ -1274,12 +1303,7 @@ export default function Home() {
           <p className="home-hero-lead">Hoy se cena bien. Descubre tu próximo antojo en Xàtiva, Algemesí y Canals — con <strong>Go Tacos</strong> como novedad —, consulta la carta y revisa el total antes de pagar.</p>
           <button
             type="button"
-            onClick={() => {
-              setCategoryFilter("");
-              setExpansionSelection(null);
-              setBrowseMunicipality({ code: "46081", name: "Canals", province: "Valencia/València" });
-              requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }));
-            }}
+            onClick={() => openRestaurantLink(GO_TACOS_CANALS)}
             className="mb-3 inline-flex w-fit items-center gap-2 rounded-full border border-[#f0b54b] bg-[#fff4be] px-3.5 py-1.5 text-xs font-extrabold text-[#171715] shadow-sm transition hover:bg-[#ffe88a]"
           >
             <span className="rounded-full bg-[#dc5c35] px-2 py-0.5 text-[10px] font-black uppercase tracking-[.14em] text-white">Novedad</span>
@@ -1288,9 +1312,9 @@ export default function Home() {
           </button>
           {address && deliveryLocation ? <div className="home-saved-address" data-home-saved-address>
             <p className="home-eyebrow">Tu dirección seleccionada</p><p>Entregar en: <strong>{address}</strong></p><CoverageNotice state={coverage} /><button type="button" onClick={openAddressDialog}>Cambiar dirección <ArrowRight size={16} /></button>
-          </div> : <ExpansionSearch onResolution={selectExpansionResolution} embedded onUseLocation={detectLocationForBrowsing} onBrowse={() => requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }))} />}
+          </div> : <ExpansionSearch onResolution={selectExpansionResolution} embedded welcomePromotion={welcomePromotion} now={now} onUseLocation={detectLocationForBrowsing} onBrowse={() => requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }))} />}
           <div className="home-hero-actions"><a href="#restaurantes" className="home-primary-cta">Pedir ahora <ArrowRight size={18} /></a><GooglePlayBadge compact /></div>
-          <p id="home-promotion-terms" className="home-promotion-terms">Consulta los requisitos de cuenta, fechas y mínimo de pedido. El descuento se confirma en tu cotización. <a href="/condiciones-bienvenida">Ver condiciones de bienvenida</a></p>
+          <p id="home-promotion-terms" className="home-promotion-terms">{welcomePromotionConditions(welcomePromotion, now)} <a href="/condiciones-bienvenida">Ver condiciones de bienvenida</a></p>
         </div>
         <div className="home-hero-visual">
           <img src="https://pikidelivery.com/images/home/burger-hero.webp" alt="Hamburguesa con queso, verduras y patatas. Fotografía gastronómica ilustrativa." fetchPriority="high" loading="eager" decoding="async" width="1600" height="1067" className="home-hero-photo" />
@@ -1320,9 +1344,9 @@ export default function Home() {
           <div>
             <p className="mb-1 inline-flex rounded-full bg-[#dc5c35] px-2.5 py-1 text-[11px] font-black uppercase tracking-[.16em] text-white">Novedad en Canals</p>
             <h2 id="go-tacos-news-title" className="font-display text-2xl font-semibold tracking-[-.04em] text-[#171715] sm:text-3xl">Ya disponible Go Tacos Canals</h2>
-            <p className="mt-1 text-sm font-semibold text-[#5c4b24]">Abrimos directamente el catálogo de Canals. La dirección completa confirma la cobertura antes de pedir.</p>
+            <p className="mt-1 text-sm font-semibold text-[#5c4b24]">Abre directamente su carta. Comprueba la cobertura para tu dirección completa y el horario antes de pedir.</p>
           </div>
-          <button type="button" onClick={() => { setCategoryFilter(""); setExpansionSelection(null); setBrowseMunicipality({ code: "46081", name: "Canals", province: "Valencia/València" }); requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })); }} className="go-tacos-cta inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#171715] px-4 py-3 text-sm font-extrabold text-white transition hover:bg-[#34342f]">Ver Go Tacos <ArrowRight className="h-4 w-4" /></button>
+          <button type="button" onClick={() => openRestaurantLink(GO_TACOS_CANALS)} className="go-tacos-cta inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#171715] px-4 py-3 text-sm font-extrabold text-white transition hover:bg-[#34342f]">Ver carta de Go Tacos Canals <ArrowRight className="h-4 w-4" /></button>
         </div>
       </section>}
 

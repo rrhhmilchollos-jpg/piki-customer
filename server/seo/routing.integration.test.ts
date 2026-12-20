@@ -251,7 +251,8 @@ describe("SEO route identity through rewrites and HTTP", () => {
       expect(json, alias).toBeTruthy();
       const graph = JSON.parse(json!)["@graph"];
       const restaurant = graph.find((node: any) => Array.isArray(node["@type"]) && node["@type"].includes("Restaurant"));
-      expect(restaurant, alias).toMatchObject({ "@type": ["Restaurant", "FoodEstablishment"], name, url: canonical, hasMenu: { "@type": "Menu" }, potentialAction: { "@type": "OrderAction", target: { "@type": "EntryPoint", urlTemplate: "https://pikidelivery.com/#restaurantes" } } });
+      expect(restaurant, alias).toMatchObject({ "@type": ["Restaurant", "FoodEstablishment"], name, url: canonical, hasMenu: { "@type": "Menu" }, potentialAction: { "@type": "OrderAction", target: { "@type": "EntryPoint", urlTemplate: `https://pikidelivery.com/?restaurant=${slug}#restaurantes` } } });
+      expect(body, alias).toContain(`href="/?restaurant=${slug}#restaurantes">Ver carta y pedir en PIKI</a>`);
       expect(restaurant.hasMenu.hasMenuSection[0].hasMenuItem[0]).toMatchObject({ name: "Plato", offers: { price: "10.00", priceCurrency: "EUR" } });
       expect(graph.some((node: any) => node["@type"] === "FAQPage"), alias).toBe(true);
       expect(graph.find((node: any) => node["@type"] === "BreadcrumbList").itemListElement.at(-1).item, alias).toBe(canonical);
