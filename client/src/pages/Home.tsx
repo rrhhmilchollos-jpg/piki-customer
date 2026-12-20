@@ -202,8 +202,8 @@ function RestaurantCard({ restaurant, onOpen, now, hasAddress = true }: { restau
   const titleId = `restaurant-card-${restaurant.id}-title`;
   const statusId = `restaurant-card-${restaurant.id}-status`;
   const unavailableMessage = restaurantUnavailableMessage(restaurant);
-  const hasRating = restaurant.reviews !== 0 && typeof restaurant.reviews === "number" && restaurant.reviews > 0 && typeof restaurant.rating === "number" && Number.isFinite(restaurant.rating);
-  const isNewOnPiki = restaurant.reviews === 0;
+  const hasRating = typeof restaurant.reviews === "number" && restaurant.reviews >= 3 && typeof restaurant.rating === "number" && Number.isFinite(restaurant.rating);
+  const isNewOnPiki = !hasRating;
   const deliveryEstimate = publishedDeliveryEstimate(restaurant);
   const freeDelivery = hasAddress && restaurant.freeDeliveryEligible === true;
   const deliveryFee = hasAddress && !freeDelivery && typeof restaurant.fee === "number" && Number.isFinite(restaurant.fee) ? money.format(restaurant.fee) : null;
@@ -233,9 +233,7 @@ function RestaurantCard({ restaurant, onOpen, now, hasAddress = true }: { restau
         ) : orderable && restaurant.promoted ? (
           <span className="absolute left-3 top-3 rounded-full bg-[#fff7ed] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#bd4f2e] shadow-sm">Destacado</span>
         ) : null}
-        {hasRating && (
-          <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#171715] shadow-sm"><Star className="h-3.5 w-3.5 fill-[#f5aa31] text-[#f5aa31]" /> {restaurant.rating!.toFixed(1)} {typeof restaurant.reviews === "number" && <span className="font-medium text-[#6a746b]">({restaurant.reviews})</span>}</div>
-        )}
+        <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#171715] shadow-sm"><Star className="h-3.5 w-3.5 fill-[#f5aa31] text-[#f5aa31]" /> {hasRating ? <>{restaurant.rating!.toFixed(1)} {typeof restaurant.reviews === "number" && <span className="font-medium text-[#6a746b]">({restaurant.reviews})</span>}</> : "Nuevo"}</div>
       </div>
       <div className="restaurant-card__body relative p-4 pt-8">
         <div className="absolute -top-6 left-4 grid h-12 w-12 place-items-center overflow-hidden rounded-2xl border-2 border-white bg-[#FFD72E] text-sm font-black text-[#171715] shadow-[0_6px_14px_rgba(23,23,21,.16)]">
@@ -244,7 +242,7 @@ function RestaurantCard({ restaurant, onOpen, now, hasAddress = true }: { restau
         <div className="restaurant-card__identity mb-2 min-w-0 w-full">
           <h3 id={titleId} className="restaurant-card__title text-base font-extrabold tracking-[-0.02em] text-[#171715]">{restaurant.name}</h3>
           <p className="restaurant-card__locality mt-1 flex items-start gap-1.5 text-sm font-semibold text-[#57665c]"><MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span>{locality}</span></p>
-          {isNewOnPiki && <p className="mt-0.5 text-[11px] font-extrabold text-[#bd4f2e]">Nuevo en PIKI</p>}
+          {isNewOnPiki && <p className="mt-0.5 text-[11px] font-extrabold text-[#bd4f2e]">★ Nuevo</p>}
           {(restaurant.goldenFounder || restaurant.goldFounder) && <p className="mt-0.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#9a7417]">Partner Gold fundador de PIKI</p>}
           {(restaurant.category || restaurant.cuisine) && <p className="mt-0.5 text-sm text-[#657066]">{restaurant.category || restaurant.cuisine}</p>}
         </div>
@@ -1441,13 +1439,13 @@ export default function Home() {
                 </h1>
                 {(typeof selectedRestaurant.rating === "number" || publishedDeliveryEstimate(selectedRestaurant) || typeof selectedRestaurant.fee === "number") && (
                   <div className="mt-4 flex flex-wrap items-center gap-3 text-sm font-bold">
-                    {typeof selectedRestaurant.rating === "number" && (
+                    {typeof selectedRestaurant.reviews === "number" && selectedRestaurant.reviews >= 3 && typeof selectedRestaurant.rating === "number" ? (
                       <span className="flex items-center gap-1">
                         <Star className="h-4 w-4 fill-[#f9b43d] text-[#f9b43d]" />
                         {selectedRestaurant.rating.toFixed(1)}
-                        {typeof selectedRestaurant.reviews === "number" && ` (${selectedRestaurant.reviews})`}
+                        {` (${selectedRestaurant.reviews})`}
                       </span>
-                    )}
+                    ) : <span>★ Nuevo</span>}
                     {publishedDeliveryEstimate(selectedRestaurant) && <span>Entrega estimada: {publishedDeliveryEstimate(selectedRestaurant)}</span>}
                     <span>Envío según tu dirección</span>
                   </div>

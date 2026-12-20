@@ -28,11 +28,13 @@ const icons: Record<MenuAllergenCode, LucideIcon> = {
 
 type ProductAllergensProps = {
   allergens?: MenuAllergens;
+  showPending?: boolean;
 };
 
 /** Allergen information is informational; it never changes orderability. */
-export function ProductAllergens({ allergens }: ProductAllergensProps) {
+export function ProductAllergens({ allergens, showPending = true }: ProductAllergensProps) {
   const declared = normalizeMenuAllergens(allergens);
+  if (!declared?.length && !showPending) return null;
   return (
     <p className="mt-2 text-xs leading-relaxed text-[#8a5a35]">
       {declared?.length ? (

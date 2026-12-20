@@ -100,9 +100,9 @@ export function InformationalMenu({ announcement }: { announcement: CustomerAnno
     {categories.map(category => <section key={category || "uncategorized"} className="mt-6"><h3 className="font-display text-xl font-semibold">{category || "Sin categoría informada"}</h3><ul className="mt-3 divide-y divide-[#e8dfd2]">{menu.filter(item => item.category === category).map(item => <li key={item.id} className="py-4">
       <div className="flex justify-between gap-4"><h4 className="font-bold">{item.name}</h4><span className="shrink-0 text-sm font-semibold">{item.price !== null ? money.format(item.price) : "Precio pendiente"}</span></div>
       {item.description && <p className="mt-1 text-sm text-[#68746a]">{item.description}</p>}
-      {item.informationPending && <p className="mt-2 text-xs font-semibold text-[#8a5a35]">Información alimentaria y alérgenos pendientes de validación; texto según la información del local.</p>}
-      <ProductAllergens allergens={item.allergens} />
+      <ProductAllergens allergens={item.allergens} showPending={false} />
     </li>)}</ul></section>)}
+    <p className="mt-6 rounded-xl bg-[#fff8d9] p-3 text-xs leading-relaxed text-[#8a5a35]">Información alimentaria y alérgenos pendientes de validación; los alérgenos declarados aparecen junto a cada producto cuando el local los ha facilitado. La ausencia de declaración no significa ausencia de alérgenos.</p>
   </>;
 }
 export function AnnouncementDetail({ announcement, onClose }: { announcement: CustomerAnnouncement; onClose: () => void }) {

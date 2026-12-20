@@ -21,6 +21,7 @@ import CookieConsent from "./components/CookieConsent";
 import { applyPikiLanguage, getPikiLanguage } from "./lib/localization";
 import { COOKIE_CONSENT_EVENT, optionalCookiesAccepted } from "./lib/cookiePreferences";
 import { anonymizeAnalyticsUrl } from "./lib/customerAnalyticsPrivacy";
+import CustomerReviewPrompt from "./components/CustomerReviewPrompt";
 
 const Partners = lazy(() => import("./pages/Partners"));
 const ComoFunciona = lazy(() => import("./pages/ComoFunciona"));
@@ -208,6 +209,7 @@ export default function App() {
           <CustomerRealtimeBridge />
           <RouteAppManifest />
           <GoogleAnalyticsPageviews />
+          <CustomerReviewPrompt />
           <Router />
           <CookieConsent />
         </TooltipProvider>
