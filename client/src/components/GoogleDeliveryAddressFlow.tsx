@@ -117,8 +117,9 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
     } finally { if (request === version.current) { setBusy(false); setStage("form"); } }
   };
   const save = () => {
-    if (!selected || !mapConfirmed || busy || saving || !samePoint(selected.point, mapPoint || { latitude: 0, longitude: 0 })) return;
-    if (!addressHasStreetNumber(draft) && (!withoutNumber || !isSpecificUnnumberedStreet(draft))) { setError("Indica el número o confirma que la vía no tiene número."); return; }
+    if (!selected || !mapConfirmed || !reviewed || busy || saving || !samePoint(selected.point, mapPoint || { latitude: 0, longitude: 0 })) return;
+    const hasStreetOrPortalNumber = addressHasStreetNumber(draft) || /^\d{1,4}[a-z]?$/i.test(portal.trim());
+    if (!hasStreetOrPortalNumber && (!withoutNumber || !isSpecificUnnumberedStreet(draft))) { setError("Indica el número en la calle o en Portal, o confirma que la vía no tiene número."); return; }
     if (hasEmbeddedPostalCode(draft) || savedInstructions.ambiguous || /instrucciones\s*:/i.test(draft)) { setError("Revisa la dirección y las instrucciones anteriores."); return; }
     const address = composeDeliveryInstructions(composeDeliveryAddress(addressWithGeography(draft, postalCode, locality), portal, floor, door), instructions);
     if (!address || address.length < 5 || address.length > 280) { setError("Revisa la dirección y las instrucciones; el máximo es 280 caracteres y las instrucciones no admiten comas ni saltos de línea."); return; }

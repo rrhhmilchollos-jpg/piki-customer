@@ -135,6 +135,12 @@ describe("dirección de entrega: búsqueda, pin y contexto", () => {
     expect(splitDeliveryAddress("Calle Mayor 3, piso 1, puerta B, 46800, Xàtiva")).toEqual({ street: "Calle Mayor 3, 46800, Xàtiva", portal: "", floor: "1", door: "B" });
     expect(splitDeliveryAddress("Calle Mayor · puerta A, puerta B").street).toContain("puerta B");
   });
+  it("considera válido el portal separado aunque calle no incluya el número", () => {
+    expect(addressHasStreetNumber("Avinguda Ausiàs March")).toBe(false);
+    expect(addressSearchQuery("Avinguda Ausiàs March", "19")).toBe("Avinguda Ausiàs March 19");
+    expect(composeDeliveryAddress("Avinguda Ausiàs March, 46800, Xàtiva", "19", "2º", "5ª"))
+      .toBe("Avinguda Ausiàs March · portal 19, planta 2º, puerta 5ª, 46800, Xàtiva");
+  });
   it("separa un único sufijo anterior y conserva visible el legado ambiguo", () => {
     const original = "Carrer de la Reina 12, 46800, Xàtiva · portal 12, planta 2ª, puerta B";
     const parts = splitSavedDeliveryAddress(original);

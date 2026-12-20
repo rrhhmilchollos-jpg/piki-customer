@@ -776,7 +776,9 @@ export default function Home() {
     const inferredPostalCode = addressPostalCode.trim();
     if (!isValidAddressLocality(locality) || !isValidSpanishPostalCode(inferredPostalCode)) { toast.error("Indica localidad y código postal", { description: "Escribe una sola localidad sin comas y un CP español de cinco cifras." }); return; }
     const street = addressDraft.trim();
-    if (!addressHasStreetNumber(street) && !addressWithoutNumber) { toast.error("Falta el número de la calle", { description: "Añádelo o confirma expresamente que la dirección no tiene número." }); return; }
+    const portal = addressPortal.trim();
+    const hasStreetOrPortalNumber = addressHasStreetNumber(street) || /^\d{1,4}[a-z]?$/i.test(portal);
+    if (!hasStreetOrPortalNumber && !addressWithoutNumber) { toast.error("Falta el número de la calle", { description: "Añádelo en la calle o en el campo Portal; confirma expresamente si la vía no tiene número." }); return; }
     if (!addressHasStreetNumber(street) && addressWithoutNumber && !isSpecificUnnumberedStreet(street)) { toast.error("Indica la vía sin número", { description: "Escribe el tipo y nombre de la vía, por ejemplo ‘Carrer de la Reina s/n’, y confirma el punto." }); return; }
     if (hasEmbeddedPostalCode(splitSavedDeliveryAddress(street).street)) { toast.error("Revisa el CP anterior en la dirección", { description: "Hay un CP adicional en el campo de calle. Revísalo y elimínalo de ahí antes de guardar." }); return; }
     const query = addressWithGeography(street, inferredPostalCode, locality);
@@ -788,7 +790,6 @@ export default function Home() {
       toast.error("Confirma la ubicación antes de guardar", { description: "Comprueba el punto en el mapa y confirma que es el lugar de entrega." });
       return;
     }
-    const portal = addressPortal.trim();
     const floor = addressFloor.trim();
     const door = addressDoor.trim();
     if (ambiguousAddressInstructions || /instrucciones\s*:/i.test(street)) { toast.error("Revisa las instrucciones antiguas", { description: "No podemos separarlas con seguridad. Corrige la dirección antes de guardarla." }); return; }
@@ -1122,7 +1123,7 @@ export default function Home() {
     if (!releaseCheckoutReady) { toast("Preparando el pago seguro", { description: "Espera a que termine la comprobación o actualiza PIKI si aparece ese aviso antes de pagar." }); return; }
     if (checkoutRecoveryPending || pendingCheckoutOrderId) { toast("Revisa tu pedido anterior", { description: "No abriremos otro pago mientras haya un pedido pendiente de verificar. Consulta su estado o contacta con PIKI; tus datos de tarjeta no se guardan." }); return; }
     // Check before any mutation: only the published no-card policy may bypass legacy COD.
-    if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled)) {
+    if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashWithoutCardAvailable)) {
       toast.error("Efectivo no disponible", { description: COD_UNAVAILABLE_MESSAGE });
       return;
     }
@@ -1220,7 +1221,7 @@ export default function Home() {
             }
             savedGuestAccess = access;
           }
-          const action = checkoutResponseAction(submittedPaymentMethod, checkoutUrl, response.paymentMethod === submittedPaymentMethod ? response.paymentState : undefined, cashPaymentsEnabled, response);
+          const action = checkoutResponseAction(submittedPaymentMethod, checkoutUrl, response.paymentMethod === submittedPaymentMethod ? response.paymentState : undefined, cashWithoutCardAvailable, response);
           if (action === "blocked" || action === "missing_payment_url") {
             toast.error("Pago no iniciado", { description: "No se recibió una URL de pago válida. No se ha confirmado el pago ni se ha vaciado tu cesta. Revisa Mis pedidos o soporte antes de reintentar; es posible que el pedido sí se haya creado." });
             return;
@@ -1751,7 +1752,7 @@ export default function Home() {
   ["cash", "Contrarreembolso · efectivo al Rider", effectivePaymentAvailability(paymentPolicy, "cash") ? `Pagas al recibir, sin garantía con tarjeta. Límite de este comercio: ${money.format((paymentPolicy?.cash.maxOrderCents ?? 4990) / 100)}; mínimo: ${money.format((paymentPolicy?.cash.minOrderCents ?? 0) / 100)}.` : paymentAvailabilityMessage(paymentPolicy?.methods.find(item => item.method === "cash")?.reason, paymentPolicy), Banknote, canSelectPaymentForQuote(paymentPolicy, "cash") && !paymentMethodsQuery.isFetching && cashWithoutCardAvailable],
   ] as const).filter(([method]) => allowedPaymentMethods.includes(method) && (isAuthenticated || method === "stripe" || method === "bizum" || (method === "cash" && cashWithoutCardAvailable))).map(([method, title, note, Icon, enabled]) => <button type="button" key={method} disabled={!enabled} onClick={() => enabled && setPaymentMethod(method)} className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${effectivePaymentMethod === method ? "border-[#171715] bg-[#FFF4BE] shadow-sm" : "border-[#ebe3da]"} ${enabled ? "hover:border-[#c6b8a9]" : "cursor-not-allowed opacity-55"}`}><span className={`mt-0.5 grid h-5 w-5 place-items-center rounded-full border-2 ${effectivePaymentMethod === method ? "border-[#171715] bg-[#171715]" : "border-[#b9b2a9] bg-white"}`}>{effectivePaymentMethod === method && <Check className="h-3 w-3 text-white" />}</span><Icon className="mt-0.5 h-4 w-4 shrink-0" /><span><span className="block text-sm font-extrabold">{title}{!enabled && <span className="ml-2 text-[10px] uppercase tracking-wide text-[#a04b35]">No disponible</span>}</span><span className="mt-0.5 block text-xs leading-relaxed text-[#68756a]">{note}</span></span></button>)}</div>{!paymentMethodReady && <p role="status" className="mt-3 text-xs text-[#a04b35]">{paymentUnavailableMessage} <button type="button" className="font-bold underline" onClick={() => void paymentMethodsQuery.refetch()}>Actualizar métodos</button></p>}{!effectivePaymentMethod && <p role="status" className="mt-3 text-xs text-[#a04b35]">Elige uno de los métodos disponibles para continuar.</p>}</section><div className="flex items-center justify-between rounded-xl bg-[#f3eee7] px-4 py-3"><span className="text-sm font-bold">{quoteReady ? "Total del pedido" : checkoutNeedsAddress ? "Añade una dirección para calcular el total" : "Verificando el total"}</span><span className="text-lg font-extrabold">{quoteReady ? money.format(total) : "—"}</span></div></div></div><div className="shrink-0 border-t border-[#e9dfd5] bg-[#FFFDF5] px-6 py-4 shadow-[0_-8px_24px_rgba(23,23,21,.12)] sm:px-8 sm:py-5"><button
   type="button"
-  disabled={checkoutRecoveryPending || Boolean(pendingCheckoutOrderId) || !releaseCheckoutReady || (quoteQuery.isFetching && !checkoutNeedsAddress) || checkoutMutation.isPending || !basketValid || (quoteReady && (!checkoutEmail(customerEmail) || !paymentMethodReady || !checkoutRecipient(recipientName, recipientPhone) || coverage !== "covered" || addressOpen || !isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled) || (paymentMethod === "cash" && !cashWithoutCardAvailable) || !effectivePaymentMethod))}
+  disabled={checkoutRecoveryPending || Boolean(pendingCheckoutOrderId) || !releaseCheckoutReady || (quoteQuery.isFetching && !checkoutNeedsAddress) || checkoutMutation.isPending || !basketValid || (quoteReady && (!checkoutEmail(customerEmail) || !paymentMethodReady || !checkoutRecipient(recipientName, recipientPhone) || coverage !== "covered" || addressOpen || !isCustomerCheckoutMethodEnabled(paymentMethod, cashWithoutCardAvailable) || (paymentMethod === "cash" && !cashWithoutCardAvailable) || !effectivePaymentMethod))}
   onClick={() => {
     if (!quoteReady && checkoutNeedsAddress) {
       setCheckoutOpen(false);
