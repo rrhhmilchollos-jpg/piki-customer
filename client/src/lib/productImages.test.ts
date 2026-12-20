@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { mapPublicCatalogueRestaurant } from "../../../server/publicCatalogAdapter";
-import { commonProductImage } from "./productImages";
+import { commonProductImage, isIllustrativeCommonProductImage } from "./productImages";
 
 describe("fotografías comunes · todos los partners", () => {
   it.each([
@@ -14,7 +14,17 @@ describe("fotografías comunes · todos los partners", () => {
     expect(path).toBe(`/images/customizer/${file}.webp`);
     expect(existsSync(new URL(`../../public${path}`, import.meta.url))).toBe(true);
   });
-  it.each(["Pepsi", "Refresco de cola", "Hamburguesa de la casa", "Pizza agua de mar", "Salsa especial", "Zumo de naranja", "Pollo Coca-Cola", "Coca-Cola light", "Coca-Cola Zero sin cafeína", "Fanta Zero", "Fanta fresa", "Nestea melocotón", "Aquarius Zero", "Agua con gas", "Salsa barbacoa"])("no inventa marca/foto para %s", name => {
+  it.each([
+    ["Salsa picante", "salsa-picante"], ["Salsa hot", "salsa-picante"], ["Salsa barbacoa", "salsa-barbacoa"],
+    ["Sin salsa", "sin-salsa"], ["Extra de queso", "extra-queso"], ["Queso cheddar", "extra-queso"],
+    ["Extra de carne", "extra-carne"], ["Carne extra", "extra-carne"],
+  ])("resuelve una referencia segura para %s", (name, file) => {
+    const path = commonProductImage(name);
+    expect(path).toBe(`/images/customizer/${file}.jpg`);
+    expect(existsSync(new URL(`../../public${path}`, import.meta.url))).toBe(true);
+    expect(isIllustrativeCommonProductImage(path)).toBe(true);
+  });
+  it.each(["Pepsi", "Refresco de cola", "Hamburguesa de la casa", "Pizza agua de mar", "Salsa especial", "Zumo de naranja", "Pollo Coca-Cola", "Coca-Cola light", "Coca-Cola Zero sin cafeína", "Fanta Zero", "Fanta fresa", "Nestea melocotón", "Aquarius Zero", "Agua con gas"])("no inventa marca/foto para %s", name => {
     expect(commonProductImage(name)).toBeUndefined();
   });
   it.each(["image", "imageUrl", "photoUrl"])("conserva la foto propia %s sin modificar precio ni mínimos", field => {

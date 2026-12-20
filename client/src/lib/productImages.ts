@@ -27,8 +27,25 @@ export function commonProductImage(name: string): string | undefined {
     file = "mayonesa";
   } else if (/^(salsa )?(ketchup|de tomate)(\s|$)/.test(text)) {
     file = "salsa";
+  } else if (/^(salsa )?(picante|hot|chile|guindilla)(\s|$)/.test(text)) {
+    file = "salsa-picante";
+  } else if (/^(salsa )?(barbacoa|bbq)(\s|$)/.test(text)) {
+    file = "salsa-barbacoa";
+  } else if (/^(sin salsa|no salsa|sin ninguna salsa)(\s|$)/.test(text)) {
+    file = "sin-salsa";
+  } else if (/^(extra( de)? )?(queso|cheddar|queso extra)(\s|$)/.test(text)) {
+    file = "extra-queso";
+  } else if (/^(extra( de)? )?(carne|carne extra|ternera extra|pollo extra)(\s|$)/.test(text)) {
+    file = "extra-carne";
   }
-  return file ? `${root}${file}.webp` : undefined;
+  if (!file) return undefined;
+  const extension = ["salsa-picante", "salsa-barbacoa", "sin-salsa", "extra-queso", "extra-carne"].includes(file) ? "jpg" : "webp";
+  return `${root}${file}.${extension}`;
+}
+
+/** These local option photos are generic references, not partner-owned dish photos. */
+export function isIllustrativeCommonProductImage(path?: string): boolean {
+  return Boolean(path && /\/(salsa-picante|salsa-barbacoa|sin-salsa|extra-queso|extra-carne)\.jpg$/.test(path));
 }
 
 /** Category reference only, displayed with an explicit illustrative-photo caption. */

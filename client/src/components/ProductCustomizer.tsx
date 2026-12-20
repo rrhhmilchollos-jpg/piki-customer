@@ -1,6 +1,6 @@
 import { getMenuItemUnitPrice, isMenuItemOrderable, selectionMaximum, selectionMinimum } from "@/lib/menu";
 import { selectionsAreValid } from "@/lib/customerBasket";
-import { commonProductImage, illustrativeProductImage } from "@/lib/productImages";
+import { commonProductImage, illustrativeProductImage, isIllustrativeCommonProductImage } from "@/lib/productImages";
 import { RESTAURANT_NOTE_LABEL } from "@/lib/productNotes";
 import { Check, ImageOff, Minus, Plus, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -34,7 +34,7 @@ function ProductPhoto({ name, image, hero = false, reference }: { name: string; 
   const automatic = commonProductImage(name);
   const [failed, setFailed] = useState<string[]>([]);
   const source = [image, automatic, reference].find(candidate => candidate && !failed.includes(candidate));
-  const illustrative = Boolean(source && source === reference);
+  const illustrative = Boolean(source && (source === reference || isIllustrativeCommonProductImage(source)));
   return (
     <span className={`product-customizer-photo ${hero ? "product-customizer-hero" : ""} ${illustrative || (hero && image === source) ? "is-food-photo" : ""}`}>
       {source ? <img src={source} alt={illustrative ? "Fotografía gastronómica ilustrativa" : hero ? `Imagen de ${name}` : ""} loading={hero ? "eager" : "lazy"} decoding="async" onError={() => setFailed(current => [...current, source])} /> : <span className="product-customizer-no-photo"><ImageOff aria-hidden="true" /><span>{hero ? "Fotografía no disponible" : ""}</span></span>}
