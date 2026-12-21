@@ -189,7 +189,7 @@ function CustomerDashboard({
 }) {
   const items = [
     ["Favoritos", onFavorites],
-    ["Comparte y gana", onShare],
+    ["Compartir por WhatsApp", onShare],
     ["PIKI Plus", onPlus],
     ["Promociones PIKI", onPromos],
     ["Idioma", onLanguage],
@@ -248,7 +248,7 @@ function CustomerDashboard({
               <button
                 key={label}
                 onClick={handler}
-                className="flex w-full items-center justify-between border-b border-[#eee8dd] px-5 py-4 text-left text-sm font-semibold"
+                className={`flex w-full items-center justify-between border-b border-[#eee8dd] px-5 py-4 text-left text-sm font-semibold ${label === "Compartir por WhatsApp" ? "bg-[#25D366] text-white" : ""}`}
               >
                 <span>{label}</span>
                 <ChevronRight className="h-4 w-4" />
@@ -1075,18 +1075,7 @@ export default function AccountHub({
         "Tu código todavía se está preparando; actualiza la cuenta en unos segundos."
       );
     try {
-      if (navigator.share)
-        await navigator.share({
-          title: "Únete a PIKI",
-          text: "Pide comida con PIKI y consigue tu recompensa.",
-          url: referralUrl,
-        });
-      else
-        window.open(
-          buildWhatsAppReferralUrl(referralUrl),
-          "_blank",
-          "noopener,noreferrer"
-        );
+      window.open(buildWhatsAppReferralUrl(referralUrl), "_blank", "noopener,noreferrer");
       confirmReferralShared();
     } catch {}
   };
