@@ -1027,7 +1027,7 @@ export default function AccountHub({
     const openProfile = (event: Event) => {
       setPanel("profile");
       if ((event as CustomEvent<{ view?: string }>).detail?.view === "raffle") {
-        window.requestAnimationFrame(() => document.getElementById("raffle-participations")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+        window.setTimeout(() => document.getElementById("raffle-participations")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
       }
     };
     window.addEventListener("piki:open-customer-profile", openProfile);
@@ -1035,7 +1035,11 @@ export default function AccountHub({
       window.removeEventListener("piki:open-customer-profile", openProfile);
   }, []);
   useEffect(() => {
-    if (initialView || !isAuthenticated || new URLSearchParams(window.location.search).get("account") !== "raffle") return;
+    if (initialView || new URLSearchParams(window.location.search).get("account") !== "raffle") return;
+    if (!isAuthenticated) {
+      window.dispatchEvent(new CustomEvent("piki:open-customer-auth", { detail: { mode: "login" } }));
+      return;
+    }
     window.dispatchEvent(new CustomEvent("piki:open-customer-profile", { detail: { view: "raffle" } }));
   }, [initialView, isAuthenticated, user?.id]);
   const favoriteRestaurants = useMemo(

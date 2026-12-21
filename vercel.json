@@ -137,11 +137,11 @@
   "rewrites": [
     {
       "source": "/bases-sorteo",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/bases-sorteo/",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/condiciones-bienvenida",
