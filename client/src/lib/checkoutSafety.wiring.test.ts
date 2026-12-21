@@ -9,8 +9,8 @@ const breakdown = readFileSync(new URL("../components/CheckoutBreakdown.tsx", im
 describe("customer checkout safety wiring (static regression)", () => {
   it("checks the cash gate before invoking the checkout mutation", () => {
     const submit = home.slice(home.indexOf("const submitOrder = () =>"), home.indexOf("  return (", home.indexOf("const submitOrder = () =>")));
-    expect(submit.indexOf("if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled))")).toBeGreaterThan(-1);
-    expect(submit.indexOf("if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashPaymentsEnabled))")).toBeLessThan(submit.indexOf("checkoutMutation.mutate("));
+    expect(submit.indexOf("if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashWithoutCardAvailable))")).toBeGreaterThan(-1);
+    expect(submit.indexOf("if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashWithoutCardAvailable))")).toBeLessThan(submit.indexOf("checkoutMutation.mutate("));
     expect(home).toContain('Banknote, canSelectPaymentForQuote(paymentPolicy, "cash")');
     expect(submit.indexOf("if (!paymentMethodReady)")).toBeLessThan(submit.indexOf("checkoutMutation.mutate("));
     expect(home).toContain("runCustomerCheckoutAction(quoteReady, () => { void refreshQuoteBeforeCheckout(); }, submitOrder)");
