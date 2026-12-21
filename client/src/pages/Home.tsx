@@ -607,9 +607,22 @@ export default function Home() {
   }, [selectedRestaurant?.menu, menuSearch, activeMenuCategory]);
   const featuredMenuItems = useMemo(() => {
     const items = selectedRestaurant?.menu ?? [];
-    return items.filter(item => item.popular && isMenuItemOrderable(item)).slice(0, 8).length
-      ? items.filter(item => item.popular && isMenuItemOrderable(item)).slice(0, 8)
-      : items.filter(item => isMenuItemOrderable(item)).slice(0, 6);
+    const normalizedRestaurant = `${selectedRestaurant?.name ?? ""} ${selectedRestaurant?.locality ?? ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-ES");
+    const kazoku = normalizedRestaurant.includes("kazoku");
+    const priority = (item: MenuItem) => {
+      if (!kazoku) return 0;
+      const text = `${item.name} ${item.description} ${item.category || ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-ES");
+      if (/bola(?:s)? de arroz|arroz.*queso|queso.*frit/.test(text)) return 3;
+      if (/hosomaki/.test(text)) return 2;
+      if (/tempura|tempurizado|frito/.test(text)) return 1;
+      return 0;
+    };
+    const orderable = items.filter(item => isMenuItemOrderable(item));
+    const ranked = [...orderable].sort((a, b) => priority(b) - priority(a) || Number(Boolean(b.popular)) - Number(Boolean(a.popular)));
+    const selected = kazoku ? ranked.filter(item => priority(item) > 0).slice(0, 8) : [];
+    if (selected.length) return selected;
+    const popular = orderable.filter(item => item.popular).slice(0, 8);
+    return popular.length ? popular : orderable.slice(0, 6);
   }, [selectedRestaurant?.menu]);
   useEffect(() => { if (!selectedRestaurant) { setMenuSearch(""); setActiveMenuCategory(""); } }, [selectedRestaurant]);
   useEffect(() => {
