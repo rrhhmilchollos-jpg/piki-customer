@@ -38,6 +38,8 @@ import { toggleFavoriteId, useFavoriteIds } from "@/lib/favorites";
 import { orderReference } from "@shared/orderReference";
 import { CustomerAccountIdentity } from "./CustomerAccountIdentity";
 import { customerIdentitySession } from "@/lib/customerIdentitySession";
+import { clearStoredReferralCode, getStoredReferralCode } from "@/lib/referral";
+import RaffleCard from "./RaffleCard";
 import {
   mergeCustomerProfile,
   normalizeCustomerProfileAck,
@@ -222,6 +224,7 @@ function CustomerDashboard({
           </span>
         </div>
         <p className="mb-4 text-2xl font-black text-[#171715]">Perfil</p>
+        <RaffleCard />
         <div className="grid gap-4 sm:grid-cols-2">
           <button
             onClick={onOrders}
@@ -927,9 +930,7 @@ export default function AccountHub({
   const [profileAddress, setProfileAddress] = useState("");
   const [profileLocality, setProfileLocality] = useState("");
   const [referralCode, setReferralCode] = useState(
-    () =>
-      new URLSearchParams(window.location.search).get("ref")?.toUpperCase() ||
-      ""
+    () => getStoredReferralCode() || ""
   );
   const mapRef = useRef<google.maps.Map | null>(null);
   const { user, loading, isAuthenticated, logout } = useAuth();
@@ -1023,11 +1024,20 @@ export default function AccountHub({
     return () => window.removeEventListener("piki:open-customer-auth", open);
   }, [initialView]);
   useEffect(() => {
-    const openProfile = () => setPanel("profile");
+    const openProfile = (event: Event) => {
+      setPanel("profile");
+      if ((event as CustomEvent<{ view?: string }>).detail?.view === "raffle") {
+        window.requestAnimationFrame(() => document.getElementById("raffle-participations")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      }
+    };
     window.addEventListener("piki:open-customer-profile", openProfile);
     return () =>
       window.removeEventListener("piki:open-customer-profile", openProfile);
   }, []);
+  useEffect(() => {
+    if (initialView || !isAuthenticated || new URLSearchParams(window.location.search).get("account") !== "raffle") return;
+    window.dispatchEvent(new CustomEvent("piki:open-customer-profile", { detail: { view: "raffle" } }));
+  }, [initialView, isAuthenticated, user?.id]);
   const favoriteRestaurants = useMemo(
     () => restaurants.filter(restaurant => favorites.includes(restaurant.id)),
     [favorites, restaurants]
@@ -1144,6 +1154,7 @@ export default function AccountHub({
       {
         onSuccess: async payload => {
           persistSession(payload);
+          clearStoredReferralCode();
           try {
             const authenticatedUser = await finishAuth();
             // Regression contract: const authenticatedUser = await finishAuth(); const profileId = authenticatedUser.id;
@@ -1312,6 +1323,7 @@ export default function AccountHub({
           >
             {panel === "profile" && isAuthenticated && (
               <CustomerDashboard
+                key={String(user?.id)}
                 name={user?.name || undefined}
                 email={user?.email || undefined}
                 onOrders={() => setPanel("orders")}

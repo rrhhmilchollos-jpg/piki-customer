@@ -23,6 +23,8 @@ import { COOKIE_CONSENT_EVENT, optionalCookiesAccepted } from "./lib/cookiePrefe
 import { anonymizeAnalyticsUrl } from "./lib/customerAnalyticsPrivacy";
 import CustomerReviewPrompt from "./components/CustomerReviewPrompt";
 
+import { captureReferralFromUrl } from "./lib/referral";
+const BasesSorteo = lazy(() => import("./pages/BasesSorteo"));
 const Partners = lazy(() => import("./pages/Partners"));
 const ComoFunciona = lazy(() => import("./pages/ComoFunciona"));
 const WelcomeConditions = lazy(() => import("./pages/WelcomeConditions"));
@@ -47,6 +49,7 @@ function Router() {
         <Route path="/" component={Home} />
         <Route path="/pedido/:id" component={Home} />
         <Route path="/como-funciona" component={ComoFunciona} />
+        <Route path="/bases-sorteo" component={BasesSorteo} />
         <Route path="/condiciones-bienvenida" component={WelcomeConditions} />
         <Route path="/partners" component={Partners} />
         <Route path="/riders" component={RiderPortalRedirect} />
@@ -193,6 +196,7 @@ function GoogleAnalyticsPageviews() {
 
 export default function App() {
   useEffect(() => {
+    captureReferralFromUrl();
     const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     if (!manifest) return;
     manifest.href = window.location.pathname.startsWith("/partners") ? "/manifest-partners.json" : "/manifest.json";

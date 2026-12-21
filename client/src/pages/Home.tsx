@@ -1,5 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import AccountHub from "@/components/AccountHub";
+import RaffleBanner from "@/components/RaffleBanner";
 import { GooglePlayBadge, HomeWhyPiki, HomeApp } from "@/components/HomeConversion";
 import { welcomePromotionCopy, welcomePromotionConditions } from "@shared/publicWelcomePromotion";
 import { loadPublicWelcomePromotion } from "@/lib/publicWelcomePromotion";
@@ -1284,6 +1285,7 @@ export default function Home() {
 
   return (
     <div className="piki-app conversion-home min-h-screen overflow-x-hidden bg-[#fffaf6] text-[#171715]" data-native-customer={nativeCustomer ? "true" : undefined} data-piki-sensitive-activity={cart.length > 0 || checkoutMutation.isPending ? "true" : undefined}>
+      <RaffleBanner />
       {restaurantLink.identifier && linkedRestaurantQuery.isLoading && <p role="status" className="mx-auto max-w-7xl px-4 py-3 text-sm">Consultando la carta del restaurante…</p>}
       {restaurantLink.identifier && !linkedRestaurantQuery.isLoading && !linkedRestaurantQuery.isFetching && !linkedRestaurant && <div role="status" className="mx-auto max-w-7xl px-4 py-3 text-sm"><p>No hemos podido abrir esta carta. Tu cesta y dirección se conservan.</p><button type="button" className="mt-2 font-bold underline" onClick={() => void linkedRestaurantQuery.refetch()}>Reintentar carta</button></div>}
       {pendingCheckoutOrderId && <div role="status" className="mx-auto max-w-7xl px-4 pt-4 sm:px-6"><div className="rounded-2xl border border-[#e9dfd5] bg-white p-4 text-sm"><p className="font-extrabold">Pedido anterior pendiente de comprobar</p><p className="mt-1 text-xs">No enviaremos otra solicitud ni abriremos un pago nuevo. Consulta Mis pedidos con la cuenta que realizó la compra o tu acceso guardado. Si no puedes recuperarlo, contacta con PIKI. No guardamos datos de tarjeta.</p></div></div>}
