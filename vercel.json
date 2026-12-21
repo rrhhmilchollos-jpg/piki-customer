@@ -136,6 +136,14 @@
   ],
   "rewrites": [
     {
+      "source": "/bases-sorteo",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/bases-sorteo/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/condiciones-bienvenida",
       "destination": "/condiciones-bienvenida/index.html"
     },
