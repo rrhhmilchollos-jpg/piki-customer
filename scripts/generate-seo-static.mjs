@@ -250,7 +250,7 @@ const xmlEsc = esc;
 const links = [
   ["Localidades y restaurantes", "/zonas"],
   ["Comida a domicilio", "/comida-a-domicilio-xativa"],
-  ["Pizza a domicilio", "/pizza-a-domicilio-xativa"],
+  ["Pizza a domicilio", "/?category=pizza#restaurantes"],
   ["Comida para recoger", "/comida-para-recoger-xativa"],
   ["Restaurantes", "/restaurantes-a-domicilio-xativa"],
   ["Trabajar como rider", "/trabajo-rider-xativa"],

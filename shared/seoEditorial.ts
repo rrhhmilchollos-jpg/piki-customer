@@ -29,12 +29,12 @@ export function getCitySeoMetadata(city: string, offerPossible = true, now = Dat
     description: `Pide comida a domicilio en ${city} de tus restaurantes favoritos: sushi, burgers, pizzas y más. Entrega rápida local y 5 € de descuento en tu primer pedido con el código BIENVENIDA.`,
     welcome,
   } : {
-    title: `Comida a domicilio en ${city} | PIKI Delivery`,
+    title: `Comida a domicilio en ${city} | PIKI Delivery local`,
     description: `Pide a domicilio con PIKI en las zonas operativas de ${city}: comercios locales, riders PIKI y seguimiento del pedido. Comprueba tu dirección.`,
     welcome: null,
   };
 }
 
 export function getRestaurantSeoTitle(restaurant: string, city: string): string {
-  return `${restaurant} a domicilio en ${city} | Pide online en PIKI`;
+  return `${restaurant} a domicilio en ${city} | PIKI Delivery`;
 }

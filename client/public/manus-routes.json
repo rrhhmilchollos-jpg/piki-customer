@@ -10,10 +10,6 @@
       "title": "Comida a domicilio en Xàtiva | PIKI"
     },
     {
-      "path": "/pizza-a-domicilio-xativa",
-      "title": "Pizza para llevar y a domicilio en Xàtiva | PIKI"
-    },
-    {
       "path": "/comida-para-recoger-xativa",
       "title": "Comida para recoger en Xàtiva | PIKI"
     },
@@ -26,16 +22,8 @@
       "title": "Hazte partner en Xàtiva | PIKI"
     },
     {
-      "path": "/hazte-partner-ontinyent",
-      "title": "Hazte partner en Ontinyent | PIKI"
-    },
-    {
       "path": "/hazte-partner-gandia",
       "title": "Hazte partner en Gandia | PIKI"
-    },
-    {
-      "path": "/hazte-partner-onteniente",
-      "title": "Hazte partner en Onteniente | PIKI"
     },
     {
       "path": "/trabajo-rider-xativa",
@@ -45,10 +33,6 @@
     {
       "path": "/comida-a-domicilio-canals",
       "title": "Comida a domicilio en Canals | PIKI"
-    },
-    {
-      "path": "/comida-a-domicilio-alberic",
-      "title": "Comida a domicilio en Alberic | PIKI"
     },
     {
       "path": "/comida-a-domicilio-algemesi",

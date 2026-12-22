@@ -414,6 +414,46 @@
   ],
   "redirects": [
     {
+      "source": "/restaurantes",
+      "destination": "/zonas",
+      "permanent": true
+    },
+    {
+      "source": "/restaurantes/",
+      "destination": "/zonas",
+      "permanent": true
+    },
+    {
+      "source": "/comida-a-domicilio-alberic",
+      "destination": "/cobertura",
+      "permanent": true
+    },
+    {
+      "source": "/comida-a-domicilio-alberic/",
+      "destination": "/cobertura",
+      "permanent": true
+    },
+    {
+      "source": "/hazte-partner-ontinyent",
+      "destination": "/unete",
+      "permanent": true
+    },
+    {
+      "source": "/hazte-partner-ontinyent/",
+      "destination": "/unete",
+      "permanent": true
+    },
+    {
+      "source": "/hazte-partner-onteniente",
+      "destination": "/unete",
+      "permanent": true
+    },
+    {
+      "source": "/hazte-partner-onteniente/",
+      "destination": "/unete",
+      "permanent": true
+    },
+    {
       "source": "/hazte-partner-gandia",
       "destination": "/unete",
       "permanent": true
