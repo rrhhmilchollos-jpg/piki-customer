@@ -1,0 +1,63 @@
+# Configure these protected Codemagic variable groups in the project UI:
+# - google_credentials: FIREBASE_GOOGLE_SERVICES_JSON
+# - android_signing: CM_KEYSTORE, CM_KEYSTORE_PASSWORD, CM_KEY_ALIAS, CM_KEY_PASSWORD
+# No credential values belong in this file.
+workflows:
+  sunmi-android-release:
+    name: PIKI Partners Sunmi Android release
+    instance_type: linux_x2
+    max_build_duration: 30
+    environment:
+      groups:
+        - google_credentials
+        - android_signing
+      flutter: stable
+      java: 17
+    scripts:
+      - name: Restore Firebase configuration
+        script: |
+          set -euo pipefail
+          test -n "${FIREBASE_GOOGLE_SERVICES_JSON:-}" || {
+            echo "Missing protected FIREBASE_GOOGLE_SERVICES_JSON" >&2
+            exit 1
+          }
+          mkdir -p app
+          if printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" | grep -qE '^[[:space:]]*\{'; then
+            printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" > app/google-services.json
+          else
+            printf '%s' "$FIREBASE_GOOGLE_SERVICES_JSON" | base64 --decode > app/google-services.json
+          fi
+          test -s app/google-services.json
+      - name: Restore optional Sunmi SDK AAR
+        script: |
+          set -euo pipefail
+          if [ -n "${SUNMI_PRINTER_SDK_AAR_BASE64:-}" ]; then
+            mkdir -p app/libs
+            printf '%s' "$SUNMI_PRINTER_SDK_AAR_BASE64" | base64 --decode > app/libs/sunmi-printer-sdk.aar
+            test -s app/libs/sunmi-printer-sdk.aar
+            echo "Optional Sunmi SDK AAR restored"
+          else
+            echo "No Sunmi SDK AAR supplied; fallback adapter remains active"
+          fi
+      - name: Configure Android signing
+        script: |
+          set -euo pipefail
+          for variable in CM_KEYSTORE CM_KEYSTORE_PASSWORD CM_KEY_ALIAS CM_KEY_PASSWORD; do
+            eval "value=\${$variable:-}"
+            test -n "$value" || { echo "Missing protected $variable" >&2; exit 1; }
+          done
+          printf '%s' "$CM_KEYSTORE" | base64 --decode > "$CM_BUILD_DIR/piki-partners-upload.keystore"
+          test -s "$CM_BUILD_DIR/piki-partners-upload.keystore"
+          cat > key.properties <<EOF
+          storeFile=$CM_BUILD_DIR/piki-partners-upload.keystore
+          storePassword=$CM_KEYSTORE_PASSWORD
+          keyAlias=$CM_KEY_ALIAS
+          keyPassword=$CM_KEY_PASSWORD
+          EOF
+      - name: Build signed Android App Bundle
+        script: |
+          set -euo pipefail
+          ./gradlew --no-daemon --stacktrace bundleRelease
+    artifacts:
+      - app/build/outputs/bundle/release/*.aab
+      - app/build/outputs/mapping/release/**
