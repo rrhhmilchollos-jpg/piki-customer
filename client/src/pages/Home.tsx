@@ -2,12 +2,10 @@ import { trpc } from "@/lib/trpc";
 import AccountHub from "@/components/AccountHub";
 import RaffleBanner from "@/components/RaffleBanner";
 import { GooglePlayBadge, HomeWhyPiki, HomeApp } from "@/components/HomeConversion";
-import { welcomePromotionCopy, welcomePromotionConditions } from "@shared/publicWelcomePromotion";
-import { loadPublicWelcomePromotion } from "@/lib/publicWelcomePromotion";
 import { catalogueWithLinkedRestaurant, GO_TACOS_CANALS, restaurantMatchesIdentifier } from "@/lib/restaurantLinks";
 import { useRestaurantLink } from "@/hooks/useRestaurantLink";
 import { CustomerMarketingFooter, PostOrderAttributionSurvey } from "@/components/CustomerMarketing";
-import { CUSTOMER_HOME_TITLE, CUSTOMER_HOME_DESCRIPTION, CUSTOMER_HOME_PROMOTION, HOME_FOOD_CATEGORIES, matchesHomeFoodCategory } from "@shared/customerHomeContent";
+import { CUSTOMER_HOME_TITLE, CUSTOMER_HOME_DESCRIPTION, HOME_FOOD_CATEGORIES, matchesHomeFoodCategory } from "@shared/customerHomeContent";
 import { checkoutEmail } from "@/lib/checkoutEmail";
 import { customerCheckoutAttemptScope, prepareCustomerCheckoutAttempt, preserveCustomerCheckoutAttempt, resumeCustomerCheckoutAttempt, completeCustomerCheckoutAttempt, customerCheckoutAttemptForOrder, rejectUncreatedCustomerCheckoutAttempt } from "@/lib/customerCheckoutAttempt";
 import { effectivePaymentAvailability, canSelectPaymentForQuote, paymentAvailabilityMessage } from "@shared/customerPaymentAvailability";
@@ -206,8 +204,7 @@ function RestaurantCard({ restaurant, onOpen, now, hasAddress = true }: { restau
   const hasRating = typeof restaurant.reviews === "number" && restaurant.reviews >= 3 && typeof restaurant.rating === "number" && Number.isFinite(restaurant.rating);
   const isNewOnPiki = !hasRating;
   const deliveryEstimate = publishedDeliveryEstimate(restaurant);
-  const freeDelivery = hasAddress && restaurant.freeDeliveryEligible === true;
-  const deliveryFee = hasAddress && !freeDelivery && typeof restaurant.fee === "number" && Number.isFinite(restaurant.fee) ? money.format(restaurant.fee) : null;
+  const deliveryFee = hasAddress && typeof restaurant.fee === "number" && Number.isFinite(restaurant.fee) ? money.format(restaurant.fee) : null;
   const minimumOrder = Number.isInteger(restaurant.minimumOrderCents) && restaurant.minimumOrderCents! > 0 ? money.format(restaurant.minimumOrderCents! / 100) : null;
   const schedule = publishedWeeklyHoursLabel(restaurant) || publishedHoursLabel(restaurant, new Date(now));
   const rawImage = restaurant.image?.trim() || "";
@@ -224,11 +221,8 @@ function RestaurantCard({ restaurant, onOpen, now, hasAddress = true }: { restau
         <img src={coverAsset.src} alt={coverAsset.alt} loading="lazy" decoding="async" className={`h-full w-full object-cover transition duration-500 ${orderable ? "group-hover:scale-105" : ""}`} />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
         {coverAsset.source !== "custom" && <span className="home-photo-caption">Foto ilustrativa</span>}
-        {freeDelivery && (
-          <span className="absolute left-3 top-3 rounded-full bg-[#16856f] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.08em] text-white shadow-sm">Envío gratis esta semana</span>
-        )}
         {(restaurant.goldenFounder || restaurant.goldFounder) ? (
-          <span className={`absolute ${freeDelivery ? "left-3 top-11" : "left-3 top-3"} rounded-full bg-[#FFD72E] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#171715] shadow-sm`}>Golden Fundador</span>
+          <span className="absolute left-3 top-3 rounded-full bg-[#FFD72E] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#171715] shadow-sm">Golden Fundador</span>
         ) : localDirectory ? (
           <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#52656d] shadow-sm">Comercio local</span>
         ) : orderable && restaurant.promoted ? (
@@ -251,10 +245,10 @@ function RestaurantCard({ restaurant, onOpen, now, hasAddress = true }: { restau
         {!orderable && !localDirectory && <span id={statusId} data-restaurant-status className="restaurant-card__status mb-3 inline-flex rounded-full bg-[#fff7ed] px-2.5 py-1 text-xs font-extrabold text-[#a15d43]">{unavailableMessage}</span>}
         <p className="restaurant-card__action mb-3 flex items-center gap-1 text-xs font-extrabold text-[#526056]">{localDirectory ? "Solicitar en PIKI" : orderable ? "Ver carta" : "Consultar carta · programar"}<ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" /></p>
         <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-[#57665c]"><Clock3 className="h-3.5 w-3.5 shrink-0 text-[#dc5c35]" /> <span className="truncate">{schedule}</span></p>
-        {(available || deliveryEstimate || closingSoon || deliveryFee || minimumOrder || freeDelivery) && (
+        {(available || deliveryEstimate || closingSoon || deliveryFee || minimumOrder) && (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#efe8df] pt-3 text-xs font-semibold text-[#506056]">
             {available && <span>Admite pedidos · confirma tu dirección</span>}
-            {freeDelivery ? <span className="font-extrabold text-[#16856f]"><span className="mr-1 text-[#7b817b] line-through decoration-2">Envío 3,99 €</span> Gratis · 1 semana de bienvenida</span> : deliveryFee && <span>Envío desde {deliveryFee}</span>}
+            {deliveryFee && <span>Envío desde {deliveryFee}</span>}
             {minimumOrder && <span>Mínimo {minimumOrder}</span>}
             {deliveryEstimate && <span className="flex items-center gap-1"><Bike className="h-3.5 w-3.5 text-[#dc5c35]" /> Entrega estimada: {deliveryEstimate}</span>}
             {closingSoon && <span>{closingSoon}</span>}
@@ -283,22 +277,15 @@ export default function Home() {
   const checkoutScope = authLoading ? null : customerCheckoutAttemptScope(isAuthenticated ? String(user!.id) : null);
   const recoveredCheckoutScope = useRef<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
-  const welcomePromotionQuery = useQuery({
-    queryKey: ["public-welcome-promotion", API_URL], queryFn: ({ signal }) => loadPublicWelcomePromotion(API_URL, signal),
-    staleTime: 30_000, refetchInterval: customerPollingInterval(60_000), refetchOnWindowFocus: true, retry: false,
-  });
-  const welcomePromotion = welcomePromotionQuery.isError ? null : welcomePromotionQuery.data;
-  const homePromotion = welcomePromotion ? welcomePromotionCopy(welcomePromotion, now) : CUSTOMER_HOME_PROMOTION;
-  const freeDeliveryCampaignActive = now >= Date.parse("2026-12-06T00:00:00+01:00") && now < Date.parse("2026-12-13T00:00:00+01:00");
   useEffect(() => {
-    const nextBoundary = [...promotionCampaigns.flatMap((campaign) => [campaign.startsAt, campaign.endsAt]), welcomePromotion?.startsAt, welcomePromotion?.endsAt]
+    const nextBoundary = promotionCampaigns.flatMap((campaign) => [campaign.startsAt, campaign.endsAt])
       .map((value) => value ? Date.parse(value) : NaN).filter((value) => Number.isFinite(value) && value > now)
       .reduce((next, value) => Math.min(next, value), Infinity);
     const timeout = window.setTimeout(() => setNow(Date.now()), Math.max(1, Math.min(30_000, 60_000 - now % 60_000, nextBoundary - now)));
     const refresh = () => setNow(Date.now());
     document.addEventListener("visibilitychange", refresh);
     return () => { window.clearTimeout(timeout); document.removeEventListener("visibilitychange", refresh); };
-  }, [now, welcomePromotion?.startsAt, welcomePromotion?.endsAt]);
+  }, [now]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
   const [scheduledFor, setScheduledFor] = useState<string | null>(null);
@@ -1291,7 +1278,6 @@ export default function Home() {
       {pendingCheckoutOrderId && <div role="status" className="mx-auto max-w-7xl px-4 pt-4 sm:px-6"><div className="rounded-2xl border border-[#e9dfd5] bg-white p-4 text-sm"><p className="font-extrabold">Pedido anterior pendiente de comprobar</p><p className="mt-1 text-xs">No enviaremos otra solicitud ni abriremos un pago nuevo. Consulta Mis pedidos con la cuenta que realizó la compra o tu acceso guardado. Si no puedes recuperarlo, contacta con PIKI. No guardamos datos de tarjeta.</p></div></div>}
       {isAuthenticated && recentActiveOrders.some((order) => order.active) && !tracking && <button onClick={() => { const active = recentActiveOrders.find((order) => order.active); if (active) { setRequestedOrderId(active.id); } }} className="fixed bottom-5 left-5 z-40 rounded-full bg-[#143b2b] px-4 py-3 text-sm font-extrabold text-white shadow-lg">Seguir pedido activo</button>}
       <header className="home-header sticky top-0 z-30 border-b border-[#ffe0d3] bg-white/95 backdrop-blur-xl">
-        <a href="/condiciones-bienvenida" className="home-promo-strip" data-home-promotion-banner>{homePromotion}<span>Ver condiciones →</span></a>
         <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <button className="flex items-center gap-2" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Inicio de PIKI">
             <img src="/piki-mascot.png" alt="PIKI" className="h-10 w-10 rounded-[13px] object-cover shadow-[0_7px_15px_rgba(255,215,46,.32)]" />
@@ -1318,12 +1304,6 @@ export default function Home() {
         {menuOpen && <nav id="home-navigation-menu" aria-label="Menú PIKI" className="border-t border-[#eee3d7] bg-white px-5 py-4 xl:hidden"><div className="flex flex-col gap-3 text-sm font-bold"><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("home-lookup")?.scrollIntoView({ behavior: "smooth" }); }}>Buscar mi zona</button><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }}>Restaurantes</button><a href="/unete-como-restaurante">Únete como restaurante</a><a href="/repartidores">Repartidores</a>{canAccessPlusClub && <a className="text-left text-[#16856f]" href="/piki-club">PIKI Club · Ruleta y rachas</a>}</div></nav>}
         {user && <div className="mx-auto max-w-7xl border-t border-[#eee3d7] px-4 py-2 sm:px-6 lg:px-8"><CustomerAccountIdentity /></div>}
       </header>
-      {freeDeliveryCampaignActive && <div className="mx-auto max-w-7xl px-4 pt-2 sm:px-6 lg:px-8" data-home-free-delivery-banner role="status" aria-live="polite">
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#bfe3d7] bg-[#e9f8f2] px-3 py-2 text-xs text-[#185c4c] sm:px-4">
-          <p><strong>Envío estándar <span className="line-through decoration-2">3,99 €</span> gratis · 1 semana de bienvenida</strong><span className="hidden sm:inline"> · Disponible según tu dirección y cobertura.</span></p>
-          <button type="button" onClick={openAddressDialog} className="shrink-0 font-extrabold underline underline-offset-2">Comprobar dirección</button>
-        </div>
-      </div>}
       <section data-home-hero id="home-lookup" className="home-hero home-section">
         <div className="home-hero-copy">
           <p className="home-eyebrow"><span aria-hidden="true">●</span> Tu barrio. Tus favoritos. PIKI.</p>
@@ -1340,9 +1320,8 @@ export default function Home() {
           </button>
           {address && deliveryLocation ? <div className="home-saved-address" data-home-saved-address>
             <p className="home-eyebrow">Tu dirección seleccionada</p><p>Entregar en: <strong>{address}</strong></p><CoverageNotice state={coverage} /><button type="button" onClick={openAddressDialog}>Cambiar dirección <ArrowRight size={16} /></button>
-          </div> : <ExpansionSearch onResolution={selectExpansionResolution} embedded welcomePromotion={welcomePromotion} now={now} onUseLocation={detectLocationForBrowsing} onBrowse={() => requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }))} />}
+          </div> : <ExpansionSearch onResolution={selectExpansionResolution} embedded onUseLocation={detectLocationForBrowsing} onBrowse={() => requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }))} />}
           <div className="home-hero-actions"><a href="#restaurantes" className="home-primary-cta">Pedir ahora <ArrowRight size={18} /></a><GooglePlayBadge compact /></div>
-          <p id="home-promotion-terms" className="home-promotion-terms">{welcomePromotionConditions(welcomePromotion, now)} <a href="/condiciones-bienvenida">Ver condiciones de bienvenida</a></p>
         </div>
         <div className="home-hero-visual">
           <img src="https://pikidelivery.com/images/home/burger-hero.webp" alt="Hamburguesa con queso, verduras y patatas. Fotografía gastronómica ilustrativa." fetchPriority="high" loading="eager" decoding="async" width="1600" height="1067" className="home-hero-photo" />

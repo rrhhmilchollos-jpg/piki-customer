@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, CheckCircle2, Loader2, MapPin, Search, Sparkles } from "lucide-react";
 import { resolveExpansion, submitExpansionDemand, validExpansionContact, type ExpansionResolution } from "@/lib/expansion";
-import { welcomePromotionCopy, welcomePromotionConditions, type PublicWelcomePromotion } from "@shared/publicWelcomePromotion";
 
-export function ExpansionSearch({ onResolution, onBrowse, onUseLocation, embedded = false, welcomePromotion, now }: { onResolution: (result: ExpansionResolution | null) => void; onBrowse: () => void; onUseLocation?: () => void; embedded?: boolean; welcomePromotion?: PublicWelcomePromotion | null; now?: number }) {
+export function ExpansionSearch({ onResolution, onBrowse, onUseLocation, embedded = false }: { onResolution: (result: ExpansionResolution | null) => void; onBrowse: () => void; onUseLocation?: () => void; embedded?: boolean }) {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<ExpansionResolution[]>([]);
@@ -101,7 +100,6 @@ export function ExpansionSearch({ onResolution, onBrowse, onUseLocation, embedde
     {selected && selected.coverage !== "not_covered" && <div className="mx-6 mb-6 rounded-2xl bg-[#fffdf5] p-5 sm:mx-9" role="status">
       <p className="font-extrabold">Consulta las opciones de delivery disponibles en {selected.city}</p>
       <p className="mt-1 text-sm leading-relaxed text-[#5e6b61]">{selected.postalCode} · {selected.province}. {selected.precision === "address" ? "Revisa tu dirección y el punto del mapa antes de pedir." : "El código postal permite explorar, pero no confirma el reparto a tu puerta. Necesitarás una dirección real antes de pedir."}</p>
-      <div className="mt-4 rounded-xl border border-[#eddd8e] bg-[#fff4be] p-4"><strong className="text-sm">{welcomePromotionCopy(welcomePromotion, now)}</strong><p className="mt-1 text-sm">{welcomePromotionConditions(welcomePromotion, now)} <a href="/condiciones-bienvenida" className="underline">Ver condiciones</a></p></div>
     </div>}
     {selected?.coverage === "not_covered" && <div className="grid gap-6 bg-[#171715] p-6 text-[#fffdf5] sm:p-9 lg:grid-cols-[1fr_1fr]" data-expansion-waitlist>
       <div><p className="text-xs font-extrabold uppercase tracking-[.16em] text-[#FFD72E]">Tu ciudad también cuenta</p><h2 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-[-.04em]">¡Estamos expandiéndonos por toda España y queremos llegar a {selected.city}!</h2><p className="mt-4 text-sm leading-relaxed text-[#eee4da]">Déjanos tu teléfono o email para avisarte en cuanto abramos.</p><p className="mt-2 text-xs text-[#d7cdbd]">{selected.postalCode} · {selected.city} · {selected.province}. Todavía no tenemos reparto confirmado en esta ubicación.</p><div className="mt-5 rounded-2xl border border-[#756429] bg-[#2b281b] p-4 text-sm leading-relaxed"><strong className="text-[#FFD72E]">Condiciones de lanzamiento por confirmar</strong><p className="mt-1">Te informaremos de las promociones que estén vigentes cuando se active tu zona. La campaña actual no garantiza una oferta futura.</p></div></div>

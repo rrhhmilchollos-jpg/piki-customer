@@ -15,9 +15,9 @@ export type PublicWelcomePromotion = {
   asOf: string;
 };
 
-export const WELCOME_PROMOTION_FALLBACK = "BIENVENIDA: consulta las condiciones de tu primer pedido elegible";
-export const WELCOME_PROMOTION_HELP = "Se aplica automáticamente si tu cuenta y cesta cumplen los requisitos. Comprueba el descuento en el resumen antes de confirmar; no es una garantía personal.";
-export const WELCOME_PROMOTION_FAQ = "No necesitas escribir el código: BIENVENIDA se aplica automáticamente al primer pedido elegible de una cuenta registrada que cumpla las fechas, el mínimo y las condiciones vigentes. No está disponible como invitado. Consulta las condiciones y comprueba el descuento en el resumen antes de confirmar; la información de la campaña no confirma tu elegibilidad personal.";
+export const WELCOME_PROMOTION_FALLBACK = "La promoción de bienvenida no está disponible actualmente.";
+export const WELCOME_PROMOTION_HELP = "La promoción BIENVENIDA está retirada y no se aplica a cuentas nuevas ni antiguas.";
+export const WELCOME_PROMOTION_FAQ = WELCOME_PROMOTION_HELP;
 
 export function parsePublicWelcomePromotion(value: unknown): PublicWelcomePromotion | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -47,7 +47,7 @@ export function welcomePromotionCopy(promotion?: PublicWelcomePromotion | null, 
   const active = activePublicWelcomePromotion(promotion, now);
   if (!active) return WELCOME_PROMOTION_FALLBACK;
   const amount = (cents: number) => new Intl.NumberFormat("es-ES", { style: "currency", currency: active.currency, maximumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100).replace(/\u00a0/g, " ");
-  return `BIENVENIDA: ${amount(active.configuredDiscountCents)} de descuento${active.deliveryFeeDiscount ? " + descuento de los gastos de envío" : ""} desde ${amount(active.minimumSubtotalCents)} en tu primer pedido elegible`;
+  return WELCOME_PROMOTION_FALLBACK;
 }
 
 export function welcomePromotionConditions(promotion?: PublicWelcomePromotion | null, now = Date.now()): string {
