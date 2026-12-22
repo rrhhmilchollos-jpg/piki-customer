@@ -86,6 +86,8 @@ describe("modal producto · React real", () => {
     const group = { id: 'g', name: 'Bebida', minSelections: 1, maxSelections: 1, options };
     await render({ ...base, modifierGroups: [group] }); await click(input('b')); expect(cta().disabled).toBe(false);
     await render({ ...base, modifierGroups: [{ ...group, options: options.map(p => p.id==='b' ? { ...p, available: false } : p) }] });
+    expect(document.body.textContent).toContain('Una opción seleccionada ya no está disponible');
+    expect(document.body.textContent).toContain('Revisa las opciones de Bebida');
     expect(cta().disabled).toBe(true); await click(cta()); expect(onAdd).not.toHaveBeenCalled();
     await render({ ...base, available: false }); expect(cta().disabled).toBe(true);
     await render({ ...base, orderable: false }); expect(cta().disabled).toBe(true);
@@ -104,5 +106,12 @@ describe("modal producto · React real", () => {
     expect(photo.getAttribute('src')).toBe('/partner-option.webp');
     await act(async () => photo.dispatchEvent(new Event('error')));
     expect(photo.getAttribute('src')).toBe('/images/customizer/coca-cola.webp');
+  });
+  it.each([NaN, Infinity, -1])("precio inválido %s no habilita añadir ni muestra un importe ficticio", async price => {
+    await render({ ...base, price });
+    expect(cta().disabled).toBe(true);
+    expect(cta().textContent).toBe('Precio no disponible');
+    expect(document.body.textContent).toContain('No se pudo confirmar el precio');
+    await click(cta()); expect(onAdd).not.toHaveBeenCalled();
   });
 });

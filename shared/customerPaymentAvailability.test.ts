@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { canSelectPaymentForQuote, effectivePaymentAvailability, paymentAvailabilityMessage, type CustomerPaymentPolicy } from "./customerPaymentAvailability";
+import { canSelectPaymentForQuote, effectivePaymentAvailability, isCustomerCashTotalWithinCap, paymentAvailabilityMessage, type CustomerPaymentPolicy } from "./customerPaymentAvailability";
 const policy = { methods: [{ method: "cash", available: true, reason: null }], cash: { maxOrderCents: 4899, minOrderCents: 1000 } } as CustomerPaymentPolicy;
 describe("effective checkout payment availability", () => {
+  it("uses the same cash cap at the boundary as the legacy server checkout", () => {
+    expect(isCustomerCashTotalWithinCap(4_989)).toBe(true);
+    expect(isCustomerCashTotalWithinCap(4_990)).toBe(true);
+    expect(isCustomerCashTotalWithinCap(4_991)).toBe(false);
+    expect(isCustomerCashTotalWithinCap(-1)).toBe(false);
+    expect(isCustomerCashTotalWithinCap(4_990.5)).toBe(false);
+  });
   it("allows a cash-only choice to obtain a quote but not to submit without an amount", () => {
     const needsQuote = { ...policy, methods: [{ method: "cash", available: false, reason: "QUOTE_REQUIRED" }] } as CustomerPaymentPolicy;
     expect(canSelectPaymentForQuote(needsQuote, "cash")).toBe(true);

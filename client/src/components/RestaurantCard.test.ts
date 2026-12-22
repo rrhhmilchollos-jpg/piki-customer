@@ -10,6 +10,7 @@ import type { Restaurant } from "../../../server/catalog";
 import { customerCatalogueUnavailableLabel } from "@/lib/customerCatalogueView";
 import { hasPublishedOrderAvailability, publishedDeliveryEstimate } from "@/lib/customerCardSignals";
 import { publishedClosingSoon, publishedHoursLabel, publishedWeeklyHoursLabel } from "@/lib/publishedOpeningHours";
+import { CustomerImage } from "./CustomerImage";
 
 // The production card is intentionally still inline in Home. Compile only that
 // exact function, avoiding Home's unrelated checkout/auth effects and imports.
@@ -25,6 +26,7 @@ const compiled = ts.transpileModule(cardSource, {
 type CardProps = { restaurant: Restaurant; onOpen: (restaurant: Restaurant) => void; now: number };
 const RestaurantCard = runInNewContext(`${compiled}\nRestaurantCard;`, {
   React, ...icons,
+  CustomerImage,
   useFavoriteIds: () => [],
   toggleFavoriteId: vi.fn(),
   toast: { error: vi.fn(), success: vi.fn() },

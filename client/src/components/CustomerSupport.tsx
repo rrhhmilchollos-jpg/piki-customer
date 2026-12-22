@@ -26,7 +26,7 @@ const categoryLabels: Record<SupportCategory, string> = {
 
 export default function CustomerSupport() {
   const utils = trpc.useUtils();
-  const { data: tickets = [], isLoading } = trpc.customer.support.list.useQuery(undefined, { refetchInterval: customerPollingInterval(30_000), refetchIntervalInBackground: false, retry: false });
+  const { data: tickets = [], isLoading, isError, refetch } = trpc.customer.support.list.useQuery(undefined, { refetchInterval: customerPollingInterval(30_000), refetchIntervalInBackground: false, retry: false });
   const createTicket = trpc.customer.support.create.useMutation({
     onSuccess: () => {
       setSubject("");
@@ -37,7 +37,7 @@ export default function CustomerSupport() {
       toast.success("Solicitud enviada", { description: "El equipo de soporte revisará tu incidencia." });
       void utils.customer.support.list.invalidate();
     },
-    onError: (error) => toast.error("No se pudo enviar la solicitud", { description: error.message }),
+    onError: () => toast.error("No se pudo confirmar el envío", { description: "Conservamos tu mensaje. Revisa Mis solicitudes antes de enviarlo otra vez; si necesitas ayuda urgente, llama al 634 038 662." }),
   });
   const [category, setCategory] = useState<SupportCategory>("order");
   const [priority, setPriority] = useState<SupportPriority>("normal");
@@ -47,10 +47,13 @@ export default function CustomerSupport() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (createTicket.isPending) return;
+    if (subject.trim().length < 3 || description.trim().length < 3) { toast.error("Completa el asunto y la descripción", { description: "Escribe al menos tres caracteres en cada campo, sin contar espacios." }); return; }
     createTicket.mutate({ category, priority, subject: subject.trim(), description: description.trim(), orderRef: orderRef.trim() || undefined });
   }
 
   return <div className="mt-7 space-y-7">
+    {isError && <div role="alert" className="rounded-2xl border border-[#e7c9c2] bg-[#fff1ed] p-4 text-sm"><p>No se pudieron cargar tus solicitudes. No significa que no hayas enviado ninguna; comprueba la conexión antes de repetirla.</p><button type="button" className="mt-2 font-bold underline" onClick={() => void refetch()}>Reintentar solicitudes</button></div>}
     <section className="rounded-2xl border border-[#e3d9cf] bg-white p-5">
       <div className="flex items-start gap-3"><MessageSquare className="mt-0.5 h-5 w-5 text-[#dc5c35]" /><div><p className="text-xs font-bold uppercase tracking-[.12em] text-[#6b7a6b]">Atención PIKI</p><h3 className="font-display text-2xl font-semibold">¿En qué podemos ayudarte?</h3><p className="mt-1 text-sm leading-relaxed text-[#69766c]">Cuéntanos qué ha ocurrido y nuestro equipo te responderá desde el centro de soporte.</p><a href="tel:+34634038662" className="mt-3 inline-flex items-center gap-2 rounded-full border border-[#e3d9cf] bg-[#fffaf0] px-3 py-2 text-xs font-extrabold text-[#314037] transition hover:border-[#FFD72E]"><Phone className="h-3.5 w-3.5 text-[#dc5c35]" /> Soporte PIKI · 634 038 662</a></div></div>
       <form className="mt-5 space-y-4" onSubmit={submit}>
@@ -61,6 +64,6 @@ export default function CustomerSupport() {
         <button type="submit" disabled={createTicket.isPending} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#171715] py-3.5 text-sm font-extrabold text-white disabled:opacity-60">{createTicket.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{createTicket.isPending ? "Enviando…" : "Enviar a soporte"}</button>
       </form>
     </section>
-    <section><div className="mb-3 flex items-center gap-2"><MessageSquare className="h-5 w-5 text-[#171715]" /><h3 className="font-display text-2xl font-semibold">Mis solicitudes</h3></div>{isLoading ? <div className="rounded-2xl border border-dashed border-[#dcd1c5] p-5 text-sm text-[#6a766d]">Cargando solicitudes…</div> : tickets.length ? <div className="space-y-3">{tickets.map((ticket) => <article key={ticket._id} className="rounded-2xl border border-[#ebe1d7] bg-white p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.12em] text-[#6b7a6b]">{ticket.ticketNumber} · {categoryLabels[ticket.category as SupportCategory] || ticket.category}</p><h4 className="mt-1 text-sm font-extrabold">{ticket.subject}</h4></div><span className="rounded-full bg-[#FFF4BE] px-3 py-1 text-xs font-bold text-[#5f5518]">{statusLabels[ticket.status] || ticket.status}</span></div><p className="mt-3 text-sm leading-relaxed text-[#69766c]">{ticket.description}</p>{ticket.messages?.length ? <div className="mt-3 space-y-2 border-t border-[#f0e7dc] pt-3">{ticket.messages.map((message, index) => <div key={`${message.createdAt}-${index}`} className="rounded-xl bg-[#f8f5ee] p-3"><p className="text-xs font-bold text-[#4d5b50]">{message.senderName || "Soporte PIKI"}</p><p className="mt-1 text-sm text-[#69766c]">{message.body}</p></div>)}</div> : null}</article>)}</div> : <div className="rounded-2xl border border-dashed border-[#dcd1c5] p-5 text-sm text-[#6a766d]">Todavía no has enviado ninguna solicitud.</div>}</section>
+    <section><div className="mb-3 flex items-center gap-2"><MessageSquare className="h-5 w-5 text-[#171715]" /><h3 className="font-display text-2xl font-semibold">Mis solicitudes</h3></div>{isError ? <p className="text-sm text-[#a04b35]">Tus solicitudes no están disponibles ahora. Usa el botón de reintento o llama a PIKI.</p> : isLoading ? <div className="rounded-2xl border border-dashed border-[#dcd1c5] p-5 text-sm text-[#6a766d]">Cargando solicitudes…</div> : tickets.length ? <div className="space-y-3">{tickets.map((ticket) => <article key={ticket._id} className="rounded-2xl border border-[#ebe1d7] bg-white p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.12em] text-[#6b7a6b]">{ticket.ticketNumber} · {categoryLabels[ticket.category as SupportCategory] || ticket.category}</p><h4 className="mt-1 text-sm font-extrabold">{ticket.subject}</h4></div><span className="rounded-full bg-[#FFF4BE] px-3 py-1 text-xs font-bold text-[#5f5518]">{statusLabels[ticket.status] || ticket.status}</span></div><p className="mt-3 text-sm leading-relaxed text-[#69766c]">{ticket.description}</p>{ticket.messages?.length ? <div className="mt-3 space-y-2 border-t border-[#f0e7dc] pt-3">{ticket.messages.map((message, index) => <div key={`${message.createdAt}-${index}`} className="rounded-xl bg-[#f8f5ee] p-3"><p className="text-xs font-bold text-[#4d5b50]">{message.senderName || "Soporte PIKI"}</p><p className="mt-1 text-sm text-[#69766c]">{message.body}</p></div>)}</div> : null}</article>)}</div> : <div className="rounded-2xl border border-dashed border-[#dcd1c5] p-5 text-sm text-[#6a766d]">Todavía no has enviado ninguna solicitud.</div>}</section>
   </div>;
 }

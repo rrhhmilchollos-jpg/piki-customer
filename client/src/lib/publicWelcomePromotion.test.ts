@@ -13,10 +13,10 @@ describe("BIENVENIDA pública, nunca elegibilidad personal", () => {
   it("proyecta sólo el contrato público verificado y no datos ajenos", () => {
     const parsed = parsePublicWelcomePromotion({ ...fixture, customerEmail: "not-for-client@example.invalid", eligibility: true });
     expect(parsed).toEqual(fixture);
-    expect(welcomePromotionCopy(parsed, NOW)).toBe("BIENVENIDA: 5 € de descuento + descuento de los gastos de envío desde 8 € en tu primer pedido elegible");
-    expect(WELCOME_PROMOTION_HELP).toContain("automáticamente");
-    expect(WELCOME_PROMOTION_HELP).toContain("no es una garantía personal");
-    for (const text of ["22/11/2026", "01/01/2027", "fin exclusivo", "Europe/Madrid", "cuentas registradas", "sin pedidos previos válidos", "no disponible como invitado"]) expect(welcomePromotionConditions(parsed, NOW)).toContain(text);
+    expect(welcomePromotionCopy(parsed, NOW)).toBe(WELCOME_PROMOTION_FALLBACK);
+    expect(WELCOME_PROMOTION_HELP).toContain("está retirada");
+    expect(WELCOME_PROMOTION_HELP).toContain("no se aplica a cuentas nuevas ni antiguas");
+    expect(welcomePromotionConditions(parsed, NOW)).toBe(WELCOME_PROMOTION_HELP);
     expect(welcomePromotionCopy(parsed, NOW)).not.toMatch(/usa el código|envío gratis/i);
   });
   it.each([null, {}, { ...fixture, active: "true" }, { ...fixture, configuredDiscountCents: -1 }, { ...fixture, configuredDiscountCents: 5.5 },
@@ -33,17 +33,22 @@ describe("BIENVENIDA pública, nunca elegibilidad personal", () => {
     expect(activePublicWelcomePromotion(parsed, NOW)).toBeNull();
     expect(welcomePromotionCopy(parsed, NOW)).toBe(WELCOME_PROMOTION_FALLBACK);
   });
-  it("uses server amounts, minimum and delivery flag, not hardcoded client benefits", () => {
+  it("conserva importes del contrato público sin anunciarlos como beneficios de una campaña retirada", () => {
     const parsed = parsePublicWelcomePromotion({ ...fixture, configuredDiscountCents: 250, minimumSubtotalCents: 1000, deliveryFeeDiscount: false });
-    expect(welcomePromotionCopy(parsed, NOW)).toBe("BIENVENIDA: 2,50 € de descuento desde 10 € en tu primer pedido elegible");
+    expect(parsed).toMatchObject({ configuredDiscountCents: 250, minimumSubtotalCents: 1000, deliveryFeeDiscount: false });
+    expect(welcomePromotionCopy(parsed, NOW)).toBe(WELCOME_PROMOTION_FALLBACK);
+    expect(welcomePromotionConditions(parsed, NOW)).toBe(WELCOME_PROMOTION_HELP);
     expect(activePublicWelcomePromotion(parsed, NaN)).toBeNull();
   });
   it("checks exclusive end even in an open tab, inclusive start and fresh asOf", () => {
-    const at = (time: string) => { const now = Date.parse(time); return welcomePromotionCopy(parsePublicWelcomePromotion({ ...fixture, asOf: new Date(now).toISOString() }), now); };
-    expect(at("2026-11-21T22:59:59.999Z")).toBe(WELCOME_PROMOTION_FALLBACK);
-    expect(at("2026-11-21T23:00:00.000Z")).toContain("5 €");
-    expect(at("2026-12-31T22:59:59.999Z")).toContain("5 €");
-    expect(at("2026-12-31T23:00:00.000Z")).toBe(WELCOME_PROMOTION_FALLBACK);
+    const at = (time: string) => { const now = Date.parse(time); const parsed = parsePublicWelcomePromotion({ ...fixture, asOf: new Date(now).toISOString() });
+      expect(welcomePromotionCopy(parsed, now)).toBe(WELCOME_PROMOTION_FALLBACK);
+      expect(welcomePromotionConditions(parsed, now)).toBe(WELCOME_PROMOTION_HELP);
+      return activePublicWelcomePromotion(parsed, now); };
+    expect(at("2026-11-21T22:59:59.999Z")).toBeNull();
+    expect(at("2026-11-21T23:00:00.000Z")).toMatchObject({ configuredDiscountCents: 500 });
+    expect(at("2026-12-31T22:59:59.999Z")).toMatchObject({ configuredDiscountCents: 500 });
+    expect(at("2026-12-31T23:00:00.000Z")).toBeNull();
   });
   it("GET is anonymous, no-store, cancellable and contains no account or basket input", async () => {
     const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify(fixture)));

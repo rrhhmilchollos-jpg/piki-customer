@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AttributionSurvey, CustomerHelpLink, CustomerMarketingFooter, CustomerNewsletter, PostOrderAttributionSurvey } from "./CustomerMarketing";
 import CookieConsent from "./CookieConsent";
-import { CUSTOMER_ACQUISITION_CHANNELS, CUSTOMER_NEWSLETTER_COPY } from "@shared/customerMarketingContent";
+import { CUSTOMER_ACQUISITION_CHANNELS, CUSTOMER_MARKETING_FAQS, CUSTOMER_NEWSLETTER_COPY } from "@shared/customerMarketingContent";
 
 let container: HTMLDivElement; let root: Root; let request: ReturnType<typeof vi.fn>;
 const id = "0123456789abcdef01234567";
@@ -25,12 +25,14 @@ async function submit(selector = "form") { await act(async () => container.query
 async function fillNewsletter(consent = true) { await input('input[name="email"]', " QA@Example.Invalid "); if (consent) await click('input[name="consent"]'); }
 
 describe("marketing compacto de Home", () => {
-  it("copy exacto, nueve canales, solo cuatro acordeones cerrados, sin llamadas ni modal", async () => {
+  it("copy exacto, nueve canales, acordeones editoriales actuales cerrados, sin llamadas ni modal", async () => {
     await render(<CustomerMarketingFooter city="Xàtiva" />);
     expect(container.querySelector('[data-customer-newsletter] h2')?.textContent).toBe(CUSTOMER_NEWSLETTER_COPY);
     expect(Array.from(container.querySelectorAll('input[name="channels"]')).map(node => (node as HTMLInputElement).value)).toEqual(CUSTOMER_ACQUISITION_CHANNELS.map(channel => channel.value));
     for (const channel of CUSTOMER_ACQUISITION_CHANNELS) expect(container.textContent).toContain(channel.label);
-    expect(container.querySelectorAll("details")).toHaveLength(4); expect(container.querySelectorAll("details[open]")).toHaveLength(0);
+    expect(CUSTOMER_MARKETING_FAQS).toHaveLength(3);
+    expect(container.querySelectorAll("details")).toHaveLength(CUSTOMER_MARKETING_FAQS.length);
+    for (const faq of CUSTOMER_MARKETING_FAQS) { expect(container.textContent).toContain(faq.question); expect(container.textContent).toContain(faq.answer); } expect(container.querySelectorAll("details[open]")).toHaveLength(0);
     expect(container.querySelectorAll('input[type="checkbox"]:checked')).toHaveLength(0); expect(container.querySelector('[role="dialog"]')).toBeNull(); expect(request).not.toHaveBeenCalled();
   });
   it("Otro es opcional, limitado a 200, y casillas independientes permiten selección múltiple", async () => {

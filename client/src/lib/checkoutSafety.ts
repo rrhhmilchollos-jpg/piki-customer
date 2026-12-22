@@ -1,5 +1,15 @@
 export type CustomerCheckoutMethod = "cash" | "stripe" | "bizum";
 
+/** Never navigate to an arbitrary backend string, even after an order was created. */
+export function isTrustedStripeCheckoutUrl(value: unknown): value is string {
+  if (typeof value !== "string" || !value || value !== value.trim() || /[\u0000-\u0020\u007f\\]/.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname === "checkout.stripe.com" && !url.port
+      && !url.username && !url.password && !url.hash;
+  } catch { return false; }
+}
+
 /** The server still validates enablement, amount, state and cash collection. */
 export const COD_UNAVAILABLE_MESSAGE =
   "El contrareembolso solo está disponible si el comercio lo tiene habilitado y hasta 49,90 € por pedido. Si el total supera 49,90 €, selecciona tarjeta o Bizum.";
@@ -54,7 +64,7 @@ export function checkoutResponseAction(
   if (method === "cash") {
     return !checkoutUrl && hasApprovedCashWithoutCard(canonicalOrder) ? "cash_request" : "blocked";
   }
-  return checkoutUrl ? "open_payment" : "missing_payment_url";
+  return isTrustedStripeCheckoutUrl(checkoutUrl) ? "open_payment" : "missing_payment_url";
 }
 
 export function hasVerifiedPayment(paymentState: unknown): boolean {

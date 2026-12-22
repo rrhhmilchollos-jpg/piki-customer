@@ -5,6 +5,7 @@ import {
   checkoutResponseAction,
   hasVerifiedPayment,
   isCustomerCheckoutMethodEnabled,
+  isTrustedStripeCheckoutUrl,
 } from "./checkoutSafety";
 
 describe("customer COD safety gate", () => {
@@ -19,13 +20,26 @@ describe("customer COD safety gate", () => {
   });
   it.each(["stripe", "bizum"] as const)("preserves the online %s route only with a payment URL", (method) => {
     expect(isCustomerCheckoutMethodEnabled(method)).toBe(true);
-    expect(checkoutResponseAction(method, "https://checkout.stripe.invalid/test")).toBe("open_payment");
+    expect(checkoutResponseAction(method, "https://checkout.stripe.com/c/pay/cs_test_example")).toBe("open_payment");
     for (const url of [null, undefined, ""]) {
       expect(checkoutResponseAction(method, url)).toBe("missing_payment_url");
     }
   });
   it("blocks a URL-less Bizum instead of creating a manual request", () => {
     expect(checkoutResponseAction("bizum", null)).toBe("missing_payment_url");
+  });
+});
+
+describe("trusted Stripe checkout destination", () => {
+  it.each(["https://checkout.stripe.com/c/pay/cs_test_example", "https://checkout.stripe.com/c/pay/cs_live_example?locale=es"])('accepts only a real HTTPS Stripe Checkout host: %s', url => {
+    expect(isTrustedStripeCheckoutUrl(url)).toBe(true);
+    expect(checkoutResponseAction("stripe", url)).toBe("open_payment");
+    expect(checkoutResponseAction("bizum", url)).toBe("open_payment");
+  });
+  it.each([null, undefined, "", "javascript:alert(1)", "http://checkout.stripe.com/c/pay/x", "//checkout.stripe.com/c/pay/x", "/c/pay/x", "https://checkout.stripe.invalid/test", "https://checkout.stripe.com.evil.example/pay", "https://evil.example/?next=https://checkout.stripe.com", "https://user:secret@checkout.stripe.com/pay", "https://checkout.stripe.com:8443/pay", " https://checkout.stripe.com/pay", "https://checkout.stripe.com/pay\n", "https://checkout.stripe.com/pay#fragment", "https://checkout.stripe.com\\@evil.example/pay", "https://check\nout.stripe.com/pay"])("blocks unsafe or ambiguous destination %s", url => {
+    expect(isTrustedStripeCheckoutUrl(url)).toBe(false);
+    expect(checkoutResponseAction("stripe", url)).toBe("missing_payment_url");
+    expect(checkoutResponseAction("bizum", url)).toBe("missing_payment_url");
   });
 });
 

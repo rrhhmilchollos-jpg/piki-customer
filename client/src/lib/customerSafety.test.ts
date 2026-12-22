@@ -202,7 +202,13 @@ describe('release and chat safety wiring', () => {
     const gate = read('../pikiRelease.tsx');
     const update = gate.slice(gate.indexOf('const update = useCallback'), gate.indexOf('const setSensitiveActivity'));
     expect(update).toContain('Capacitor.isNativePlatform()');
-    expect(update.indexOf('Termina la cesta o el pago')).toBeLessThan(update.indexOf('waiting.postMessage'));
+    // Actualización manual explícita; la navegación automática conserva la barrera del pago.
+    expect(update).toContain('postMessage(message)');
+    expect(update).toContain('reloadPikiPage()');
+    const automatic = gate.slice(gate.indexOf('const navigateToTarget = useCallback'), gate.indexOf('const check = useCallback'));
+    expect(automatic).toContain('if (!canApplyPwaUpdate(isSafeToReload()))');
+    expect(automatic.indexOf('if (!canApplyPwaUpdate')).toBeLessThan(automatic.indexOf('window.location.replace'));
+    expect(gate).toContain('hasSensitiveActivity: stripeCheckoutOpenRef.current');
     expect(gate).toContain('PIKI_RELEASE');
     expect(read('../pages/Home.tsx')).toContain('data-piki-sensitive-activity={cart.length > 0 || checkoutMutation.isPending');
     expect(read('../../public/sw.template.js')).toContain('key.startsWith(');

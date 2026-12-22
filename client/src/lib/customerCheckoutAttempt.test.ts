@@ -49,6 +49,39 @@ const paid = { orderId: "canonical-order", paymentMethod: "stripe", paymentState
 const guestAccess = { id: paid.orderId, guestToken };
 afterEach(() => vi.unstubAllGlobals());
 
+describe("protección de cambio de cesta con intento pendiente", () => {
+  it("no bloquea al invitado sin intento y no crea claves al consultar", () => {
+    const f = fixture();
+    expect(f.attempts.hasPending("guest")).toBe(false);
+    expect(f.randomKey).not.toHaveBeenCalled(); expect(f.storage!.setItem).not.toHaveBeenCalled();
+  });
+  it("un intento sin orderId sigue pendiente tras recarga y no contamina otra cuenta", () => {
+    const f = fixture(); ready(f.attempts.prepare("guest", payload()));
+    const reloaded = createCustomerCheckoutAttemptStore({ storage: f.storage });
+    for (const store of [f.attempts, reloaded]) {
+      expect(store.resume("guest").orderId).toBeNull();
+      expect(store.hasPending("guest")).toBe(true);
+      expect(store.hasPending("account:A")).toBe(false);
+    }
+    expect(f.storage!.removeItem).not.toHaveBeenCalled(); expect(f.randomKey).toHaveBeenCalledOnce();
+  });
+  it("solo un rechazo canónico explícito que se retira durablemente desbloquea ese intento", () => {
+    const f = fixture(); const attempt = ready(f.attempts.prepare("guest", payload()));
+    f.attempts.rejectNotCreated(attempt, { checkoutNotCreated: false });
+    expect(f.attempts.hasPending("guest")).toBe(true);
+    expect(f.attempts.rejectNotCreated(attempt, { checkoutNotCreated: true }).status).toBe("completed");
+    expect(f.attempts.hasPending("guest")).toBe(false);
+  });
+  it.each(["absent", "read error", "corrupt"])("storage desconocido %s bloquea sustitución sin borrarlo", failure => {
+    const f = fixture(failure === "absent" ? null : fakeStorage());
+    if (failure === "read error") f.storage!.getItem.mockImplementation(() => { throw new Error("blocked"); });
+    if (failure === "corrupt") f.storage!.setItem(guestStorageKey, "{}");
+    expect(f.attempts.hasPending("guest")).toBe(true);
+    expect(f.randomKey).not.toHaveBeenCalled();
+    if (f.storage) expect(f.storage.removeItem).not.toHaveBeenCalled();
+  });
+});
+
 describe("intento checkout idempotente: snapshot original y scope", () => {
   it.each([undefined, null, {}, { checkoutNotCreated: undefined }, { checkoutNotCreated: "true" }, { checkoutNotCreated: false }])("metadata ausente o no booleana true nunca retira el intento: %j", metadata => {
     const f = fixture(); const attempt = ready(f.attempts.prepare("guest", payload()));

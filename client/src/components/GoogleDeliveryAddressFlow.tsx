@@ -8,6 +8,7 @@ import { googleStreet, resolveGoogleAddress, reverseGooglePoint, samePoint, type
 import type { GoogleAddressCandidate } from "@/lib/googlePlacesAddress";
 import { loadGoogleGeocoding, loadGooglePlaces, reportGoogleMapsFailure } from "@/lib/googlePlacesLoader";
 import { loadOfficialMunicipalities, type Municipality } from "@/lib/municipalities";
+import { geolocationErrorMessage } from "@/lib/customerUxErrors";
 
 type Props = {
   initialAddress: string;
@@ -39,13 +40,16 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
   const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [placesFailed, setPlacesFailed] = useState(false);
+  const [placesAttempt, setPlacesAttempt] = useState(0);
   const version = useRef(0);
 
   useEffect(() => {
     let active = true;
-    void loadGooglePlaces().then(library => { if (active) setPlaces(library); }).catch(error => { reportGoogleMapsFailure("Places Autocomplete", error); if (active) setError("Google no está disponible (posible cuota, facturación o restricción de clave). No hay fallback: revisa la clave, la facturación y las restricciones de Google Maps."); });
+    setPlacesFailed(false);
+    void loadGooglePlaces().then(library => { if (active) { setPlaces(library); setError(""); } }).catch(error => { reportGoogleMapsFailure("Places Autocomplete", error); if (active) { setPlacesFailed(true); setError("El buscador de direcciones no está disponible. Reintenta la búsqueda o llama a PIKI; puedes seguir explorando. No se ha confirmado ninguna dirección."); } });
     return () => { active = false; version.current++; };
-  }, []);
+  }, [placesAttempt]);
 
   const invalidate = () => {
     version.current++;
@@ -67,7 +71,7 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
       applyCandidate(result, false);
     } catch (error) {
       reportGoogleMapsFailure("Places Autocomplete", error);
-      if (request === version.current) setError("Google no pudo completar la dirección (posible cuota, restricción o resultado incompleto). Revisa la clave, la facturación y las restricciones de Google Maps.");
+      if (request === version.current) setError("No se pudo completar esta dirección. Elige otra sugerencia o vuelve a intentarlo. Si el problema continúa, llama a PIKI.");
     } finally { if (request === version.current) setBusy(false); }
   };
   const reversePoint = async (point: DeliveryPoint, request: number, confirmed: boolean) => {
@@ -81,7 +85,7 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
     applyCandidate(result, true, confirmed);
   };
   const locate = async () => {
-    if (!navigator.geolocation) { setError("Este dispositivo no permite usar GPS."); return; }
+    if (!navigator.geolocation) { setError("Este dispositivo no permite usar GPS. Puedes buscar tu dirección sin GPS."); return; }
     invalidate();
     const request = ++version.current;
     setBusy(true); setError("");
@@ -93,8 +97,8 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
       if (!Number.isFinite(accuracy) || accuracy < 0 || accuracy > 100) throw new Error("accuracy");
       await reversePoint(point, request, false);
       if (request === version.current) setGpsAccuracy(accuracy);
-    } catch {
-      if (request === version.current) setError("No hemos podido obtener una dirección aproximada con GPS. Comprueba permisos y precisión o selecciona una dirección.");
+    } catch (error) {
+      if (request === version.current) setError(geolocationErrorMessage(error));
     } finally { if (request === version.current) setBusy(false); }
   };
   const enterMap = () => {
@@ -112,7 +116,7 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
     catch {
       if (request === version.current) {
         setSelected(null); setMapPoint(null); setMapConfirmed(false); setDraft(""); setPostalCode(""); setLocality("");
-        setError("No se pudo obtener una dirección para el nuevo punto. Busca de nuevo o revisa la configuración de Google Maps.");
+        setError("No se pudo obtener una dirección para el nuevo punto. Busca de nuevo o llama a PIKI; el punto no se ha guardado.");
       }
     } finally { if (request === version.current) { setBusy(false); setStage("form"); } }
   };
@@ -146,7 +150,7 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
         <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border bg-[#f8fbf6] p-3"><div><p className="text-sm font-extrabold">Usar mi ubicación actual</p><p className="text-xs text-[#68746a]">Con tu permiso, buscamos una dirección aproximada.</p></div><button type="button" onClick={() => void locate()} disabled={busy} className="rounded-xl bg-[#171715] px-3 py-2 text-xs font-extrabold text-white disabled:opacity-50">{busy ? "Consultando…" : "Usar GPS"}</button></div>
         <div className="mt-3 rounded-2xl border border-[#e9dfd5] bg-white p-3">
           <label className="mb-1 block text-xs font-bold">Dirección</label>
-          {selected ? <input aria-label="Dirección" value={draft} onChange={event => { const value = event.target.value; invalidate(); setDraft(value); }} className="w-full bg-transparent py-2 text-sm outline-none" /> : places ? <GooglePlacesAddressPrototype places={places} initialValue={draft} onInput={value => { invalidate(); setDraft(value); }} onSelect={candidate => void applyGoogleSelection(candidate)} onError={() => { reportGoogleMapsFailure("Places Autocomplete", new Error("WIDGET_OR_PREDICTION_ERROR")); invalidate(); setError("Google no pudo ofrecer una sugerencia (posible cuota, clave o resultado incompleto). Revisa la clave, la facturación y las restricciones de Google Maps."); }} /> : <p className="py-2 text-sm">Cargando buscador…</p>}
+          {selected ? <input aria-label="Dirección" value={draft} onChange={event => { const value = event.target.value; invalidate(); setDraft(value); }} className="w-full bg-transparent py-2 text-sm outline-none" /> : places ? <GooglePlacesAddressPrototype places={places} initialValue={draft} onInput={value => { invalidate(); setDraft(value); }} onSelect={candidate => void applyGoogleSelection(candidate)} onError={() => { reportGoogleMapsFailure("Places Autocomplete", new Error("WIDGET_OR_PREDICTION_ERROR")); invalidate(); setError("No se pudieron cargar sugerencias. Busca otra dirección o llama a PIKI si el problema continúa."); }} /> : <p role="status" className="py-2 text-sm">{placesFailed ? "Buscador no disponible" : "Cargando buscador…"}</p>}
           <div className="mt-3 grid grid-cols-2 gap-2"><label className="text-xs font-bold">Código postal<input aria-label="Código postal" value={postalCode} onChange={event => { invalidate(); setPostalCode(event.target.value); }} inputMode="numeric" className="mt-1 w-full rounded-xl border px-3 py-2 text-sm font-normal" /></label><label className="text-xs font-bold">Localidad<input aria-label="Localidad" value={locality} onChange={event => { invalidate(); setLocality(event.target.value); }} className="mt-1 w-full rounded-xl border px-3 py-2 text-sm font-normal" /></label></div>
           <div className="pt-[10px] pb-[5px]"><img src="/attribution/google-maps.svg" alt="Google Maps" className="h-[18px] w-auto" /></div>
         </div>
@@ -156,6 +160,8 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
         <div className="mt-3 grid grid-cols-3 gap-2">{[["Portal", portal, setPortal], ["Planta", floor, setFloor], ["Puerta", door, setDoor]].map(([label, value, setter]) => <label key={label as string} className="text-xs font-bold">{label as string}<input value={value as string} onChange={event => (setter as (value: string) => void)(event.target.value)} className="mt-1 w-full rounded-xl border px-3 py-2 text-sm font-normal" /></label>)}</div>
         <label className="mt-3 block text-xs font-bold">Instrucciones de entrega (opcionales; se guardan con la dirección)<textarea value={instructions} onChange={event => setInstructions(event.target.value)} maxLength={100} rows={2} className="mt-1 w-full rounded-xl border px-3 py-2 text-sm font-normal" /></label>
         {error && <p role="alert" className="mt-3 text-xs font-semibold text-red-700">{error}</p>}
+        {placesFailed && <button type="button" onClick={() => { setError(""); setPlacesAttempt(value => value + 1); }} className="mt-3 text-xs font-bold underline">Reintentar buscador</button>}
+        {error && <a href="tel:+34634038662" className="ml-3 text-xs font-bold underline">Ayuda PIKI · 634 038 662</a>}
         <button type="button" onClick={enterMap} disabled={!selected || busy} className="mt-4 w-full rounded-xl border border-[#171715] py-3 text-sm font-bold disabled:opacity-50">{mapConfirmed ? "Revisar el punto" : "Continuar"}</button>
         <button type="button" onClick={save} disabled={!selected || !mapConfirmed || busy || saving} className="mt-4 w-full rounded-xl bg-[#171715] py-3 text-sm font-extrabold text-white disabled:opacity-50">{saving ? "Guardando…" : guest ? "Usar esta dirección" : "Guardar esta dirección"}</button>
         <p className="mt-2 text-center text-xs text-[#68746a]">{guest ? "La usaremos solo para este pedido, sin crear una cuenta." : "La guardaremos para próximos envíos."} La disponibilidad se comprueba después.</p>

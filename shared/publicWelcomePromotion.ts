@@ -44,15 +44,10 @@ export function activePublicWelcomePromotion(promotion: PublicWelcomePromotion |
 }
 
 export function welcomePromotionCopy(promotion?: PublicWelcomePromotion | null, now = Date.now()): string {
-  const active = activePublicWelcomePromotion(promotion, now);
-  if (!active) return WELCOME_PROMOTION_FALLBACK;
-  const amount = (cents: number) => new Intl.NumberFormat("es-ES", { style: "currency", currency: active.currency, maximumFractionDigits: cents % 100 ? 2 : 0 }).format(cents / 100).replace(/\u00a0/g, " ");
+  // Even an old, structurally valid API snapshot cannot revive the retired campaign.
   return WELCOME_PROMOTION_FALLBACK;
 }
 
 export function welcomePromotionConditions(promotion?: PublicWelcomePromotion | null, now = Date.now()): string {
-  const active = activePublicWelcomePromotion(promotion, now);
-  if (!active) return WELCOME_PROMOTION_HELP;
-  const date = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  return `${WELCOME_PROMOTION_HELP} Solo para cuentas registradas creadas desde ${date.format(new Date(active.startsAt))} hasta ${date.format(new Date(active.endsAt))}, fin exclusivo (Europe/Madrid). Un único uso por cuenta, sin pedidos previos válidos; no disponible como invitado.`;
+  return WELCOME_PROMOTION_HELP;
 }

@@ -95,9 +95,10 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
     expect(promotionsSource).toContain('code: "BIENVENIDA"');
     expect(promotionsSource).toContain('2026-11-22T00:00:00+01:00');
     expect(promotionsSource).toContain('2027-01-01T00:00:00+01:00');
-    expect(promotionsSource).toContain('se aplica automáticamente si tu cuenta y cesta cumplen las condiciones');
+    expect(promotionsSource).toContain('active: false');
+    expect(promotionsSource).toContain('BIENVENIDA está retirada y no se aplica a cuentas nuevas ni antiguas');
     expect(promotionsSource).not.toContain('5 € de regalo en tu primer pedido');
-    expect(source).toContain('loadPublicWelcomePromotion(API_URL, signal)');
+    expect(source).not.toContain('loadPublicWelcomePromotion(API_URL, signal)');
     expect(source).not.toContain('El mejor bocado');
     expect(source).toContain('Restaurantes para pedir');
     expect(source).not.toContain('aria-label="Partners PIKI y fichas del catálogo"');
@@ -111,11 +112,11 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
     const hero = source.slice(source.indexOf('<section data-home-hero'), source.indexOf('</section>', source.indexOf('<section data-home-hero')));
     // The modern hero retains explicit coverage/address controls. They never
     // acknowledge an order or payment; those guards remain asserted above/below.
-    expect(homeAddressSurface).toContain('data-home-free-delivery-banner');
+    expect(homeAddressSurface).not.toContain('data-home-free-delivery-banner');
     expect(homeAddressSurface).toContain('onClick={openAddressDialog}');
     expect(expansionSource).toContain('aria-label="Buscar mi zona"');
     expect(hero).toContain('openAddressDialog');
-    expect(homeAddressSurface).toContain('aria-label="Abrir selector de dirección"');
+    expect(hero).toContain('data-home-saved-address');
     expect(source).not.toContain('"¡Lo tenemos!"');
     expect(source).not.toContain('detail.stage || "confirmed"');
   });

@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Route, Switch } from "wouter";
 import RiderDocumentation from "./RiderDocumentation";
+import { anonymizeAnalyticsUrl } from "../lib/customerAnalyticsPrivacy";
 
 const config = JSON.parse(readFileSync("vercel.json", "utf8"));
 const appSource = readFileSync("client/src/App.tsx", "utf8");
@@ -21,7 +22,7 @@ describe("rewrite Vercel para documentación de repartidores", () => {
     expect(config.headers.filter((rule: { source: string }) => rule.source === source)).toEqual([
       { source, headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ]);
-    expect(appSource).toContain('<Route path="/repartidores/documentacion/:token" component={RiderDocumentation} />');
+    expect(appSource).toContain('<Route path="/repartidores/documentacion/:token" component={RiderDocumentationPage} />');
     expect(path).toBe(`/repartidores/documentacion/${token}`);
     for (const other of ["/repartidores", "/repartidores/documentacion", "/repartidores/documentacion/", `${path}/extra`, "/api/v1/catalog/events"]) {
       expect(other).not.toBe(path);
@@ -93,8 +94,13 @@ describe("ruta React de documentación", () => {
 describe("privacidad de analítica en enlaces documentales", () => {
   it("anonimiza el token en page_location y page_path", () => {
     expect(appSource).toContain('"/repartidores/documentacion/:token"');
-    expect(appSource).toContain("page_location: `${window.location.origin}${safePath}`");
-    expect(appSource).toContain("page_path: safePath");
+    expect(appSource).toContain("page_location: anonymizeAnalyticsUrl(window.location.href)");
+    expect(appSource).toContain("page_path: anonymizeAnalyticsUrl(location)");
+    expect(appSource).toContain("page_referrer: anonymizeAnalyticsUrl(");
+    for (const suffix of ["", "?secret=private", "#private", "?secret=private#private"]) {
+      expect(anonymizeAnalyticsUrl(`https://pikidelivery.com${path}${suffix}`)).toBe("https://pikidelivery.com/repartidores/documentacion/:token");
+      expect(anonymizeAnalyticsUrl(`${path}${suffix}`)).toBe("/repartidores/documentacion/:token");
+    }
     expect(appSource).toContain("lastPage.current = currentUrl");
   });
 });

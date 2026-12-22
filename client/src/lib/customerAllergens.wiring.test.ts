@@ -7,7 +7,8 @@ describe("Customer product allergen wiring · offline", () => {
     const home = read("../pages/Home.tsx");
     expect(home).toContain('import { ProductAllergens } from "@/components/ProductAllergens";');
     const product = home.slice(home.indexOf("{section.items.map((item: MenuItem) => {"), home.indexOf("{addressOpen &&"));
-    expect(product).toContain("<ProductAllergens allergens={item.allergens} />");
+    expect(product).toContain("<ProductAllergens allergens={item.allergens} showPending={false} />");
+    expect(home).toContain("{PENDING_ALLERGEN_INFORMATION}");
     expect(product).not.toContain("item.allergens?.length");
     expect(product).not.toContain("Puede contener trazas");
     expect(product.indexOf("<ProductAllergens")).toBeLessThan(product.indexOf("setCustomizing({ restaurant: selectedRestaurant, item })"));
@@ -17,10 +18,10 @@ describe("Customer product allergen wiring · offline", () => {
     expect(source).toContain("<ProductAllergens allergens={item.allergens} />");
     expect(source.indexOf("<ProductAllergens")).toBeLessThan(source.indexOf("{groups.map(group =>"));
     expect(source).toContain("const unitPrice = getMenuItemUnitPrice(item, selections);");
-    expect(source).toContain("const isValid = selectionsAreValid(item, selections);");
+    expect(source).toContain("const isValid = priceValid && selectionsAreValid(item, selections);");
     expect(source).toContain("disabled={!isValid}");
     // The click must revalidate as well as disable the button; expecting the old
     // unguarded handler would reject the intentional catalogue-safety protection.
-    expect(source).toContain("onClick={() => { if (selectionsAreValid(item, selections)) onAdd(selections, quantity, notes.trim()); }}");
+    expect(source).toContain("onClick={() => { if (isValid && selectionsAreValid(item, selections)) onAdd(selections, quantity, notes.trim()); }}");
   });
 });

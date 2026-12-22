@@ -3,6 +3,7 @@ import { deliveryCoordinateExpiry, isExpiredGoogleDeliveryCoordinate } from "../
 import { publicTrackingIdentity } from "./customerTrackingIdentity";
 import { z } from "zod";
 import { customerQuoteExpectationSchema } from "../shared/customerQuoteInput";
+import { isCustomerCashTotalWithinCap } from "../shared/customerPaymentAvailability";
 import { nanoid } from "nanoid";
 import { compare, hash } from "bcryptjs";
 import { createHash, createHmac, randomBytes, randomInt } from "crypto";
@@ -396,8 +397,8 @@ export const appRouter = router({
         if (restaurant.cashPaymentsEnabled !== true) {
           throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Este comercio solo acepta pago online." });
         }
-        if (quote.totalCents > 4_899) {
-          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "El efectivo está limitado a 48,99 € por pedido, incluyendo entrega y tasas." });
+        if (!isCustomerCashTotalWithinCap(quote.totalCents)) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "El efectivo está limitado a 49,90 € por pedido, incluyendo entrega y tasas." });
         }
       }
       const code = publicCode();
@@ -439,8 +440,8 @@ export const appRouter = router({
         if (restaurant.cashPaymentsEnabled !== true) {
           throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Este comercio solo acepta pago online." });
         }
-        if (quote.totalCents > 4899) {
-          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "El efectivo está limitado a 48,99 € por pedido, incluyendo entrega y tasas." });
+        if (!isCustomerCashTotalWithinCap(quote.totalCents)) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "El efectivo está limitado a 49,90 € por pedido, incluyendo entrega y tasas." });
         }
       }
       const code = publicCode();

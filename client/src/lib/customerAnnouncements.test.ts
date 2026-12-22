@@ -131,7 +131,8 @@ describe("public Kazoku read-only information", () => {
       expect(html).toContain(`SOURCE_CONFIRMED_NAME_${id}`);
       expect(html).toContain(`SOURCE_CONFIRMED_DESCRIPTION_${id}`);
     }
-    expect(html.match(/Información alimentaria y alérgenos pendientes de validación; texto según la información del local\./g)).toHaveLength(2);
+    expect(html.match(/Información alimentaria y alérgenos pendientes de validación;/g)).toHaveLength(1);
+    expect(html).toContain("los alérgenos declarados aparecen junto a cada producto cuando el local los ha facilitado");
     expect(html).toContain("no significa ausencia de alérgenos");
     expect(html).not.toMatch(/Nombre o composición pendiente|nombre incorrecto|sin alérgenos|seguro para/i);
     expect(announcement.menu.filter(item => ["kazoku-18", "kazoku-42"].includes(item.id)).every(item => item.allergens === null && item.informationPending)).toBe(true);

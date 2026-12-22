@@ -473,7 +473,7 @@ export function PikiReleaseGate({ children }: { children: ReactNode }) {
     if (!canApplyPwaUpdate(isSafeToReload())) {
       setDeferredUpdate(true);
       setUpdating(false);
-      setDetail("Termina el checkout de Stripe antes de cargar la nueva versión.");
+      setDetail("Termina el pago de Stripe antes de cargar la nueva versión.");
       return false;
     }
     let storage: Storage;

@@ -25,12 +25,12 @@ const pages = [
     sections: [
       ["Una app de delivery con operación propia", "PIKI no es un simple directorio de restaurantes. Gestionamos catálogo, carrito, pago, asignación de rider, recogida, entrega y comunicación del estado. La disponibilidad se valida para la dirección concreta."],
       ["Riders PIKI, vehículos y seguimiento", "En las zonas activas, los pedidos se asignan a riders PIKI autorizados, equipados y vinculados a la operación local. El cliente puede consultar el estado y el seguimiento disponible cuando el reparto está en ruta."],
-      ["Promoción de bienvenida", "Consulta la elegibilidad del código BIENVENIDA y revisa el descuento que aparezca en el resumen del pedido antes de confirmar."],
+      ["Promoción de bienvenida", "BIENVENIDA está retirada y no se aplica a cuentas nuevas ni antiguas. Solo se aplican los descuentos confirmados en el resumen del pedido."],
       ["Cómo pedir con PIKI", "Introduce tu dirección, comprueba la cobertura, elige un comercio y añade productos. Revisa el total y la promoción aplicable antes de confirmar. El catálogo y la cotización del pedido son la referencia vigente."],
       ["Instala la app web", "Abre pikidelivery.com en el navegador y usa Instalar aplicación o Añadir a pantalla de inicio. En iPhone o iPad, abre Safari, pulsa Compartir y Añadir a pantalla de inicio. No hay enlaces a tiendas sin verificar."],
     ],
     cta: ["Comprueba si repartimos en tu dirección", "/cobertura"],
-    faqs: [["¿PIKI es un directorio de restaurantes?", "No. PIKI es una plataforma integral de reparto: app, catálogo, pedido, pago, coordinación de riders y seguimiento del servicio en las zonas activas."], ["¿Hay pizza para llevar o a domicilio?", "Consulta la página de pizza para llevar y a domicilio en Xàtiva y revisa las condiciones finales en el paso de pago."], ["¿Qué promoción puedo usar?", "Consulta la elegibilidad del código BIENVENIDA y revisa el descuento que aparezca en el resumen del pedido antes de confirmar."]],
+    faqs: [["¿PIKI es un directorio de restaurantes?", "No. PIKI es una plataforma integral de reparto: app, catálogo, pedido, pago, coordinación de riders y seguimiento del servicio en las zonas activas."], ["¿Hay pizza para llevar o a domicilio?", "Consulta la página de pizza para llevar y a domicilio en Xàtiva y revisa las condiciones finales en el paso de pago."], ["¿Qué promoción puedo usar?", "BIENVENIDA está retirada y no se aplica a cuentas nuevas ni antiguas. Solo se aplican los descuentos confirmados en el resumen del pedido."]],
   },
   {
     path: "/comida-a-domicilio-xativa",
@@ -212,10 +212,10 @@ const pages = [
 
 const phaseCLocalPages = [
   {
-    path: "/comida-a-domicilio-algemesi", title: "Comida a domicilio en Algemesí | PIKI Delivery", description: "Comprueba la disponibilidad de comida a domicilio en Algemesí con PIKI Delivery.", heading: "Comida a domicilio en Algemesí", eyebrow: "PIKI Delivery · Algemesí", lead: "Introduce tu dirección para comprobar la cobertura, los comercios y las condiciones disponibles para tu pedido.", sections: [["Cobertura por dirección", "La disponibilidad se valida con la dirección completa, el horario y la capacidad operativa del momento."], ["Código postal", "Algemesí · 46680. El código postal orienta la búsqueda, pero la confirmación final se hace para la dirección concreta."], ["Promoción de bienvenida", "Consulta el código BIENVENIDA en el carrito y revisa el descuento que aparezca antes de pagar."]], cta: ["Comprobar mi dirección", "/"], faqs: [["¿PIKI reparte en Algemesí?", "Comprueba tu dirección en PIKI para conocer la cobertura disponible en ese momento."], ["¿Qué restaurantes hay?", "La portada muestra los comercios publicados y disponibles para tu dirección."], ["¿Cómo uso BIENVENIDA?", "Escribe BIENVENIDA en el carrito y revisa la elegibilidad antes de confirmar."]],
+    path: "/comida-a-domicilio-algemesi", title: "Comida a domicilio en Algemesí | PIKI Delivery", description: "Comprueba la disponibilidad de comida a domicilio en Algemesí con PIKI Delivery.", heading: "Comida a domicilio en Algemesí", eyebrow: "PIKI Delivery · Algemesí", lead: "Introduce tu dirección para comprobar la cobertura, los comercios y las condiciones disponibles para tu pedido.", sections: [["Cobertura por dirección", "La disponibilidad se valida con la dirección completa, el horario y la capacidad operativa del momento."], ["Código postal", "Algemesí · 46680. El código postal orienta la búsqueda, pero la confirmación final se hace para la dirección concreta."], ["Promoción de bienvenida", "BIENVENIDA está retirada. Consulta solo los descuentos confirmados en el resumen antes de pagar."]], cta: ["Comprobar mi dirección", "/"], faqs: [["¿PIKI reparte en Algemesí?", "Comprueba tu dirección en PIKI para conocer la cobertura disponible en ese momento."], ["¿Qué restaurantes hay?", "La portada muestra los comercios publicados y disponibles para tu dirección."], ["¿Cómo uso BIENVENIDA?", "BIENVENIDA está retirada y no se aplica a cuentas nuevas ni antiguas."]],
   },
   {
-    path: "/comida-a-domicilio-canals", title: "Comida a domicilio en Canals | PIKI Delivery", description: "Comprueba la disponibilidad de comida a domicilio en Canals con PIKI Delivery.", heading: "Comida a domicilio en Canals", eyebrow: "PIKI Delivery · Canals", lead: "Introduce tu dirección para comprobar la cobertura, los comercios y las condiciones disponibles para tu pedido.", sections: [["Cobertura por dirección", "La disponibilidad se valida con la dirección completa, el horario y la capacidad operativa del momento."], ["Código postal", "Canals · 46650. El código postal orienta la búsqueda, pero la confirmación final se hace para la dirección concreta."], ["Novedad local", "Go Tacos Canals aparece en PIKI cuando su catálogo y disponibilidad están publicados para tu dirección."]], cta: ["Comprobar mi dirección", "/"], faqs: [["¿PIKI reparte en Canals?", "Comprueba tu dirección en PIKI para conocer la cobertura disponible en ese momento."], ["¿Está Go Tacos Canals disponible?", "La portada muestra Go Tacos cuando el comercio está publicado y disponible para tu dirección."], ["¿Cómo uso BIENVENIDA?", "Escribe BIENVENIDA en el carrito y revisa la elegibilidad antes de confirmar."]],
+    path: "/comida-a-domicilio-canals", title: "Comida a domicilio en Canals | PIKI Delivery", description: "Comprueba la disponibilidad de comida a domicilio en Canals con PIKI Delivery.", heading: "Comida a domicilio en Canals", eyebrow: "PIKI Delivery · Canals", lead: "Introduce tu dirección para comprobar la cobertura, los comercios y las condiciones disponibles para tu pedido.", sections: [["Cobertura por dirección", "La disponibilidad se valida con la dirección completa, el horario y la capacidad operativa del momento."], ["Código postal", "Canals · 46650. El código postal orienta la búsqueda, pero la confirmación final se hace para la dirección concreta."], ["Novedad local", "Go Tacos Canals aparece en PIKI cuando su catálogo y disponibilidad están publicados para tu dirección."]], cta: ["Comprobar mi dirección", "/"], faqs: [["¿PIKI reparte en Canals?", "Comprueba tu dirección en PIKI para conocer la cobertura disponible en ese momento."], ["¿Está Go Tacos Canals disponible?", "La portada muestra Go Tacos cuando el comercio está publicado y disponible para tu dirección."], ["¿Cómo uso BIENVENIDA?", "BIENVENIDA está retirada y no se aplica a cuentas nuevas ni antiguas."]],
   },
 ];
 
@@ -242,7 +242,16 @@ pages.push(...phaseCLocalPages);
 // All catalogue-dependent landing pages are served at request time on both
 // hosts. Do not preserve an indexable snapshot when the menu is unpublished.
 const isDynamicCataloguePath = (value) => /^\/(?:comida-a-domicilio(?:-|\/|$)|restaurantes-a-domicilio-|pizza-a-domicilio(?:-|\/|$)|hamburguesas(?:-a-domicilio-|\/|$)|sushi-a-domicilio-|kebab-a-domicilio(?:-|\/|$)|comida-china-a-domicilio-|restaurantes?(?:\/|$)|cocina(?:\/|$)|zonas(?:\/|$))/.test(value);
-pages.push(JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "..", "shared", "welcome-conditions.json"), "utf8")));
+// The former shared editorial snapshot still describes a retired campaign.
+// Do not publish its benefits again in crawler-visible HTML or metadata.
+pages.push({
+  path: "/condiciones-bienvenida", title: "BIENVENIDA retirada | PIKI Delivery",
+  description: "La promoción BIENVENIDA está retirada y no se aplica a cuentas nuevas ni antiguas.",
+  heading: "BIENVENIDA ya no está disponible", eyebrow: "PIKI · Promoción retirada",
+  lead: "La promoción BIENVENIDA está retirada y no se aplica a cuentas nuevas ni antiguas.",
+  sections: [["Revisa el importe antes de pagar", "Solo se aplican los descuentos confirmados por PIKI en la cotización de tu pedido. Puedes explorar y comprar como invitado."]],
+  cta: ["Volver a restaurantes", "/#restaurantes"],
+});
 const staticPages = pages.filter(page => !isDynamicCataloguePath(page.path));
 
 const esc = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -756,7 +765,7 @@ Las respuestas sobre cobertura, comercios, productos, precios, horarios, tiempos
 - [Alibaba Kebab Xàtiva](${origin}/restaurante/alibaba-kebab-xativa)
 - [Alta de repartidores](${origin}/repartidores)
 
-El código de bienvenida es BIENVENIDA cuando el carrito confirma su elegibilidad. No se inventan menús, precios ni horarios; si un dato no aparece publicado, debe verificarse en la aplicación.
+BIENVENIDA está retirada y no se aplica a cuentas nuevas ni antiguas. No se inventan menús, precios ni horarios; si un dato no aparece publicado, debe verificarse en la aplicación.
 `;
 const llmsFull = `${llms}\n## Preguntas frecuentes\n\n### ¿PIKI es un directorio de restaurantes?\nNo. PIKI gestiona el pedido, la coordinación del rider y la entrega en las zonas operativas. Al escribir tu calle, PIKI te confirma al momento si llegamos a tu puerta, antes de llenar la cesta.\n\n### ¿Dónde opera PIKI?\nLa operación actual de comida a domicilio está vinculada a La Costera. La disponibilidad final se muestra durante el pago.\n\n### ¿Cómo solicitar información para ser rider o partner?\nLa página oficial de incorporación es ${origin}/unete. Enviar una solicitud no supone alta automática.\n`;
 

@@ -112,4 +112,12 @@ describe("CustomerTrackingCard", () => {
     expect(html).toContain("Pedido cancelado. Si necesitas ayuda");
     expect(html).not.toContain("En ruta");
   });
+  it("mantiene ayuda telefónica de un toque para invitados, cancelación y fallo de consulta", () => {
+    for (const overrides of [{}, { lookupFailed: true }, { stage: "cancelled" as const }]) {
+      const html = renderCard(overrides);
+      expect(html).toContain('href="tel:+34634038662"');
+      expect(html).toContain("Ayuda PIKI · 634 038 662");
+      expect(html).not.toContain("soporte desde tu cuenta");
+    }
+  });
 });

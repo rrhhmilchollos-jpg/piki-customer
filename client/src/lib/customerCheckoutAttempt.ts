@@ -180,6 +180,15 @@ export function createCustomerCheckoutAttemptStore(options: {
     return payload && stable(payload) === stable(loaded.record.payload) ? loaded : null;
   }
   return {
+    /** Un timeout sin orderId también es pendiente. Lecturas desconocidas fallan cerrado. */
+    hasPending(scope: CustomerCheckoutAttemptScope): boolean {
+      if (!validScope(scope)) return true;
+      const loaded = load(scope);
+      if (loaded.invalid || loaded.record) return true;
+      const store = storage();
+      if (!store) return true;
+      try { return store.getItem(storageKey(scope)) !== null; } catch { return true; }
+    },
     /** Solo devuelve una referencia de este scope, sin el snapshot comercial ni tokens. */
     resume(scope: CustomerCheckoutAttemptScope): { orderId: string | null; persistence: CheckoutAttemptPersistence } {
       const loaded = validScope(scope) && !corrupt.has(scope) ? load(scope) : null;
@@ -271,3 +280,4 @@ export const resumeCustomerCheckoutAttempt = tabAttempts.resume;
 export const completeCustomerCheckoutAttempt = tabAttempts.complete;
 export const customerCheckoutAttemptForOrder = tabAttempts.forOrder;
 export const rejectUncreatedCustomerCheckoutAttempt = tabAttempts.rejectNotCreated;
+export const hasPendingCustomerCheckoutAttempt = tabAttempts.hasPending;

@@ -107,7 +107,7 @@ describe("safe automatic service-worker takeover", () => {
     await renderGate();
     await act(async () => window.dispatchEvent(new CustomEvent("piki-sensitive-activity", { detail: { active: true } })));
     await sw.announce(next.buildId);
-    expect(container.textContent).toContain("Termina el checkout de Stripe antes de cargar la nueva versión.");
+    expect(container.textContent).toContain("Termina el pago de Stripe antes de cargar la nueva versión.");
     await act(async () => window.dispatchEvent(new CustomEvent("piki-sensitive-activity", { detail: { active: false } })));
   });
 

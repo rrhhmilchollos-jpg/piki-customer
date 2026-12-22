@@ -7,6 +7,10 @@ export type CustomerPaymentPolicy = {
   bizum: { available: boolean; reason: string | null; minOrderCents: number; maxOrderCents: number; requiresMerchantActivation: boolean };
   totalCents: number | null;
 };
+export const CUSTOMER_CASH_ORDER_MAX_CENTS = 4_990;
+export function isCustomerCashTotalWithinCap(totalCents: number): boolean {
+  return Number.isSafeInteger(totalCents) && totalCents >= 0 && totalCents <= CUSTOMER_CASH_ORDER_MAX_CENTS;
+}
 const euros = (cents: number) => new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(cents / 100);
 export function paymentAvailabilityMessage(reason: string | null | undefined, policy?: CustomerPaymentPolicy | null): string {
   switch (reason) {

@@ -69,7 +69,7 @@ describe("integración de direcciones en Home", () => {
     const gps = home.slice(home.indexOf("Usar mi ubicación actual") - 150, home.indexOf("Usar mi ubicación actual") + 150);
     expect(gps).not.toContain("md:hidden");
     expect(home).toContain("Indica tu dirección y te confirmamos la entrega antes de pagar");
-    expect(home).toContain("<CoverageNotice state={coverage} />");
+    expect(home).toContain("<CoverageNotice state={coverage} onRetry={() => void coverageQuery.refetch()} />");
     expect(home).toContain("fetchDeliveryCoverage(API_URL");
     // The waitlist guard moved to the parent wrapper. All three gates must still
     // enclose the same coverage notice, regardless of classes or JSX nesting.

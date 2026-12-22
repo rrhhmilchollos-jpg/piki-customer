@@ -27,30 +27,24 @@ describe("SEO hiperlocal serverless", () => {
     expect(getWelcomeSeoEditorial(NOW)).toBeNull();
     const result = await renderSeo({ page: "city", slug: "canals", verified: "true", promo: "BIENVENIDA" }, fetchCatalog(rows));
     expect(result.status).toBe(200);
-    expect(result.body).toContain("<title>Comida a domicilio en Canals | PIKI Delivery</title>");
+    expect(result.body).toContain("<title>Comida a domicilio en Canals | PIKI Delivery local</title>");
     expect(result.body).not.toMatch(/BIENVENIDA|5 €|Envío Gratis/);
   });
 
-  it("retains the exact requested templates behind verification and the shared exclusive editorial window", async () => {
-    const welcome = getWelcomeSeoEditorial(NOW, true)!;
-    const metadata = getCitySeoMetadata("Canals", true, NOW, true);
-    expect(metadata.title).toBe("Comida a domicilio en Canals | 5 € de regalo y Envío Gratis - PIKI Delivery");
-    expect(metadata.description).toBe("Pide comida a domicilio en Canals de tus restaurantes favoritos: sushi, burgers, pizzas y más. Entrega rápida local y 5 € de descuento en tu primer pedido con el código BIENVENIDA.");
-    const verified = await renderSeoAtTime({ page: "city", slug: "canals" }, fetchCatalog(rows), NOW, true);
-    expect(verified.body).toContain(`<title>${metadata.title}</title>`);
-    for (const condition of ["subtotal mínimo de 8 €", "22/11/2026", "31/12/2026", "sin pedidos previos válidos", "no disponible como invitado", "mayor que 0 €", "automáticamente", "no está confirmado hasta"]) expect(verified.body).toContain(condition);
-    const faq = graphOf(verified.body).find(item => item["@type"] === "FAQPage");
-    expect(faq.mainEntity.at(-1).acceptedAnswer.text).toBe(welcome.conditions);
-    expect(verified.body).toContain(welcome.conditions);
-    expect(verified.headers["Vercel-CDN-Cache-Control"]).toBe("public, s-maxage=60, must-revalidate");
-    const soon = await renderSeoAtTime({ page: "city", slug: "canals" }, fetchCatalog(rows), welcome.endsAt - 30_000, true);
-    expect(soon.headers["Vercel-CDN-Cache-Control"]).toBe("public, s-maxage=30, must-revalidate");
-    const lastMillisecond = await renderSeoAtTime({ page: "city", slug: "canals" }, fetchCatalog(rows), welcome.endsAt - 1, true);
-    expect(lastMillisecond.headers["Vercel-CDN-Cache-Control"]).toBe("no-store");
-    for (const time of [Date.parse("2026-11-21T23:59:59+01:00"), welcome.endsAt, welcome.endsAt + 86400_000, Number.NaN]) {
+  it("la verificación editorial y las fechas históricas no reactivan BIENVENIDA ni alteran la caché neutral", async () => {
+    for (const time of [Date.parse("2026-11-21T23:59:59+01:00"), Date.parse("2026-11-22T00:00:00+01:00"), NOW, Date.parse("2026-12-31T23:59:59.999+01:00"), Date.parse("2027-01-01T00:00:00+01:00"), Number.NaN]) {
+      expect(getWelcomeSeoEditorial(time, true)).toBeNull();
+      const metadata = getCitySeoMetadata("Canals", true, time, true);
+      expect(metadata.title).toBe("Comida a domicilio en Canals | PIKI Delivery local");
+      expect(metadata.welcome).toBeNull();
       const neutral = await renderSeoAtTime({ page: "city", slug: "canals" }, fetchCatalog(rows), time, true);
-      expect(neutral.body).toContain("<title>Comida a domicilio en Canals | PIKI Delivery</title>");
+      expect(neutral.body).toContain(`<title>${metadata.title}</title>`);
       expect(neutral.body).not.toMatch(/BIENVENIDA|5 €|Envío Gratis/);
+      expect(neutral.headers["Vercel-CDN-Cache-Control"]).toBe("public, s-maxage=60, stale-if-error=60");
+      expect(neutral.headers["Cache-Control"]).toBe("public, max-age=0, must-revalidate");
+      const faq = graphOf(neutral.body).find(item => item["@type"] === "FAQPage");
+      expect(faq).toBeDefined();
+      expect(JSON.stringify(faq)).not.toMatch(/BIENVENIDA|descuento|Gratis/);
     }
   });
 
@@ -67,7 +61,7 @@ describe("SEO hiperlocal serverless", () => {
     expect(city.body).toContain('rel="canonical" href="https://pikidelivery.com/comida-a-domicilio-algemesi"');
     expect(city.body).toContain('href="/cocina/tacos/algemesi"');
     const detail = await renderSeo({ page: "restaurant", slug: newCity.slug }, fetchCatalog([newCity]));
-    expect(detail.body).toContain("<title>Tacos Algemesí a domicilio en Algemesí | Pide online en PIKI</title>");
+    expect(detail.body).toContain("<title>Tacos Algemesí a domicilio en Algemesí | PIKI Delivery</title>");
     expect(detail.body).toContain("Taco real");
     expect(detail.body).not.toMatch(/Pausado|No vendible|Consultar/);
     for (const emptyMenu of [[], [{ id: "paused", name: "Pausado", price: 3, available: false }], [{ id: "no", name: "No vendible", price: 3, orderable: false }], [{ id: "request", name: "Consultar", price: 0, requestOnly: true }], [{ id: "no", name: "No vendible", orderable: false }], [{ id: "request", name: "Consultar", requestOnly: true }]]) {

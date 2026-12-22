@@ -38,8 +38,8 @@ describe("Home · búsqueda nacional y lista de espera", () => {
     expect(onResolution).toHaveBeenLastCalledWith(active);
     expect(container.textContent).toContain("Consulta las opciones de delivery disponibles en Xàtiva");
     expect(container.textContent).toContain("no confirma el reparto a tu puerta");
-    expect(container.textContent).toContain("Se aplica automáticamente si tu cuenta y cesta cumplen los requisitos");
-    expect(container.textContent).toContain("no es una garantía personal");
+    expect(container.textContent).not.toContain("Se aplica automáticamente");
+    expect(container.textContent).not.toContain("BIENVENIDA");
     expect(container.textContent).not.toMatch(/5 €|8 €|Envío Gratis/);
     expect(container.querySelector("[data-expansion-waitlist]")).toBeNull();
     expect(localStorage.length).toBe(0);

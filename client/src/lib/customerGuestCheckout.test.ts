@@ -22,10 +22,11 @@ describe("último paso sin registro (SSR offline)", () => {
     expect(html).toContain('name="recipientName"'); expect(html).toContain('name="recipientPhone"');
     expect(html).toContain('name="customerEmail"'); expect(html).toContain('type="email"');
     expect(html).toContain('type="tel"'); expect(html).toContain('required=""');
-    expect(html).toContain("Puedes continuar sin crear una cuenta"); expect(html).not.toContain("password");
+    expect(html).toContain("No se creará una cuenta"); expect(html).not.toContain("password");
     const notice = renderToStaticMarkup(createElement(GuestCheckoutNotice));
     expect(notice).toContain("Pide como invitado"); expect(notice).toContain("opcional");
-    expect(notice).toContain("BIENVENIDA solo está disponible para cuentas elegibles");
+    expect(notice).toContain("BIENVENIDA está retirada y no se aplica a cuentas nuevas ni antiguas");
+    expect(notice).not.toContain("cuentas elegibles");
     expect(notice).not.toContain("Crear cuenta");
   });
   it("exposes accessible validation for a non-mobile Spanish phone", () => {

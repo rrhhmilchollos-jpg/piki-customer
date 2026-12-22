@@ -7,7 +7,7 @@ describe("expansión nacional · rutas y seguridad de integración", () => {
   it("CP/municipio no guardan coordenadas de reparto ni marcan dirección revisada", () => {
     const selection = home.slice(home.indexOf("const selectExpansionResolution ="), home.indexOf("const applyReverseCandidate ="));
     expect(selection).toContain("setBrowseMunicipality(expansionMunicipality(result))");
-    expect(selection).toContain("setDeliveryAddressReviewed(false)");
+    expect(selection).not.toContain("setDeliveryAddressReviewed(");
     expect(selection).not.toContain("setDeliveryLocation("); expect(selection).not.toContain("setDeliveryAddressReviewed(true)");
     expect(selection).not.toContain("saveDeliveryAddress.mutate");
     expect(selection).toContain("expansionAddressCandidate(result)"); expect(selection).toContain("openAddressDialog()"); expect(selection).toContain("adjustAddressPin(candidate)");
@@ -25,7 +25,8 @@ describe("expansión nacional · rutas y seguridad de integración", () => {
     expect(home).toContain("trpc.catalog.list.useQuery(catalogInput,");
     expect(home).toContain("refetchInterval: customerPollingInterval(30_000)");
     expect(home).toContain("<GuestCheckoutNotice />");
-    expect(home).toContain('if (!deliveryAddressReviewed || coverage !== "covered" || addressOpen)');
+    expect(home).toContain('if (coverage !== "covered" || addressOpen)');
+    expect(home).toContain('if (!deliveryLocation)');
     expect(home).toContain("addressConfirmationMatches(draftConfirmation");
     expect(home).toContain("quoteReadyForCheckout("); expect(home).toContain("checkoutMatchesQuote(response, submittedQuote)");
     expect(home).toContain("validCanonicalQuote(submittedQuote, subtotalCents)");

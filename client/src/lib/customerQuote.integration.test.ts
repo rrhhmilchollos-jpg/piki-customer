@@ -16,6 +16,7 @@ import { basketConfirmationKey, validGuestToken } from "./guestOrderAccess";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { CheckoutBreakdown } from "../components/CheckoutBreakdown";
+import { customerPaymentErrorMessage } from "./customerUxErrors";
 
 // Execute only pure API exports in memory. Any unlisted dependency fails closed.
 function apiQuoteModule() {
@@ -39,8 +40,13 @@ function apiQuote(credit = 0, expired = false, customerId: string | null = "A", 
 const source = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
 const ast = ts.createSourceFile("Home.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 let submitSource = "";
+let checkoutDisabledSource = "";
 function visit(node: ts.Node) {
   if (ts.isVariableDeclaration(node) && node.name.getText(ast) === "submitOrder") submitSource = node.initializer!.getText(ast);
+  if (ts.isJsxAttribute(node) && node.name.getText(ast) === "disabled" && node.initializer && ts.isJsxExpression(node.initializer)) {
+    const expression = node.initializer.expression?.getText(ast) || "";
+    if (expression.includes("checkoutRecoveryPending") && expression.includes("checkoutEmail")) checkoutDisabledSource = expression;
+  }
   ts.forEachChild(node, visit);
 }
 visit(ast);
@@ -68,12 +74,13 @@ function homeHarness(quote = apiQuote(), options: { releaseReady?: boolean; auth
     quoteReadyForCheckout, quoteQuery: { data: quote, isCurrent: () => current, isFetching: false, isError: false, dataUpdatedAt: Date.now(), refetch: effects.refetch },
     subtotalCents: 1000, deliveryLocation: input.deliveryLocation, basketValid: true, catalogUpdatedAt: 1, quoteMessage: "recotiza", isAuthenticated: options.authenticated ?? true,
     toast, window: { location: { origin: "https://example.test", assign: effects.assign }, open: effects.open, dispatchEvent: vi.fn(), crypto, localStorage }, CustomEvent: class {},
-    deliveryAddressReviewed: true, coverage: "covered", addressOpen: false, openAddressDialog: vi.fn(),
+    coverage: "covered", addressOpen: false, openAddressDialog: vi.fn(),
     guestPaymentAllowed: (options.authenticated ?? true) || ["stripe", "bizum"].includes(options.method ?? "stripe"),
     checkoutRecipient, basketConfirmationKey, basket: emptyBasket, submittedBasket: { current: null }, validGuestToken,
     setGuestAccess: vi.fn(), saveGuestOrderAccess: vi.fn(() => true), setRequestedOrderId: vi.fn(), setCheckoutReturnOrderId: vi.fn(),
     setAddressOpen: vi.fn(), validCanonicalQuote, quoteInput: input, address: "Calle test 1", deliveryNote: "", recipientName: "Destinatario QA", recipientPhone: "+34 600 000 000", total: quote.totalCents / 100,
     checkoutMatchesQuote, checkoutResponseAction, setCheckoutOpen: effects.checkout, setTracking: effects.tracking, setBasket: effects.basket,
+    customerPaymentErrorMessage,
     hasPersistedCustomerOrderId, customerOrderPayment, emptyBasket, setDeliveryNote: vi.fn(), checkoutJingle: { beginPendingFromGesture: effects.jingle },
   };
   Object.assign(context, options.guards);
@@ -96,6 +103,18 @@ afterEach(() => vi.unstubAllGlobals());
 describe("guest -> existing tRPC checkout (real submit AST, offline mocks)", () => {
   const guestToken = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopq";
   const acknowledgement = { orderId: "guest-test-order", paymentMethod: "stripe", paymentState: "pending_payment", checkoutUrl: "https://checkout.stripe.com/c/pay/mock", totalCents: 1349, creditAppliedCents: 0, guestToken };
+  it.each([
+    { authenticated: true, email: "", disabled: false },
+    { authenticated: false, email: "", disabled: true },
+    { authenticated: false, email: "malformed", disabled: true },
+    { authenticated: false, email: "guest@example.test", disabled: false },
+  ])("CTA conserva email obligatorio de invitado pero no exige un campo oculto a la cuenta: %j", ({ authenticated, email, disabled }) => {
+    expect(checkoutDisabledSource).not.toBe("");
+    const h = homeHarness(apiQuote(0, false, authenticated ? "A" : null), { authenticated });
+    const context = { ...h.context, customerEmail: email, effectivePaymentMethod: "stripe", checkoutNeedsAddress: false };
+    const js = ts.transpileModule(`const disabled = ${checkoutDisabledSource};`, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+    expect(new Function(...Object.keys(context), `${js}\nreturn disabled;`)(...Object.values(context))).toBe(disabled);
+  });
   it("submits as guest with the exact official expectation and recipient, without login; stores the access before payment", () => {
     const quote = apiQuote(300, false, null);
     const h = homeHarness(quote, { authenticated: false }); h.submit();
@@ -127,7 +146,7 @@ describe("guest -> existing tRPC checkout (real submit AST, offline mocks)", () 
     expect(h.context.saveGuestOrderAccess).not.toHaveBeenCalled(); expect(h.context.setPendingCheckoutOrderId).not.toHaveBeenCalled();
     expect(h.effects.basket).not.toHaveBeenCalled();
   });
-  it.each([{ coverage: "not_covered" }, { coverage: "error" }, { deliveryAddressReviewed: false }, { addressOpen: true }, { recipientName: "" }, { recipientPhone: "+34 960 000 000" }, { customerEmail: "" }, { customerEmail: "malformed" }])("blocks final recipient/address/email guard before mutation %#", changes => {
+  it.each([{ coverage: "not_covered" }, { coverage: "error" }, { deliveryLocation: null }, { addressOpen: true }, { recipientName: "" }, { recipientPhone: "+34 960 000 000" }, { customerEmail: "" }, { customerEmail: "malformed" }])("blocks final recipient/address/email guard before mutation %#", changes => {
     const h = homeHarness(apiQuote(0, false, null), { authenticated: false, guards: changes }); h.submit();
     expect(h.payload).toBeUndefined(); expect(h.effects.basket).not.toHaveBeenCalled(); expect(h.effects.jingle).not.toHaveBeenCalled();
   });
@@ -265,7 +284,7 @@ describe("approved cash -> real Home submit/callback (offline AST)", () => {
     expect(h.effects.errors).toHaveBeenCalled(); expect(h.effects.basket).not.toHaveBeenCalled();
     expect(h.effects.tracking).not.toHaveBeenCalled(); expect(h.effects.open).not.toHaveBeenCalled(); expect(h.effects.assign).not.toHaveBeenCalled();
   });
-  it.each([{ cashEnabled: false }, { cashWithoutCardAvailable: false }, { authenticated: false }])("blocks unsafe cash before mutation and retains cart %j", changes => {
+  it.each([{ guards: { paymentMethodReady: false } }, { cashWithoutCardAvailable: false }, { authenticated: false }])("blocks unsafe cash before mutation and retains cart %j", changes => {
     const h = homeHarness(quote(), { ...options, ...changes }); h.submit();
     expect(h.payload).toBeUndefined(); expect(h.effects.basket).not.toHaveBeenCalled(); expect(h.effects.jingle).not.toHaveBeenCalled();
   });
@@ -409,7 +428,7 @@ describe("strict integer net/expectation/currency contract", () => {
     expect(html).toContain("Crédito aplicado por PIKI"); expect(html).toContain("10,49"); expect(html).toContain("3,00");
     const zeroServiceQuote = { ...apiQuote(300), serviceFeeCents: 0, totalCents: 999 };
     const zeroServiceHtml = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: zeroServiceQuote, subtotalCents: 1000, ready: true, message: "" }));
-    expect(zeroServiceHtml).toContain("Tasa de servicio: 0,00"); expect(zeroServiceHtml).toContain("tasa de servicio 0 €");
+    expect(zeroServiceHtml).toContain("Tasa de servicio"); expect(zeroServiceHtml).toContain("0,00"); expect(zeroServiceHtml).toContain("tasa de servicio 0 €");
     const pending = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: apiQuote(300), subtotalCents: 1000, ready: false, message: "Pendiente" }));
     expect(pending).not.toContain("Crédito aplicado"); expect(pending).toContain("Pendiente");
   });

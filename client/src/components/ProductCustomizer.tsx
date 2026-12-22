@@ -54,8 +54,13 @@ export function ProductCustomizer({ item, restaurant, onClose, onAdd }: ProductC
   const selections = useMemo<ModifierSelection[]>(() => groups.map(group => ({ groupId: group.id, optionIds: selected[group.id] ?? [] })), [groups, selected]);
   const unitPrice = getMenuItemUnitPrice(item, selections);
   const totalPrice = Math.round(unitPrice * 100) * quantity / 100;
-  const isValid = selectionsAreValid(item, selections);
+  const priceValid = Number.isFinite(unitPrice) && unitPrice >= 0;
+  const isValid = priceValid && selectionsAreValid(item, selections);
   const orderable = isMenuItemOrderable(item);
+  const invalidGroups = groups.filter(group => !selectionsAreValid({ ...item, modifierGroups: [group] }, [{ groupId: group.id, optionIds: selected[group.id] ?? [] }]));
+  const validationMessage = !orderable ? "Este producto no está disponible actualmente."
+    : !priceValid ? "No se pudo confirmar el precio. Revisa la carta antes de añadirlo."
+      : `Revisa las opciones de ${invalidGroups.map(group => group.name).join(", ") || "este producto"} para continuar.`;
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -120,10 +125,11 @@ export function ProductCustomizer({ item, restaurant, onClose, onAdd }: ProductC
                 const minimum = selectionMinimum(group);
                 const singleChoice = maximum === 1;
                 const hintId = `${id}-${group.id}-hint`;
+                const staleSelection = chosen.some(optionId => !group.options.some(option => option.id === optionId && option.available !== false));
                 return <fieldset key={group.id} className="product-customizer-group" aria-describedby={hintId}>
                   <legend><span>{group.name}</span><span className={`product-customizer-badge ${minimum > 0 ? "is-required" : ""}`}>{minimum > 0 ? "Obligatorio" : "Opcional"}</span></legend>
                   {group.description && <p className="product-customizer-group-description">{group.description}</p>}
-                  <p id={hintId} className={`product-customizer-hint ${chosen.length < minimum ? "is-missing" : ""}`}>{groupHint(group, chosen.length)} · {chosen.length} seleccionada{chosen.length === 1 ? "" : "s"}</p>
+                  <p id={hintId} className={`product-customizer-hint ${staleSelection || chosen.length < minimum ? "is-missing" : ""}`}>{staleSelection ? "Una opción seleccionada ya no está disponible. Elige de nuevo." : groupHint(group, chosen.length)} · {chosen.length} seleccionada{chosen.length === 1 ? "" : "s"}</p>
                   <div className="product-customizer-rows">
                     {minimum === 0 && <label className={`product-customizer-option is-empty ${chosen.length === 0 ? "is-selected" : ""}`}>
                       <span className="product-customizer-option-copy"><strong>Sin extras</strong><span>Gratis</span></span>
@@ -149,14 +155,14 @@ export function ProductCustomizer({ item, restaurant, onClose, onAdd }: ProductC
           </div>
         </div>
         <footer className="product-customizer-footer">
-          {!isValid && <p className="product-customizer-validation" role="status">{orderable ? "Completa las opciones obligatorias para continuar." : "Este producto no está disponible actualmente."}</p>}
+          {!isValid && <p className="product-customizer-validation" role="status">{validationMessage}</p>}
           <div className="product-customizer-actions">
             <div className="product-customizer-quantity" role="group" aria-label="Cantidad">
               <button type="button" aria-label="Restar cantidad" disabled={quantity <= 1} onClick={() => setQuantity(value => Math.max(1, value - 1))}><Minus size={17} aria-hidden="true" /></button>
               <output aria-live="polite" aria-label="Unidades">{quantity}</output>
               <button type="button" aria-label="Sumar cantidad" disabled={quantity >= 20} onClick={() => setQuantity(value => Math.min(20, value + 1))}><Plus size={17} aria-hidden="true" /></button>
             </div>
-            <button type="button" className="product-customizer-add" disabled={!isValid} onClick={() => { if (selectionsAreValid(item, selections)) onAdd(selections, quantity, notes.trim()); }}><span aria-live="polite">Añadir · {money.format(totalPrice)}</span></button>
+            <button type="button" className="product-customizer-add" disabled={!isValid} onClick={() => { if (isValid && selectionsAreValid(item, selections)) onAdd(selections, quantity, notes.trim()); }}><span aria-live="polite">{priceValid ? `Añadir · ${money.format(totalPrice)}` : "Precio no disponible"}</span></button>
           </div>
         </footer>
       </section>

@@ -7,6 +7,7 @@ import { MapView } from "@/components/Map";
 import CustomerSupport from "@/components/CustomerSupport";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
+import { customerAuthErrorMessage } from "@/lib/customerUxErrors";
 import {
   ArrowLeft,
   Check,
@@ -150,6 +151,8 @@ function PasswordField({
         <button
           type="button"
           onClick={() => setVisible(!visible)}
+          aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
+          aria-pressed={visible}
           className="absolute inset-y-0 right-0 grid w-11 place-items-center"
         >
           {visible ? (
@@ -702,6 +705,7 @@ function PaymentMethodsPanel({ onBack }: { onBack: () => void }) {
     }>
   >([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [setup, setSetup] = useState<{
     clientSecret: string;
     stripe: Stripe;
@@ -709,6 +713,7 @@ function PaymentMethodsPanel({ onBack }: { onBack: () => void }) {
   const [busy, setBusy] = useState(false);
   const loadMethods = async () => {
     setLoading(true);
+    setLoadError("");
     try {
       const response = await fetch(
         paymentApi("/api/v1/customer/payment-methods"),
@@ -721,11 +726,8 @@ function PaymentMethodsPanel({ onBack }: { onBack: () => void }) {
         );
       setMethods(Array.isArray(body.paymentMethods) ? body.paymentMethods : []);
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "No se pudieron cargar las tarjetas."
-      );
+      setMethods([]);
+      setLoadError("No se pudieron comprobar tus tarjetas guardadas. Revisa la conexión o vuelve a entrar en tu cuenta antes de añadir otra.");
     } finally {
       setLoading(false);
     }
@@ -818,6 +820,8 @@ function PaymentMethodsPanel({ onBack }: { onBack: () => void }) {
           </div>
           {loading ? (
             <p className="mt-5 text-sm text-[#69766c]">Cargando tarjetas…</p>
+          ) : loadError ? (
+            <div role="alert" className="mt-5 text-sm text-[#a04b35]"><p>{loadError}</p><button type="button" onClick={() => void loadMethods()} className="mt-2 font-bold underline">Reintentar tarjetas</button></div>
           ) : methods.length ? (
             <div className="mt-5 space-y-3">
               {methods.map(method => (
@@ -864,7 +868,7 @@ function PaymentMethodsPanel({ onBack }: { onBack: () => void }) {
           )}
           <button
             type="button"
-            disabled={busy || Boolean(setup)}
+            disabled={busy || loading || Boolean(loadError) || Boolean(setup)}
             onClick={beginAdd}
             className="mt-4 flex w-full items-center justify-between rounded-xl bg-[#ffd72e] px-4 py-3.5 text-left text-sm font-black transition hover:bg-[#f5cd20] disabled:opacity-60"
           >
@@ -1120,7 +1124,7 @@ export default function AccountHub({
         },
         onError: error =>
           toast.error("No se pudo iniciar sesión", {
-            description: error.message,
+            description: customerAuthErrorMessage(error),
           }),
       }
     );
@@ -1185,7 +1189,7 @@ export default function AccountHub({
         },
         onError: error =>
           toast.error("No se pudo crear la cuenta", {
-            description: error.message,
+            description: customerAuthErrorMessage(error),
           }),
       }
     );
@@ -1469,7 +1473,7 @@ export default function AccountHub({
                 onBack={() => setPanel("profile")}
               >
                 <p className="font-bold">
-                  No hay promociones adicionales activas para esta cuenta.
+                  BIENVENIDA está retirada. Consulta los descuentos confirmados en el desglose del pedido; esta pantalla no comprueba tu elegibilidad personal.
                 </p>
               </InfoPanel>
             )}
@@ -1506,10 +1510,13 @@ export default function AccountHub({
                       Entra en tu cuenta de cliente.
                     </p>
                     <div className="mt-6 space-y-4">
+                      <label htmlFor="customer-login-email" className="block text-sm font-bold">Correo electrónico</label>
                       <input
+                        id="customer-login-email"
                         value={email}
                         onChange={e => setEmail(e.target.value)}
                         type="email"
+                        autoComplete="email"
                         placeholder="nombre@ejemplo.com"
                         className="w-full rounded-xl border border-[#ded5ca] bg-white px-3.5 py-3"
                       />

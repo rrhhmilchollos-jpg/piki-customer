@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const homeSource = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
@@ -49,19 +50,17 @@ describe("customer Home reference sections", () => {
       readFileSync(new URL("../components/KazokuFeaturedDishes.tsx", import.meta.url), "utf8"),
       readFileSync(new URL("../components/CheckoutSoundControl.tsx", import.meta.url), "utf8"),
       readFileSync(new URL("../pikiRelease.tsx", import.meta.url), "utf8"),
-    ].join("\n");
+    ].map(source => ts.transpileModule(source, { compilerOptions: { removeComments: true, jsx: ts.JsxEmit.Preserve, target: ts.ScriptTarget.ES2022 } }).outputText).join("\n");
     for (const phrase of ["La API confirma", "no se presupone", "Fase 1", "Comercios publicados", "Elige algo que te apetezca", "geocerca", "catálogo operativo", "por el servidor", "El servidor ", "primer pedido elegible", "cuenta es elegible", "el checkout", "este checkout", "el worker", "build publicado", "nuevo build"]) {
       expect(visibleSources, phrase).not.toContain(phrase);
     }
     expect(homeSource).toContain('eyebrow="Cerca de ti" title="Restaurantes para pedir"');
   });
 
-  it("muestra la franja de envío gratis sólo dentro de la ventana editorial actual", () => {
-    expect(homeSource).toContain("data-home-free-delivery-banner");
-    expect(homeSource).toContain('Date.parse("2026-12-06T00:00:00+01:00")');
-    expect(homeSource).toContain('Date.parse("2026-12-13T00:00:00+01:00")');
-    expect(homeSource).toContain("Envío estándar");
-    expect(homeSource).toContain("Gratis · 1 semana de bienvenida");
+  it("no reinventa la franja de envío gratis retirada", () => {
+    expect(homeSource).not.toContain("data-home-free-delivery-banner");
+    expect(homeSource).not.toContain("Gratis · 1 semana de bienvenida");
+    expect(homeSource).toContain("<CheckoutBreakdown");
     expect(homeSource).not.toContain("applyFreeDeliveryOffer");
     expect(homeSource).not.toContain("ENVIO_GRATIS_SEMANA_PIKI_2026");
   });
@@ -217,9 +216,11 @@ describe("customer Home reference sections", () => {
 
   it("shows weekly opening hours and a zero-review label without inventing a rating", () => {
     expect(homeSource).toContain("publishedWeeklyHoursLabel(restaurant)");
-    expect(homeSource).toContain("Nuevo en PIKI");
-    expect(restaurantModalSource).toContain("restaurant.reviews === 0 ?");
-    expect(restaurantModalSource).toContain("Aún sin reseñas");
+    expect(homeSource).toContain('"Nuevo"');
+    expect(homeSource).toContain('typeof restaurant.reviews === "number" && restaurant.reviews >= 3');
+    expect(restaurantModalSource).toContain('Number(restaurant.reviews) >= 3 && typeof restaurant.rating === "number" && Number.isFinite(restaurant.rating)');
+    expect(restaurantModalSource).toContain("Aún reuniendo reseñas");
+    expect(restaurantModalSource).toContain("{hasReviews ?");
   });
 
   it("offers optional account access while the final checkout has no registration gate", () => {
@@ -228,22 +229,25 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain("<GuestCheckoutNotice />");
     expect(recipientSource).toContain('detail: { mode: "login" }');
     expect(accountSource).toContain('mode === "login" || mode === "register"');
-    expect(accountSource).toContain("setAuthMode(mode); setPanel(\"auth\")");
+    expect(accountSource).toContain("setAuthMode(mode);");
+    expect(accountSource).toContain('setPanel("auth");');
     expect(accountSource).toContain("utils.auth.me.fetch(undefined, { staleTime: 0 })");
     expect(homeSource).toContain("Pedir ahora");
-    expect(homeSource).toContain('go-tacos-cta inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#171715] px-4 py-3 text-sm font-extrabold text-white');
+    expect(homeSource).toContain("openRestaurantLink(GO_TACOS_CANALS)");
     expect(recipientSource).toContain('type="email"');
     expect(recipientSource).toContain("required aria-invalid={invalidEmail}");
     const submit = homeSource.slice(homeSource.indexOf("const submitOrder = () =>"), homeSource.indexOf("checkoutMutation.mutate("));
     expect(submit).not.toContain("if (!isAuthenticated)");
     expect(submit).not.toContain('new CustomEvent("piki:open-customer-auth")');
-    expect(submit).toContain("if (!deliveryAddressReviewed");
+    expect(submit).toContain("if (!deliveryLocation)");
+    expect(submit).toContain('coverage !== "covered" || addressOpen');
     expect(submit).toContain("checkoutRecipient(recipientName, recipientPhone)");
   });
 
-  it("does not query the private profile when Home opens Profile", () => {
+  it("consulta perfil privado solo con sesión verificada y panel de cuenta o perfil", () => {
     expect(accountSource).toContain('panel === "account"');
-    expect(accountSource).not.toContain('panel === "account" || panel === "profile"');
+    expect(accountSource).toContain('enabled: isAuthenticated && (panel === "account" || panel === "profile")');
+    expect(accountSource).toContain('refetchOnMount: "always"');
     expect(accountSource).toContain('window.addEventListener("piki:open-customer-profile"');
   });
 

@@ -77,7 +77,7 @@ describe("ProductCustomizer · SSR with portal placement stub only", () => {
     expect(html.indexOf(PENDING_ALLERGEN_INFORMATION)).toBeLessThan(html.indexOf("Añadir · "));
     expect(html).toContain('role="dialog"');
     expect(html).toContain("Falta 1 selección");
-    expect(html).toContain("Completa las opciones obligatorias para continuar.");
+    expect(html).toContain("Revisa las opciones de Tamaño para continuar.");
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*><span[^>]*>Añadir · /);
     expect(html).toContain(`+${money.format(2.15)}`);
     expect(html).toContain(money.format(7.5));

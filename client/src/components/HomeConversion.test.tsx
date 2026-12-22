@@ -20,10 +20,11 @@ describe("Home conversion · categorías y cobertura", () => {
     for (const key of ["description", "og:description", "twitter:description"]) expect(homeTemplate).toContain(`${key}" content="${CUSTOMER_HOME_DESCRIPTION}"`);
     const graph = JSON.parse(homeTemplate.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)![1])["@graph"];
     expect(graph.find((item: any) => item["@type"] === "WebPage")).toMatchObject({ name: CUSTOMER_HOME_TITLE, description: CUSTOMER_HOME_DESCRIPTION });
-    const heading = homeTemplate.match(/<h1>(.*?)<\/h1>/)![1].replace(/<[^>]+>/g, "").replace(/\.$/, "");
+    const heading = homeTemplate.match(/<h1\b[^>]*>(.*?)<\/h1>/)![1].replace(/<[^>]+>/g, "").replace(/\.$/, "");
     expect(heading).toBe(CUSTOMER_HOME_HEADING);
     expect(graph.find((item: any) => item["@type"] === "Service").areaServed.map((item: any) => item.name)).toEqual(["Xàtiva", "Algemesí"]);
-    expect(homeTemplate).toContain(CUSTOMER_HOME_PROMOTION);
+    expect(homeTemplate).not.toContain("BIENVENIDA: 5");
+    expect(homeTemplate).toContain("BIENVENIDA está retirada y no se aplica a cuentas nuevas ni antiguas");
     expect(CUSTOMER_HOME_PROMOTION).not.toMatch(/€|gratis|Usa el código/i);
     expect(homeTemplate).toContain('href="/restaurantes/go-tacos-mxdfk0db-c7c253"');
   });
@@ -63,8 +64,9 @@ describe("Home conversion · categorías y cobertura", () => {
   it("las ventajas no prometen ahorro, tasas ni tiempos ficticios", () => {
     const html = renderToStaticMarkup(createElement(HomeWhyPiki));
     expect(html).toContain("Productos, envío y tasas visibles antes de pagar");
-    expect(html).toContain("El descuento aplicable se confirma al revisar el pedido");
-    expect(html).not.toMatch(/Glovo|5 €|30 min|Envío gratis/i);
+    expect(html).toContain("Comprueba envío con tu dirección y revisa el importe final");
+    expect(html).toContain("si tu amigo completa un primer pedido entregado de al menos 40 €");
+    expect(html).not.toMatch(/Glovo|30 min|Envío gratis|BIENVENIDA/i);
   });
   it("usa el badge oficial de Google Play Store y enlace telefónico directo en el pie de página", () => {
     const html = renderToStaticMarkup(createElement(HomeApp));

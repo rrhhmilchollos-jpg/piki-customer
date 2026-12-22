@@ -18,12 +18,13 @@ export type PromotionCampaign = {
 export const promotionCampaigns: PromotionCampaign[] = [
   {
     id: "launch-offers",
-    active: true,
-    eyebrow: "PIKI · Bienvenida · hasta el 31-12-2026",
-    title: "Consulta BIENVENIDA para tu primera compra",
-    description: "La promoción se aplica automáticamente si tu cuenta y cesta cumplen las condiciones. Comprueba el descuento en el resumen antes de confirmar.",
-    finePrint: "Un único uso para cuentas creadas entre el 22-11-2026 y el 31-12-2026, sin pedidos previos válidos. Consulta el mínimo y las condiciones vigentes. La información pública de la campaña no garantiza tu elegibilidad personal.",
-    ctaLabel: "Crear cuenta y pedir",
+    // Retired by the backend: an old editorial date must not advertise eligibility.
+    active: false,
+    eyebrow: "PIKI · Promoción retirada",
+    title: "BIENVENIDA ya no está disponible",
+    description: "La promoción BIENVENIDA está retirada y no se aplica a cuentas nuevas ni antiguas.",
+    finePrint: "Solo los descuentos confirmados por PIKI en la cotización del pedido pueden aplicarse.",
+    ctaLabel: "Explorar restaurantes",
     code: "BIENVENIDA",
     startsAt: "2026-11-22T00:00:00+01:00",
     endsAt: "2027-01-01T00:00:00+01:00",

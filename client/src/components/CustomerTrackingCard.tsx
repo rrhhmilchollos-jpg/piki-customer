@@ -1,4 +1,4 @@
-import { Bike, Check, Utensils, X } from "lucide-react";
+import { Bike, Check, Phone, Utensils, X } from "lucide-react";
 import { OrderReceipt, type OrderReceiptData } from "@/components/OrderReceipt";
 import type { TrackingStage } from "@/lib/customerOrderTracking";
 
@@ -117,7 +117,7 @@ export function CustomerTrackingCard({
           >
             {stage === "cancelled" ? (
               <p role="status" className="col-span-7 rounded-xl border border-[#e7c9c2] bg-[#fff1ed] px-3 py-3 text-center text-sm font-extrabold text-[#8a3d2c]">
-                Pedido cancelado. Si necesitas ayuda, contacta con soporte desde tu cuenta.
+                Pedido cancelado. Si necesitas ayuda, llama a Soporte PIKI.
               </p>
             ) : steps.map(({ label, state, icon: Icon }, index) => {
               const active = fulfillmentVerified && stageRank[stage] >= index;
@@ -190,6 +190,9 @@ export function CustomerTrackingCard({
           )}
           {children}
         </div>
+        <a href="tel:+34634038662" aria-label="Llamar a Soporte PIKI, 634 038 662" className="flex shrink-0 items-center justify-center gap-2 border-t border-[#e6ddd2] bg-white px-4 py-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] text-sm font-extrabold text-[#314037]">
+          <Phone aria-hidden="true" className="h-4 w-4" /> Ayuda PIKI · 634 038 662
+        </a>
       </section>
     </div>
   );
