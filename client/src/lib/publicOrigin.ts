@@ -26,6 +26,6 @@ export function buildReferralUrl(referralCode: string | null | undefined, curren
 }
 
 export function buildWhatsAppReferralUrl(referralUrl: string): string {
-  const text = `Únete a PIKI y consigue tu recompensa: ${referralUrl}`;
+  const text = `Invita y gana 20 € en PIKI: si tu invitado completa su primer pedido entregado y pagado de al menos 15 € en productos, puedes recibir cuatro bonos de 5 € para tus próximas compras. Cada bono requiere al menos 15 € en productos y está sujeto a las condiciones y validaciones de PIKI. ${referralUrl}`;
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }

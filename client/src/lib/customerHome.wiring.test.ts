@@ -18,6 +18,16 @@ function position(source: string, marker: string) {
 }
 
 describe("customer Home reference sections", () => {
+  it("requires a published slot before payment policy lookup and passes scheduledFor through quote and checkout", () => {
+    expect(homeSource).toContain("const hasCheckoutScheduledSlot = !requiresScheduledSlot || hasValidScheduledSlot(paymentRestaurant);");
+    expect(homeSource).toContain("enabled: Boolean(paymentRestaurant && cart.length && hasCheckoutScheduledSlot)");
+    expect(homeSource).toContain("Selecciona una franja publicada para programar el pedido.");
+    expect(homeSource).toContain("nextOpeningSlots(paymentRestaurant!).map(slot => <option");
+    expect(homeSource).toContain("hasValidScheduledSlot(paymentRestaurant) ? { ...baseQuoteInput, scheduledFor: scheduledFor! }");
+    expect(homeSource).toContain("checkoutMutation.mutate(\n      attempt.payload");
+    expect(homeSource).toContain("!paymentMethodReady && hasCheckoutScheduledSlot");
+  });
+
   it("abre la Home sin bienvenida, sonido inicial ni avisos superpuestos", () => {
     expect(homeSource).not.toContain("PikiSplash");
     expect(homeSource).not.toContain("AvailabilityBanner");

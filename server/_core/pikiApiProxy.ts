@@ -36,7 +36,7 @@ function mutationOriginAllowed(headers: IncomingHttpHeaders, allowedOrigins: Set
   }
 }
 
-/** No default origin: an unset PIKI_API_URL leaves the legacy server untouched. */
+/** No default origin. Registration fails closed in production; development may use its local router. */
 export function createPikiApiProxy(
   configuredUrl: string | undefined = process.env.PIKI_API_URL,
   requestUpstream: typeof https.request = https.request,
@@ -158,5 +158,14 @@ export function createPikiApiProxy(
 
 export function registerPikiApiProxy(app: Express) {
   const proxy = createPikiApiProxy();
-  if (proxy) app.use(proxy);
+  if (proxy) {
+    app.use(proxy);
+  } else if (process.env.NODE_ENV === "production") {
+    // Never serve local Drizzle/auth/realtime as an alternate authority when
+    // central transport is missing. Vercel uses its explicit rewrites instead.
+    app.use((req, res, next) => {
+      if (!/^\/api\/(?:trpc|v1)(?:\/|$)/.test(req.url.split("?", 1)[0])) return next();
+      res.status(503).set("Cache-Control", "no-store").json({ error: "PIKI_API_NOT_CONFIGURED" });
+    });
+  }
 }

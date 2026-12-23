@@ -128,6 +128,7 @@ const basketInput = z.object({
   paymentMethod: z.enum(["cash", "stripe", "bizum", "bizum_manual"]).default("stripe"),
   paymentPreference: z.enum(["card", "bizum"]).optional(),
   scheduledFor: z.string().datetime().optional(),
+  promoCode: z.string().trim().toUpperCase().max(64).optional(),
   origin: z.string().url().optional(),
   deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).optional(),
 });
@@ -382,11 +383,13 @@ export const appRouter = router({
       deliveryLocation: z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).optional(),
       paymentMethod: z.enum(["stripe", "bizum", "cash"]).default("stripe"),
       scheduledFor: z.string().datetime().optional(),
+      promoCode: z.string().trim().toUpperCase().max(64).optional(),
     })).query((): import("../shared/customerQuote").CanonicalOrderQuote => {
       throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "La cotización debe realizarse en la API central de PIKI." });
     }),
     create: publicProcedure.input(basketInput).mutation(async ({ input, ctx }) => {
       assertLocalOrderWritesEnabled();
+      if (input.promoCode) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Los bonos deben validarse en la API central de PIKI." });
       if (input.paymentMethod === "bizum") throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "El checkout Bizum debe realizarse en la API central de PIKI." });
       const { restaurant, quote } = buildOrderQuote(
         input.restaurantId,
@@ -414,7 +417,7 @@ export const appRouter = router({
       assertLocalOrderWritesEnabled();
       // Type bridge only. This SQL handler cannot validate Render's opaque
       // expectation; do not strip it and silently create a legacy order.
-      if (input.expectation !== undefined) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "El checkout cotizado debe realizarse en la API central de PIKI." });
+      if (input.expectation !== undefined || input.promoCode) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "El checkout cotizado debe realizarse en la API central de PIKI." });
       if (input.paymentMethod === "bizum") throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "El checkout Bizum debe realizarse en la API central de PIKI." });
       let checkoutOrigin: string;
       try {

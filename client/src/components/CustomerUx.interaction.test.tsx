@@ -30,7 +30,7 @@ beforeEach(() => {
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
 
-const quote: CanonicalOrderQuote = { subtotalCents: 1200, minimumOrderCents: 800, minimumOrderMet: true, minimumOrderMessage: "", deliveryFeeCents: 399, serviceFeeCents: 100, creditAppliedCents: 0, promoDiscountCents: 0, totalCents: 1699, needsAddress: false, expectation: null };
+const quote: CanonicalOrderQuote = { subtotalCents: 1200, minimumOrderCents: 800, minimumOrderMet: true, minimumOrderMessage: "", deliveryFeeCents: 399, serviceFeeCents: 100, creditAppliedCents: 0, promoDiscountCents: 0, totalCents: 1699, needsAddress: false, expectation: { subtotalCents: 1200, deliveryFeeCents: 399, serviceFeeCents: 100, creditAppliedCents: 0, promoDiscountCents: 0, totalCents: 1699, quoteToken: "a".repeat(64) } };
 
 describe("UX cliente · regresiones de interacción", () => {
   it("una imagen rota no bloquea carta y una fuente nueva se vuelve a cargar", async () => {
@@ -53,8 +53,22 @@ describe("UX cliente · regresiones de interacción", () => {
     expect(html).not.toContain("BIENVENIDA");
     expect(html).not.toContain("Descuento promocional");
   });
+  it("muestra cero solo como cantidad devuelta en una quote canónica, sin presentarlo como gratuidad", () => {
+    const zeroFee = { ...quote, serviceFeeCents: 0, totalCents: 1599, expectation: { ...quote.expectation!, serviceFeeCents: 0, totalCents: 1599 } };
+    const html = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: zeroFee, subtotalCents: 1200, ready: true, message: "" }));
+    expect(html).toContain("Tasa de servicio");
+    expect(html).toContain("0,00");
+    expect(html).not.toMatch(/tasa de servicio 0|gratis|gratuita/i);
+  });
+  it("oculta importes no canónicos y conserva un mensaje neutral de comprobación pendiente", () => {
+    const html = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: { ...quote, serviceFeeCents: null, totalCents: null, expectation: null }, subtotalCents: 1200, ready: true, message: "" }));
+    expect(html).toContain("Envío, tasas y mínimo pendientes de comprobar");
+    expect(html).not.toContain("Tasa de servicio");
+    expect(html).not.toContain("Envío a tu dirección");
+    expect(html).not.toContain("Total del pedido");
+  });
   it("indica déficit de productos sin contar envío o tasas y tiene fallback de mensaje", () => {
-    const html = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: { ...quote, minimumOrderCents: 1500, minimumOrderMet: false, minimumOrderMessage: null }, subtotalCents: 1200, ready: false, message: "Actualiza el importe" }));
+    const html = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: { ...quote, minimumOrderCents: 1500, minimumOrderMet: false, minimumOrderMessage: "Actualiza el importe" }, subtotalCents: 1200, ready: false, message: "Actualiza el importe" }));
     expect(html).toContain("Añade 3,00");
     expect(html).toContain("El envío y las tasas no cuentan");
     expect(html).toContain("Actualiza el importe");

@@ -24,10 +24,13 @@ describe("promoción de bienvenida retirada", () => {
     expect(isPromotionActive({ ...campaign, endsAt: "invalid" }, Date.now())).toBe(false);
     expect(isPromotionActive(campaign, NaN)).toBe(false);
   });
-  it("mantiene desactivada la campaña de referido no verificada en checkout", () => {
+  it("anuncia la campaña de referidos con cuatro bonos verificados por la API", () => {
     const referral = promotionCampaigns.find((campaign) => campaign.id === "friends-next-delivery")!;
-    expect(referral.active).toBe(false);
-    expect(`${referral.description} ${referral.finePrint}`).not.toMatch(/gratis|recompensa|beneficio|€/i);
-    expect(getActivePromotionCampaigns(Date.parse("2026-11-23T00:00:00Z"))).not.toContain(referral);
+    expect(referral.active).toBe(true);
+    expect(referral.title).toBe("Invita y gana 20 €");
+    expect(referral.description).toContain("cuatro bonos individuales de 5 €");
+    expect(referral.finePrint).toContain("al menos 15 € en productos");
+    expect(referral.finePrint).toContain("cotización");
+    expect(getActivePromotionCampaigns(Date.parse("2026-11-23T00:00:00Z"))).toContain(referral);
   });
 });

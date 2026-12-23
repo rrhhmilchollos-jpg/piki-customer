@@ -31,13 +31,13 @@ export const promotionCampaigns: PromotionCampaign[] = [
   },
   {
     id: "friends-next-delivery",
-    // The canonical referral reward is not verified for the current checkout.
-    active: false,
-    eyebrow: "Comparte PIKI",
-    title: "Invita a tu gente y preparad el próximo pedido",
-    description: "Comparte PIKI con familiares y amigos.",
-    finePrint: "",
-    ctaLabel: "Registrarme en PIKI",
+    // Only the API grants the reward after a qualifying delivered and paid order.
+    active: true,
+    eyebrow: "PIKI · Programa de referidos",
+    title: "Invita y gana 20 €",
+    description: "Cuando tu invitado complete su primer pedido entregado y pagado, puedes recibir cuatro bonos individuales de 5 € para tus siguientes compras.",
+    finePrint: "El pedido de tu invitado y cada compra con bono requieren al menos 15 € en productos. La recompensa se valida con las condiciones y salvaguardas antifraude de PIKI; el descuento solo se confirma en la cotización.",
+    ctaLabel: "Compartir mi invitación",
   },
 ];
 

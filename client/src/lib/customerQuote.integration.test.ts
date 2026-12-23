@@ -17,6 +17,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { CheckoutBreakdown } from "../components/CheckoutBreakdown";
 import { customerPaymentErrorMessage } from "./customerUxErrors";
+import { withReferralPromoCode } from "./referralCoupons";
 
 // Execute only pure API exports in memory. Any unlisted dependency fails closed.
 function apiQuoteModule() {
@@ -152,6 +153,18 @@ describe("guest -> existing tRPC checkout (real submit AST, offline mocks)", () 
   });
 });
 describe("API quote -> real Home submit/callback (AST, mocks; not DOM/E2E)", () => {
+  it("envía el mismo código de bono de la quote al checkout sin descuento optimista ni perder expectation", () => {
+    const quote = apiQuote();
+    const quoteInput = withReferralPromoCode({ restaurantId: "r", items: [{ id: "p", quantity: 1, selections: [] }], deliveryLocation: { latitude: 38.99, longitude: -0.5 }, paymentMethod: "stripe" }, " ref-abc-1 ", true);
+    const h = homeHarness(quote, { guards: { quoteInput } }); h.submit();
+    expect(h.payload.promoCode).toBe("REF-ABC-1");
+    expect(h.payload.expectation).toStrictEqual(quote.expectation);
+    expect(h.payload.total).toBe(quote.totalCents / 100);
+    expect(h.payload.items).toStrictEqual(quoteInput.items);
+    expect(h.effects.success).not.toHaveBeenCalled(); expect(h.effects.open).not.toHaveBeenCalled();
+    h.callbacks.onError({ message: "Este bono no está disponible", data: { checkoutNotCreated: true } });
+    expect(h.effects.success).not.toHaveBeenCalled(); expect(h.effects.open).not.toHaveBeenCalled(); expect(h.effects.basket).not.toHaveBeenCalled();
+  });
   it("impide crear el pedido y activar el jingle mientras se comprueba la versión", () => {
     const h = homeHarness(apiQuote(), { releaseReady: false });
     h.submit();
@@ -426,14 +439,16 @@ describe("strict integer net/expectation/currency contract", () => {
   it("shows API net and positive confirmed credit only", () => {
     const html = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: apiQuote(300), subtotalCents: 1000, ready: true, message: "" }));
     expect(html).toContain("Crédito aplicado por PIKI"); expect(html).toContain("10,49"); expect(html).toContain("3,00");
-    const zeroServiceQuote = { ...apiQuote(300), serviceFeeCents: 0, totalCents: 999 };
+    const originalZeroServiceQuote = apiQuote(300);
+    const zeroServiceQuote = { ...originalZeroServiceQuote, serviceFeeCents: 0, totalCents: 999, expectation: { ...originalZeroServiceQuote.expectation, serviceFeeCents: 0, totalCents: 999 } };
     const zeroServiceHtml = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: zeroServiceQuote, subtotalCents: 1000, ready: true, message: "" }));
-    expect(zeroServiceHtml).toContain("Tasa de servicio"); expect(zeroServiceHtml).toContain("0,00"); expect(zeroServiceHtml).toContain("tasa de servicio 0 €");
+    expect(zeroServiceHtml).toContain("Tasa de servicio"); expect(zeroServiceHtml).toContain("0,00"); expect(zeroServiceHtml).not.toMatch(/tasa de servicio 0|gratis|gratuita/i);
     const pending = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote: apiQuote(300), subtotalCents: 1000, ready: false, message: "Pendiente" }));
     expect(pending).not.toContain("Crédito aplicado"); expect(pending).toContain("Pendiente");
   });
   it("labels only the confirmed promotional amount, without assuming its components", () => {
-    const quote = { ...apiQuote(), promoDiscountCents: 500 };
+    const original = apiQuote();
+    const quote = { ...original, promoDiscountCents: 500, totalCents: original.totalCents - 500, expectation: { ...original.expectation, promoDiscountCents: 500, totalCents: original.totalCents - 500 } };
     const ready = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote, subtotalCents: 1000, ready: true, message: "" }));
     const pending = renderToStaticMarkup(createElement(CheckoutBreakdown, { quote, subtotalCents: 1000, ready: false, message: "Pendiente" }));
     expect(ready).toContain("Descuento promocional");

@@ -22,6 +22,9 @@ describe("public referral links", () => {
     expect(parsed.hostname).toBe("wa.me");
     expect(parsed.searchParams.get("text")).toContain("https://pikidelivery.com/?ref=PIKI-ABC123");
     expect(parsed.searchParams.get("text")).not.toContain("localhost");
+    expect(parsed.searchParams.get("text")).toContain("cuatro bonos de 5 €");
+    expect(parsed.searchParams.get("text")).toContain("primer pedido entregado y pagado");
+    expect(parsed.searchParams.get("text")).toContain("al menos 15 € en productos");
   });
 
   it("does not produce a link without a referral code", () => {

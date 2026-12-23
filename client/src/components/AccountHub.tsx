@@ -39,7 +39,8 @@ import { toggleFavoriteId, useFavoriteIds } from "@/lib/favorites";
 import { orderReference } from "@shared/orderReference";
 import { CustomerAccountIdentity } from "./CustomerAccountIdentity";
 import { customerIdentitySession } from "@/lib/customerIdentitySession";
-import { clearStoredReferralCode, getStoredReferralCode } from "@/lib/referral";
+import { claimCustomerReferral, getStoredReferralCode, initialReferralCode, normalizeReferralCode, storeReferralCode } from "@/lib/referral";
+import { availableReferralCoupons } from "@/lib/referralCoupons";
 import RaffleCard from "./RaffleCard";
 import {
   mergeCustomerProfile,
@@ -192,7 +193,7 @@ function CustomerDashboard({
 }) {
   const items = [
     ["Favoritos", onFavorites],
-    ["Compartir por WhatsApp", onShare],
+    ["Invita y gana 20 €", onShare],
     ["PIKI Plus", onPlus],
     ["Promociones PIKI", onPromos],
     ["Idioma", onLanguage],
@@ -251,7 +252,7 @@ function CustomerDashboard({
               <button
                 key={label}
                 onClick={handler}
-                className={`flex w-full items-center justify-between border-b border-[#eee8dd] px-5 py-4 text-left text-sm font-semibold ${label === "Compartir por WhatsApp" ? "bg-[#25D366] text-white" : ""}`}
+                className={`flex w-full items-center justify-between border-b border-[#eee8dd] px-5 py-4 text-left text-sm font-semibold ${label === "Invita y gana 20 €" ? "bg-[#25D366] text-white" : ""}`}
               >
                 <span>{label}</span>
                 <ChevronRight className="h-4 w-4" />
@@ -934,7 +935,7 @@ export default function AccountHub({
   const [profileAddress, setProfileAddress] = useState("");
   const [profileLocality, setProfileLocality] = useState("");
   const [referralCode, setReferralCode] = useState(
-    () => getStoredReferralCode() || ""
+    initialReferralCode
   );
   const mapRef = useRef<google.maps.Map | null>(null);
   const { user, loading, isAuthenticated, logout } = useAuth();
@@ -955,25 +956,32 @@ export default function AccountHub({
     }
   );
   const [engagement, setEngagement] = useState<any>(null);
+  const [engagementOwner, setEngagementOwner] = useState<string | null>(null);
+  const [engagementError, setEngagementError] = useState(false);
+  const referralCoupons = engagementOwner === String(user?.id) && isAuthenticated ? availableReferralCoupons(engagement) : [];
   useEffect(() => {
+    setEngagement(null);
+    setEngagementOwner(null);
+    setEngagementError(false);
     if (!isAuthenticated) {
-      setEngagement(null);
       return;
     }
     const scope = identitySession.scope();
     let active = true;
-    const headers = new Headers();
-    try {
-      const token = localStorage.getItem("piki-customer-session");
-      if (token) headers.set("X-PIKI-Session", token);
-    } catch {}
-    fetch("/api/v1/customer/engagement", { credentials: "include", headers })
-      .then(response => (response.ok ? response.json() : null))
+    fetch("/api/v1/customer/engagement", { credentials: "include", headers: customerSessionHeaders() })
+      .then(response => {
+        if (!response.ok) throw new Error("ENGAGEMENT_UNAVAILABLE");
+        return response.json();
+      })
       .then(data => {
-        if (active && identitySession.current(scope)) setEngagement(data);
+        if (!data || !Array.isArray(data.coupons)) throw new Error("ENGAGEMENT_INVALID");
+        if (active && identitySession.current(scope)) {
+          setEngagement(data);
+          setEngagementOwner(String(user?.id));
+        }
       })
       .catch(() => {
-        if (active) setEngagement(null);
+        if (active && identitySession.current(scope)) setEngagementError(true);
       });
     return () => {
       active = false;
@@ -1093,12 +1101,25 @@ export default function AccountHub({
     }
   };
   // Regression contract: utils.auth.me.fetch(undefined, { staleTime: 0 })
-  const finishAuth = async () => {
+  const finishAuth = async (invitation = getStoredReferralCode()) => {
+    const authScope = identitySession.scope();
     const authenticatedUser = await utils.auth.me.fetch(undefined, {
       staleTime: 0,
     });
-    if (!authenticatedUser)
+    if (!authenticatedUser || !identitySession.sameRequest(authScope))
       throw new Error("La sesión no se pudo verificar. Vuelve a intentarlo.");
+    if (invitation) {
+      try {
+        await claimCustomerReferral(identitySession, invitation, authScope);
+      } catch (error) {
+        if (!identitySession.sameRequest(authScope)) throw error;
+        toast.error("Invitación no confirmada", {
+          description: error instanceof Error ? error.message : "No se pudo confirmar la invitación. Conservamos el código para reintentar al acceder.",
+        });
+      }
+    }
+    if (!identitySession.sameRequest(authScope))
+      throw new Error("La sesión ha cambiado. Vuelve a acceder.");
     toast.success("Has iniciado sesión correctamente");
     setPanel(null);
     return authenticatedUser;
@@ -1141,19 +1162,22 @@ export default function AccountHub({
       return toast.error(
         "Completa tus datos de contacto, entrega y una contraseña de 8 caracteres"
       );
+    const invitation = referralCode.trim() ? normalizeReferralCode(referralCode) : null;
+    if (referralCode.trim() && !invitation)
+      return toast.error("Revisa el código de invitación");
+    if (invitation) storeReferralCode(invitation);
     register.mutate(
       {
         name: fullName.trim(),
         email: email.trim().toLowerCase(),
         password,
-        ...(referralCode ? { referralCode } : {}),
+        ...(invitation ? { referralCode: invitation } : {}),
       },
       {
         onSuccess: async payload => {
           persistSession(payload);
-          clearStoredReferralCode();
           try {
-            const authenticatedUser = await finishAuth();
+            const authenticatedUser = await finishAuth(invitation);
             // Regression contract: const authenticatedUser = await finishAuth(); const profileId = authenticatedUser.id;
             const profileId = authenticatedUser.id;
             const profileScope = identitySession.scope();
@@ -1468,13 +1492,29 @@ export default function AccountHub({
             {panel === "promos" && (
               <InfoPanel
                 eyebrow="Promociones PIKI"
-                title="Promociones"
-                body="Las promociones válidas se muestran en la cesta antes de confirmar el pedido."
+                title="Invita y gana 20 €"
+                body="Una campaña única: cuando tu invitado complete su primer pedido entregado y pagado, puedes recibir cuatro bonos individuales de 5 €."
                 onBack={() => setPanel("profile")}
               >
                 <p className="font-bold">
-                  BIENVENIDA está retirada. Consulta los descuentos confirmados en el desglose del pedido; esta pantalla no comprueba tu elegibilidad personal.
+                  El pedido de tu invitado debe alcanzar 15 € en productos. Cada bono también requiere al menos 15 € en productos y se aplica solo si PIKI lo confirma en la cotización. La recompensa está sujeta a validación y salvaguardas antifraude.
                 </p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button type="button" onClick={shareReferral} disabled={!referralUrl} className="rounded-xl bg-[#25D366] px-4 py-2.5 font-extrabold text-white disabled:opacity-50">Invitar por WhatsApp</button>
+                  <button type="button" onClick={copyReferral} disabled={!referralUrl} className="rounded-xl border border-[#ded7cc] px-4 py-2.5 font-extrabold disabled:opacity-50">Copiar enlace</button>
+                </div>
+                {engagementError && <p role="alert" className="mt-4 text-sm">No se pudieron consultar tus bonos. No significa que no tengas bonos disponibles; vuelve a abrir este panel para reintentar.</p>}
+                {referralCoupons.length > 0 && (
+                  <div className="mt-5 rounded-xl border border-[#ffe28c] bg-[#fff8d9] p-4">
+                    <p className="font-extrabold">Tus bonos disponibles</p>
+                    <ul className="mt-2 space-y-2 text-sm">
+                      {referralCoupons.map(coupon => (
+                        <li key={coupon.id} className="flex flex-wrap items-center justify-between gap-2"><span>{coupon.label || "Bono de referido"} · {Number(coupon.amount).toFixed(2).replace(".", ",")} €</span><code className="rounded bg-white px-2 py-1">{coupon.code}</code></li>
+                      ))}
+                    </ul>
+                    <p className="mt-2 text-xs">Introduce un código al pagar; puedes usar un bono por pedido con al menos 15 € en productos.</p>
+                  </div>
+                )}
               </InfoPanel>
             )}
             {panel === "language" && (
