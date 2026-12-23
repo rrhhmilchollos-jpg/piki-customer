@@ -424,6 +424,17 @@
   ],
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.pikidelivery.com"
+        }
+      ],
+      "destination": "https://pikidelivery.com/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
