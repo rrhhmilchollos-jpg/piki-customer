@@ -10,6 +10,7 @@
     {
       "slug": "comprobar-cobertura-xativa",
       "title": "Cómo comprobar la cobertura de PIKI en Xàtiva",
+      "seoTitle": "Comprobar cobertura de PIKI en Xàtiva | Noticias PIKI",
       "description": "Guía práctica para comprobar la disponibilidad de PIKI en una dirección concreta de Xàtiva antes de iniciar un pedido.",
       "summary": "Comprueba si PIKI llega a tu calle: el reparto depende de la dirección concreta y del momento en que pides.",
       "type": "Guía local",
@@ -97,6 +98,7 @@
     {
       "slug": "actualizacion-web-y-nativa",
       "title": "Qué significa que una actualización sea web y no nativa",
+      "seoTitle": "Actualización web vs nativa en PIKI | Noticias PIKI",
       "description": "Guía de PIKI para entender la diferencia entre un cambio publicado en la web y una actualización de una aplicación nativa.",
       "summary": "Una actualización web se publica en el servicio web; una actualización nativa depende de la versión instalada desde una tienda de aplicaciones.",
       "type": "Guía local",

@@ -124,7 +124,10 @@ const recruitmentLandings = [
 ];
 for (const landing of recruitmentLandings) {
   let html = metadata(source, { ...landing, imageAlt: "Mascota PIKI en su scooter de reparto", graph: [organization(), { "@type": "WebSite", "@id": `${origin}/#website`, url: `${origin}/`, name: "PIKI", inLanguage: "es-ES", publisher: { "@id": `${origin}/#organization` } }, webPage(`${origin}${landing.path}`, landing.title)] });
-  html = html.replace(/<link\s+rel="alternate"\s+hreflang="(?:es-ES|x-default)"[^>]*\/?\s*>/g, "");
+  const canonical = `${origin}${landing.path}`;
+  html = html
+    .replace(/<link\s+rel="alternate"\s+hreflang="es-ES"[^>]*\/?\s*>/g, `<link rel="alternate" hreflang="es-ES" href="${canonical}" />`)
+    .replace(/<link\s+rel="alternate"\s+hreflang="x-default"[^>]*\/?\s*>/g, `<link rel="alternate" hreflang="x-default" href="${canonical}" />`);
   html = putFallback(html, `<div class="seo-fallback"><header class="seo-nav"><a class="seo-brand" href="/">PIKI</a><nav class="seo-links" aria-label="Navegación principal"><a href="/">Pedir con PIKI</a><a href="/unete-como-restaurante">Restaurantes</a><a href="/repartidores">Repartidores</a></nav></header><main class="seo-content"><p>Solicitudes nacionales · Operación local</p><h1>${landing.heading}</h1><p class="seo-lead">${landing.intro}</p><p>${landing.detail}</p><p>Selecciona provincia y municipio del catálogo oficial INE en el formulario de esta página. La solicitud se envía al servicio de PIKI cuando cargas la aplicación; no hay alta automática.</p><a class="seo-cta" href="#solicitud">Enviar solicitud</a><p>Consulta el <a href="/legal/politica-privacidad#expansion-y-colaboracion">aviso de privacidad</a>.</p></main><footer class="seo-footer"><a href="/">Pedir con PIKI</a><a href="/unete-como-restaurante">Únete como restaurante</a><a href="/repartidores">Repartidores</a></footer></div>`);
   const directory = new URL(`${landing.path.slice(1)}/`, outputRoot);
   await mkdir(directory, { recursive: true });

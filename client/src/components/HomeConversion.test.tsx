@@ -14,7 +14,7 @@ const homeContentSource = readFileSync(new URL("../../../shared/customerHomeCont
 const homeTemplate = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
 
 describe("Home conversion · categorías y cobertura", () => {
-  it("sincroniza Canals en todos los metadatos, H1 y fallback promocional sin prometer areaServed", () => {
+  it("sincroniza Canals en todos los metadatos, H1, areaServed y fallback promocional", () => {
     expect(homeTemplate).toContain(`<title>${CUSTOMER_HOME_TITLE}</title>`);
     for (const key of ["og:title", "twitter:title"]) expect(homeTemplate).toContain(`${key}" content="${CUSTOMER_HOME_TITLE}"`);
     for (const key of ["description", "og:description", "twitter:description"]) expect(homeTemplate).toContain(`${key}" content="${CUSTOMER_HOME_DESCRIPTION}"`);
@@ -22,7 +22,7 @@ describe("Home conversion · categorías y cobertura", () => {
     expect(graph.find((item: any) => item["@type"] === "WebPage")).toMatchObject({ name: CUSTOMER_HOME_TITLE, description: CUSTOMER_HOME_DESCRIPTION });
     const heading = homeTemplate.match(/<h1\b[^>]*>(.*?)<\/h1>/)![1].replace(/<[^>]+>/g, "").replace(/\.$/, "");
     expect(heading).toBe(CUSTOMER_HOME_HEADING);
-    expect(graph.find((item: any) => item["@type"] === "Service").areaServed.map((item: any) => item.name)).toEqual(["Xàtiva", "Algemesí"]);
+    expect(graph.find((item: any) => item["@type"] === "Service").areaServed.map((item: any) => item.name)).toEqual(["Xàtiva", "Algemesí", "Canals"]);
     expect(homeTemplate).not.toContain("BIENVENIDA: 5");
     expect(homeTemplate).toContain("BIENVENIDA está retirada y no se aplica a cuentas nuevas ni antiguas");
     expect(CUSTOMER_HOME_PROMOTION).not.toMatch(/€|gratis|Usa el código/i);

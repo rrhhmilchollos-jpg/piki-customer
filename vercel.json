@@ -25,6 +25,24 @@
       ]
     },
     {
+      "source": "/condiciones-bienvenida",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/condiciones-bienvenida/",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
       "source": "/release.json",
       "headers": [
         {
@@ -368,14 +386,6 @@
       "destination": "/noticias/:slug/index.html"
     },
     {
-      "source": "/legal/privacidad",
-      "destination": "/legal/politica-privacidad/index.html"
-    },
-    {
-      "source": "/legal/privacidad/",
-      "destination": "/legal/politica-privacidad/index.html"
-    },
-    {
       "source": "/legal/terminos",
       "destination": "/legal/terminos/index.html"
     },
@@ -413,6 +423,27 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.pikidelivery.com"
+        }
+      ],
+      "destination": "https://pikidelivery.com/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/legal/privacidad",
+      "destination": "/legal/politica-privacidad",
+      "permanent": true
+    },
+    {
+      "source": "/legal/privacidad/",
+      "destination": "/legal/politica-privacidad",
+      "permanent": true
+    },
     {
       "source": "/restaurantes",
       "destination": "/zonas",
