@@ -66,7 +66,7 @@ function homeHarness(quote = apiQuote(), options: { releaseReady?: boolean; auth
   const context = {
     releaseCheckoutReady: options.releaseReady ?? true,
     checkoutRecoveryPending: false, pendingCheckoutOrderId: null, setPendingCheckoutOrderId: vi.fn(),
-    paymentMethod: options.method ?? "stripe", cashPaymentsEnabled: options.cashEnabled ?? false, cashWithoutCardAvailable: options.cashWithoutCardAvailable ?? false, allowedPaymentMethods: options.allowed ?? ["stripe", "bizum", "cash"], isCustomerCheckoutMethodEnabled, isRestaurantOrderable, scheduledFor: null, COD_UNAVAILABLE_MESSAGE: "cash blocked", cartRestaurant: { id: "r", name: "R" }, cart: input.items,
+    paymentMethod: options.method ?? "stripe", cashPaymentsEnabled: options.cashEnabled ?? false, cashWithoutCardAvailable: options.cashWithoutCardAvailable ?? false, allowedPaymentMethods: options.allowed ?? ["stripe", "bizum", "cash"], isCustomerCheckoutMethodEnabled, isRestaurantOrderable, scheduledFor: null, cashUnavailableCopy: "cash blocked", cartRestaurant: { id: "r", name: "R" }, cart: input.items,
     paymentMethodReady: true, paymentUnavailableMessage: "Método no disponible", paymentMethodsQuery: { refetch: vi.fn() },
     customerEmail: "checkout@example.test", checkoutEmail, crypto, localStorage,
     user: (options.authenticated ?? true) ? { id: "A" } : null,

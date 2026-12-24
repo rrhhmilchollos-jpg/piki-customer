@@ -11,8 +11,16 @@ export function isTrustedStripeCheckoutUrl(value: unknown): value is string {
 }
 
 /** The server still validates enablement, amount, state and cash collection. */
-export const COD_UNAVAILABLE_MESSAGE =
-  "El contrareembolso solo está disponible si el comercio lo tiene habilitado y hasta 49,90 € por pedido. Si el total supera 49,90 €, selecciona tarjeta o Bizum.";
+export function cashUnavailableMessage(maxOrderCents?: number | null): string {
+  if (typeof maxOrderCents !== "number" || !Number.isSafeInteger(maxOrderCents) || maxOrderCents < 0) {
+    return "El contrareembolso no está disponible en este momento. Consulta de nuevo los límites o elige tarjeta o Bizum si aparecen disponibles.";
+  }
+  const limit = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" }).format(maxOrderCents / 100);
+  return `El contrareembolso no está disponible para este pedido. El límite vigente de efectivo es ${limit} por pedido. Elige tarjeta o Bizum si aparecen disponibles.`;
+}
+
+/** Neutral fallback for legacy consumers without a loaded server policy. */
+export const COD_UNAVAILABLE_MESSAGE = cashUnavailableMessage();
 
 export function isCustomerCheckoutMethodEnabled(method: CustomerCheckoutMethod, cashPaymentsEnabled = false): boolean {
   return method !== "cash" || cashPaymentsEnabled;

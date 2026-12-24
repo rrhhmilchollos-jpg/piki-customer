@@ -77,6 +77,7 @@ describe("customer delivery without QR/PIN credentials", () => {
   it("conserva el cobro, la garantía, el recibo y el estado entregado del pedido", () => {
     expect(homeSource).toContain("cashNeedsGuaranteeVerification &&");
     expect(homeSource).toContain("<CodCardGuarantee orderId={tracking.id}");
+    expect(homeSource).toContain("maxOrderCents={paymentPolicy?.cash.maxOrderCents ?? null}");
     expect(homeSource).toContain("totalCents={trackingTotalCents}");
     expect(homeSource).toContain("cashDue={cashWithoutCardApproved && trackingPayment?.paymentState !== \"paid\"}");
     expect(homeSource).toContain("receipt={liveTracking?.receipt ?? null}");
