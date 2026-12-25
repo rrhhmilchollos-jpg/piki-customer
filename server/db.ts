@@ -532,15 +532,63 @@ export async function listPartnerStores(ownerOpenId: string) {
   })));
 }
 
+function normalizedPartnerStoreName(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+function levenshteinDistance(a: string, b: string) {
+  const previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      current[j] = Math.min(
+        current[j - 1] + 1,
+        previous[j] + 1,
+        previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+    for (let j = 0; j <= b.length; j += 1) previous[j] = current[j];
+  }
+  return previous[b.length];
+}
+
+/**
+ * Partner stores predate the central restaurant id and only retain a name.
+ * Keep exact matching first, then allow harmless display-name differences
+ * (accents/punctuation and one isolated typo such as Kazoku/Cazoku). Do not
+ * use a broad substring match: two nearby restaurants must never cross over.
+ */
+function partnerStoreMatchesOrder(storeName: string, orderRestaurantName: string) {
+  const store = normalizedPartnerStoreName(storeName);
+  const order = normalizedPartnerStoreName(orderRestaurantName);
+  if (!store || !order || store === order) return Boolean(store && order && store === order);
+  const storeTokens = store.split(" ");
+  const orderTokens = order.split(" ");
+  if (storeTokens.length !== orderTokens.length) return false;
+  let differences = 0;
+  for (let index = 0; index < storeTokens.length; index += 1) {
+    const distance = levenshteinDistance(storeTokens[index], orderTokens[index]);
+    if (distance > 1) return false;
+    differences += distance;
+    if (differences > 1) return false;
+  }
+  return differences === 1;
+}
+
 export async function listPartnerOrders(ownerOpenId: string, storeId?: number) {
   const stores = await listPartnerStores(ownerOpenId);
   if (!stores.length) return [];
   const selectedStores = storeId === undefined ? stores : stores.filter((store) => store.id === storeId);
   if (!selectedStores.length) return [];
-  const storeNames = new Set(selectedStores.map((store) => store.name.trim().toLocaleLowerCase()));
   const orders = await listOrderRecords(undefined, false);
   return orders
-    .filter((order) => storeNames.has(order.restaurantName.trim().toLocaleLowerCase()))
+    .filter((order) => selectedStores.some((store) => partnerStoreMatchesOrder(store.name, order.restaurantName)))
     .filter((order) => !["delivered", "cancelled"].includes(order.status))
     .slice(0, 50);
 }
@@ -550,7 +598,7 @@ export async function getPartnerOrder(ownerOpenId: string, publicCode: string, s
   if (!order) return null;
   const stores = await listPartnerStores(ownerOpenId);
   const selectedStores = storeId === undefined ? stores : stores.filter((store) => store.id === storeId);
-  return selectedStores.some((store) => store.name.trim().toLocaleLowerCase() === order.restaurantName.trim().toLocaleLowerCase()) ? order : null;
+  return selectedStores.some((store) => partnerStoreMatchesOrder(store.name, order.restaurantName)) ? order : null;
 }
 
 export async function getPartnerStore(ownerOpenId: string, storeId: number) {
