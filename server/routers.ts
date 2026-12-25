@@ -741,7 +741,7 @@ export const appRouter = router({
     active: protectedProcedure.query(async ({ ctx }) => {
       assertRider(ctx.user.role);
       const rows = await listOrderRecords(["assigned", "picked_up", "delivering"]);
-      return rows.filter((row) => row.riderOpenId === ctx.user.openId).map((row) => ({ id: row.publicCode, ...orderReference(row.publicCode, row.orderNumber), restaurant: row.restaurantName, address: row.address, total: row.totalCents / 100, status: row.status, deliveryVerificationState: row.deliveryVerificationState }));
+      return rows.filter((row) => row.riderOpenId === ctx.user.openId).map((row) => ({ id: row.publicCode, ...orderReference(row.publicCode, row.orderNumber), restaurant: row.restaurantName, pickupAddress: findRestaurant(row.restaurantId)?.address || row.restaurantName, address: row.address, total: row.totalCents / 100, status: row.status, deliveryVerificationState: row.deliveryVerificationState }));
     }),
     reportLocation: protectedProcedure.input(z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180), accuracyMeters: z.number().min(0).max(5000).optional() })).mutation(async ({ input, ctx }) => {
       assertRider(ctx.user.role);
