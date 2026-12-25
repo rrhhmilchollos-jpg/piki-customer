@@ -13,7 +13,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 
 class MainActivity : ComponentActivity() {
-  companion object { const val TRUSTED_ORIGIN = "https://pikidelivery.com" }
+  companion object { const val TRUSTED_ORIGIN = "https://partners.pikidelivery.com" }
 
   @SuppressLint("SetJavaScriptEnabled")
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
       setContentView(webView)
       return
     }
-    webView.loadUrl("$TRUSTED_ORIGIN/partners")
+    webView.loadUrl(TRUSTED_ORIGIN)
     setContentView(webView)
   }
 
