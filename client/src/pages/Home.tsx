@@ -1347,11 +1347,6 @@ export default function Home() {
         <div className="home-hero-copy min-w-0">
           <h1 className="text-4xl font-extrabold leading-[1.05] tracking-[-0.03em] text-white sm:text-5xl">¿Qué cenamos hoy en <span className="text-[#f5a623]">Xàtiva, Canals o Algemesí?</span></h1>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[#a7adb8]">Tus restaurantes locales favoritos, directos a casa en minutos.<br />Sin sobrecostes.</p>
-          <button type="button" onClick={() => openRestaurantLink(GO_TACOS_CANALS)} className="mt-4 inline-flex w-fit items-center gap-2 rounded-full border border-[#3a2a08] bg-[#2a2110] px-3.5 py-1.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#3a2a08]">
-            <span className="rounded-full bg-[#f5a623] px-2 py-0.5 text-[10px] font-black uppercase tracking-[.14em] text-[#171a20]">Novedad</span>
-            <span>Canals · Ya disponible Go Tacos</span>
-            <ArrowRight size={14} />
-          </button>
           <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Elige tu ciudad">
             {[{ code: "46081", name: "Canals" }, { code: "46145", name: "Xàtiva" }, { code: "46029", name: "Algemesí" }].map((city) => {
               const active = (currentMunicipality?.code || browseMunicipality?.code) === city.code;
@@ -1359,28 +1354,21 @@ export default function Home() {
             })}
           </div>
           {address && deliveryLocation ? <div className="home-saved-address mt-5 rounded-2xl border border-[#2c2f36] bg-[#12141a] p-4" data-home-saved-address>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#f5a623]">Tu dirección seleccionada</p><p className="mt-1 text-sm text-[#c8cdd6]">Entregar en: <strong className="text-white">{address}</strong></p><CoverageNotice state={coverage} onRetry={() => void coverageQuery.refetch()} /><button type="button" onClick={openAddressDialog} className="mt-2 inline-flex items-center gap-1 text-sm font-extrabold text-[#f5a623]">Cambiar dirección <ArrowRight size={16} /></button>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#f5a623]">Tu dirección seleccionada</p><p className="mt-1 text-sm text-[#c8cdd6]">Entregar en: <strong className="text-white">{address}</strong></p><CoverageNotice state={coverage} onRetry={() => void coverageQuery.refetch()} /><button type="button" onClick={() => void openAddressDialog()} className="mt-2 inline-flex items-center gap-1 text-sm font-extrabold text-[#f5a623]">Cambiar dirección <ArrowRight size={16} /></button>
           </div> : <div className="mt-5"><ExpansionSearch onResolution={selectExpansionResolution} embedded onUseLocation={detectLocationForBrowsing} onBrowse={() => requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }))} /></div>}
         </div>
         <div className="home-hero-visual relative hidden h-[420px] overflow-hidden rounded-3xl lg:block" aria-hidden="true">
           <div className="absolute inset-0 grid grid-cols-4 gap-1.5">
-            <div className="relative overflow-hidden"><img src="https://pikidelivery.com/images/home/rooster-card.webp" alt="" className="absolute inset-0 h-full w-full object-cover" loading="eager" decoding="async" /></div>
-            <div className="relative overflow-hidden"><img src="https://pikidelivery.com/images/home/burger-hero.webp" alt="Hamburguesa con queso, verduras y patatas. Fotografía gastronómica ilustrativa." fetchPriority="high" className="absolute inset-0 h-full w-full -skew-x-6 scale-125 object-cover" loading="eager" decoding="async" /></div>
-            <div className="relative overflow-hidden"><img src="https://pikidelivery.com/images/home/tacos-card.webp" alt="" className="absolute inset-0 h-full w-full -skew-x-6 scale-125 object-cover" loading="eager" decoding="async" /></div>
-            <div className="relative overflow-hidden"><img src="https://pikidelivery.com/images/home/pizza-card.webp" alt="" className="absolute inset-0 h-full w-full object-cover" loading="eager" decoding="async" /></div>
+            <div className="relative overflow-hidden"><img src="https://pikidelivery.com/images/home/hero-panel-1.webp" alt="" className="absolute inset-0 h-full w-full object-cover" loading="eager" decoding="async" /></div>
+            <div className="relative overflow-hidden"><img src="https://pikidelivery.com/images/home/burger-hero.webp" alt="Hamburguesa con queso, verduras y patatas. Fotografía gastronómica ilustrativa." fetchPriority="high" className="absolute inset-0 h-full w-full -skew-x-6 scale-125 object-cover object-[82%_center]" loading="eager" decoding="async" /></div>
+            <div className="relative overflow-hidden"><img src="https://pikidelivery.com/images/home/hero-panel-3.webp" alt="" className="absolute inset-0 h-full w-full -skew-x-6 scale-125 object-cover" loading="eager" decoding="async" /></div>
+            <div className="relative overflow-hidden"><img src="https://pikidelivery.com/images/home/hero-panel-4.webp" alt="" className="absolute inset-0 h-full w-full object-cover" loading="eager" decoding="async" /></div>
           </div>
           <div className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-[#0b0d12] to-transparent" />
           <span className="absolute bottom-3 right-3 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-semibold text-white/85">Fotografía ilustrativa</span>
         </div>
       </section>
-      {!expansionWaitlist && !(address && deliveryLocation) && <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6 lg:px-8">
-        <button type="button" onClick={openAddressDialog} className="flex w-full items-center gap-3 rounded-2xl border border-[#2c2f36] bg-[#12141a] px-4 py-3 text-left shadow-sm transition hover:border-[#f5a623]" aria-label="Abrir selector de dirección">
-          <MapPin className="h-5 w-5 shrink-0 text-[#f5a623]" />
-          <span className="min-w-0 flex-1 truncate text-sm font-extrabold text-white">{address || "¿Dónde te entregamos?"}</span>
-          <span className="shrink-0 text-xs font-extrabold text-[#f5a623]">{address ? "Cambiar" : "Comprobar mi dirección"}</span>
-        </button>
-        {!addressOpen && (!expansionSelection || expansionSelection.precision === "address") && <CoverageNotice state={coverage} onRetry={() => void coverageQuery.refetch()} />}
-      </div>}
+      {!expansionWaitlist && !(address && deliveryLocation) && !addressOpen && (!expansionSelection || expansionSelection.precision === "address") && <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><CoverageNotice state={coverage} onRetry={() => void coverageQuery.refetch()} /></div>}
       {!expansionWaitlist && <section className="home-section home-categories mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8" aria-labelledby="home-categories-title">
         <div className="mb-3 flex items-end justify-between gap-4"><h2 id="home-categories-title" className="sr-only">¿Qué te apetece?</h2><button type="button" onClick={() => { setCategoryFilter(""); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }} className="ml-auto inline-flex items-center gap-1 text-sm font-bold text-[#f5a623]">Ver todo <ArrowRight size={16} /></button></div>
         <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-7" role="group" aria-label="Tipos de comida">{HOME_FOOD_CATEGORIES.map(({ key, label, emoji }) => <button key={key} type="button" aria-pressed={categoryFilter === `home:${key}` || categoryFilter === key} onClick={() => { setCategoryFilter(categoryFilter === `home:${key}` || categoryFilter === key ? "" : `home:${key}`); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }} className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left text-sm font-bold transition ${categoryFilter === `home:${key}` || categoryFilter === key ? "border-[#f5a623] bg-[#f5a623] text-[#171a20]" : "border-[#23262e] bg-[#12141a] text-white hover:border-[#f5a623]"}`}><span aria-hidden="true" className="text-xl leading-none">{emoji}</span><strong>{label}</strong></button>)}</div>
@@ -1389,20 +1377,9 @@ export default function Home() {
       {isCheckoutReturn && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#c8cdd6]"><strong>{returnPaymentMessage.title}</strong><p>{returnPaymentMessage.description}</p></div>}
       {requestedOrderId && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#c8cdd6]"><strong>{!canReadTracking ? "No se puede verificar este pedido en este dispositivo" : trackingLookupFailed ? "Pedido no verificado" : "Comprobando pedido…"}</strong><p>{trackingLookupFailed ? "No hemos podido verificar este pedido con tu acceso. La referencia no confirma el pedido ni el pago. Contacta con PIKI antes de repetir la compra." : "Comprobaremos el pedido con el acceso guardado en este dispositivo o con su cuenta. Sin ese acceso, contacta con PIKI; una referencia o un retorno de pago no confirman nada."}</p><button type="button" onClick={() => setRequestedOrderId(null)} className="mt-2 font-bold underline">Cerrar comprobación</button></div>}
 
-      {!expansionWaitlist && <section className="mx-auto max-w-7xl px-4 pb-2 sm:px-6 lg:px-8" aria-labelledby="go-tacos-news-title">
-        <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-[#3a2a08] bg-[#2a2110] p-4 sm:p-5">
-          <div>
-            <p className="text-[11px] font-black uppercase tracking-[.16em] text-[#f5a623]">Novedad en Canals</p>
-            <h2 id="go-tacos-news-title" className="mt-1 text-2xl font-extrabold tracking-[-0.03em] text-white sm:text-3xl">Ya disponible Go Tacos Canals</h2>
-            <p className="mt-1 text-sm font-semibold text-[#c8cdd6]">Abre directamente su carta. Comprueba la cobertura para tu dirección completa y el horario antes de pedir.</p>
-          </div>
-          <button type="button" onClick={() => openRestaurantLink(GO_TACOS_CANALS)} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#f5a623] px-4 py-3 text-sm font-extrabold text-[#171a20] transition hover:bg-[#ffb840]">Ver carta de Go Tacos Canals <ArrowRight className="h-4 w-4" /></button>
-        </div>
-      </section>}
       <main>
         {!expansionWaitlist && <section id="restaurantes" className="mx-auto max-w-7xl scroll-mt-20 px-4 pb-28 pt-2 sm:px-6 lg:px-8">
-          <SectionTitle eyebrow="Cerca de ti" title="Restaurantes para pedir" action="Ver restaurantes y pedir" />
-          <div className="mb-5 flex items-end justify-between gap-4"><p className="flex items-center gap-2 text-sm font-bold text-[#a7adb8]"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#12b76a]" />Abierto ahora en {currentMunicipality?.name || "Canals"}</p><button type="button" onClick={() => { setCategoryFilter(""); void refetchCatalogue(); }} className="hidden items-center gap-1 text-sm font-bold text-[#f5a623] sm:inline-flex">Ver más restaurantes ({visibleRestaurants?.length ?? 0}) <ArrowRight className="h-4 w-4" /></button></div>
+          <div className="mb-5 flex items-center justify-between gap-4"><h2 className="flex items-center gap-2 text-base font-extrabold text-white"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#12b76a]" />{`Abierto ahora en ${currentMunicipality?.name || "Canals"}`}</h2><button type="button" onClick={() => { setCategoryFilter(""); void refetchCatalogue(); }} className="hidden items-center gap-1 text-sm font-bold text-[#f5a623] sm:inline-flex">Ver más restaurantes ({visibleRestaurants?.length ?? 0}) <ArrowRight className="h-4 w-4" /></button></div>
           {expansionSelection && <p className="mb-4 text-sm text-[#a7adb8]">Restaurantes de {expansionSelection.city}: los que admiten pedidos aparecen primero. También puedes consultar las cartas y los horarios de los cerrados. La entrega se comprobará con tu dirección completa antes de pedir.</p>}
           {localityContextError && <p role="alert" className="mb-4 rounded-xl border border-[#6b2d1d] bg-[#2b1710] p-3 text-sm text-[#ffb59d]">{localityContextError}</p>}
           {catalogError && <div role="alert" className="mb-4 rounded-2xl border border-[#2c2f36] bg-[#12141a] p-4 text-sm"><p>No hemos podido actualizar los restaurantes. Reintenta para ver qué está abierto ahora.</p><button type="button" onClick={() => void refetchCatalogue()} className="mt-2 font-bold underline">Reintentar</button></div>}

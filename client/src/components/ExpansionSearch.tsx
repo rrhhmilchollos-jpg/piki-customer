@@ -77,7 +77,7 @@ export function ExpansionSearch({ onResolution, onBrowse, onUseLocation, embedde
     <div className={embedded ? "home-address-inner" : "grid items-center gap-4 p-6 sm:p-9 lg:grid-cols-[1fr_280px]"}>
       <div>
         {!embedded && <><p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.16em]"><Sparkles className="h-4 w-4" /> Tu barrio. Tus favoritos. PIKI.</p><h1 className="mt-4 max-w-3xl font-display text-3xl font-semibold leading-[1.06] tracking-[-.05em] sm:text-5xl">¿Dónde te lo llevamos?</h1></>}
-        <p id="expansion-search-help" className={embedded ? "text-[13px] leading-relaxed text-[#7d8593]" : "mt-4 max-w-xl text-sm leading-relaxed text-[#494326]"}>Busca tu dirección o CP en Xàtiva, Algemesí, Canals u otra localidad. El código postal permite explorar; la disponibilidad del reparto se comprueba con la dirección completa, el comercio y el horario.</p>
+        <p id="expansion-search-help" className={embedded ? "sr-only" : "mt-4 max-w-xl text-sm leading-relaxed text-[#494326]"}>Busca tu dirección o CP en Xàtiva, Algemesí, Canals u otra localidad. El código postal permite explorar; la disponibilidad del reparto se comprueba con la dirección completa, el comercio y el horario.</p>
         <form aria-label="Buscar mi zona" onSubmit={search} className={embedded ? "" : "mt-6"}>
           <label htmlFor="expansion-query" className="sr-only">Dirección o código postal</label>
           <div className={`flex flex-col gap-2 sm:flex-row ${embedded ? "rounded-2xl border border-[#2c2f36] bg-[#12141a] p-2 focus-within:border-[#f5a623]" : "rounded-2xl border border-[#2c2f36] bg-[#12141a] p-2 focus-within:border-[#f5a623]"}`}>
@@ -86,10 +86,14 @@ export function ExpansionSearch({ onResolution, onBrowse, onUseLocation, embedde
           </div>
           {loading && <div className="mt-3 flex items-center gap-4 text-sm" role="status"><span>Buscando tu ubicación…</span><button type="button" onClick={reset} className="font-bold underline">Cancelar búsqueda</button></div>}
         </form>
-        <div className="mt-4 flex flex-wrap items-center gap-4">
+        {embedded && <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+          {onUseLocation && <button type="button" onClick={() => { reset(); onUseLocation(); }} className="inline-flex items-center gap-1 text-xs font-bold text-[#f5a623]"><MapPin className="h-3.5 w-3.5" /> Usar mi ubicación actual</button>}
+          <button type="button" onClick={() => { reset(); onBrowse(); }} className="inline-flex items-center gap-1 text-xs font-bold text-[#a7adb8] underline underline-offset-4">Prefiero explorar sin dirección <ArrowRight className="h-3.5 w-3.5" /></button>
+        </div>}
+        {!embedded && <div className="mt-4 flex flex-wrap items-center gap-4">
           {onUseLocation && <button type="button" onClick={() => { reset(); onUseLocation(); }} className="inline-flex items-center gap-2 rounded-full border border-[#2c2f36] bg-[#171a20] px-4 py-2.5 text-sm font-extrabold text-white"><MapPin className="h-4 w-4 text-[#f5a623]" />📍 Usar mi ubicación actual</button>}
           <button type="button" onClick={() => { reset(); onBrowse(); }} className="text-sm font-bold text-[#a7adb8] underline underline-offset-4">Prefiero explorar sin dirección <ArrowRight className="ml-1 inline h-4 w-4" /></button>
-        </div>
+        </div>}
       </div>
       {!embedded && <img src="/piki-official-mascot.png" alt="La abeja PIKI en su scooter amarilla" width={280} height={280} className="hidden w-full object-contain lg:block" />}
     </div>
@@ -112,6 +116,6 @@ export function ExpansionSearch({ onResolution, onBrowse, onUseLocation, embedde
       </form>}
     </div>}
     {error && <p role="alert" className="m-6 rounded-xl border border-[#7a3b26] bg-[#2a1710] p-4 text-sm text-[#ffb59d] sm:mx-9">{error}</p>}
-    <p className="px-6 pb-5 pt-3 text-[11px] leading-relaxed text-[#494326] sm:px-9">Datos postales: <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer" className="underline">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline">CC BY 4.0</a>. Municipios del catálogo oficial INE. La búsqueda puede necesitar una dirección más precisa.</p>
+    <p className={embedded ? "px-4 pb-3 pt-2 text-[10px] leading-relaxed text-[#7d8593]" : "px-6 pb-5 pt-3 text-[11px] leading-relaxed text-[#494326] sm:px-9"}>Datos postales: <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer" className="underline">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline">CC BY 4.0</a>. Municipios del catálogo oficial INE. La búsqueda puede necesitar una dirección más precisa.</p>
   </div>;
 }

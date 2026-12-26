@@ -64,7 +64,8 @@ describe("customer Home reference sections", () => {
     for (const phrase of ["La API confirma", "no se presupone", "Fase 1", "Comercios publicados", "Elige algo que te apetezca", "geocerca", "catálogo operativo", "por el servidor", "El servidor ", "primer pedido elegible", "cuenta es elegible", "el checkout", "este checkout", "el worker", "build publicado", "nuevo build"]) {
       expect(visibleSources, phrase).not.toContain(phrase);
     }
-    expect(homeSource).toContain('eyebrow="Cerca de ti" title="Restaurantes para pedir"');
+    expect(homeSource).toContain('Abierto ahora en ${currentMunicipality?.name || "Canals"}');
+    expect(homeSource.match(/Abierto ahora en \$\{currentMunicipality/g)).toHaveLength(1);
   });
 
   it("no reinventa la franja de envío gratis retirada", () => {
@@ -166,7 +167,7 @@ describe("customer Home reference sections", () => {
     // Cero fricción: la dirección se elige con un toque desde la cabecera de la Home.
     const heroEnd = homeSource.indexOf("</section>", homeSource.indexOf('<section data-home-hero'));
     const homeAddressSurface = homeSource.slice(heroEnd, homeSource.indexOf("<main>"));
-    expect(homeAddressSurface).toContain("openAddressDialog");
+    expect(homeAddressSurface).not.toContain("¿Dónde te entregamos?");
     expect(homeSource).toContain("openAddressDialog();");
     expect(homeSource).not.toContain("PIKI5");
   });
@@ -243,7 +244,9 @@ describe("customer Home reference sections", () => {
     expect(accountSource).toContain('setPanel("auth");');
     expect(accountSource).toContain("utils.auth.me.fetch(undefined, { staleTime: 0 })");
     expect(homeSource).toContain("Pedir ahora");
-    expect(homeSource).toContain("openRestaurantLink(GO_TACOS_CANALS)");
+    // Sin banners duplicados de Go Tacos en la Home de referencia; el enlace directo sigue cableado.
+    expect(homeSource).not.toContain("onClick={() => openRestaurantLink(GO_TACOS_CANALS)}");
+    expect(homeSource).toContain("useRestaurantLink()");
     expect(recipientSource).toContain('type="email"');
     expect(recipientSource).toContain("required aria-invalid={invalidEmail}");
     const submit = homeSource.slice(homeSource.indexOf("const submitOrder = () =>"), homeSource.indexOf("checkoutMutation.mutate("));

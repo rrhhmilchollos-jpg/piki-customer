@@ -4,7 +4,7 @@ import ts from "typescript";
 
 export const CUSTOMER_SHELL_ASSETS = [
   "/", "/home-conversion.css", "/customer-marketing.css",
-  "/images/home/burger-hero.webp", "/piki-delivery-192.png", "/piki-delivery-512.png",
+  "/images/home/burger-hero.webp", "/images/home/hero-panel-1.webp", "/images/home/hero-panel-3.webp", "/images/home/hero-panel-4.webp", "/piki-delivery-192.png", "/piki-delivery-512.png",
 ];
 
 function nodes(source, filename) {

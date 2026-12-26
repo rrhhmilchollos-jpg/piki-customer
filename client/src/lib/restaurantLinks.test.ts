@@ -43,12 +43,14 @@ describe("cartas públicas con identidad exacta", () => {
     const scoped = { ...canals, canOrder: false, fee: 7 };
     expect(catalogueWithLinkedRestaurant([scoped], canals)).toEqual([scoped]);
   });
-  it("wires canonical byId, independent modal refresh, real Go Tacos CTA and existing basket/quote safeguards", () => {
+  it("wires canonical byId, independent modal refresh and existing basket/quote safeguards", () => {
     const home = readFileSync(new URL("../pages/Home.tsx", import.meta.url), "utf8");
     const app = readFileSync(new URL("../App.tsx", import.meta.url), "utf8");
     expect(home).toContain("trpc.catalog.byId.useQuery({ id: restaurantLink.identifier");
     expect(home).toContain("const refreshed = direct ? linkedRestaurant : restaurants.find");
-    expect(home.match(/onClick=\{\(\) => openRestaurantLink\(GO_TACOS_CANALS\)\}/g)).toHaveLength(2);
+    // La Home de referencia no lleva banners/CTAs duplicados de Go Tacos sobre las ciudades ni bajo categorías.
+    expect(home).not.toContain("onClick={() => openRestaurantLink(GO_TACOS_CANALS)}");
+    expect(home).toContain("useRestaurantLink()");
     expect(home).toContain("restoreStoredBasket(stored, menuCatalogue || publishedRestaurants)");
     expect(home).toContain("quoteReadyForCheckout");
     expect(home).toContain("expectation: submittedQuote.expectation");

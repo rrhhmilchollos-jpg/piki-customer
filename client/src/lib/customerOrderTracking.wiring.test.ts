@@ -100,7 +100,7 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
     expect(promotionsSource).not.toContain('5 € de regalo en tu primer pedido');
     expect(source).not.toContain('loadPublicWelcomePromotion(API_URL, signal)');
     expect(source).not.toContain('El mejor bocado');
-    expect(source).toContain('Restaurantes para pedir');
+    expect(source).toContain('Abierto ahora en ${currentMunicipality?.name || "Canals"}');
     expect(source).not.toContain('aria-label="Partners PIKI y fichas del catálogo"');
     expect(source).not.toContain('Fichas publicadas en esta localidad');
     expect(source).not.toContain('Llévate la ruta navideña de PIKI');
@@ -113,7 +113,7 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
     // The modern hero retains explicit coverage/address controls. They never
     // acknowledge an order or payment; those guards remain asserted above/below.
     expect(homeAddressSurface).not.toContain('data-home-free-delivery-banner');
-    expect(homeAddressSurface).toContain('onClick={openAddressDialog}');
+    expect(homeAddressSurface).not.toContain('¿Dónde te entregamos?');
     expect(expansionSource).toContain('aria-label="Buscar mi zona"');
     expect(hero).toContain('openAddressDialog');
     expect(hero).toContain('data-home-saved-address');
