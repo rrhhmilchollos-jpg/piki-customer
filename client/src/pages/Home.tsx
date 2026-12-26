@@ -1,1 +1,1944 @@
+import { trpc } from "@/lib/trpc";
+import AccountHub from "@/components/AccountHub";
+import RaffleBanner from "@/components/RaffleBanner";
+import { GooglePlayBadge, HomeWhyPiki, HomeApp } from "@/components/HomeConversion";
+import { BasketRestaurantChangeDialog } from "@/components/BasketRestaurantChangeDialog";
+import { catalogueWithLinkedRestaurant, GO_TACOS_CANALS, restaurantMatchesIdentifier } from "@/lib/restaurantLinks";
+import { useRestaurantLink } from "@/hooks/useRestaurantLink";
+import { CustomerMarketingFooter, PostOrderAttributionSurvey } from "@/components/CustomerMarketing";
+import { CUSTOMER_HOME_TITLE, CUSTOMER_HOME_DESCRIPTION, HOME_FOOD_CATEGORIES, matchesHomeFoodCategory } from "@shared/customerHomeContent";
+import { checkoutEmail } from "@/lib/checkoutEmail";
+import { customerAuthErrorMessage, customerPaymentErrorMessage, geolocationErrorMessage } from "@/lib/customerUxErrors";
+import { CustomerImage } from "@/components/CustomerImage";
+import { customerCheckoutAttemptScope, prepareCustomerCheckoutAttempt, preserveCustomerCheckoutAttempt, resumeCustomerCheckoutAttempt, completeCustomerCheckoutAttempt, customerCheckoutAttemptForOrder, rejectUncreatedCustomerCheckoutAttempt, hasPendingCustomerCheckoutAttempt } from "@/lib/customerCheckoutAttempt";
+import { effectivePaymentAvailability, canSelectPaymentForQuote, paymentAvailabilityMessage } from "@shared/customerPaymentAvailability";
+import { CustomerAccountIdentity } from "@/components/CustomerAccountIdentity";
+import { CustomerLiveTracking, type CustomerTrackingView } from "@/components/CustomerLiveTracking";
+import { CustomerTrackingCard } from "@/components/CustomerTrackingCard";
+import { latestRiderTracking } from "@shared/customerRiderIdentity";
+import { ProductCustomizer } from "@/components/ProductCustomizer";
+import { ProductAllergens } from "@/components/ProductAllergens";
+import { AnnouncementDetail } from "@/components/KazokuPartners";
+import { AddressPinMap } from "@/components/AddressPinMap";
+import { GoogleDeliveryAddressFlow } from "@/components/GoogleDeliveryAddressFlow";
+import { ExpansionSearch } from "@/components/ExpansionSearch";
+import { expansionAddressCandidate, expansionMunicipality, type ExpansionResolution } from "@/lib/expansion";
+import { canScheduleCustomerRestaurant, customerCatalogueUnavailableLabel, municipalCustomerCatalogue, visibleCustomerCatalogue } from "@/lib/customerCatalogueView";
+import { belongsToMunicipality, expansionLocality, loadOfficialMunicipalities, resolveMunicipality, restaurantMunicipality, structuredMunicipality, type LocationSuggestion, type Municipality } from "@/lib/municipalities";
+import { addressConfirmationMatches, addressHasStreetNumber, addressSearchQuery, addressWithGeography, canSearchDeliveryAddress, composeDeliveryAddress, composeDeliveryInstructions, confirmAddressSuggestion, confirmMapPoint, confirmReverseAddress, hasEmbeddedPostalCode, isValidAddressLocality, isValidDeliveryPoint, isSpecificUnnumberedStreet, isValidSpanishPostalCode, splitDeliveryInstructions, splitSavedDeliveryAddress, type AddressCandidate, type AddressConfirmation } from "@/lib/deliveryAddress";
+import { loadPartnerInformation, visibleAnnouncements } from "@/lib/customerAnnouncements";
+import { toggleFavoriteId, useFavoriteIds } from "@/lib/favorites";
+import { coverageCopy, coverageState, type CoverageState } from "@/lib/coverageStatus";
+import { fetchDeliveryCoverage } from "@/lib/deliveryCoverage";
+import { readStoredBasket, restoreStoredBasket, writeStoredBasket } from "@/lib/basketPersistence";
+import { addBasketItem, basketQuoteInput, basketSubtotalCents, changeBasketQuantity, emptyBasket, reconcileBasket, selectionsAreValid, type CustomerBasket } from "@/lib/customerBasket";
+import { checkoutMatchesQuote, quoteReadyForCheckout, validCanonicalQuote } from "@shared/customerQuote";
+import { useCustomerOrderQuote } from "@/hooks/useCustomerOrderQuote";
+import { useVerifiedCustomerOrders } from "@/hooks/useVerifiedCustomerOrders";
+import { customerTrackingEnded, watchCustomerOrderTracking } from "@/lib/customerTrackingRealtime";
+import { connectCustomerRealtime } from "@/lib/realtime";
+import { customerIdentitySession } from "@/lib/customerIdentitySession";
+import { checkoutRecipient } from "@/lib/customerCheckout";
+import { CheckoutRecipientFields, GuestCheckoutNotice } from "@/components/CheckoutRecipientFields";
+import { basketConfirmationKey, canClearSubmittedBasket, clearGuestOrderAccess, guestTokenForOrder, readGuestOrderAccess, saveGuestOrderAccess, validGuestToken, type GuestOrderAccess } from "@/lib/guestOrderAccess";
+import { customerChatAvailable, customerChatFinished } from "@shared/customerChat";
+import { RestaurantInfoModal } from "@/components/RestaurantInfoModal";
+import { resolveRestaurantCoverImage } from "@/lib/restaurantMedia";
+import { isMenuItemOrderable, selectedOptionNames } from "@/lib/menu";
+import { PENDING_ALLERGEN_INFORMATION } from "../../../shared/menuAllergens";
+import { MapView } from "@/components/Map";
+import CustomerNotificationCenter from "@/components/CustomerNotificationCenter";
+import CodCardGuarantee from "@/components/CodCardGuarantee";
+import { PostOrderClub } from "@/components/PostOrderClub";
+import { CheckoutBreakdown } from "@/components/CheckoutBreakdown";
+import { CheckoutReferralCode } from "@/components/CheckoutReferralCode";
+import { withReferralPromoCode } from "@/lib/referralCoupons";
+import { useCheckoutJingle } from "@/hooks/useCheckoutJingle";
+import { useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getMutationKey, getQueryKey } from "@trpc/react-query";
+import { LanguageSelector } from "@/components/LanguageSelector";
+import { promotionCampaigns } from "@/lib/promotions";
+import { hasPublishedOrderAvailability, publishedDeliveryEstimate } from "@/lib/customerCardSignals";
+import { customerPollingInterval, isAbortError } from "@/lib/polling";
+import { isRecentActiveCustomerOrder } from "@/lib/orderVisibility";
+import { cashUnavailableMessage, checkoutPaymentMessage, checkoutResponseAction, hasApprovedCashWithoutCard, hasPersistedCustomerOrderId, hasVerifiedPayment, isCustomerCheckoutMethodEnabled, isTerminalCustomerCheckout, isTrustedStripeCheckoutUrl, runCustomerCheckoutAction } from "@/lib/checkoutSafety";
+import { customerOrderCanTrackFulfillment, customerOrderPayment, customerOrderTrackingMessage, customerOrderTrackingStage, type CustomerOrderPayment, type TrackingStage } from "@/lib/customerOrderTracking";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { usePikiReleaseCheckoutReady } from "@/pikiReleaseAccess";
+import { customerAllowedPaymentMethods, customerCashWithoutCardAvailable, selectCustomerPaymentMethod } from "@/lib/customerPaymentMethods";
+import { orderReference } from "@shared/orderReference";
+import type { MenuItem, ModifierSelection, Restaurant } from "../../../server/catalog";
+// Home actions require affirmative canonical canOrder, not permissive legacy defaults.
+import { hasPublishedOrderAvailability as isRestaurantOrderable } from "@/lib/customerCardSignals";
+import { catalogueBrowseFilter, catalogueFounderPriority } from "@shared/catalogGeography";
+import { isCustomerVisibleRestaurant } from "@/lib/customerCatalogPolicy";
+import { Capacitor } from "@capacitor/core";
+import { nextOpeningSlots, publishedClosingSoon, publishedHoursLabel, publishedWeeklyHoursLabel } from "@/lib/publishedOpeningHours";
+import {
+  ArrowLeft,
+  Heart,
+  UserRound,
+  ArrowRight,
+  Bike,
+  Banknote,
+  Boxes,
+  BriefcaseBusiness,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Clock3,
+  Coffee,
+  CreditCard,
+  Flame,
+  Gift,
+  Home as HomeIcon,
+  Info,
+  Leaf,
+  LogIn,
+  MapPin,
+  Hammer,
+  MessageCircle,
+  Menu,
+  Minus,
+  Navigation,
+  Pizza,
+  Pill,
+  PawPrint,
+  Plus,
+  Salad,
+  Search,
+  ShoppingBag,
+  Sparkles,
+  Star,
+  Store,
+  ShoppingBasket,
+  Dumbbell,
+  Truck,
+  Utensils,
+  X,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 
+type CustomizingProduct = { restaurant: Restaurant; item: MenuItem };
+type TrackingOrder = CustomerOrderPayment & { id: string; orderNumber?: string | null; pickupShortCode?: string | null; shortOrderNumber?: string | null; restaurant: string; eta: string; stage: TrackingStage; totalCents?: number };
+
+const money = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
+function cashPolicySummary(cash: { minOrderCents?: number; maxOrderCents?: number } | null | undefined): string {
+  const min = cash?.minOrderCents;
+  const max = cash?.maxOrderCents;
+  if (typeof min !== "number" || !Number.isSafeInteger(min) || min < 0 || typeof max !== "number" || !Number.isSafeInteger(max) || max < 0) {
+    return "El mínimo y el límite de efectivo se verifican según la política vigente del servidor.";
+  }
+  return `Mínimo para efectivo: ${money.format(min / 100)}. Límite máximo por pedido: ${money.format(max / 100)}.`;
+}
+const API_URL = (import.meta.env.VITE_API_URL ?? "https://api.pikidelivery.com").replace(/\/$/, "");
+const MAX_ACCEPTABLE_GPS_ACCURACY_METERS = 100;
+const GPS_RETRY_COUNT = 3;
+
+function restaurantUnavailableMessage(restaurant: Restaurant) {
+  return customerCatalogueUnavailableLabel(restaurant);
+}
+
+function getFreshPrecisePosition(): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    let attempts = 0;
+    let bestAccuracy = Number.POSITIVE_INFINITY;
+    let lastPosition: GeolocationPosition | null = null;
+
+    const request = () => {
+      attempts += 1;
+      navigator.geolocation.getCurrentPosition((position) => {
+        lastPosition = position;
+        bestAccuracy = Math.min(bestAccuracy, Number(position.coords.accuracy));
+        if (Number.isFinite(position.coords.accuracy) && position.coords.accuracy >= 0 && position.coords.accuracy <= MAX_ACCEPTABLE_GPS_ACCURACY_METERS && isValidDeliveryPoint(position.coords)) {
+          resolve(position);
+          return;
+        }
+        if (attempts < GPS_RETRY_COUNT) {
+          window.setTimeout(request, 900);
+          return;
+        }
+        const error = new Error(`Precisión GPS insuficiente (${Math.round(bestAccuracy)} m)`);
+        (error as Error & { position?: GeolocationPosition }).position = lastPosition || undefined;
+        reject(error);
+      }, reject, { enableHighAccuracy: true, maximumAge: 0, timeout: 12_000 });
+    };
+
+    request();
+  });
+}
+
+function CoverageNotice({ state, onRetry }: { state: CoverageState; onRetry?: () => void }) {
+  if (state === "idle") return null;
+  const copy = coverageCopy[state];
+  const tone = copy.tone === "good" ? "border-[#b7dfb9] bg-[#effaf0] text-[#1d5e2c]" : copy.tone === "wait" ? "border-[#e9dfd5] bg-white text-[#526052]" : "border-[#efc9bd] bg-[#fff3ee] text-[#8a3a1f]";
+  return <div role="status" aria-live="polite" data-coverage-state={state} className={`mt-2 rounded-xl border px-3 py-2 text-sm ${tone}`}><p className="font-extrabold">{copy.title}</p><p className="text-xs opacity-80">{copy.detail}</p>{state === "error" && onRetry && <button type="button" onClick={onRetry} className="mt-2 text-xs font-bold underline">Reintentar cobertura</button>}</div>;
+}
+function SectionTitle({ eyebrow, title, action }: { eyebrow?: string; title: string; action?: string }) {
+  return (
+    <div className="mb-5 flex items-end justify-between gap-4">
+      <div>
+        {eyebrow && <p className="mb-1 text-xs font-bold uppercase tracking-[0.18em] text-[#dc5c35]">{eyebrow}</p>}
+        <h2 className="font-display text-3xl font-semibold tracking-[-0.04em] text-[#171715] sm:text-4xl">{title}</h2>
+      </div>
+      {action && (
+        <button className="group hidden items-center gap-1 text-sm font-bold text-[#171715] sm:flex" onClick={() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })}>
+          {action} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+function QuantityControl({ quantity, onChange }: { quantity: number; onChange: (quantity: number) => void }) {
+  return (
+    <div className="flex items-center gap-1 rounded-full border border-[#e7ddd1] bg-white p-1 shadow-sm">
+      <button aria-label="Restar unidad" onClick={() => onChange(quantity - 1)} className="grid h-7 w-7 place-items-center rounded-full text-[#526056] transition hover:bg-[#f5efe7] active:scale-95">
+        <Minus className="h-3.5 w-3.5" />
+      </button>
+      <span className="min-w-4 text-center text-sm font-bold">{quantity}</span>
+      <button aria-label="Sumar unidad" onClick={() => onChange(quantity + 1)} className="grid h-7 w-7 place-items-center rounded-full bg-[#FFD72E] text-white transition hover:bg-[#E8C600] active:scale-95">
+        <Plus className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}
+
+function RestaurantCard({ restaurant, onOpen, now, hasAddress = true }: { restaurant: Restaurant; onOpen: (restaurant: Restaurant) => void; now: number; hasAddress?: boolean }) {
+  const favoriteIds = useFavoriteIds();
+  const isFavorite = favoriteIds.includes(restaurant.id);
+  const orderable = isRestaurantOrderable(restaurant);
+  const localDirectory = restaurant.listingType === "local_directory";
+  const locality = restaurant.locality?.trim() || "Localidad por confirmar";
+  const titleId = `restaurant-card-${restaurant.id}-title`;
+  const statusId = `restaurant-card-${restaurant.id}-status`;
+  const unavailableMessage = restaurantUnavailableMessage(restaurant);
+  const hasRating = typeof restaurant.reviews === "number" && restaurant.reviews >= 3 && typeof restaurant.rating === "number" && Number.isFinite(restaurant.rating);
+  const isNewOnPiki = !hasRating;
+  const deliveryEstimate = publishedDeliveryEstimate(restaurant);
+  const deliveryFee = hasAddress && typeof restaurant.fee === "number" && Number.isFinite(restaurant.fee) ? money.format(restaurant.fee) : null;
+  const minimumOrder = Number.isInteger(restaurant.minimumOrderCents) && restaurant.minimumOrderCents! > 0 ? money.format(restaurant.minimumOrderCents! / 100) : null;
+  const schedule = publishedWeeklyHoursLabel(restaurant) || publishedHoursLabel(restaurant, new Date(now));
+  const rawImage = restaurant.image?.trim() || "";
+  const legacyCover = /ejIfwszsokEgFUXk|CFyAzGJkUFVJdesN|qqnFaSIenuEDMive|PSnZzuCOslUOgNQN|\/catalog\/kazoku\/|placeholder|\/restaurants\/covers\/|\/images\/home\//i.test(rawImage);
+  const cuisineKey = `${restaurant.name} ${restaurant.category || ""} ${restaurant.cuisine || ""}`.toLocaleLowerCase("es-ES");
+  const editorialCover = /pollo|rooster|chicken/.test(cuisineKey) ? "https://pikidelivery.com/images/home/rooster-card.webp" : /kebab|durum|doner/.test(cuisineKey) ? "https://pikidelivery.com/images/home/kebab-card.webp" : /taco|mexic/.test(cuisineKey) ? "https://pikidelivery.com/images/home/tacos-card.webp" : /sushi|japon|poke/.test(cuisineKey) ? "https://pikidelivery.com/images/home/sushi-card.webp" : /pizza/.test(cuisineKey) ? "https://pikidelivery.com/images/home/pizza-card.webp" : /asiat|ramen|wok|thai/.test(cuisineKey) ? "https://pikidelivery.com/images/home/asian-card.webp" : "https://pikidelivery.com/images/home/burger-card.webp";
+  const coverAsset = { src: rawImage && !legacyCover ? rawImage : editorialCover, alt: `Especialidades de ${restaurant.name}`, source: rawImage && !legacyCover ? "custom" : "category_editorial" } as const;
+  const closingSoon = publishedClosingSoon(restaurant, new Date(now));
+  const available = hasPublishedOrderAvailability(restaurant);
+
+  const content = (
+    <>
+      <div className={`restaurant-card__media relative h-40 overflow-hidden bg-[#f1ebe2] sm:h-44 ${orderable ? "" : "opacity-90"}`}>
+        <CustomerImage src={coverAsset.src} alt={coverAsset.alt} loading="lazy" decoding="async" className={`h-full w-full object-cover transition duration-500 ${orderable ? "group-hover:scale-105" : ""}`} />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent" />
+        {coverAsset.source !== "custom" && <span className="home-photo-caption">Foto ilustrativa</span>}
+        {(restaurant.goldenFounder || restaurant.goldFounder) ? (
+          <span className="absolute left-3 top-3 rounded-full bg-[#FFD72E] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#171715] shadow-sm">Golden Fundador</span>
+        ) : localDirectory ? (
+          <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#52656d] shadow-sm">Comercio local</span>
+        ) : orderable && restaurant.promoted ? (
+          <span className="absolute left-3 top-3 rounded-full bg-[#fff7ed] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#bd4f2e] shadow-sm">Destacado</span>
+        ) : null}
+        <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#171715] shadow-sm"><Star className="h-3.5 w-3.5 fill-[#f5aa31] text-[#f5aa31]" /> {hasRating ? <>{restaurant.rating!.toFixed(1)} {typeof restaurant.reviews === "number" && <span className="font-medium text-[#6a746b]">({restaurant.reviews})</span>}</> : "Nuevo"}</div>
+      </div>
+      <div className="restaurant-card__body relative p-4 pt-8">
+        <div className="absolute -top-6 left-4 grid h-12 w-12 place-items-center overflow-hidden rounded-2xl border-2 border-white bg-[#FFD72E] text-sm font-black text-[#171715] shadow-[0_6px_14px_rgba(23,23,21,.16)]">
+          {restaurant.logoUrl ? <CustomerImage src={restaurant.logoUrl} alt={`Logo de ${restaurant.name}`} loading="lazy" decoding="async" className="h-full w-full bg-white object-contain p-1" /> : <CustomerImage src="/piki-mascot-192.png" alt="PIKI" className="h-9 w-9 object-contain" />}
+        </div>
+        <div className="restaurant-card__identity mb-2 min-w-0 w-full">
+          <h3 id={titleId} className="restaurant-card__title text-base font-extrabold tracking-[-0.02em] text-[#171715]">{restaurant.name}</h3>
+          <p className="restaurant-card__locality mt-1 flex items-start gap-1.5 text-sm font-semibold text-[#57665c]"><MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span>{locality}</span></p>
+          {isNewOnPiki && <p className="mt-0.5 text-[11px] font-extrabold text-[#bd4f2e]">★ Nuevo</p>}
+          {(restaurant.goldenFounder || restaurant.goldFounder) && <p className="mt-0.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#9a7417]">Partner Gold fundador de PIKI</p>}
+          {(restaurant.category || restaurant.cuisine) && <p className="mt-0.5 text-sm text-[#657066]">{restaurant.category || restaurant.cuisine}</p>}
+        </div>
+        {/* The card owns one status, outside the cropped image and identity block. */}
+        {!orderable && !localDirectory && <span id={statusId} data-restaurant-status className="restaurant-card__status mb-3 inline-flex rounded-full bg-[#fff7ed] px-2.5 py-1 text-xs font-extrabold text-[#a15d43]">{unavailableMessage}</span>}
+        <p className="restaurant-card__action mb-3 flex items-center gap-1 text-xs font-extrabold text-[#526056]">{localDirectory ? "Solicitar en PIKI" : orderable ? "Ver carta" : "Consultar carta · programar"}<ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" /></p>
+        <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-[#57665c]"><Clock3 className="h-3.5 w-3.5 shrink-0 text-[#dc5c35]" /> <span className="truncate">{schedule}</span></p>
+        {(available || deliveryEstimate || closingSoon || deliveryFee || minimumOrder) && (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#efe8df] pt-3 text-xs font-semibold text-[#506056]">
+            {available && <span>Admite pedidos · confirma tu dirección</span>}
+            {deliveryFee && <span>Envío desde {deliveryFee}</span>}
+            {minimumOrder && <span>Mínimo {minimumOrder}</span>}
+            {deliveryEstimate && <span className="flex items-center gap-1"><Bike className="h-3.5 w-3.5 text-[#dc5c35]" /> Entrega estimada: {deliveryEstimate}</span>}
+            {closingSoon && <span>{closingSoon}</span>}
+          </div>
+        )}
+      </div>
+    </>
+  );
+
+  return (
+    <article aria-labelledby={titleId} className="restaurant-card card-lift group relative min-w-0 overflow-hidden rounded-[1.55rem] border border-[#eee4da] bg-white shadow-[0_5px_16px_rgba(55,45,35,.05)]">
+      {content}
+      {/* A separate transparent target preserves heading semantics and full-card navigation. */}
+      <button type="button" onClick={() => onOpen(restaurant)} aria-label={`${localDirectory ? "Ver ficha" : "Ver carta"} de ${restaurant.name} · ${locality}`} aria-describedby={!orderable && !localDirectory ? statusId : undefined} className="restaurant-card__open absolute inset-0 z-10 w-full rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#dc5c35]" />
+      <button type="button" onClick={(event) => { event.stopPropagation(); const nowFavorite = toggleFavoriteId(restaurant.id); if (nowFavorite === isFavorite) { toast.error("No se pudo guardar en este dispositivo", { description: "Revisa que el navegador permita guardar datos." }); return; } toast.success(nowFavorite ? "Guardado en favoritos" : "Quitado de favoritos"); }} aria-pressed={isFavorite} aria-label={isFavorite ? `Quitar ${restaurant.name} de favoritos` : `Guardar ${restaurant.name} en favoritos`} className="absolute right-3 top-3 z-20 grid h-9 w-9 place-items-center rounded-full bg-white/95 text-[#d95737] shadow-sm transition hover:scale-105 active:scale-95"><Heart className={`h-4 w-4 transition ${isFavorite ? "fill-red-600 text-red-600" : ""}`} /></button>
+    </article>
+  );
+}
+
+export default function Home() {
+  const nativeCustomer = Capacitor.isNativePlatform();
+  const releaseCheckoutReady = usePikiReleaseCheckoutReady();
+  const { user, isAuthenticated, loading: authLoading, error: authError, refresh: refreshAuth } = useAuth();
+  const queryClient = useQueryClient();
+  const trackingSession = customerIdentitySession(queryClient, getQueryKey(trpc.auth.me, undefined, "query"));
+  // A failed session restore is not proof that the customer chose guest checkout.
+  const checkoutScope = authLoading || authError ? null : customerCheckoutAttemptScope(isAuthenticated ? String(user!.id) : null);
+  const recoveredCheckoutScope = useRef<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const nextBoundary = promotionCampaigns.flatMap((campaign) => [campaign.startsAt, campaign.endsAt])
+      .map((value) => value ? Date.parse(value) : NaN).filter((value) => Number.isFinite(value) && value > now)
+      .reduce((next, value) => Math.min(next, value), Infinity);
+    const timeout = window.setTimeout(() => setNow(Date.now()), Math.max(1, Math.min(30_000, 60_000 - now % 60_000, nextBoundary - now)));
+    const refresh = () => setNow(Date.now());
+    document.addEventListener("visibilitychange", refresh);
+    return () => { window.clearTimeout(timeout); document.removeEventListener("visibilitychange", refresh); };
+  }, [now]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
+  const [scheduledFor, setScheduledFor] = useState<string | null>(null);
+  const { request: restaurantLink, open: openRestaurantLink } = useRestaurantLink();
+  const handledRestaurantLink = useRef<string | null>(null);
+  const linkedModalRestaurantId = useRef<string | null>(null);
+  const failedRestaurantLink = useRef<string | null>(null);
+  const hasValidScheduledSlot = (restaurant: Restaurant | null | undefined) => Boolean(
+    restaurant && canScheduleCustomerRestaurant(restaurant) && scheduledFor && nextOpeningSlots(restaurant).some(slot => slot.value === scheduledFor)
+  );
+  const [restaurantInfoOpen, setRestaurantInfoOpen] = useState(false);
+  const [basket, setBasket] = useState<CustomerBasket>(emptyBasket);
+  const cartRestaurant = basket.restaurant;
+  const cart = basket.lines;
+  const [cartOpen, setCartOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"cash" | "stripe" | "bizum">("stripe");
+  const [globalCashPaymentsEnabled, setGlobalCashPaymentsEnabled] = useState(false);
+  const [requestedOrderId, setRequestedOrderId] = useState<string | null>(null);
+  const [pendingCheckoutOrderId, setPendingCheckoutOrderId] = useState<string | null>(null);
+  const [trackingRealtimeClosedId, setTrackingRealtimeClosedId] = useState<string | null>(null);
+  const [trackingRealtimePatch, setTrackingRealtimePatch] = useState<Partial<CustomerTrackingView> | null>(null);
+  const [checkoutReturnOrderId, setCheckoutReturnOrderId] = useState<string | null>(null);
+  const [guestAccess, setGuestAccess] = useState<GuestOrderAccess | null>(() => readGuestOrderAccess());
+  const submittedBasket = useRef<{ id: string; basketKey: string | null } | null>(null);
+  const [deliveryNote, setDeliveryNote] = useState("");
+  const [referralPromo, setReferralPromo] = useState<{ accountId: string; scope: number; code: string } | null>(null);
+  const promoCode = isAuthenticated && referralPromo?.accountId === String(user?.id) && trackingSession.sameRequest(referralPromo.scope) ? referralPromo.code : "";
+  const [recipientName, setRecipientName] = useState("");
+  const [recipientPhone, setRecipientPhone] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  useEffect(() => {
+    if (!checkoutScope || recoveredCheckoutScope.current === checkoutScope) return;
+    const resumed = resumeCustomerCheckoutAttempt(checkoutScope);
+    recoveredCheckoutScope.current = checkoutScope;
+    if (resumed.orderId) {
+      setPendingCheckoutOrderId(resumed.orderId);
+      setRequestedOrderId(current => current || resumed.orderId);
+      toast("Recuperando tu pedido anterior", { description: "No abriremos otro pago. Estamos consultando el pedido y su estado con tu cuenta o acceso guardado." });
+    }
+  }, [checkoutScope]);
+  const checkoutRecoveryPending = !checkoutScope || recoveredCheckoutScope.current !== checkoutScope;
+  useEffect(() => {
+    document.title = CUSTOMER_HOME_TITLE;
+    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (description) description.content = CUSTOMER_HOME_DESCRIPTION;
+  }, []);
+  const [addressOpen, setAddressOpen] = useState(false);
+  const [googleAddressMode, setGoogleAddressMode] = useState(false);
+  const [address, setAddress] = useState("");
+  const [addressDraft, setAddressDraft] = useState(address);
+  const [addressPortal, setAddressPortal] = useState("");
+  const [addressFloor, setAddressFloor] = useState("");
+  const [addressDoor, setAddressDoor] = useState("");
+  const [addressWithoutNumber, setAddressWithoutNumber] = useState(false);
+  const [addressInstructionsDraft, setAddressInstructionsDraft] = useState("");
+  const [ambiguousAddressInstructions, setAmbiguousAddressInstructions] = useState(false);
+  const [addressPostalCode, setAddressPostalCode] = useState("");
+  const [addressLocality, setAddressLocality] = useState("");
+  const [deliveryMunicipality, setDeliveryMunicipality] = useState<Municipality | null>(null);
+  const [draftMunicipality, setDraftMunicipality] = useState<Municipality | null>(null);
+  const pendingMunicipality = useRef<Municipality | null>(null);
+  const [officialMunicipalities, setOfficialMunicipalities] = useState<Municipality[]>([]);
+  const [localityContextError, setLocalityContextError] = useState("");
+  const [deliveryLocation, setDeliveryLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [draftDeliveryLocation, setDraftDeliveryLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [draftConfirmation, setDraftConfirmation] = useState<AddressConfirmation | null>(null);
+  const [mapCandidate, setMapCandidate] = useState<AddressCandidate | null>(null);
+  const [mapSearchLocked, setMapSearchLocked] = useState(false);
+  const addressLookupVersion = useRef(0);
+  const suggestionsVersion = useRef(-1);
+  const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
+  const [deviceLocationBusy, setDeviceLocationBusy] = useState(false);
+  const [addressResolving, setAddressResolving] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [locationSuggestions, setLocationSuggestions] = useState<LocationSuggestion[]>([]);
+  const [locationsLoading, setLocationsLoading] = useState(false);
+  const [tracking, setTracking] = useState<TrackingOrder | null>(null);
+  const [trackingDismissedOrderId, setTrackingDismissedOrderId] = useState<string | null>(null);
+  const [customizing, setCustomizing] = useState<CustomizingProduct | null>(null);
+  const [pendingBasketChange, setPendingBasketChange] = useState<(CustomizingProduct & { selections: ModifierSelection[]; quantity: number; silent: boolean; notes?: string; basketKey: string | null }) | null>(null);
+  const [browseMunicipality, setBrowseMunicipality] = useState<Municipality | null>({ code: "46145", name: "Xàtiva", province: "Valencia/València" });
+  const [expansionSelection, setExpansionSelection] = useState<ExpansionResolution | null>(null);
+  const expansionWaitlist = expansionSelection?.coverage === "not_covered";
+  // Only the existing address/pin flow can update deliveryLocation or reviewed state.
+  // A new saved/confirmed address ends browse-only context, not a CP selection.
+  useEffect(() => { setExpansionSelection(null); }, [address, deliveryLocation]);
+  const [selectedAnnouncementSlug, setSelectedAnnouncementSlug] = useState<string | null>(null);
+  const browseLocality = browseMunicipality?.name ?? null;
+  const currentMunicipality = useMemo(() => {
+    const raw = deliveryMunicipality || browseMunicipality;
+    return raw ? resolveMunicipality(officialMunicipalities, raw.code || raw.name, raw.province) || raw : null;
+  }, [browseMunicipality, deliveryMunicipality, officialMunicipalities]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch(`${API_URL}/api/v1/payments/status`, { signal: controller.signal, headers: { Accept: "application/json" }, cache: "no-store" })
+      .then((response) => response.ok ? response.json() : null)
+      .then((payload: unknown) => { if (payload && typeof payload === "object" && "cashPaymentsEnabled" in payload) setGlobalCashPaymentsEnabled((payload as { cashPaymentsEnabled?: unknown }).cashPaymentsEnabled === true); })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const context = expansionLocality(params);
+    let active = true;
+    if (context) void loadOfficialMunicipalities().then(items => {
+      if (!active) return;
+      const resolved = resolveMunicipality(items, context.value, context.province);
+      if (resolved) setBrowseMunicipality(resolved);
+      else setLocalityContextError(`No se pudo identificar un municipio único para «${context.value}». Selecciona municipio, provincia o código INE.`);
+    });
+    setSelectedAnnouncementSlug(params.get("announcement"));
+    return () => { active = false; };
+  }, []);
+  useEffect(() => {
+    // Solo el modal literal de Stripe es sensible a una sustitución del worker.
+    // Una cesta abierta o el foco de un formulario no deben bloquear el PWA.
+    window.dispatchEvent(new CustomEvent("piki-sensitive-activity", { detail: { active: checkoutOpen } }));
+    return () => { window.dispatchEvent(new CustomEvent("piki-sensitive-activity", { detail: { active: false } })); };
+  }, [checkoutOpen]);
+  // AccountHub owns a different useAuth instance. Observe logout globally too.
+  const loggingOut = useIsMutating({ mutationKey: getMutationKey(trpc.auth.logout) }) > 0;
+  const checkoutJingle = useCheckoutJingle({
+    active: checkoutOpen && isAuthenticated && !loggingOut,
+    authenticated: isAuthenticated && !loggingOut,
+  });
+
+  const catalogInput = useMemo(() => {
+    if (expansionSelection && expansionSelection.coverage !== "not_covered") return catalogueBrowseFilter("", expansionSelection.city, null);
+    const destination = deliveryLocation || draftDeliveryLocation;
+    return destination ? { deliveryLocation: destination } : catalogueBrowseFilter(address, browseLocality, deliveryMunicipality);
+  }, [address, browseLocality, deliveryMunicipality, deliveryLocation, draftDeliveryLocation, expansionSelection]);
+  // Opening/closing transitions happen even without a catalogue mutation.
+  // Revalidate with the server instead of calculating business hours locally.
+  // Browsing includes informational/small localities, never inferred coverage.
+  const { data: publishedRestaurants, dataUpdatedAt: catalogUpdatedAt, isLoading, isError: catalogError, refetch: refetchCatalogue } = trpc.catalog.list.useQuery(catalogInput, {
+    // Canonical public availability stays on a 30-second foreground cadence.
+    // React Query coalesces this key with SSE invalidations.
+    refetchInterval: customerPollingInterval(30_000),
+    refetchOnWindowFocus: true,
+    refetchIntervalInBackground: false,
+    retry: false,
+  });
+  const linkedRestaurantQuery = trpc.catalog.byId.useQuery({ id: restaurantLink.identifier || "" }, {
+    enabled: Boolean(restaurantLink.identifier), retry: false,
+    refetchInterval: customerPollingInterval(30_000), refetchOnWindowFocus: true, refetchIntervalInBackground: false,
+  });
+  const linkedRestaurant = useMemo(() => !linkedRestaurantQuery.isError && restaurantLink.identifier && restaurantMatchesIdentifier(linkedRestaurantQuery.data, restaurantLink.identifier)
+    ? linkedRestaurantQuery.data : null, [linkedRestaurantQuery.data, linkedRestaurantQuery.isError, restaurantLink.identifier]);
+  // Keep browse/address context untouched. A canonical location-scoped row wins
+  // when present; the linked public menu can also be read outside that filter.
+  const menuCatalogue = useMemo(() => catalogueWithLinkedRestaurant(publishedRestaurants, linkedRestaurant), [publishedRestaurants, linkedRestaurant]);
+  useEffect(() => {
+    if (!restaurantLink.identifier || linkedRestaurantQuery.isLoading || linkedRestaurantQuery.isFetching) return;
+    const key = `${restaurantLink.version}:${restaurantLink.identifier}`;
+    if (handledRestaurantLink.current === key) return;
+    if (!linkedRestaurant) {
+      if (failedRestaurantLink.current !== key) toast("No hemos podido abrir esta carta", { description: "El restaurante no está publicado o la consulta ha fallado. Puedes volver a intentarlo; tu cesta y dirección se conservan." });
+      failedRestaurantLink.current = key;
+      return;
+    }
+    handledRestaurantLink.current = key;
+    linkedModalRestaurantId.current = linkedRestaurant.id;
+    if (selectedRestaurant?.id !== linkedRestaurant.id) setScheduledFor(null);
+    setSelectedRestaurant(linkedRestaurant);
+  }, [restaurantLink, linkedRestaurant, linkedRestaurantQuery.isLoading, linkedRestaurantQuery.isFetching, selectedRestaurant?.id]);
+  const partnerInformationQuery = useQuery({
+    queryKey: ["public-partner-information", API_URL],
+    queryFn: ({ signal }) => loadPartnerInformation(API_URL, signal),
+    refetchInterval: customerPollingInterval(30_000), refetchOnWindowFocus: true,
+    refetchIntervalInBackground: false, retry: false,
+  });
+  const partnerInformation = partnerInformationQuery.isError ? [] : partnerInformationQuery.data || [];
+  // Veredicto de cobertura de la API central para el punto exacto (el catálogo por sí solo no lo prueba).
+  const coveragePoint = deliveryLocation || draftDeliveryLocation;
+  const coverageQuery = useQuery({
+    queryKey: ["delivery-coverage", coveragePoint?.latitude ?? null, coveragePoint?.longitude ?? null],
+    queryFn: ({ signal }) => fetchDeliveryCoverage(API_URL, coveragePoint as { latitude: number; longitude: number }, signal),
+    enabled: Boolean(coveragePoint),
+    retry: 1,
+    staleTime: 30_000,
+  });
+  const coverage = coverageState({ hasPoint: Boolean(coveragePoint), loading: coverageQuery.isLoading, error: coverageQuery.isError, covered: coverageQuery.data ? coverageQuery.data.covered : null });
+  const currentInformation = visibleAnnouncements(publishedRestaurants || [], null, "", undefined, partnerInformation);
+  const selectedAnnouncement = currentInformation.find(a => a.slug === selectedAnnouncementSlug);
+  useEffect(() => {
+    let active = true;
+    // Legacy API rows lack municipality codes; lazy official data resolves
+    // namesakes safely, without ever adding municipality-centre coordinates.
+    void loadOfficialMunicipalities().then(items => { if (active) setOfficialMunicipalities(items); });
+    return () => { active = false; };
+  }, []);
+
+  const announcements = localityContextError ? [] : visibleAnnouncements(publishedRestaurants || [], currentMunicipality, "", undefined, partnerInformation);
+  const restaurants = useMemo(() => catalogError || localityContextError ? [] : publishedRestaurants ? municipalCustomerCatalogue(publishedRestaurants, catalogInput, currentMunicipality, officialMunicipalities) : undefined, [publishedRestaurants, catalogInput, catalogError, currentMunicipality, officialMunicipalities, localityContextError]);
+  const orderedRestaurants = useMemo(() => {
+    if (!restaurants) return restaurants;
+    return [...restaurants].sort((a, b) => {
+      const aPriority = catalogueFounderPriority(a);
+      const bPriority = catalogueFounderPriority(b);
+      if (aPriority !== bPriority) return aPriority - bPriority;
+      const aCategory = (a.category || a.cuisine || "").toLocaleLowerCase("es-ES");
+      const bCategory = (b.category || b.cuisine || "").toLocaleLowerCase("es-ES");
+      return aCategory.localeCompare(bCategory, "es-ES") || a.name.localeCompare(b.name, "es-ES");
+    });
+  }, [restaurants]);
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const visibleRestaurants = useMemo(() => {
+    if (!orderedRestaurants) return orderedRestaurants;
+    const homeCategoryKey = categoryFilter.startsWith("home:") ? categoryFilter.slice("home:".length) : categoryFilter;
+    const isHomeCategory = HOME_FOOD_CATEGORIES.some(({ key }) => key === homeCategoryKey);
+    if (isHomeCategory) return visibleCustomerCatalogue(orderedRestaurants).filter((restaurant) => matchesHomeFoodCategory(restaurant, homeCategoryKey));
+    return visibleCustomerCatalogue(orderedRestaurants, "", categoryFilter);
+  }, [orderedRestaurants, categoryFilter]);
+  const checkoutMutation = trpc.order.checkout.useMutation({
+    // Hook-level callbacks also run if per-call callbacks are detached on unmount.
+    // Stop BEFORE the per-call success handler can open Stripe or tracking.
+    onSuccess: checkoutJingle.stopPending,
+    onError: checkoutJingle.stopPending,
+    onSettled: checkoutJingle.stopPending,
+  });
+  const tipCheckoutMutation = trpc.order.tipCheckout.useMutation({
+    onSuccess: ({ checkoutUrl }) => {
+      if (!isTrustedStripeCheckoutUrl(checkoutUrl)) { toast.error("No se pudo abrir el pago seguro", { description: "La URL de Stripe no es válida. Consulta el pedido o soporte antes de repetir la propina." }); return; }
+      window.location.assign(checkoutUrl);
+    },
+    onError: (error) => toast.error("No se pudo iniciar la propina", { description: customerPaymentErrorMessage(error) }),
+  });
+  const savedDeliveryAddress = trpc.customer.deliveryAddress.get.useQuery(undefined, { enabled: isAuthenticated, retry: false, refetchOnWindowFocus: false });
+  const verifiedOrders = useVerifiedCustomerOrders(isAuthenticated);
+  const accountOrders = verifiedOrders.orders;
+  const canAccessPlusClub = verifiedOrders.hasOrder;
+  const recentActiveOrders = useMemo(() => accountOrders.filter((order) => isRecentActiveCustomerOrder(order)), [accountOrders]);
+  const reorderCandidates = useMemo(() => {
+    const seen = new Set<string>(); const found: Restaurant[] = [];
+    for (const order of [...accountOrders].sort((a, b) => Number(b.createdAt) - Number(a.createdAt))) {
+      if (order.status !== "delivered" || seen.has(order.restaurant)) continue;
+      seen.add(order.restaurant);
+      const match = (publishedRestaurants || []).find((r) => r.name === order.restaurant && isRestaurantOrderable(r));
+      if (match) found.push(match);
+      if (found.length >= 3) break;
+    }
+    return found;
+  }, [accountOrders, publishedRestaurants]);
+  const saveDeliveryAddress = trpc.customer.deliveryAddress.save.useMutation({
+    onSuccess: (saved) => {
+      if (saved.address) { setAddress(saved.address); setAddressDraft(saved.address); }
+      setDeliveryMunicipality(pendingMunicipality.current);
+      setDeliveryLocation(saved.deliveryLocation); setAddressOpen(false);
+      void savedDeliveryAddress.refetch();
+      toast.success("Dirección guardada", { description: "La usaremos en tus próximos envíos hasta que decidas cambiarla." });
+    },
+    onError: (error) => toast.error("No se pudo guardar la dirección", { description: error.message || "Inténtalo de nuevo." }),
+  });
+  const trackingId = requestedOrderId ?? tracking?.id ?? "";
+  useEffect(() => {
+    setTrackingRealtimePatch(null);
+    const applyPatch = (event: Event) => setTrackingRealtimePatch((current) => ({ ...current, ...((event as CustomEvent<Partial<CustomerTrackingView>>).detail || {}) }));
+    window.addEventListener("piki:customer-tracking-patch", applyPatch);
+    return () => window.removeEventListener("piki:customer-tracking-patch", applyPatch);
+  }, [trackingId]);
+  const trackingGuestToken = guestTokenForOrder(guestAccess, trackingId);
+  const canReadTracking = Boolean(!loggingOut && trackingId && (isAuthenticated || trackingGuestToken));
+  const trackingInput = useMemo(() => ({ id: trackingId, ...(trackingGuestToken ? { guestToken: trackingGuestToken } : {}) }), [trackingId, trackingGuestToken]);
+  // Delivery state, rider GPS and credentials are critical while an order is
+  // active, so they do not pause in a hidden tab; failures still back off.
+  const orderTrackingQuery = trpc.order.get.useQuery(trackingInput, { enabled: canReadTracking, refetchInterval: customerPollingInterval(3_000, { pauseWhenHidden: false }), refetchIntervalInBackground: true, retry: false });
+  const customerTracking = trpc.order.customerTracking.useQuery(trackingInput, { enabled: Boolean(tracking) && canReadTracking, refetchInterval: customerPollingInterval(5_000, { pauseWhenHidden: false }), refetchIntervalInBackground: true, retry: false });
+  const liveTracking = !orderTrackingQuery.isError && canReadTracking && orderTrackingQuery.data?.id === trackingInput.id ? orderTrackingQuery.data : undefined;
+  const trackingRealtimeEnabled = Boolean(tracking && liveTracking && canReadTracking && !customerTrackingEnded(liveTracking.status) && trackingRealtimeClosedId !== trackingId);
+  useEffect(() => {
+    if (!trackingRealtimeEnabled) return;
+    const close = () => setTrackingRealtimeClosedId(trackingId);
+    const stopTracking = watchCustomerOrderTracking({
+      id: trackingId,
+      refetch: () => Promise.all([orderTrackingQuery.refetch({ cancelRefetch: false }), customerTracking.refetch({ cancelRefetch: false })]),
+      onEnd: close,
+      onPatch: (patch) => window.dispatchEvent(new CustomEvent("piki:customer-tracking-patch", { detail: patch })),
+    });
+    // App owns the authenticated SSE. Guests only connect the verified own order.
+    const scope = trackingSession.scope();
+    const stopGuest = !isAuthenticated && trackingGuestToken ? connectCustomerRealtime(() => {}, {
+      guestOrder: { publicCode: trackingId, guestToken: trackingGuestToken },
+      isCurrent: () => trackingSession.sameRequest(scope),
+      onDenied: close,
+    }) : undefined;
+    return () => { stopTracking(); stopGuest?.(); };
+  }, [trackingId, trackingGuestToken, trackingRealtimeEnabled, isAuthenticated, trackingSession, orderTrackingQuery.refetch, customerTracking.refetch]);
+  const riderTracking = canReadTracking && liveTracking && trackingRealtimeClosedId !== trackingId && !orderTrackingQuery.isError && !customerTracking.isError
+    ? { ...latestRiderTracking<CustomerTrackingView>(liveTracking, orderTrackingQuery.dataUpdatedAt, customerTracking.data, customerTracking.dataUpdatedAt), ...trackingRealtimePatch }
+    : null;
+  const trackingTotalCents = tracking?.totalCents ?? liveTracking?.totalCents;
+  const isCheckoutReturn = Boolean(checkoutReturnOrderId && (tracking?.id === checkoutReturnOrderId || requestedOrderId === checkoutReturnOrderId));
+  // Missing canonical paymentState is unknown, not paid.
+  const returnPaymentState = liveTracking?.id === checkoutReturnOrderId ? liveTracking.paymentState : undefined;
+  const returnPaymentMessage = checkoutPaymentMessage(returnPaymentState);
+  const visibleTrackingIdentity = tracking ? orderReference(tracking.id, liveTracking?.orderNumber ?? tracking.orderNumber ?? liveTracking?.shortOrderNumber ?? tracking.shortOrderNumber) : null;
+  const visibleTrackingReference = visibleTrackingIdentity ? `#${visibleTrackingIdentity.pickupShortCode}` : null;
+  const [selectedTipCents, setSelectedTipCents] = useState<number | null>(null);
+  const [menuSearch, setMenuSearch] = useState("");
+  const [activeMenuCategory, setActiveMenuCategory] = useState("");
+  const menuSections = useMemo(() => {
+    const sections = new Map<string, MenuItem[]>();
+    const query = menuSearch.trim().toLocaleLowerCase("es-ES");
+    for (const item of selectedRestaurant?.menu ?? []) {
+      const label = item.category?.trim() || "Carta";
+      if (activeMenuCategory && activeMenuCategory !== label) continue;
+      if (query && !`${item.name} ${item.description} ${item.category || ""}`.toLocaleLowerCase("es-ES").includes(query)) continue;
+      const current = sections.get(label) ?? [];
+      current.push(item);
+      sections.set(label, current);
+    }
+    return Array.from(sections.entries()).map(([label, items]) => ({ label, items }));
+  }, [selectedRestaurant?.menu, menuSearch, activeMenuCategory]);
+  const featuredMenuItems = useMemo(() => {
+    const items = selectedRestaurant?.menu ?? [];
+    const normalizedRestaurant = `${selectedRestaurant?.name ?? ""} ${selectedRestaurant?.locality ?? ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-ES");
+    const kazoku = normalizedRestaurant.includes("kazoku");
+    const family = (item: MenuItem) => {
+      if (!kazoku) return 0;
+      const text = `${item.name} ${item.description} ${item.category || ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es-ES");
+      if (/bola(?:s)? de arroz|arroz.*queso|queso.*frit/.test(text)) return 3;
+      if (/hosomaki|mini rollo/.test(text)) return 2;
+      if (/tempura|tempurizado/.test(text)) return 1;
+      return 0;
+    };
+    const orderable = items.filter(item => isMenuItemOrderable(item));
+    const ranked = [...orderable].sort((a, b) => family(b) - family(a) || Number(Boolean(b.popular)) - Number(Boolean(a.popular)));
+    const selected = kazoku ? [
+      ...ranked.filter(item => family(item) === 3).slice(0, 2),
+      ...ranked.filter(item => family(item) === 2).slice(0, 3),
+      ...ranked.filter(item => family(item) === 1).slice(0, 3),
+    ] : [];
+    if (selected.length) return selected;
+    const popular = orderable.filter(item => item.popular).slice(0, 8);
+    return popular.length ? popular : orderable.slice(0, 6);
+  }, [selectedRestaurant?.menu]);
+  useEffect(() => { if (!selectedRestaurant) { setMenuSearch(""); setActiveMenuCategory(""); } }, [selectedRestaurant]);
+  useEffect(() => {
+    if (!restaurants) return;
+
+    // Direct cards have their own canonical query. Absence from the default
+    // municipality filter is NOT evidence that the public restaurant vanished.
+    if (selectedRestaurant) {
+      const direct = linkedModalRestaurantId.current === selectedRestaurant.id;
+      const refreshed = direct ? linkedRestaurant : restaurants.find((restaurant) => restaurant.id === selectedRestaurant.id);
+      if (direct && linkedRestaurantQuery.isFetching && !linkedRestaurantQuery.isError) return;
+      if (!refreshed) {
+        setSelectedRestaurant(null);
+        setRestaurantInfoOpen(false);
+      } else if (refreshed !== selectedRestaurant) {
+        setSelectedRestaurant(refreshed);
+      }
+    }
+    setCustomizing((current) => {
+      if (!current) return current;
+      const restaurant = menuCatalogue?.find((candidate) => candidate.id === current.restaurant.id);
+      const item = restaurant?.menu.find((candidate) => candidate.id === current.item.id);
+      return restaurant && isMenuItemOrderable(item) && isRestaurantOrderable(restaurant)
+        ? { restaurant, item }
+        : null;
+    });
+  }, [restaurants, selectedRestaurant, catalogInput, linkedRestaurant, linkedRestaurantQuery.isFetching, linkedRestaurantQuery.isError, menuCatalogue]);
+  useEffect(() => {
+    if (menuCatalogue) setBasket(current => reconcileBasket(current, menuCatalogue, hasValidScheduledSlot(current.restaurant)));
+  }, [menuCatalogue, scheduledFor]);
+  // La cesta sobrevive a recargas y al segundo plano: se restaura con el catálogo actual y solo se vacía si el cliente la vacía.
+  const basketHydrated = useRef(false);
+  const skipBasketWrite = useRef(false);
+  useEffect(() => {
+    if (basketHydrated.current || !publishedRestaurants) return;
+    if (basket.lines.length) { basketHydrated.current = true; return; }
+    const stored = readStoredBasket();
+    if (!stored) { basketHydrated.current = true; return; }
+    const restored = restoreStoredBasket(stored, menuCatalogue || publishedRestaurants);
+    if (restored.status === "waiting") return;
+    basketHydrated.current = true;
+    if (restored.status === "restored") { skipBasketWrite.current = true; setBasket(restored.basket); }
+    else writeStoredBasket(emptyBasket);
+  }, [publishedRestaurants, menuCatalogue, basket.lines.length]);
+  useEffect(() => {
+    if (skipBasketWrite.current) { skipBasketWrite.current = false; return; }
+    if (basketHydrated.current) writeStoredBasket(basket);
+  }, [basket]);
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const saved = savedDeliveryAddress.data;
+    if (!saved?.saved || !saved.address || !saved.deliveryLocation) return;
+    setAddress(saved.address); setDeliveryLocation(saved.deliveryLocation);
+    // The saved-address contract carries a point/label, not municipality fields.
+    // Approximate municipality of the saved point, never exact address verification.
+    const controller = new AbortController();
+    setDeliveryMunicipality(null);
+    void fetch(`${API_URL}/api/v1/locations/reverse?latitude=${saved.deliveryLocation.latitude}&longitude=${saved.deliveryLocation.longitude}`, { signal: controller.signal }).then(response => response.ok ? response.json() : null).then(payload => {
+      if (!controller.signal.aborted && payload) setDeliveryMunicipality(structuredMunicipality(payload));
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, [savedDeliveryAddress.data, isAuthenticated]);
+  useEffect(() => {
+    if (!addressOpen) return;
+    let active = true;
+    void loadOfficialMunicipalities().then(items => { if (active) setOfficialMunicipalities(items); }).catch(() => {
+      if (active) toast.error("No se pudo verificar el municipio", { description: "Vuelve a intentarlo antes de guardar la dirección." });
+    });
+    return () => { active = false; };
+  }, [addressOpen]);
+
+  const invalidateAddressLookup = (keepPoint = false) => {
+    addressLookupVersion.current += 1;
+    setDraftConfirmation(null);
+    setDraftMunicipality(null);
+    setMapCandidate(null);
+    if (!keepPoint) setDraftDeliveryLocation(null);
+    setMapSearchLocked(false);
+    setLocationSuggestions([]);
+    setAddressResolving(false);
+    setDeviceLocationBusy(false);
+    setGpsAccuracy(null);
+  };
+  const openAddressDialog = () => {
+    invalidateAddressLookup();
+    const googleMode = true;
+    setGoogleAddressMode(googleMode);
+    const savedInstructions = splitDeliveryInstructions(address);
+    const details = splitSavedDeliveryAddress(savedInstructions.address);
+    setAddressDraft(details.street);
+    setDraftDeliveryLocation(deliveryLocation && isValidDeliveryPoint(deliveryLocation) ? deliveryLocation : null);
+    setAddressPortal(details.portal); setAddressFloor(details.floor); setAddressDoor(details.door);
+    setAddressWithoutNumber(false); setAddressInstructionsDraft(savedInstructions.instructions); setAmbiguousAddressInstructions(savedInstructions.ambiguous);
+    setAddressPostalCode(details.postalCode); setAddressLocality(details.locality || deliveryMunicipality?.name || ""); setAddressOpen(true);
+    // Recheck the saved point without pretending that it was moved.
+    if (!googleMode && deliveryLocation && isValidDeliveryPoint(deliveryLocation)) void adjustAddressPin(deliveryLocation);
+  };
+  const closeAddressDialog = () => { invalidateAddressLookup(); setAddressOpen(false); };
+  const chooseAddressCandidate = (candidate: AddressCandidate) => {
+    invalidateAddressLookup();
+    setDraftDeliveryLocation(candidate.point);
+    setMapCandidate(candidate);
+    setMapSearchLocked(true);
+  };
+  const selectExpansionResolution = (result: ExpansionResolution | null) => {
+    setExpansionSelection(result);
+    if (!result) return;
+    setLocalityContextError(""); setCategoryFilter("");
+    if (result.coverage === "not_covered") return;
+    setBrowseMunicipality(expansionMunicipality(result));
+    const candidate = expansionAddressCandidate(result);
+    if (candidate) {
+      // Unreviewed address point: reuse existing reverse/pin confirmation, never save it here.
+      openAddressDialog();
+      setGoogleAddressMode(true);
+      setAddressDraft(splitSavedDeliveryAddress(result.label).street);
+      setAddressPostalCode(result.postalCode); setAddressLocality(result.city);
+      setAddressPortal(""); setAddressFloor(""); setAddressDoor(""); setAddressInstructionsDraft(""); setAmbiguousAddressInstructions(false);
+      void adjustAddressPin(candidate);
+    }
+  };
+  const applyReverseCandidate = (candidate: AddressCandidate) => {
+    setDraftDeliveryLocation(candidate.point);
+    setMapCandidate(candidate);
+    // Reverse results describe a nearby object. Keep any customer-entered values;
+    // only fill missing fields and require an explicit comparison/confirmation.
+    setAddressLocality(current => current.trim() || candidate.municipality.name);
+    setAddressPostalCode(current => current.trim() || candidate.postalCode);
+  };
+  const adjustAddressPin = async (point: { latitude: number; longitude: number }) => {
+    invalidateAddressLookup();
+    const version = addressLookupVersion.current;
+    if (isValidDeliveryPoint(point)) setDraftDeliveryLocation(point);
+    setMapSearchLocked(true); setAddressResolving(true);
+    try {
+      if (!isValidDeliveryPoint(point)) throw new Error("Punto inválido");
+      const [response, items] = await Promise.all([
+        fetch(`${API_URL}/api/v1/locations/reverse?latitude=${encodeURIComponent(point.latitude)}&longitude=${encodeURIComponent(point.longitude)}`, { headers: { Accept: "application/json" } }),
+        loadOfficialMunicipalities(),
+      ]);
+      if (!response.ok) throw new Error("REVERSE_LOOKUP_FAILED");
+      const candidate = confirmReverseAddress(point, await response.json() as LocationSuggestion, items);
+      if (!candidate) throw new Error("Geografía incompleta o ambigua");
+      if (version !== addressLookupVersion.current) return;
+      applyReverseCandidate(candidate);
+    } catch {
+      if (version !== addressLookupVersion.current) return;
+      toast.error("No se pudo obtener municipio y CP aproximados", { description: "Vuelve a ajustar el punto o selecciona una sugerencia." });
+    } finally { if (version === addressLookupVersion.current) setAddressResolving(false); }
+  };
+  const confirmCurrentMapPoint = () => {
+    const confirmation = confirmMapPoint(mapCandidate, draftDeliveryLocation, addressDraft, addressLocality, addressPostalCode, officialMunicipalities, addressPortal);
+    if (!confirmation) {
+      toast.error("Revisa la dirección y el mapa", { description: "Indica dirección, localidad y CP de cinco cifras; selecciona una sugerencia o coloca el pin de nuevo." });
+      return;
+    }
+    setDraftMunicipality(confirmation.municipality);
+    setDraftConfirmation(confirmation);
+    setMapSearchLocked(true);
+    setLocationSuggestions([]);
+  };
+  const saveSelectedAddress = async () => {
+    const locality = addressLocality.trim();
+    const inferredPostalCode = addressPostalCode.trim();
+    if (!isValidAddressLocality(locality) || !isValidSpanishPostalCode(inferredPostalCode)) { toast.error("Indica localidad y código postal", { description: "Escribe una sola localidad sin comas y un CP español de cinco cifras." }); return; }
+    const street = addressDraft.trim();
+    const portal = addressPortal.trim();
+    const hasStreetOrPortalNumber = addressHasStreetNumber(street) || /^\d{1,4}[a-z]?$/i.test(portal);
+    if (!hasStreetOrPortalNumber && !addressWithoutNumber) { toast.error("Falta el número de la calle", { description: "Añádelo en la calle o en el campo Portal; confirma expresamente si la vía no tiene número." }); return; }
+    if (!addressHasStreetNumber(street) && addressWithoutNumber && !isSpecificUnnumberedStreet(street)) { toast.error("Indica la vía sin número", { description: "Escribe el tipo y nombre de la vía, por ejemplo ‘Carrer de la Reina s/n’, y confirma el punto." }); return; }
+    if (hasEmbeddedPostalCode(splitSavedDeliveryAddress(street).street)) { toast.error("Revisa el CP anterior en la dirección", { description: "Hay un CP adicional en el campo de calle. Revísalo y elimínalo de ahí antes de guardar." }); return; }
+    const query = addressWithGeography(street, inferredPostalCode, locality);
+    if (query.length < 5) { toast.error("Escribe una dirección más completa"); return; }
+    let verifiedLocation = draftDeliveryLocation;
+    const verifiedAddress = query;
+    const verifiedMunicipality = draftMunicipality;
+    if (addressResolving || deviceLocationBusy || !addressConfirmationMatches(draftConfirmation, verifiedLocation, addressDraft, locality, inferredPostalCode, addressPortal) || !verifiedLocation || verifiedMunicipality?.code !== draftConfirmation?.municipality.code) {
+      toast.error("Confirma la ubicación antes de guardar", { description: "Comprueba el punto en el mapa y confirma que es el lugar de entrega." });
+      return;
+    }
+    const floor = addressFloor.trim();
+    const door = addressDoor.trim();
+    if (ambiguousAddressInstructions || /instrucciones\s*:/i.test(street)) { toast.error("Revisa las instrucciones antiguas", { description: "No podemos separarlas con seguridad. Corrige la dirección antes de guardarla." }); return; }
+    const completeAddress = composeDeliveryInstructions(composeDeliveryAddress(verifiedAddress, portal, floor, door), addressInstructionsDraft);
+    if (!completeAddress) { toast.error("Revisa las instrucciones", { description: "Usa hasta 100 caracteres, sin comas ni saltos de línea." }); return; }
+    if (completeAddress.length > 280) { toast.error("La dirección es demasiado larga", { description: "Reduce el texto de la dirección a 280 caracteres como máximo." }); return; }
+    if (!isAuthenticated) {
+      setAddress(completeAddress); setDeliveryLocation(verifiedLocation); setDeliveryMunicipality(verifiedMunicipality);
+      closeAddressDialog();
+      toast("Dirección seleccionada", { description: "La usaremos para este pedido, sin crear una cuenta." });
+      return;
+    }
+    pendingMunicipality.current = verifiedMunicipality;
+    toast.error("La dirección debe validarse con Google Maps", { description: "Activa la clave restringida de Google Maps para guardar una dirección. No se ha guardado ninguna coordenada alternativa." });
+  };
+
+  useEffect(() => {
+    const query = addressSearchQuery(addressDraft, addressPortal);
+    if (googleAddressMode || draftConfirmation || mapSearchLocked || addressResolving || deviceLocationBusy || !canSearchDeliveryAddress(addressOpen, query, addressLocality, addressPostalCode)) { setLocationSuggestions([]); return; }
+    const version = addressLookupVersion.current;
+    const controller = new AbortController(); const timer = window.setTimeout(async () => {
+      setLocationsLoading(true);
+      try {
+        const params = new URLSearchParams({ q: query, locality: addressLocality.trim(), postalCode: addressPostalCode.trim() });
+        const response = await fetch(`${API_URL}/api/v1/locations/search?${params}`, { signal: controller.signal });
+        if (!response.ok) throw new Error("No se pudieron cargar las sugerencias de dirección.");
+        const payload = await response.json() as { results?: LocationSuggestion[] };
+        if (!controller.signal.aborted && version === addressLookupVersion.current) {
+          suggestionsVersion.current = version;
+          setLocationSuggestions(Array.isArray(payload.results) ? payload.results.filter(result => result && typeof result === "object" && typeof result.label === "string") : []);
+        }
+      } catch (error) {
+        if (!isAbortError(error) && !controller.signal.aborted && version === addressLookupVersion.current) setLocationSuggestions([]);
+      } finally {
+        if (!controller.signal.aborted && version === addressLookupVersion.current) setLocationsLoading(false);
+      }
+    }, 300);
+    return () => { window.clearTimeout(timer); controller.abort(); setLocationsLoading(false); };
+  }, [addressDraft, addressPortal, addressLocality, addressPostalCode, addressOpen, googleAddressMode, draftConfirmation, mapSearchLocked, addressResolving, deviceLocationBusy]);
+
+  const useDeviceLocation = async () => {
+    if (!navigator.geolocation) { toast.error("Este dispositivo no permite usar tu GPS."); return; }
+    invalidateAddressLookup();
+    const version = addressLookupVersion.current;
+    setMapSearchLocked(true); setDeviceLocationBusy(true); setGpsAccuracy(null);
+    try {
+      const position = await getFreshPrecisePosition();
+      if (version !== addressLookupVersion.current) return;
+      const point = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+      const accuracy = Number(position.coords.accuracy);
+      const [response, items] = await Promise.all([
+        fetch(`${API_URL}/api/v1/locations/reverse?latitude=${encodeURIComponent(point.latitude)}&longitude=${encodeURIComponent(point.longitude)}`, { headers: { Accept: "application/json" } }),
+        loadOfficialMunicipalities(),
+      ]);
+      if (!response.ok) throw new Error("No se pudo convertir la ubicación en dirección.");
+      const reverseResult = await response.json() as LocationSuggestion;
+      const candidate = confirmReverseAddress(point, reverseResult, items);
+      if (!candidate) throw new Error("No se pudo obtener municipio y código postal aproximados para el GPS.");
+      if (version !== addressLookupVersion.current) return;
+      const reverseRoad = typeof reverseResult.address?.road === "string" ? reverseResult.address.road.trim()
+        : typeof reverseResult.address?.street === "string" ? reverseResult.address.street.trim()
+          : ["street", "road"].includes(reverseResult.type || "") && typeof reverseResult.address?.name === "string" ? reverseResult.address.name.trim() : "";
+      applyReverseCandidate(candidate); setGpsAccuracy(accuracy);
+      setAddressDraft(current => current.trim() || reverseRoad.replace(/\s+\d{1,4}[a-z]?$/i, "").trim() || candidate.municipality.name);
+      toast.success("Ubicación GPS detectada", { description: `Precisión aproximada: ${Math.round(accuracy)} m. Comprueba el punto y confirma en el mapa.` });
+    } catch (error: unknown) {
+      if (version !== addressLookupVersion.current) return;
+      toast.error("No se pudo verificar tu ubicación", { description: geolocationErrorMessage(error) });
+    } finally { if (version === addressLookupVersion.current) setDeviceLocationBusy(false); }
+  };
+
+  const detectLocationForBrowsing = async () => {
+    if (!navigator.geolocation) { toast.error("Este dispositivo no permite usar tu GPS."); return; }
+    setDeviceLocationBusy(true);
+    try {
+      const position = await getFreshPrecisePosition();
+      const { latitude, longitude } = position.coords;
+      const response = await fetch(`${API_URL}/api/v1/locations/reverse?latitude=${encodeURIComponent(latitude)}&longitude=${encodeURIComponent(longitude)}`, { headers: { Accept: "application/json" } });
+      if (!response.ok) throw new Error("No se pudo identificar la localidad para explorar.");
+      const place = structuredMunicipality(await response.json());
+      const resolved = place ? resolveMunicipality(officialMunicipalities, place.code || place.name, place.province) || place : null;
+      if (resolved) {
+        setBrowseMunicipality(resolved);
+        setLocalityContextError("");
+        toast.success(`Explorando comercios de ${resolved.name}`, { description: "Usamos el GPS solo para mostrarte restaurantes cercanos; no guarda ni confirma una dirección de entrega." });
+      } else {
+        toast("Ubicación detectada", { description: "No hemos podido situarte en una zona de reparto. Puedes seguir viendo restaurantes; escribe tu calle para comprobar si llegamos." });
+      }
+    } catch (error) {
+      toast.error("No se pudo detectar tu ubicación", { description: geolocationErrorMessage(error) });
+    } finally {
+      setDeviceLocationBusy(false);
+    }
+  };
+
+  // GPS is optional and requested only from a customer gesture. Browsing never
+  // requires permission; the address flow still verifies the selected point.
+
+  const cartCount = cart.reduce((sum, line) => sum + line.quantity, 0);
+  const subtotalCents = basketSubtotalCents(basket);
+  const reconciled = menuCatalogue ? reconcileBasket(basket, menuCatalogue, hasValidScheduledSlot(basket.restaurant)) : null;
+  const paymentRestaurant = reconciled?.restaurant ?? cartRestaurant;
+  const cashPaymentsEnabled = globalCashPaymentsEnabled || paymentRestaurant?.cashPaymentsEnabled === true;
+  const cashWithoutCardAvailable = customerCashWithoutCardAvailable(paymentRestaurant, cashPaymentsEnabled);
+  const allowedPaymentMethods = customerAllowedPaymentMethods(paymentRestaurant);
+  const requiresScheduledSlot = Boolean(paymentRestaurant && !isRestaurantOrderable(paymentRestaurant));
+  const hasCheckoutScheduledSlot = !requiresScheduledSlot || hasValidScheduledSlot(paymentRestaurant);
+  const guestPaymentAllowed = isAuthenticated || paymentMethod === "stripe" || paymentMethod === "bizum" || (paymentMethod === "cash" && cashWithoutCardAvailable);
+  const effectivePaymentMethod = !guestPaymentAllowed || (paymentMethod === "cash" && !cashWithoutCardAvailable) ? null : selectCustomerPaymentMethod(
+    paymentRestaurant,
+    paymentMethod,
+    cashPaymentsEnabled,
+  );
+  // Derive synchronously: do not send a card quote while the selection effect settles.
+  const baseQuoteInput = useMemo(() => basketQuoteInput(basket, deliveryLocation, effectivePaymentMethod), [basket, deliveryLocation, effectivePaymentMethod]);
+  const quoteInput = useMemo(() => withReferralPromoCode(hasValidScheduledSlot(paymentRestaurant) ? { ...baseQuoteInput, scheduledFor: scheduledFor! } : baseQuoteInput, promoCode, isAuthenticated), [baseQuoteInput, paymentRestaurant, scheduledFor, promoCode, isAuthenticated]);
+  const basketValid = Boolean(effectivePaymentMethod && cartRestaurant && cartRestaurant.availabilityStatus === "available" && cart.length && !catalogError && reconciled && !reconciled.invalidReason && basketSubtotalCents(reconciled) === subtotalCents && (isRestaurantOrderable(cartRestaurant) || hasValidScheduledSlot(cartRestaurant)));
+  const quoteQuery = useCustomerOrderQuote(quoteInput, basketValid);
+  useEffect(() => { if (basketValid && catalogUpdatedAt > quoteQuery.dataUpdatedAt) void quoteQuery.refetch(); }, [catalogUpdatedAt, basketValid]);
+  const quoteReady = quoteReadyForCheckout({ quote: quoteQuery.data, subtotalCents, hasDeliveryLocation: Boolean(deliveryLocation), basketValid, fetching: quoteQuery.isFetching, error: quoteQuery.isError, dataUpdatedAt: quoteQuery.dataUpdatedAt, catalogUpdatedAt, now: Date.now() });
+  const total = quoteReady ? quoteQuery.data!.totalCents! / 100 : subtotalCents / 100;
+  const checkoutNeedsAddress = !deliveryLocation || !address || coverage !== "covered";
+  const paymentMethodsQuery = trpc.order.paymentMethods.useQuery({ restaurantId: paymentRestaurant?.id ?? "", ...(typeof quoteQuery.data?.totalCents === "number" ? { totalCents: quoteQuery.data.totalCents } : {}) }, { enabled: Boolean(paymentRestaurant && cart.length && hasCheckoutScheduledSlot), staleTime: 0, retry: false, refetchOnWindowFocus: true });
+  const paymentPolicy = paymentMethodsQuery.isError ? null : paymentMethodsQuery.data;
+  const cashUnavailableCopy = cashUnavailableMessage(paymentPolicy?.cash.maxOrderCents);
+  const paymentMethodReady = hasCheckoutScheduledSlot && effectivePaymentAvailability(paymentPolicy, paymentMethod) && !paymentMethodsQuery.isFetching;
+  const paymentUnavailableMessage = paymentMethodsQuery.isFetching ? "Comprobando métodos de pago…" : paymentAvailabilityMessage(paymentPolicy?.methods.find(item => item.method === paymentMethod)?.reason, paymentPolicy);
+
+  const quoteMessage = basket.invalidReason || (!effectivePaymentMethod ? paymentMethod === "cash" ? "El efectivo seleccionado ya no está disponible. Elige explícitamente otro método publicado para continuar; conservamos tu cesta." : "Este comercio no tiene un método de pago disponible en este pedido. Actualiza la carta o contacta con PIKI; conservamos tu cesta." : !basketValid ? "No podemos confirmar la disponibilidad de la cesta." : !deliveryLocation ? "Selecciona una dirección verificada para cotizar el reparto." : quoteQuery.isError ? quoteQuery.error.message : quoteQuery.isFetching ? "Actualizando el importe…" : quoteQuery.data && !quoteQuery.data.needsAddress && !quoteQuery.data.minimumOrderMet ? quoteQuery.data.minimumOrderMessage || "El importe de productos no alcanza el mínimo del comercio." : "El importe ha cambiado o ha caducado. Actualízalo antes de pagar.");
+  const checkoutQuoteContextRef = useRef({ quoteInput, basketValid, subtotalCents, hasDeliveryLocation: Boolean(deliveryLocation), catalogUpdatedAt });
+  checkoutQuoteContextRef.current = { quoteInput, basketValid, subtotalCents, hasDeliveryLocation: Boolean(deliveryLocation), catalogUpdatedAt };
+
+  useEffect(() => {
+    if (paymentMethod === "cash") return;
+    if (effectivePaymentMethod && effectivePaymentMethod !== paymentMethod) setPaymentMethod(effectivePaymentMethod);
+  }, [effectivePaymentMethod, paymentMethod, cashPaymentsEnabled]);
+
+  const closeTracking = () => {
+    setChatOpen(false);
+    setTrackingDismissedOrderId(tracking?.id ?? null);
+    setRequestedOrderId(null);
+    setCheckoutReturnOrderId(null);
+    setTracking(null);
+  };
+
+  useEffect(() => {
+    const openOrder = (event: Event) => {
+      const detail = (event as CustomEvent<{ id?: string }>).detail;
+      if (!hasPersistedCustomerOrderId(detail?.id)) return;
+      setTrackingDismissedOrderId(null);
+      setTracking(null); setChatOpen(false);
+      setRequestedOrderId(detail.id);
+    };
+    window.addEventListener("piki:open-order", openOrder);
+    return () => window.removeEventListener("piki:open-order", openOrder);
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const pathOrderMatch = window.location.pathname.match(/^\/pedido\/([^/]+)\/?$/);
+    const pathOrderId = pathOrderMatch ? decodeURIComponent(pathOrderMatch[1]) : null;
+    const orderId = params.get("order_id") || pathOrderId;
+    const urlToken = params.get("token");
+    const storedGuest = readGuestOrderAccess();
+    if (hasPersistedCustomerOrderId(orderId) && validGuestToken(urlToken)) {
+      const saved = saveGuestOrderAccess({ version: 1, id: orderId, guestToken: urlToken, savedAt: Date.now(), basketKey: null });
+      if (saved) setGuestAccess(readGuestOrderAccess());
+    }
+    if (storedGuest) {
+      setGuestAccess(storedGuest);
+      if (!orderId && !params.get("checkout")) setRequestedOrderId(storedGuest.id);
+    }
+    if (hasPersistedCustomerOrderId(orderId) && !params.get("checkout")) {
+      setRequestedOrderId(orderId);
+      window.history.replaceState({}, "", `/?order_id=${encodeURIComponent(orderId)}`);
+      toast("Comprobando la referencia del pedido", { description: "La referencia no confirma el pedido ni el pago. Lo comprobaremos con tu acceso guardado o con la cuenta que lo realizó." });
+    }
+    if (params.get("checkout") === "success" && hasPersistedCustomerOrderId(orderId)) {
+      setRequestedOrderId(orderId);
+      setCheckoutReturnOrderId(orderId);
+      window.history.replaceState({}, "", window.location.pathname);
+      const message = checkoutPaymentMessage(undefined);
+      toast(message.title, { description: message.description });
+    }
+    if (params.get("checkout") === "cancelled") {
+      if (hasPersistedCustomerOrderId(orderId)) { setRequestedOrderId(orderId); setCheckoutReturnOrderId(orderId); }
+      else if (storedGuest) setRequestedOrderId(storedGuest.id);
+      window.history.replaceState({}, "", window.location.pathname);
+      toast("Has salido del pago", { description: "Este retorno no comprueba el estado del pago. Consulta Mis pedidos antes de repetir la compra." });
+    }
+  }, []);
+
+  const previousDeliveryStatus = useRef<string | null>(null);
+  const trackingAccount = useRef(user?.id);
+  useEffect(() => {
+    if (trackingAccount.current !== user?.id) {
+      setTracking(null); setChatOpen(false); setTrackingDismissedOrderId(null);
+      previousDeliveryStatus.current = null;
+      trackingAccount.current = user?.id;
+    }
+  }, [user?.id]);
+  useEffect(() => {
+    if (!requestedOrderId || !canReadTracking || !liveTracking || liveTracking.id !== requestedOrderId) return;
+    const payment = customerOrderPayment(liveTracking);
+    setTracking({ id: liveTracking.id, orderNumber: liveTracking.orderNumber, pickupShortCode: liveTracking.pickupShortCode, shortOrderNumber: liveTracking.shortOrderNumber, restaurant: liveTracking.restaurant || "Pedido PIKI", eta: "por confirmar", stage: customerOrderTrackingStage(liveTracking.operationalStatus || liveTracking.status, { id: liveTracking.id, ...payment }, liveTracking.assignmentState), ...payment, totalCents: liveTracking.totalCents });
+    setRequestedOrderId(null);
+  }, [requestedOrderId, canReadTracking, liveTracking]);
+  useEffect(() => {
+    if (!isAuthenticated || tracking || requestedOrderId) return;
+    const active = recentActiveOrders.find((order) => order.active);
+    if (!active) return;
+    if (trackingDismissedOrderId === active.id) return;
+    const payment = customerOrderPayment(active);
+    setTracking({ id: active.id, orderNumber: active.orderNumber, pickupShortCode: active.pickupShortCode, shortOrderNumber: active.shortOrderNumber, restaurant: active.restaurant || "Pedido PIKI", eta: "por confirmar", stage: customerOrderTrackingStage(active.status, { id: active.id, ...payment }), ...payment, totalCents: Math.round((active.total || 0) * 100) });
+  }, [recentActiveOrders, isAuthenticated, tracking, trackingDismissedOrderId, requestedOrderId]);
+  useEffect(() => {
+    if (!liveTracking?.status || liveTracking.id !== tracking?.id) return;
+    const status = liveTracking.status;
+    const payment = customerOrderPayment(liveTracking);
+    const serverStage = customerOrderTrackingStage(liveTracking.operationalStatus || status, { id: liveTracking.id, ...payment }, liveTracking.assignmentState);
+    // El API pasa de ready_for_pickup a on_the_way directamente, asi que sin
+    // "on_the_way" aqui el cliente nunca recibia el aviso de que el rider ya
+    // lleva su pedido en ruta.
+    const becameAvailable = customerChatAvailable(status) && !customerChatAvailable(previousDeliveryStatus.current || "");
+    if (becameAvailable && (isAuthenticated || Boolean(trackingGuestToken))) setChatOpen(true);
+    if (!customerChatAvailable(status) || customerChatFinished(status)) setChatOpen(false);
+    previousDeliveryStatus.current = status;
+    setTracking((current) => {
+      if (!current) return current;
+      // Payment regression/missing evidence must revoke optimistic confirmation.
+      const rank: Record<TrackingStage, number> = { unverified: -1, confirmed: 0, preparing: 1, ready: 2, assigned: 3, picked_up: 4, onway: 5, delivered: 6, cancelled: 6 };
+      const terminal = serverStage === "delivered" || serverStage === "cancelled";
+      const stage = serverStage === "unverified" ? serverStage : terminal ? serverStage : rank[serverStage] < rank[current.stage] ? current.stage : serverStage;
+      return { ...current, paymentMethod: payment.paymentMethod, paymentState: payment.paymentState, cashWithoutCardApproved: payment.cashWithoutCardApproved, orderNumber: liveTracking.orderNumber ?? current.orderNumber, pickupShortCode: liveTracking.pickupShortCode ?? current.pickupShortCode, shortOrderNumber: liveTracking.shortOrderNumber ?? current.shortOrderNumber, restaurant: liveTracking.restaurant, stage };
+    });
+  }, [isAuthenticated, liveTracking, tracking?.id]);
+  const trackingLookupFailed = orderTrackingQuery.isError || (orderTrackingQuery.isSuccess && !liveTracking);
+  const trackingPayment = trackingLookupFailed || !canReadTracking ? undefined : liveTracking ? { id: liveTracking.id, ...customerOrderPayment(liveTracking) } : tracking;
+  const trackingFulfillmentVerified = customerOrderCanTrackFulfillment(trackingPayment);
+  const trackingPaymentMessage = customerOrderTrackingMessage(trackingPayment);
+  const cashWithoutCardApproved = hasApprovedCashWithoutCard(trackingPayment);
+  const currentOperationalStatus = liveTracking?.operationalStatus || liveTracking?.status || "";
+  const riderAssigned = trackingFulfillmentVerified && (liveTracking?.assignmentState === "assigned" || currentOperationalStatus === "assigned");
+  const readyForPickup = trackingFulfillmentVerified && !riderAssigned && ["ready", "ready_for_pickup"].includes(currentOperationalStatus);
+  const isCashTracking = trackingPayment?.paymentMethod === "cash";
+  const cashNeedsGuaranteeVerification = isCashTracking && !cashWithoutCardApproved && !hasVerifiedPayment(trackingPayment?.paymentState);
+  useEffect(() => {
+    if (!liveTracking || orderTrackingQuery.isError || !canReadTracking || !isTerminalCustomerCheckout(liveTracking)) return;
+    const completedAttempt = customerCheckoutAttemptForOrder(customerCheckoutAttemptScope(isAuthenticated ? String(user!.id) : null), liveTracking.id);
+    if (completedAttempt && completeCustomerCheckoutAttempt(completedAttempt, { verified: true, order: { ...liveTracking, ...customerOrderPayment(liveTracking) }, guestAccessSaved: guestAccess?.id === liveTracking.id, guestAccess }).status !== "completed") return;
+    const submitted = submittedBasket.current || guestAccess;
+    setPendingCheckoutOrderId(current => current === liveTracking.id ? null : current);
+    if (guestAccess?.id === liveTracking.id) {
+      clearGuestOrderAccess();
+      setGuestAccess(null);
+    }
+    if (!basketHydrated.current) return;
+    if (!canClearSubmittedBasket(liveTracking, submitted, basket)) return;
+    setBasket(emptyBasket); setDeliveryNote(""); submittedBasket.current = null;
+  }, [liveTracking, orderTrackingQuery.isError, canReadTracking, basket, guestAccess]);
+  const trackingHeadline = trackingLookupFailed ? "Pedido no verificado" : !trackingFulfillmentVerified ? trackingPaymentMessage.title : tracking?.stage === "cancelled" ? "Pedido cancelado" : tracking?.stage === "delivered" ? "Pedido entregado" : tracking?.stage === "onway" ? "Va de camino" : tracking?.stage === "picked_up" ? "Pedido recogido" : tracking?.stage === "assigned" ? "Tu Rider ya está asignado" : readyForPickup ? "¡Pedido listo!" : tracking?.stage === "confirmed" ? "Pedido registrado" : tracking?.stage === "preparing" ? "Ya están cocinando" : "Comprobando pedido";
+
+  const addItem = (
+    restaurant: Restaurant,
+    item: MenuItem,
+    selections: ModifierSelection[],
+    quantity = 1,
+    silent = false,
+    notes?: string,
+    confirmedBasketKey?: string | null
+  ) => {
+    const replacingBasket = Boolean(cartRestaurant && cart.length && cartRestaurant.id !== restaurant.id);
+    if (replacingBasket && (checkoutRecoveryPending || checkoutMutation.isPending || pendingCheckoutOrderId || !checkoutScope || hasPendingCustomerCheckoutAttempt(checkoutScope))) {
+      setPendingBasketChange(null);
+      toast.error("Revisa tu pedido anterior antes de cambiar la cesta", { description: "Hay una solicitud pendiente o no podemos comprobarla. Conservamos tu cesta y su acceso; consulta el seguimiento o llama a PIKI antes de empezar otra." });
+      return;
+    }
+    if (confirmedBasketKey !== undefined && confirmedBasketKey !== basketConfirmationKey(basket)) {
+      setPendingBasketChange(null);
+      toast.error("La cesta ha cambiado", { description: "Conservamos los productos actuales. Vuelve a añadir el producto y confirma el cambio de restaurante." });
+      return;
+    }
+    if (restaurant.availabilityStatus !== "available" || (!isRestaurantOrderable(restaurant) && !hasValidScheduledSlot(restaurant))) {
+      setCustomizing(null);
+      toast.error("Selecciona una franja de apertura para programar el pedido.");
+      return;
+    }
+    const currentRestaurant = menuCatalogue?.find(r => r.id === restaurant.id);
+    const currentItem = currentRestaurant?.menu.find(p => p.id === item.id);
+    if (!currentRestaurant || currentRestaurant.availabilityStatus !== "available" || !isMenuItemOrderable(currentItem) || catalogError || (!isRestaurantOrderable(currentRestaurant) && !hasValidScheduledSlot(currentRestaurant))) { toast.error("Actualiza la carta o selecciona una franja antes de añadir productos."); return; }
+    if (!selectionsAreValid(currentItem, selections)) { toast.error("Las opciones del producto han cambiado. Revisa la carta antes de añadirlo."); return; }
+    const nextBasket = addBasketItem(basket, currentRestaurant, currentItem, selections, quantity, hasValidScheduledSlot(currentRestaurant), notes);
+    if (nextBasket === basket) { toast.error("No se pudo añadir el producto", { description: "Revisa la cantidad, las opciones y el precio en la carta." }); return; }
+    if (replacingBasket && confirmedBasketKey === undefined) {
+      setPendingBasketChange({ restaurant: currentRestaurant, item: currentItem, selections: selections.map(selection => ({ ...selection, optionIds: [...selection.optionIds] })), quantity, silent, notes, basketKey: basketConfirmationKey(basket) });
+      setCustomizing(null);
+      return;
+    }
+    setBasket(current => current.restaurant?.id === basket.restaurant?.id && (!replacingBasket || basketConfirmationKey(current) === basketConfirmationKey(basket)) ? addBasketItem(current, currentRestaurant, currentItem, selections, quantity, hasValidScheduledSlot(currentRestaurant), notes) : current);
+    setPendingBasketChange(null);
+    if (replacingBasket) toast("Hemos iniciado una nueva cesta", { description: `Tu pedido ahora será de ${currentRestaurant.name}.` });
+    else if (!silent) toast.success(`${item.name} añadido`);
+    setCustomizing(null);
+  };
+
+  const changeQuantity = (lineKey: string, quantity: number) => {
+    setBasket(current => reconcileBasket(changeBasketQuantity(current, lineKey, quantity), menuCatalogue || [], hasValidScheduledSlot(current.restaurant)));
+  };
+
+  const refreshQuoteBeforeCheckout = async (continueToCheckout = false) => {
+    if (!basketValid) {
+      toast.error("Revisa la cesta y la dirección", { description: quoteMessage });
+      return;
+    }
+    if (quoteQuery.isFetching) return;
+    toast("Actualizando el importe", { description: "Comprobamos de nuevo el importe y la disponibilidad antes de pagar." });
+    const requestedInput = quoteInput;
+    const refreshed = await quoteQuery.refetch();
+    if (!continueToCheckout) return;
+    const current = checkoutQuoteContextRef.current;
+    const refreshedQuote = refreshed.data?.quote;
+    const ready = current.quoteInput === requestedInput && quoteQuery.isCurrent() && quoteReadyForCheckout({
+      quote: refreshedQuote,
+      subtotalCents: current.subtotalCents,
+      hasDeliveryLocation: current.hasDeliveryLocation,
+      basketValid: current.basketValid,
+      fetching: refreshed.isFetching,
+      error: refreshed.isError,
+      dataUpdatedAt: refreshed.dataUpdatedAt,
+      catalogUpdatedAt: current.catalogUpdatedAt,
+      now: Date.now(),
+    });
+    if (!ready) {
+      toast.error("No se pudo confirmar el importe actualizado", { description: "Revisa la dirección y la cesta, e inténtalo de nuevo. No se ha iniciado ningún pago." });
+      return;
+    }
+    setCartOpen(false);
+    setCheckoutOpen(true);
+  };
+
+  const submitOrder = () => {
+    if (!releaseCheckoutReady) { toast("Preparando el pago seguro", { description: "Espera a que termine la comprobación o actualiza PIKI si aparece ese aviso antes de pagar." }); return; }
+    if (checkoutRecoveryPending || pendingCheckoutOrderId) { toast("Revisa tu pedido anterior", { description: "No abriremos otro pago mientras haya un pedido pendiente de verificar. Consulta su estado o contacta con PIKI; tus datos de tarjeta no se guardan." }); return; }
+    // Check before any mutation: only the published no-card policy may bypass legacy COD.
+    if (!isCustomerCheckoutMethodEnabled(paymentMethod, cashWithoutCardAvailable)) {
+      toast.error("Efectivo no disponible", { description: cashUnavailableCopy });
+      return;
+    }
+    if (paymentMethod === "cash" && !cashWithoutCardAvailable) {
+      toast.error("Contrareembolso no disponible", { description: cashUnavailableCopy });
+      return;
+    }
+    if (!cartRestaurant || !cart.length) return;
+    if (!isRestaurantOrderable(cartRestaurant) && !hasValidScheduledSlot(cartRestaurant)) {
+      toast.error("Selecciona una franja de apertura", { description: "Este comercio está cerrado y el pedido debe programarse." });
+      setSelectedRestaurant(cartRestaurant);
+      return;
+    }
+    if (!paymentMethodReady) {
+      toast.error("Método de pago no disponible", { description: paymentUnavailableMessage });
+      void paymentMethodsQuery.refetch();
+      return;
+    }
+    const submittedPaymentMethod = quoteInput.paymentMethod;
+    if (!submittedPaymentMethod || submittedPaymentMethod !== paymentMethod || !allowedPaymentMethods.includes(submittedPaymentMethod)) {
+      toast.error("Revisa el método de pago", { description: "Selecciona uno de los métodos de pago disponibles en este restaurante y actualiza el importe." });
+      return;
+    }
+    if (!quoteReady || checkoutMutation.isPending || !quoteReadyForCheckout({ quote: quoteQuery.data, subtotalCents, hasDeliveryLocation: Boolean(deliveryLocation), basketValid, fetching: quoteQuery.isFetching, error: quoteQuery.isError, dataUpdatedAt: quoteQuery.dataUpdatedAt, catalogUpdatedAt, now: Date.now() })) {
+      if (basketValid && !quoteQuery.isFetching) {
+        toast("Actualizando el importe", { description: "El importe puede haber cambiado. Revisa el nuevo desglose antes de continuar." });
+        void quoteQuery.refetch();
+      } else {
+        toast.error("Revisa el importe antes de pagar", { description: quoteMessage });
+      }
+      return;
+    }
+    if (!deliveryLocation) { toast.error("Selecciona una dirección válida", { description: "El pedido necesita coordenadas para poder asignarse a un Rider." }); openAddressDialog(); return; }
+    if (coverage !== "covered" || addressOpen) {
+      toast.error("Confirma tu dirección de entrega", { description: "Comprueba la calle y el punto en el mapa antes de continuar." });
+      return;
+    }
+    if (!guestPaymentAllowed) { toast.error("Método no disponible", { description: "Como invitado puedes pagar con tarjeta o Bizum; el contrareembolso solo aparece en comercios autorizados por PIKI." }); return; }
+    const recipient = checkoutRecipient(recipientName, recipientPhone);
+    if (!recipient) {
+      toast.error("Completa los datos de quien recibirá el pedido", { description: "Indica un nombre y un teléfono móvil válido para este pedido. Esto no modifica el perfil de la cuenta." });
+      return;
+    }
+    const cleanCustomerEmail = checkoutEmail(customerEmail) || "";
+    if (!cleanCustomerEmail && !isAuthenticated) {
+      toast.error("Indica un correo electrónico válido", { description: "Es obligatorio también como invitado para enviarte la confirmación y el enlace de seguimiento." });
+      return;
+    }
+    const cleanRecipientName = recipient.name;
+    const cleanRecipientPhone = recipient.phone;
+    const submittedBasketKey = basketConfirmationKey(basket);
+    const submittedAsGuest = !isAuthenticated;
+    const submittedQuote = quoteQuery.data;
+    if (!quoteQuery.isCurrent() || !validCanonicalQuote(submittedQuote, subtotalCents)) { toast.error("Recotiza con tu sesión actual antes de pagar."); return; }
+    const originalCheckoutInput = { ...quoteInput, address, deliveryLocation, deliveryNote: deliveryNote.trim(), recipientName: cleanRecipientName, recipientPhone: cleanRecipientPhone, customerEmail: cleanCustomerEmail, origin: window.location.origin, total, paymentMethod: submittedPaymentMethod, paymentPreference: submittedPaymentMethod === "stripe" ? "card" as const : undefined, expectation: submittedQuote.expectation };
+    const attemptScope = customerCheckoutAttemptScope(submittedAsGuest ? null : String(user!.id));
+    const prepared = prepareCustomerCheckoutAttempt(attemptScope, originalCheckoutInput);
+    if (prepared.status === "blocked") {
+      toast.error("Revisa el pedido anterior antes de continuar", { description: "Hay una solicitud pendiente o no se puede conservar su acceso seguro. No crearemos otra con datos distintos: revisa el seguimiento o contacta con PIKI." });
+      return;
+    }
+    const attempt = prepared.attempt;
+    if (prepared.persistence !== "durable") { toast.error("No se puede guardar el pedido seguro", { description: "Permite el almacenamiento local para evitar duplicados. No se ha iniciado ningún pago ni pedido; contacta con PIKI si tienes una solicitud anterior." }); return; }
+    checkoutMutation.mutate(
+      attempt.payload,
+      {
+        onSuccess: (response) => {
+          const { checkoutUrl, orderId, orderNumber, pickupShortCode, shortOrderNumber, totalCents } = response;
+          if (!quoteQuery.isCurrent() || !checkoutMatchesQuote(response, submittedQuote) || (response.paymentMethod !== undefined && response.paymentMethod !== submittedPaymentMethod)) {
+            toast.error("El importe ha cambiado", { description: "No se abrirá el pago con un importe distinto del importe revisado. Conservamos tu cesta; revisa Mis pedidos o contacta con soporte antes de repetir la solicitud." });
+            return;
+          }
+          if (!hasPersistedCustomerOrderId(orderId)) {
+            toast.error("Pedido no verificado", { description: "No hemos podido confirmar tu pedido. Conservamos tu cesta; revisa Mis pedidos antes de repetir la solicitud." });
+            return;
+          }
+          submittedBasket.current = { id: orderId, basketKey: submittedBasketKey };
+          const preserved = preserveCustomerCheckoutAttempt(attempt, response);
+          if (preserved.status !== "preserved" || preserved.persistence !== "durable") {
+            toast.error("Pedido pendiente de recuperación", { description: "No se pudo conservar su referencia en este navegador. No abriremos el pago; mantén esta solicitud y contacta con PIKI antes de repetirla. Tus datos de tarjeta no se guardan." });
+            return;
+          }
+          setPendingCheckoutOrderId(orderId);
+          let savedGuestAccess: GuestOrderAccess | null = null;
+          if (submittedAsGuest) {
+            if (!validGuestToken(response.guestToken)) {
+              toast.error("No se pudo guardar el acceso al pedido", { description: "Conservamos tu cesta y no abriremos el pago sin un acceso de seguimiento válido. Contacta con PIKI antes de repetir la solicitud; el pedido podría haberse creado." });
+              return;
+            }
+            const access: GuestOrderAccess = { version: 1, id: orderId, guestToken: response.guestToken, savedAt: Date.now(), basketKey: submittedBasketKey };
+            setGuestAccess(access);
+            if (!saveGuestOrderAccess(access)) {
+              toast.error("No se pudo conservar tu acceso invitado", { description: "Permite el almacenamiento en este navegador. No abriremos el pago; contacta con PIKI antes de repetir la solicitud." });
+              return;
+            }
+            savedGuestAccess = access;
+          }
+          const action = checkoutResponseAction(submittedPaymentMethod, checkoutUrl, response.paymentMethod === submittedPaymentMethod ? response.paymentState : undefined, cashWithoutCardAvailable, response);
+          if (action === "blocked" || action === "missing_payment_url") {
+            toast.error("Pago no iniciado", { description: "No se recibió una URL de pago válida. No se ha confirmado el pago ni se ha vaciado tu cesta. Revisa Mis pedidos o soporte antes de reintentar; es posible que el pedido sí se haya creado." });
+            return;
+          }
+          setCheckoutOpen(false);
+          if (action === "cash_request") {
+            const completed = completeCustomerCheckoutAttempt(attempt, { verified: true, order: response, guestAccessSaved: savedGuestAccess !== null, guestAccess: savedGuestAccess });
+            if (completed.status === "completed") setPendingCheckoutOrderId(null);
+            else toast.error("Pedido pendiente de comprobación segura", { description: "El pedido está aceptado y puedes consultarlo en seguimiento. No se permitirá otro pago hasta retirar su referencia local. Contacta con PIKI si el aviso persiste; no guardamos datos de tarjeta." });
+            setTracking({ id: orderId, orderNumber, pickupShortCode, shortOrderNumber, restaurant: cartRestaurant.name, eta: "por confirmar", stage: "confirmed", ...customerOrderPayment(response), totalCents });
+            setBasket(emptyBasket); setDeliveryNote("");
+            toast("Pedido registrado · efectivo al recibir", { description: "Hemos aceptado tu pedido sin garantía con tarjeta. El cobro queda pendiente de la entrega y el Rider se confirma por separado." });
+            return;
+          }
+          if (!checkoutUrl) return;
+          setRequestedOrderId(orderId); setCheckoutReturnOrderId(orderId);
+          const opened = window.open(checkoutUrl, "_blank", "noopener,noreferrer");
+          if (!opened) window.location.assign(checkoutUrl);
+          toast.success("Abriendo pago seguro", { description: "Tu pedido queda reservado hasta que Stripe confirme el pago." });
+        },
+        onError: (error) => {
+          preserveCustomerCheckoutAttempt(attempt);
+          const rejection = rejectUncreatedCustomerCheckoutAttempt(attempt, error.data as { checkoutNotCreated?: unknown } | null);
+          if (rejection.status === "completed") {
+            toast("Actualiza el importe", { description: "No se ha creado ningún pedido con este importe. Revisa el nuevo desglose antes de continuar." });
+            if (basketValid && !quoteQuery.isFetching) void quoteQuery.refetch();
+            return;
+          }
+          const message = error.message || "";
+          if (/QUOTE_CHANGED|cotización ha cambiado|cotización.*tarifa/i.test(message)) {
+            toast("El importe se ha actualizado", { description: "El importe vigente se ha vuelto a cargar. Conservamos la solicitud anterior: revisa el seguimiento o contacta con PIKI antes de repetirla." });
+            if (basketValid && !quoteQuery.isFetching) void quoteQuery.refetch();
+            return;
+          }
+          toast.error("No se pudo iniciar el pago", { description: customerPaymentErrorMessage(error) });
+        },
+      },
+    );
+    // Same explicit submit gesture, only AFTER the real request has been invoked.
+    // Media failures are swallowed; no await/timer/abort changes the payment.
+    checkoutJingle.beginPendingFromGesture();
+  };
+
+  return (
+    <div className="piki-app conversion-home min-h-screen overflow-x-hidden bg-[#fffaf6] text-[#171715]" data-native-customer={nativeCustomer ? "true" : undefined} data-piki-sensitive-activity={cart.length > 0 || checkoutMutation.isPending ? "true" : undefined}>
+      <RaffleBanner />
+      {authError && <div role="alert" className="mx-auto max-w-7xl px-4 py-3 text-sm"><p>{customerAuthErrorMessage(authError)}</p><button type="button" disabled={authLoading} className="mt-2 font-bold underline" onClick={() => void refreshAuth()}>Reintentar sesión</button><a href="tel:+34634038662" className="ml-4 font-bold underline">Llamar a PIKI</a></div>}
+      {restaurantLink.identifier && linkedRestaurantQuery.isLoading && <p role="status" className="mx-auto max-w-7xl px-4 py-3 text-sm">Consultando la carta del restaurante…</p>}
+      {restaurantLink.identifier && !linkedRestaurantQuery.isLoading && !linkedRestaurantQuery.isFetching && !linkedRestaurant && <div role="status" className="mx-auto max-w-7xl px-4 py-3 text-sm"><p>No hemos podido abrir esta carta. Tu cesta y dirección se conservan.</p><button type="button" className="mt-2 font-bold underline" onClick={() => void linkedRestaurantQuery.refetch()}>Reintentar carta</button></div>}
+      {pendingCheckoutOrderId && <div role="status" className="mx-auto max-w-7xl px-4 pt-4 sm:px-6"><div className="rounded-2xl border border-[#e9dfd5] bg-white p-4 text-sm"><p className="font-extrabold">Pedido anterior pendiente de comprobar</p><p className="mt-1 text-xs">No enviaremos otra solicitud ni abriremos un pago nuevo. Consulta Mis pedidos con la cuenta que realizó la compra o tu acceso guardado. Si no puedes recuperarlo, contacta con PIKI. No guardamos datos de tarjeta.</p></div></div>}
+      {isAuthenticated && recentActiveOrders.some((order) => order.active) && !tracking && <button onClick={() => { const active = recentActiveOrders.find((order) => order.active); if (active) { setRequestedOrderId(active.id); } }} className="fixed bottom-5 left-5 z-40 rounded-full bg-[#143b2b] px-4 py-3 text-sm font-extrabold text-white shadow-lg">Seguir pedido activo</button>}
+      <header className="home-header sticky top-0 z-30 border-b border-[#ffe0d3] bg-white/95 backdrop-blur-xl">
+        <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <button className="flex items-center gap-2" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Inicio de PIKI">
+            <img src="/piki-mascot.png" alt="PIKI" className="h-10 w-10 rounded-[13px] object-cover shadow-[0_7px_15px_rgba(255,215,46,.32)]" />
+            <span className="font-display text-2xl font-bold tracking-[-0.06em]">PIKI</span>
+          </button>
+          <button type="button" onClick={() => void detectLocationForBrowsing()} disabled={deviceLocationBusy} className="native-location-button order-2 inline-flex items-center gap-2 rounded-full border border-[#e4c83d] bg-[#fff4be] px-3 py-2 text-xs font-extrabold text-[#263229] shadow-sm disabled:opacity-60 sm:order-none" aria-label="Detectar mi ubicación para explorar">
+            <Navigation className="h-4 w-4 text-[#dc5c35]" /> {deviceLocationBusy ? "Detectando…" : "📍 Detectar mi ubicación"}
+          </button>
+          <nav aria-label="Navegación PIKI" className="hidden items-center gap-4 text-sm font-bold text-[#536056] xl:flex">
+            <button onClick={() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })} className="transition hover:text-[#171715]">Restaurantes</button>
+            <a href="/unete-como-restaurante" className="transition hover:text-[#171715]">Únete como restaurante</a>
+            <a href="/repartidores" className="transition hover:text-[#171715]">Repartidores</a>
+            {canAccessPlusClub && <button onClick={() => document.getElementById("piki-plus")?.scrollIntoView({ behavior: "smooth" })} className="transition hover:text-[#171715]">PIKI Plus</button>}
+          </nav>
+          <div className="flex items-center gap-2 sm:gap-3">
+            {canAccessPlusClub && <a href="/piki-club" className="inline-flex items-center gap-1.5 rounded-full bg-[#FFD72E] px-3 py-2 text-sm font-extrabold text-[#171715] shadow-sm transition hover:bg-[#ffe46a]" aria-label="Abrir PIKI Club"><span aria-hidden>🎡</span><span className="hidden sm:inline">PIKI Club</span></a>}
+            {!isAuthenticated && <button onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="inline-flex items-center gap-2 rounded-full border border-[#e5dbd0] bg-white px-3 py-2 text-sm font-extrabold text-[#304037] shadow-sm transition hover:border-[#FFD72E] hover:bg-[#fff9dd]" aria-label="Iniciar sesión"><LogIn className="h-4 w-4" /><span className="hidden sm:inline">Iniciar sesión</span></button>}
+            {isAuthenticated && <CustomerNotificationCenter key={String(user?.id)} authenticated />}
+            {isAuthenticated && <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-profile"))} className="grid h-10 w-10 place-items-center rounded-full border border-[#e5dbd0] bg-white text-[#171715] shadow-sm transition hover:border-[#FFD72E] hover:bg-[#fff9dd]" aria-label="Abrir mi perfil"><UserRound className="h-4 w-4" /></button>}
+            <button onClick={() => setCartOpen(true)} className="relative grid h-10 w-10 place-items-center rounded-full bg-[#171715] text-white transition hover:bg-[#171715] active:scale-95" aria-label="Abrir cesta"><ShoppingBag className="h-4.5 w-4.5" />{cartCount > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#FFD72E] px-1 text-[10px] font-extrabold">{cartCount}</span>}</button>
+            <button onClick={() => setMenuOpen(!menuOpen)} className="grid h-10 w-10 place-items-center rounded-full border border-[#e5dbd0] bg-white text-[#171715] xl:hidden" aria-label="Abrir menú" aria-expanded={menuOpen} aria-controls="home-navigation-menu"><Menu className="h-5 w-5" /></button>
+          </div>
+        </div>
+        {menuOpen && <nav id="home-navigation-menu" aria-label="Menú PIKI" className="border-t border-[#eee3d7] bg-white px-5 py-4 xl:hidden"><div className="flex flex-col gap-3 text-sm font-bold"><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("home-lookup")?.scrollIntoView({ behavior: "smooth" }); }}>Buscar mi zona</button><button className="text-left" onClick={() => { setMenuOpen(false); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }}>Restaurantes</button><a href="/unete-como-restaurante">Únete como restaurante</a><a href="/repartidores">Repartidores</a>{canAccessPlusClub && <a className="text-left text-[#16856f]" href="/piki-club">PIKI Club · Ruleta y rachas</a>}</div></nav>}
+        {user && <div className="mx-auto max-w-7xl border-t border-[#eee3d7] px-4 py-2 sm:px-6 lg:px-8"><CustomerAccountIdentity /></div>}
+      </header>
+      <section data-home-hero id="home-lookup" className="home-hero home-section">
+        <div className="home-hero-copy">
+          <p className="home-eyebrow"><span aria-hidden="true">●</span> Tu barrio. Tus favoritos. PIKI.</p>
+          <h1>Tus restaurantes favoritos de <span>Xàtiva, Algemesí y Canals,</span> <em>sin pagar de más.</em></h1>
+          <p className="home-hero-lead">Hoy se cena bien. Descubre tu próximo antojo en Xàtiva, Algemesí y Canals — con <strong>Go Tacos</strong> como novedad —, consulta la carta y revisa el total antes de pagar.</p>
+          <button
+            type="button"
+            onClick={() => openRestaurantLink(GO_TACOS_CANALS)}
+            className="mb-3 inline-flex w-fit items-center gap-2 rounded-full border border-[#f0b54b] bg-[#fff4be] px-3.5 py-1.5 text-xs font-extrabold text-[#171715] shadow-sm transition hover:bg-[#ffe88a]"
+          >
+            <span className="rounded-full bg-[#dc5c35] px-2 py-0.5 text-[10px] font-black uppercase tracking-[.14em] text-white">Novedad</span>
+            <span>Canals · Ya disponible Go Tacos</span>
+            <ArrowRight size={14} />
+          </button>
+          {address && deliveryLocation ? <div className="home-saved-address" data-home-saved-address>
+            <p className="home-eyebrow">Tu dirección seleccionada</p><p>Entregar en: <strong>{address}</strong></p><CoverageNotice state={coverage} onRetry={() => void coverageQuery.refetch()} /><button type="button" onClick={openAddressDialog}>Cambiar dirección <ArrowRight size={16} /></button>
+          </div> : <ExpansionSearch onResolution={selectExpansionResolution} embedded onUseLocation={detectLocationForBrowsing} onBrowse={() => requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }))} />}
+          <div className="home-hero-actions"><a href="#restaurantes" className="home-primary-cta">Pedir ahora <ArrowRight size={18} /></a><GooglePlayBadge compact /></div>
+        </div>
+        <div className="home-hero-visual">
+          <img src="https://pikidelivery.com/images/home/burger-hero.webp" alt="Hamburguesa con queso, verduras y patatas. Fotografía gastronómica ilustrativa." fetchPriority="high" loading="eager" decoding="async" width="1600" height="1067" className="home-hero-photo" />
+          <div className="home-hero-sticker"><span>¿Qué te apetece hoy?</span><strong>Algo muy<br />bueno.</strong><span>Elige. Pide. Disfruta.</span></div>
+          <div className="home-hero-mini"><img src="https://pikidelivery.com/images/home/sushi-card.webp" alt="Sushi. Foto ilustrativa." width="900" height="600" /><span>¿Team sushi?</span><a href="/?category=sushi#restaurantes" aria-label="Explorar restaurantes de sushi">🍣 →</a></div>
+          <span className="home-hero-photo-label">Fotografía ilustrativa</span>
+        </div>
+      </section>
+      {!expansionWaitlist && !(address && deliveryLocation) && <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6 lg:px-8">
+        <button type="button" onClick={openAddressDialog} className="flex w-full items-center gap-3 rounded-2xl border border-[#e4c83d] bg-[#fff4be] px-4 py-3 text-left shadow-sm transition hover:bg-[#ffef9a]" aria-label="Abrir selector de dirección">
+          <MapPin className="h-5 w-5 shrink-0 text-[#dc5c35]" />
+          <span className="min-w-0 flex-1 truncate text-sm font-extrabold text-[#263229]">{address || "¿Dónde te entregamos?"}</span>
+          <span className="shrink-0 text-xs font-extrabold text-[#6b5b18]">{address ? "Cambiar" : "Comprobar mi dirección"}</span>
+        </button>
+        {!addressOpen && (!expansionSelection || expansionSelection.precision === "address") && <CoverageNotice state={coverage} onRetry={() => void coverageQuery.refetch()} />}
+      </div>}
+      {!expansionWaitlist && <section className="home-section home-categories" aria-labelledby="home-categories-title">
+        <div className="home-section-heading"><div><p className="home-eyebrow">Sigue tu antojo</p><h2 id="home-categories-title">¿Qué te apetece?</h2></div><button type="button" onClick={() => { setCategoryFilter(""); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }}>Ver todo <ArrowRight size={16} /></button></div>
+        <div className="home-category-list" role="group" aria-label="Tipos de comida">{HOME_FOOD_CATEGORIES.map(({ key, label, image }) => <button key={key} type="button" aria-pressed={categoryFilter === `home:${key}` || categoryFilter === key} onClick={() => { setCategoryFilter(categoryFilter === `home:${key}` || categoryFilter === key ? "" : `home:${key}`); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }}><img src={image} alt="" aria-hidden="true" loading="lazy" decoding="async" /><strong>{label}</strong><ArrowRight size={16} aria-hidden="true" /></button>)}</div>
+      </section>}
+      {!expansionWaitlist && isAuthenticated && reorderCandidates.length > 0 && <div className="mx-auto max-w-7xl px-4 pb-2 sm:px-6 lg:px-8"><div className="flex flex-wrap items-center gap-2" data-home-reorder><span className="text-xs font-extrabold text-[#69756a]">Volver a pedir:</span>{reorderCandidates.map((r) => <button key={r.id} type="button" onClick={() => { setScheduledFor(null); setSelectedRestaurant(r); }} className="rounded-full bg-[#FFD72E] px-3 py-1.5 text-xs font-extrabold text-[#171715]">{r.name}</button>)}</div></div>}
+      {isCheckoutReturn && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{returnPaymentMessage.title}</strong><p>{returnPaymentMessage.description}</p></div>}
+      {requestedOrderId && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#314037]"><strong>{!canReadTracking ? "No se puede verificar este pedido en este dispositivo" : trackingLookupFailed ? "Pedido no verificado" : "Comprobando pedido…"}</strong><p>{trackingLookupFailed ? "No hemos podido verificar este pedido con tu acceso. La referencia no confirma el pedido ni el pago. Contacta con PIKI antes de repetir la compra." : "Comprobaremos el pedido con el acceso guardado en este dispositivo o con su cuenta. Sin ese acceso, contacta con PIKI; una referencia o un retorno de pago no confirman nada."}</p><button type="button" onClick={() => setRequestedOrderId(null)} className="mt-2 font-bold underline">Cerrar comprobación</button></div>}
+
+      {!expansionWaitlist && <section aria-labelledby="go-tacos-news-title" data-home-news="go-tacos-canals" className="mx-auto max-w-7xl px-4 pb-6 pt-3 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-4 overflow-hidden rounded-[1.6rem] border border-[#f0b54b] bg-gradient-to-r from-[#fff0a8] via-[#fff8d8] to-[#fffdf5] p-5 shadow-[0_12px_30px_rgba(190,133,24,.12)] sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div>
+            <p className="mb-1 inline-flex rounded-full bg-[#dc5c35] px-2.5 py-1 text-[11px] font-black uppercase tracking-[.16em] text-white">Novedad en Canals</p>
+            <h2 id="go-tacos-news-title" className="font-display text-2xl font-semibold tracking-[-.04em] text-[#171715] sm:text-3xl">Ya disponible Go Tacos Canals</h2>
+            <p className="mt-1 text-sm font-semibold text-[#5c4b24]">Abre directamente su carta. Comprueba la cobertura para tu dirección completa y el horario antes de pedir.</p>
+          </div>
+          <button type="button" onClick={() => openRestaurantLink(GO_TACOS_CANALS)} className="go-tacos-cta inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#171715] px-4 py-3 text-sm font-extrabold text-white transition hover:bg-[#34342f]">Ver carta de Go Tacos Canals <ArrowRight className="h-4 w-4" /></button>
+        </div>
+      </section>}
+
+      <main>
+        {!expansionWaitlist && <section id="restaurantes" className="mx-auto max-w-7xl scroll-mt-20 px-4 pb-28 pt-2 sm:px-6 lg:px-8">
+          <SectionTitle eyebrow="Cerca de ti" title="Restaurantes para pedir" action="Ver restaurantes y pedir" />
+          {expansionSelection && <p className="mb-4 text-sm text-[#68746a]">Restaurantes de {expansionSelection.city}: los que admiten pedidos aparecen primero. También puedes consultar las cartas y los horarios de los cerrados. La entrega se comprobará con tu dirección completa antes de pedir.</p>}
+          {localityContextError && <p role="alert" className="mb-4 rounded-xl border border-[#ead3c9] bg-white p-3 text-sm">{localityContextError}</p>}
+          {catalogError && <div role="alert" className="mb-4 rounded-2xl border border-[#e9dfd5] bg-white p-4 text-sm"><p>No hemos podido actualizar los restaurantes. Reintenta para ver qué está abierto ahora.</p><button type="button" onClick={() => void refetchCatalogue()} className="mt-2 font-bold underline">Reintentar</button></div>}
+          {isLoading ? (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3, 4, 5, 6].map((index) => <div key={index} className="h-[280px] animate-pulse rounded-[1.55rem] bg-[#eee6dd]" />)}</div>
+          ) : catalogError ? null : visibleRestaurants?.length ? (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{visibleRestaurants!.map((restaurant) => <RestaurantCard key={restaurant.id} restaurant={restaurant} now={now} onOpen={(nextRestaurant) => { if (selectedRestaurant?.id !== nextRestaurant.id) setScheduledFor(null); setSelectedRestaurant(nextRestaurant); }} />)}</div>
+          ) : (
+            <div className="rounded-[1.6rem] border border-dashed border-[#d9d0c5] bg-[#fffcf8] px-6 py-16 text-center">
+              <Search className="mx-auto h-8 w-8 text-[#a3afa2]" />
+              <h3 className="mt-4 text-lg font-extrabold">No hay restaurantes publicados para esta búsqueda</h3>
+              <p className="mt-1 text-sm text-[#68746a]">Prueba otra categoría o ciudad, o actualiza los restaurantes. Una lista vacía no confirma una falta de cobertura de entrega.</p>
+              <button type="button" onClick={() => void refetchCatalogue()} className="mt-4 font-bold underline">Actualizar restaurantes</button>
+            </div>
+          )}
+        </section>}
+
+
+
+        <HomeWhyPiki />
+        <HomeApp />
+      </main>
+
+      {nativeCustomer && <nav aria-label="Navegación principal" className="native-bottom-navigation fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[#e8ded4] bg-[#fffdf5]/96 px-2 pt-2 shadow-[0_-8px_24px_rgba(23,23,21,.08)] backdrop-blur" style={{ paddingBottom: "max(.5rem, env(safe-area-inset-bottom))" }}>
+        <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-extrabold text-[#314037]"><HomeIcon className="h-5 w-5" />Inicio</button>
+        <button type="button" onClick={() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" })} className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-extrabold text-[#314037]"><Store className="h-5 w-5" />Comercios</button>
+        <button type="button" onClick={() => setCartOpen(true)} className="relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-extrabold text-[#314037]"><ShoppingBag className="h-5 w-5" />Cesta{cartCount > 0 && <span className="absolute right-5 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-[#dc5c35] px-1 text-[9px] text-white">{cartCount}</span>}</button>
+        <button type="button" onClick={() => isAuthenticated ? window.dispatchEvent(new CustomEvent("piki:open-customer-profile")) : window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))} className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-extrabold text-[#314037]"><LogIn className="h-5 w-5" />Cuenta</button>
+      </nav>}
+      {cartCount > 0 && <div className="native-cart-dock fixed bottom-0 left-0 right-0 z-20 border-t border-[#e8ded4] bg-[#FFFDF5]/95 px-4 py-3 backdrop-blur lg:hidden"><div className="flex gap-2 rounded-xl bg-[#171715] p-1.5 text-white shadow-lg"><button onClick={() => setCartOpen(true)} className="flex min-w-0 flex-1 items-center justify-between rounded-lg px-3 py-2.5 text-left transition hover:bg-white/10"><span className="flex min-w-0 items-center gap-2 text-sm font-bold"><ShoppingBag className="h-4 w-4 shrink-0" /><span className="truncate">{cartCount ? `${cartCount} en tu cesta` : "Tu cesta está vacía"}</span></span><span className="ml-2 shrink-0 text-sm font-extrabold">{cartCount ? (quoteReady ? money.format(total) : "Importe por confirmar") : "Ver cesta"}</span></button><button onClick={() => { setCartOpen(false); setCheckoutOpen(true); }} className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#FFD72E] px-3 py-2.5 text-sm font-extrabold text-[#171715] transition hover:bg-[#ffe46a]">Pedir ahora <ArrowRight className="h-4 w-4" /></button></div></div>}
+
+      {selectedAnnouncement && <AnnouncementDetail announcement={selectedAnnouncement} onClose={() => setSelectedAnnouncementSlug(null)} />}
+      {selectedRestaurant && isCustomerVisibleRestaurant(selectedRestaurant) && (
+        <div
+          className="fixed inset-0 z-40 flex items-center justify-center bg-[#171715]/45 p-0 backdrop-blur-sm sm:p-4"
+          onMouseDown={() => setSelectedRestaurant(null)}
+        >
+          <div
+            className="relative flex max-h-[96vh] w-full max-w-[770px] flex-col overflow-hidden rounded-none bg-[#FFFDF5] shadow-2xl sm:rounded-[1.8rem]"
+            onMouseDown={event => event.stopPropagation()}
+          >
+            <div className="relative h-[260px] shrink-0 overflow-hidden sm:h-[290px]">
+              {(() => {
+                const modalCover = resolveRestaurantCoverImage({
+                  name: selectedRestaurant.name,
+                  slug: selectedRestaurant.slug,
+                  cuisine: selectedRestaurant.cuisine,
+                  category: selectedRestaurant.category,
+                  image: selectedRestaurant.image,
+                });
+                return (
+                  <>
+                    <CustomerImage
+                      src={modalCover.src}
+                      alt={modalCover.alt}
+                      className="h-full w-full object-cover"
+                    />
+                    {modalCover.source !== "custom" && <span className="home-photo-caption">Foto ilustrativa</span>}
+                  </>
+                );
+              })()}
+              <div className="absolute inset-0 bg-gradient-to-t from-[#171715]/80 via-[#171715]/10 to-black/10" />
+              <button
+                onClick={() => setSelectedRestaurant(null)}
+                className="absolute left-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-[#171715] shadow-lg"
+                aria-label="Cerrar carta"
+              >
+                <X className="h-5 w-5" />
+              </button>
+              <button
+                onClick={() => setRestaurantInfoOpen(true)}
+                className="absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-[#171715] shadow-lg"
+                aria-label={`Información de ${selectedRestaurant.name}`}
+              >
+                <Info className="h-5 w-5" />
+              </button>
+              <div className="absolute bottom-5 left-6 right-6 text-white sm:left-8 sm:right-8">
+                {(selectedRestaurant.cuisine || selectedRestaurant.category) && (
+                  <p className="mb-2 text-xs font-extrabold uppercase tracking-[.16em] text-[#FFE88A]">
+                    {[selectedRestaurant.cuisine, selectedRestaurant.category].filter(Boolean).join(" · ")}
+                  </p>
+                )}
+                <h1 className="font-display text-4xl font-semibold leading-none tracking-[-.05em] sm:text-5xl">
+                  {selectedRestaurant.name}
+                </h1>
+                {(typeof selectedRestaurant.rating === "number" || publishedDeliveryEstimate(selectedRestaurant) || typeof selectedRestaurant.fee === "number") && (
+                  <div className="mt-4 flex flex-wrap items-center gap-3 text-sm font-bold">
+                    {typeof selectedRestaurant.reviews === "number" && selectedRestaurant.reviews >= 3 && typeof selectedRestaurant.rating === "number" ? (
+                      <span className="flex items-center gap-1">
+                        <Star className="h-4 w-4 fill-[#f9b43d] text-[#f9b43d]" />
+                        {selectedRestaurant.rating.toFixed(1)}
+                        {` (${selectedRestaurant.reviews})`}
+                      </span>
+                    ) : <span>★ Nuevo</span>}
+                    {publishedDeliveryEstimate(selectedRestaurant) && <span>Entrega estimada: {publishedDeliveryEstimate(selectedRestaurant)}</span>}
+                    <span>Envío según tu dirección</span>
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-7">
+              {!isRestaurantOrderable(selectedRestaurant) && <div role="status" className="mb-5 rounded-2xl border border-[#eadfce] bg-[#fff8d9] p-4">
+                <p className="text-sm font-extrabold">{restaurantUnavailableMessage(selectedRestaurant)} · consulta la carta completa</p>
+                <p className="mt-1 text-sm text-[#68746a]">{publishedHoursLabel(selectedRestaurant, new Date(now))}</p>
+                {canScheduleCustomerRestaurant(selectedRestaurant) ? <>
+                  <p className="mt-1 text-sm text-[#68746a]">No admite pedidos inmediatos. Puedes elegir una franja publicada para programar el pedido; la API comprobará su disponibilidad antes del pago.</p>
+                  <label className="mt-3 block text-sm font-bold">Programar pedido<select value={scheduledFor ?? ""} onChange={event => setScheduledFor(event.target.value || null)} className="mt-2 w-full rounded-xl border border-[#e5dbd0] bg-white px-3 py-3 text-sm font-bold"><option value="">Selecciona una franja</option>{nextOpeningSlots(selectedRestaurant).length ? nextOpeningSlots(selectedRestaurant).map(slot => <option key={slot.value} value={slot.value}>{slot.label}</option>) : <option value="" disabled>No hay franjas publicadas futuras</option>}</select></label>
+                  {!nextOpeningSlots(selectedRestaurant).length && <p className="mt-2 text-xs text-[#8a4b33]">No hay franjas publicadas futuras. No se inventan horas ni se habilitan pedidos cerrados.</p>}
+                </> : <p className="mt-1 text-sm text-[#68746a]">No admite pedidos hasta que el comercio confirme su disponibilidad.</p>}
+              </div>}
+              <div className="flex items-start justify-between gap-4">
+                {selectedRestaurant.tagline && (
+                  <p className="max-w-2xl text-sm leading-relaxed text-[#647166] sm:text-base">
+                    {selectedRestaurant.tagline}
+                  </p>
+                )}
+                <span className="hidden shrink-0 rounded-full bg-[#FFF2AD] px-3 py-1.5 text-xs font-bold text-[#171715] sm:inline-flex">
+                  Entrega sostenible
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRestaurantInfoOpen(true)}
+                className="mt-4 inline-flex items-center gap-2 text-sm font-extrabold text-[#315b3f] underline decoration-[#b7cdb0] underline-offset-4"
+              >
+                <Info className="h-4 w-4" /> Ver información del establecimiento
+              </button>
+              <div className="mt-7 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[.16em] text-[#dc5c35]">
+                    Carta completa
+                  </p>
+              <h2 className="mt-1 font-display text-3xl font-semibold tracking-[-.04em]">
+                    Carta completa
+                  </h2>
+                </div>
+                <span className="text-xs font-bold text-[#7a887b]">
+                  {selectedRestaurant.menu.length} productos
+                </span>
+              </div>
+              <div className="sticky top-0 z-20 -mx-5 mt-5 bg-[#FFFDF5]/95 px-5 py-3 backdrop-blur sm:-mx-8 sm:px-8">
+                <label className="flex items-center gap-2 rounded-xl border border-[#e5dbd0] bg-white px-3 py-2.5">
+                  <Search className="h-4 w-4 shrink-0 text-[#dc5c35]" aria-hidden="true" />
+                  <input value={menuSearch} onChange={event => setMenuSearch(event.target.value)} placeholder="Buscar plato o ingrediente en este local..." aria-label="Buscar en la carta" className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
+                </label>
+                <nav aria-label="Categorías de la carta" className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                  <button type="button" onClick={() => setActiveMenuCategory("")} className={`shrink-0 rounded-full px-3 py-2 text-xs font-extrabold ${!activeMenuCategory ? "bg-[#171715] text-white" : "bg-[#f2eee7] text-[#526052]"}`}>Todo</button>
+                  {Array.from(new Set((selectedRestaurant.menu ?? []).map(item => item.category?.trim() || "Carta"))).map(category => <button type="button" key={category} onClick={() => setActiveMenuCategory(category)} className={`shrink-0 rounded-full px-3 py-2 text-xs font-extrabold ${activeMenuCategory === category ? "bg-[#171715] text-white" : "bg-[#f2eee7] text-[#526052]"}`}>{category}</button>)}
+                </nav>
+              </div>
+              {!menuSearch && !activeMenuCategory && featuredMenuItems.length > 0 && <section aria-labelledby="most-ordered-title" className="mt-4 rounded-2xl bg-[#fff4be] p-4">
+                <div className="mb-3 flex items-center justify-between gap-3"><h3 id="most-ordered-title" className="font-display text-2xl font-semibold tracking-[-.04em]">🔥 Lo más pedido</h3><span className="text-xs font-bold text-[#68746a]">Favoritos de la carta</span></div>
+                <div className="grid gap-2 sm:grid-cols-2">{featuredMenuItems.map(item => <button type="button" key={item.id} onClick={() => setCustomizing({ restaurant: selectedRestaurant, item })} className="flex min-w-0 items-center gap-3 rounded-xl bg-white p-2.5 text-left shadow-sm hover:ring-2 hover:ring-[#FFD72E]"><span className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[#f2eee7]">{item.image ? <img src={item.image} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span className="grid h-full place-items-center text-lg">🍽️</span>}</span><span className="min-w-0 flex-1"><strong className="block truncate text-sm">{item.name}</strong><span className="mt-1 block text-sm font-extrabold">{money.format(item.price)}</span></span><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#dc5c35] text-white"><Plus className="h-4 w-4" /></span></button>)}</div>
+              </section>}
+              <div className="mt-7 space-y-8">
+                {menuSections.map(section => (
+                  <section key={section.label} aria-labelledby={`menu-section-${section.label}`}>
+                    <div className="mb-3 flex items-center gap-3">
+                      <h3 id={`menu-section-${section.label}`} className="font-display text-2xl font-semibold tracking-[-.04em] text-[#263229]">
+                        {section.label}
+                      </h3>
+                      <span className="rounded-full bg-[#f2eee7] px-2.5 py-1 text-[11px] font-bold text-[#68746a]">
+                        {section.items.length}
+                      </span>
+                    </div>
+                    <div className="space-y-3">
+                      {section.items.map((item: MenuItem) => {
+                        const quantity = (cartRestaurant?.id === selectedRestaurant.id ? cart : [])
+                          .filter(line => line.item.id === item.id)
+                          .reduce((sum, line) => sum + line.quantity, 0);
+                        const hasCustomisation = Boolean(item.modifierGroups?.length);
+                        return (
+                          <article
+                            key={item.id}
+                            className="flex gap-3 rounded-2xl border border-[#e5dbd0] bg-white p-3 shadow-[0_4px_12px_rgba(61,49,36,.04)] transition hover:border-[#c9d5bf]"
+                          >
+                            {item.image && (
+                              <img src={item.image} alt="" className="h-20 w-20 shrink-0 rounded-xl object-cover" loading="lazy" />
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h4 className="text-base font-extrabold text-[#263229]">{item.name}</h4>
+                                {item.vegetarian && <Leaf className="h-3.5 w-3.5 text-[#4f883c]" />}
+                              </div>
+                              <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-[#68746a]">{item.description || "Preparado al momento con ingredientes seleccionados."}</p>
+                              <ProductAllergens allergens={item.allergens} showPending={false} />
+                              <p className="mt-2 text-sm font-extrabold text-[#263229]">{money.format(item.price)}</p>
+                              {hasCustomisation && <p className="mt-1 text-xs font-semibold text-[#7a887b]">Personalizable · elige tus complementos</p>}
+                              {quantity > 0 && <p className="mt-1 text-xs font-bold text-[#526952]">{quantity} en tu cesta</p>}
+                            </div>
+                              <button
+                                disabled={!isMenuItemOrderable(item) || (!isRestaurantOrderable(selectedRestaurant) && !hasValidScheduledSlot(selectedRestaurant))}
+                                onClick={() => { if (isMenuItemOrderable(item) && (isRestaurantOrderable(selectedRestaurant) || hasValidScheduledSlot(selectedRestaurant))) setCustomizing({ restaurant: selectedRestaurant, item }); }}
+                                className="flex h-10 w-10 shrink-0 self-center items-center justify-center rounded-full bg-[#dc5c35] text-white transition hover:bg-[#bf4828] active:scale-95"
+                                aria-label={`Personalizar y añadir ${item.name}`}
+                              >
+                                <Plus className="h-5 w-5" />
+                              </button>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  </section>
+                ))}
+                <p className="border-t border-[#e5dbd0] pt-4 text-xs leading-relaxed text-[#8a5a35]">
+                  {PENDING_ALLERGEN_INFORMATION}
+                </p>
+              </div>
+            </div>
+            {cartCount > 0 && (
+              <div className="shrink-0 border-t border-[#e8ded4] bg-[#FFFDF5] p-4 sm:p-5">
+                <button
+                  onClick={() => {
+                    setSelectedRestaurant(null);
+                    setCartOpen(true);
+                  }}
+                  className="flex w-full items-center justify-between rounded-xl bg-[#171715] px-5 py-3.5 text-sm font-extrabold text-white shadow-lg transition hover:bg-black"
+                >
+                  <span>{cartCount} {cartCount === 1 ? "producto" : "productos"} en la cesta</span>
+                  <span className="flex items-center gap-2">
+                    Ver cesta <ArrowRight className="h-4 w-4" />
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {customizing && (
+        <ProductCustomizer
+          key={`${customizing.restaurant.id}:${customizing.item.id}`}
+          item={customizing.item}
+          restaurant={customizing.restaurant}
+          onClose={() => setCustomizing(null)}
+          onAdd={(selections, quantity, notes) =>
+            addItem(customizing.restaurant, customizing.item, selections, quantity, false, notes)
+          }
+          />
+      )}
+
+      {pendingBasketChange && cartRestaurant && <BasketRestaurantChangeDialog
+        previousRestaurant={cartRestaurant.name}
+        nextRestaurant={pendingBasketChange.restaurant.name}
+        productName={pendingBasketChange.item.name}
+        onCancel={() => setPendingBasketChange(null)}
+        onConfirm={() => {
+          const pending = pendingBasketChange;
+          setPendingBasketChange(null);
+          addItem(pending.restaurant, pending.item, pending.selections, pending.quantity, pending.silent, pending.notes, pending.basketKey);
+        }}
+      />}
+
+      {restaurantInfoOpen && selectedRestaurant && (
+        <RestaurantInfoModal
+          restaurant={selectedRestaurant}
+          onClose={() => setRestaurantInfoOpen(false)}
+        />
+      )}
+
+      {cartOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-[#171715]/35 backdrop-blur-sm"
+          onMouseDown={() => setCartOpen(false)}
+        >
+          <aside
+            onMouseDown={event => event.stopPropagation()}
+            className="ml-auto flex h-full w-full max-w-md flex-col bg-[#FFFDF5] shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-[#ece2d8] p-5">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[.16em] text-[#dc5c35]">
+                  Tu selección
+                </p>
+                <h2 className="font-display text-3xl font-semibold tracking-[-.05em]">
+                  La cesta
+                </h2>
+              </div>
+              <button
+                onClick={() => setCartOpen(false)}
+                className="grid h-10 w-10 place-items-center rounded-full border border-[#e5dbd0] bg-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            {cartRestaurant && cart.length ? (
+              <>
+                <div className="flex-1 overflow-y-auto p-5">
+                  <div className="mb-5 flex items-center gap-3 rounded-2xl bg-[#FFF4BE] p-3">
+                    <div className="grid h-9 w-9 place-items-center rounded-xl bg-[#171715] text-white">
+                      <Store className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-[#617162]">
+                        Pedido de
+                      </p>
+                      <p className="text-sm font-extrabold">
+                        {cartRestaurant.name}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="space-y-4">
+                    {cart.map(line => {
+                      const options = selectedOptionNames(
+                        line.item,
+                        line.selections
+                      );
+                      return (
+                        <div key={line.key} className="flex gap-3">
+                          <div className="min-w-0 flex-1">
+                            <p className="font-bold">{line.item.name}</p>
+                            {options.length > 0 && (
+                              <p className="mt-0.5 text-xs leading-relaxed text-[#68746a]">
+                                {options.join(" · ")}
+                              </p>
+                            )}
+                            {line.notes && <p className="mt-1 text-xs leading-relaxed text-[#8a5a35]">Para el restaurante: {line.notes}</p>}
+                            <p className="mt-1 text-sm text-[#68746a]">
+                              {money.format(line.unitPrice)} · unidad
+                            </p>
+                          </div>
+                          <div className="flex flex-col items-end gap-2">
+                            <p className="text-sm font-extrabold">
+                              {money.format(line.unitPrice * line.quantity)}
+                            </p>
+                            <QuantityControl
+                              quantity={line.quantity}
+                              onChange={next => changeQuantity(line.key, next)}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="border-t border-[#ece2d8] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+                  <div className="mb-4">
+                    <CheckoutBreakdown
+                      quote={quoteQuery.data}
+                      ready={quoteReady}
+                      subtotalCents={subtotalCents}
+                      message={quoteMessage}
+                    />
+                    {!quoteReady && <div className="mt-3 flex gap-3 text-xs font-bold"><button type="button" onClick={() => { setCartOpen(false); openAddressDialog(); }} className="underline">Revisar dirección</button><button type="button" onClick={() => void quoteQuery.refetch()} disabled={!basketValid || quoteQuery.isFetching} className="underline">Actualizar importe</button></div>}
+                    {basket.invalidReason && <button type="button" onClick={() => { setBasket(emptyBasket); setScheduledFor(null); }} className="mt-3 text-xs font-bold underline">Vaciar cesta no disponible</button>}
+                  </div>
+                  <button
+                    onClick={() => {
+                      setCartOpen(false);
+                      setSelectedRestaurant(cartRestaurant);
+                    }}
+                    className="mb-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#d8cec2] bg-white py-3 text-sm font-extrabold text-[#171715] transition hover:bg-[#faf6f0] active:scale-[.98]"
+                  >
+                    <Plus className="h-4 w-4" /> Seguir añadiendo productos
+                  </button>
+                  <button
+                    disabled={!cart.length || quoteQuery.isFetching}
+                    onClick={() => {
+                      setCartOpen(false);
+                      setCheckoutOpen(true);
+                    }}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FFD72E] py-3.5 text-sm font-extrabold text-white shadow-[0_10px_20px_rgba(255,107,61,.22)] transition hover:bg-[#E8C600] active:scale-[.98]"
+                  >
+                    Pedir ahora <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="flex flex-1 flex-col items-center justify-center px-9 text-center">
+                <div className="relative grid h-16 w-16 place-items-center rounded-[1.4rem] bg-[#f2e9df] text-[#b5724c]">
+                  <ShoppingBag className="h-7 w-7" />
+                </div>
+                <h3 className="mt-5 font-display text-3xl font-semibold tracking-[-.05em]">
+                  Aún no hay nada
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#68746a]">
+                  Explora los restaurantes de tu barrio y guarda algo rico para
+                  luego.
+                </p>
+                <button
+                  onClick={() => {
+                    setCartOpen(false);
+                    document
+                      .getElementById("restaurantes")
+                      ?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                  className="mt-6 rounded-full bg-[#171715] px-5 py-2.5 text-sm font-bold text-white"
+                >
+                  Explorar restaurantes
+                </button>
+              </div>
+            )}
+          </aside>
+        </div>
+      )}
+
+      {checkoutOpen && <div onInputCapture={checkoutJingle.interrupt} className="fixed inset-0 z-[60] grid place-items-end bg-[#171715]/45 p-0 backdrop-blur-sm sm:place-items-center sm:p-6" data-piki-sensitive-activity="true"><div className="relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden overscroll-contain rounded-t-[2rem] bg-[#FFFDF5] shadow-2xl sm:max-h-[88dvh] sm:rounded-[2rem]"><div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#eee5dc] p-6 pb-5 sm:p-8 sm:pb-6"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#dc5c35]">Revisión final</p><h2 className="font-display text-3xl font-semibold tracking-[-.05em]">Datos y pago</h2></div><button type="button" aria-label="Cerrar pago" onClick={() => { checkoutJingle.stopPending(); setCheckoutOpen(false); }} className="grid h-9 w-9 place-items-center rounded-full border border-[#e5dbd0] bg-white"><X className="h-4 w-4" /></button></div><div className="min-h-0 flex-1 overflow-y-auto px-6 pb-10 sm:px-8 sm:pb-12"><div className="mt-6 space-y-4">{!isAuthenticated && <GuestCheckoutNotice />}{requiresScheduledSlot && !hasCheckoutScheduledSlot && <div role="status" className="rounded-2xl border border-[#eadfce] bg-[#fff8d9] p-4"><p className="text-sm font-extrabold">Selecciona una franja publicada para programar el pedido.</p>{canScheduleCustomerRestaurant(paymentRestaurant!) && <label className="mt-2 block text-sm font-bold">Franja de apertura<select aria-label="Franja de apertura" value={scheduledFor ?? ""} onChange={event => setScheduledFor(event.target.value || null)} className="mt-2 w-full rounded-xl border border-[#e5dbd0] bg-white px-3 py-3 text-sm font-bold"><option value="">Selecciona una franja</option>{nextOpeningSlots(paymentRestaurant!).map(slot => <option key={slot.value} value={slot.value}>{slot.label}</option>)}</select></label>}{!canScheduleCustomerRestaurant(paymentRestaurant!) && <p className="mt-1 text-xs">Este comercio no tiene horarios publicados para programar.</p>}{canScheduleCustomerRestaurant(paymentRestaurant!) && !nextOpeningSlots(paymentRestaurant!).length && <p className="mt-1 text-xs">No hay franjas publicadas futuras.</p>}</div>}<div className="rounded-2xl border border-[#e9dfd5] bg-white p-4"><div className="flex items-center gap-3"><MapPin className="h-5 w-5 text-[#FFD72E]" /><div className="min-w-0 flex-1"><p className="text-xs font-bold text-[#69756a]">Entregar en</p><p className="break-words text-sm font-extrabold">{address || "Selecciona la dirección de entrega"}</p></div><button onClick={() => { openAddressDialog(); }} className="text-xs font-extrabold text-[#171715]">Cambiar</button></div><CoverageNotice state={coverage} onRetry={() => void coverageQuery.refetch()} /></div><CheckoutRecipientFields name={recipientName} phone={recipientPhone} email={customerEmail} emailRequired={!isAuthenticated} onName={setRecipientName} onPhone={setRecipientPhone} onEmail={setCustomerEmail} /><label className="block rounded-2xl border border-[#e9dfd5] bg-white p-4"><span className="block text-sm font-extrabold text-[#314037]">Nota para el Rider <span className="font-semibold text-[#718076]">(opcional)</span></span><span className="mt-1 block text-xs leading-relaxed text-[#718076]">Solo la verá el Rider asignado y Soporte si hay una incidencia.</span><textarea value={deliveryNote} onChange={(event) => setDeliveryNote(event.target.value)} maxLength={500} rows={3} placeholder="Ej.: llamar al timbre, dejar en recepción…" className="mt-3 w-full resize-none rounded-xl border border-[#e1e7de] bg-[#fbfdf8] px-3 py-2.5 text-sm outline-none focus:border-[#FFD72E]" /></label><section className="rounded-2xl border border-[#e9dfd5] bg-white p-4"><div className="mb-3 flex items-center gap-3"><CreditCard className="h-5 w-5 text-[#171715]" /><div><p className="text-xs font-bold text-[#69756a]">Método de pago</p><p className="text-sm font-extrabold">Elige cómo quieres pagar</p></div></div><div className="space-y-2">{([
+  ["stripe", "Tarjeta", effectivePaymentAvailability(paymentPolicy, "stripe") ? "Pago online seguro mediante Stripe." : paymentAvailabilityMessage(paymentPolicy?.methods.find(item => item.method === "stripe")?.reason, paymentPolicy), CreditCard, canSelectPaymentForQuote(paymentPolicy, "stripe") && !paymentMethodsQuery.isFetching],
+  ["bizum", "Bizum", effectivePaymentAvailability(paymentPolicy, "bizum") ? "Pago con Bizum en tu banco mediante Stripe Checkout. Se confirma cuando el proveedor verifica el cobro." : paymentAvailabilityMessage(paymentPolicy?.methods.find(item => item.method === "bizum")?.reason, paymentPolicy), CreditCard, canSelectPaymentForQuote(paymentPolicy, "bizum") && !paymentMethodsQuery.isFetching],
+  ["cash", "Contrarreembolso · efectivo al Rider", effectivePaymentAvailability(paymentPolicy, "cash") ? `Pagas al recibir, sin garantía con tarjeta. ${cashPolicySummary(paymentPolicy?.cash)}` : paymentAvailabilityMessage(paymentPolicy?.methods.find(item => item.method === "cash")?.reason, paymentPolicy), Banknote, canSelectPaymentForQuote(paymentPolicy, "cash") && !paymentMethodsQuery.isFetching && cashWithoutCardAvailable],
+  ] as const).filter(([method]) => allowedPaymentMethods.includes(method) && (isAuthenticated || method === "stripe" || method === "bizum" || (method === "cash" && cashWithoutCardAvailable))).map(([method, title, note, Icon, enabled]) => <button type="button" key={method} disabled={!enabled} onClick={() => enabled && setPaymentMethod(method)} className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition ${effectivePaymentMethod === method ? "border-[#171715] bg-[#FFF4BE] shadow-sm" : "border-[#ebe3da]"} ${enabled ? "hover:border-[#c6b8a9]" : "cursor-not-allowed opacity-55"}`}><span className={`mt-0.5 grid h-5 w-5 place-items-center rounded-full border-2 ${effectivePaymentMethod === method ? "border-[#171715] bg-[#171715]" : "border-[#b9b2a9] bg-white"}`}>{effectivePaymentMethod === method && <Check className="h-3 w-3 text-white" />}</span><Icon className="mt-0.5 h-4 w-4 shrink-0" /><span><span className="block text-sm font-extrabold">{title}{!enabled && <span className="ml-2 text-[10px] uppercase tracking-wide text-[#a04b35]">No disponible</span>}</span><span className="mt-0.5 block text-xs leading-relaxed text-[#68756a]">{note}</span></span></button>)}</div>{!paymentMethodReady && hasCheckoutScheduledSlot && <p role="status" className="mt-3 text-xs text-[#a04b35]">{paymentUnavailableMessage} <button type="button" className="font-bold underline" onClick={() => void paymentMethodsQuery.refetch()}>Actualizar métodos</button></p>}{!effectivePaymentMethod && hasCheckoutScheduledSlot && <p role="status" className="mt-3 text-xs text-[#a04b35]">Elige uno de los métodos disponibles para continuar.</p>}</section>
+  {isAuthenticated && <CheckoutReferralCode code={promoCode} onChange={code => setReferralPromo({ accountId: String(user!.id), scope: trackingSession.scope(), code })} />}
+  <CheckoutBreakdown quote={quoteQuery.data} ready={quoteReady} subtotalCents={subtotalCents} message={quoteMessage} /></div></div><div className="shrink-0 border-t border-[#e9dfd5] bg-[#FFFDF5] px-6 py-4 shadow-[0_-8px_24px_rgba(23,23,21,.12)] sm:px-8 sm:py-5"><button
+  type="button"
+  disabled={checkoutRecoveryPending || Boolean(pendingCheckoutOrderId) || !releaseCheckoutReady || (quoteQuery.isFetching && !checkoutNeedsAddress) || checkoutMutation.isPending || !basketValid || (quoteReady && ((!isAuthenticated && !checkoutEmail(customerEmail)) || !paymentMethodReady || !checkoutRecipient(recipientName, recipientPhone) || coverage !== "covered" || addressOpen || !isCustomerCheckoutMethodEnabled(paymentMethod, cashWithoutCardAvailable) || (paymentMethod === "cash" && !cashWithoutCardAvailable) || !effectivePaymentMethod))}
+  onClick={() => {
+    if (!quoteReady && checkoutNeedsAddress) {
+      setCheckoutOpen(false);
+      openAddressDialog();
+      return;
+    }
+    runCustomerCheckoutAction(quoteReady, () => { void refreshQuoteBeforeCheckout(); }, submitOrder);
+  }}
+  aria-label={quoteReady ? "Pedir ahora" : checkoutNeedsAddress ? "Añadir dirección para continuar" : "Actualizar total para continuar"}
+  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#FFD72E] px-6 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] text-sm font-extrabold text-[#171715] shadow-sm transition hover:bg-[#E8C600] disabled:opacity-60"
+>
+  {pendingCheckoutOrderId ? "Pedido anterior pendiente de comprobar" : checkoutRecoveryPending ? "Recuperando pedido seguro…" : !releaseCheckoutReady ? "Preparando el pago seguro…" : checkoutMutation.isPending ? "Iniciando el pago…" : quoteQuery.isFetching ? "Verificando total…" : !quoteReady ? checkoutNeedsAddress ? "Añadir dirección para continuar" : "Actualizar total para continuar" : !effectivePaymentMethod ? "Elige un método de pago" : effectivePaymentMethod === "stripe" ? "Continuar al pago seguro" : effectivePaymentMethod === "bizum" ? "Solicitar pedido con Bizum" : cashPaymentsEnabled ? "Confirmar pedido en efectivo" : "Efectivo temporalmente no disponible"}
+  <ArrowRight className="h-4 w-4" />
+</button>
+<p className="mt-3 text-center text-xs leading-relaxed text-[#7b857d]">{!quoteReady ? checkoutNeedsAddress ? "Añade y confirma la dirección de entrega para calcular el total final. No se iniciará ningún pago hasta que lo revises. " : "Estamos verificando el total y la disponibilidad antes de abrir el pago. " : effectivePaymentMethod === "cash" && cashWithoutCardAvailable ? `Pagarás en efectivo al recibir, sin garantía con tarjeta. ${cashPolicySummary(paymentPolicy?.cash)} ` : "El importe se verifica automáticamente antes de confirmar. "}Sólo se ofrecen métodos publicados para este comercio y su modalidad de entrega.</p></div></div></div>}
+
+      {addressOpen && googleAddressMode && <GoogleDeliveryAddressFlow initialAddress={address} saving={saveDeliveryAddress.isPending} guest={!isAuthenticated} getPosition={getFreshPrecisePosition} onClose={closeAddressDialog} onSave={(nextAddress, point, municipality, coordinateSource) => {
+        if (!isAuthenticated) { setAddress(nextAddress); setDeliveryLocation(point); setDeliveryMunicipality(municipality); closeAddressDialog(); toast("Dirección seleccionada", { description: "La usaremos solo para este pedido." }); return; }
+        pendingMunicipality.current = municipality;
+        saveDeliveryAddress.mutate({ address: nextAddress, deliveryLocation: point, deliveryCoordinateSource: coordinateSource });
+      }} />}
+      {addressOpen && !googleAddressMode && <div className="fixed inset-0 z-[70] grid place-items-center bg-[#171715]/45 p-5 backdrop-blur-sm" data-piki-sensitive-activity="true"><div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[2rem] bg-[#FFFDF5] p-6 shadow-2xl"><div className="flex items-start justify-between"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#dc5c35]">Zona de entrega</p><h2 className="font-display text-3xl font-semibold tracking-[-.05em]">¿Dónde estás?</h2><p className="mt-1 text-xs text-[#68746a]">Indica tu dirección y te confirmamos la entrega antes de pagar.</p></div><button onClick={closeAddressDialog} aria-label="Cerrar dirección" disabled={saveDeliveryAddress.isPending} className="grid h-9 w-9 place-items-center rounded-full border border-[#e5dbd0] bg-white"><X className="h-4 w-4" /></button></div>{draftDeliveryLocation && <CoverageNotice state={coverage} onRetry={() => void coverageQuery.refetch()} />}<fieldset disabled={saveDeliveryAddress.isPending}><div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-[#e9dfd5] bg-[#f8fbf6] p-3"><div><p className="text-sm font-extrabold text-[#314037]">Usar mi ubicación actual</p><p className="text-xs text-[#68746a]">Con tu permiso, usaremos tu posición para ubicar la dirección; el punto se guardará si lo confirmas.</p></div><button type="button" onClick={useDeviceLocation} disabled={deviceLocationBusy} className="rounded-xl bg-[#171715] px-3 py-2 text-xs font-extrabold text-white disabled:opacity-60">{deviceLocationBusy ? "Localizando…" : "Usar GPS"}</button></div><div className="mt-3 rounded-2xl border border-[#e9dfd5] bg-white p-3"><label className="flex items-center gap-3"><MapPin className="h-5 w-5 text-[#FFD72E]" /><input autoFocus value={addressDraft} onChange={(event) => { setAddressDraft(event.target.value); setAmbiguousAddressInstructions(false); invalidateAddressLookup(true); }} className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none" aria-label="Calle, número, localidad o código postal" placeholder="Calle, número, localidad o CP" /></label></div><div className="mt-3 grid grid-cols-2 gap-2"><label className="block"><span className="mb-1 block text-[11px] font-bold text-[#526052]">Código postal</span><input value={addressPostalCode} onChange={(event) => { setAddressPostalCode(event.target.value); invalidateAddressLookup(true); }} inputMode="numeric" placeholder="46819" className="w-full rounded-xl border border-[#e9dfd5] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#FFD72E]" /></label><label className="block"><span className="mb-1 block text-[11px] font-bold text-[#526052]">Localidad</span><input value={addressLocality} onChange={(event) => { setAddressLocality(event.target.value); invalidateAddressLookup(true); }} placeholder="Novetlè" className="w-full rounded-xl border border-[#e9dfd5] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#FFD72E]" /></label></div><p className="mt-2 text-[11px] text-[#68746a]">Indica localidad y CP para buscar. Si falta número en la calle, el portal numérico se usa solo como pista, no necesariamente como número de calle.</p><label className="mt-2 flex items-start gap-2 text-xs text-[#526052]"><input type="checkbox" checked={addressWithoutNumber} onChange={(event) => { setAddressWithoutNumber(event.target.checked); invalidateAddressLookup(true); }} />Mi dirección no tiene número de calle</label><div className="mt-2 grid grid-cols-3 gap-2"><label className="block"><span className="mb-1 block text-[11px] font-bold text-[#526052]">Portal</span><input value={addressPortal} onChange={(event) => { setAddressPortal(event.target.value); invalidateAddressLookup(true); }} inputMode="numeric" placeholder="12" className="w-full rounded-xl border border-[#e9dfd5] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#FFD72E]" /></label><label className="block"><span className="mb-1 block text-[11px] font-bold text-[#526052]">Planta</span><input value={addressFloor} onChange={(event) => setAddressFloor(event.target.value)} placeholder="2ª" className="w-full rounded-xl border border-[#e9dfd5] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#FFD72E]" /></label><label className="block"><span className="mb-1 block text-[11px] font-bold text-[#526052]">Puerta</span><input value={addressDoor} onChange={(event) => setAddressDoor(event.target.value)} placeholder="B" className="w-full rounded-xl border border-[#e9dfd5] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#FFD72E]" /></label></div><label className="mt-3 block text-xs font-bold text-[#526052]">Instrucciones de entrega <span className="font-normal">(opcionales; se guardan con tu dirección para futuros pedidos y se muestran junto a ella)</span><textarea value={addressInstructionsDraft} onChange={(event) => setAddressInstructionsDraft(event.target.value)} maxLength={100} rows={2} placeholder="Ej.: llamar al timbre" className="mt-1 w-full rounded-xl border border-[#e9dfd5] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#FFD72E]" /></label>{locationsLoading && <p className="mt-3 text-xs font-semibold text-[#68746a]">Buscando calles y localidades…</p>}{locationSuggestions.length > 0 && <div className="mt-2 max-h-52 overflow-y-auto rounded-2xl border border-[#e9dfd5] bg-white p-1">{locationSuggestions.map((suggestion) => { const candidate = confirmAddressSuggestion(suggestion, officialMunicipalities, addressLocality, addressPostalCode, addressSearchQuery(addressDraft, addressPortal)); if (!candidate) return null; return <button type="button" key={`${suggestion.latitude}-${suggestion.longitude}-${suggestion.label}`} onClick={() => { if (suggestionsVersion.current !== addressLookupVersion.current) return; chooseAddressCandidate(candidate); }} className="flex w-full items-start gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-[#314037] hover:bg-[#FFF4BE]"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#dc5c35]" /><span>{candidate.description} <span className="font-normal">— {candidate.precision === "building" ? "resultado con número indicado, ubicación aproximada" : candidate.precision === "street" ? "tramo aproximado, número no localizado" : "zona aproximada"}; comprueba el mapa</span></span></button>; })}</div>}{draftDeliveryLocation && <div className="mt-3"><AddressPinMap latitude={draftDeliveryLocation.latitude} longitude={draftDeliveryLocation.longitude} onChange={(point) => { if (!saveDeliveryAddress.isPending) void adjustAddressPin(point); }} /><p className="mt-2 text-xs leading-relaxed text-[#526052]">{mapCandidate ? `Municipio y CP aproximados según el buscador: ${mapCandidate.municipality.name}, ${mapCandidate.postalCode}. No confirman la calle ni el número del punto.` : "Este punto anterior ya no está asociado a los datos editados. Elige otra sugerencia o coloca el pin de nuevo en el mapa."} {gpsAccuracy !== null ? `Precisión GPS aproximada: ${Math.round(gpsAccuracy)} m.` : ""} La estimación puede diferir de tus datos y no verifica localidad ni CP. Revisa la dirección escrita y coloca el pin en el lugar de entrega.</p>{draftConfirmation ? <p className="mt-2 text-xs font-bold text-[#314037]" role="status">Dirección y punto revisados por ti. Cambiar la calle, portal, localidad, CP o pin exige una nueva confirmación.</p> : <button type="button" onClick={confirmCurrentMapPoint} disabled={!mapCandidate || addressResolving || deviceLocationBusy} className="mt-2 rounded-xl border border-[#171715] px-3 py-2 text-xs font-extrabold disabled:opacity-50">Confirmo la dirección y este punto en el mapa</button>}</div>}<div className="mt-3 flex items-start gap-2 rounded-xl bg-[#FFF4BE] p-3 text-xs leading-relaxed text-[#526952]"><Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#171715]" />La selección y los tiempos se ajustan a tu zona. Los resultados proceden del buscador geográfico de PIKI.</div><button onClick={() => void saveSelectedAddress()} disabled={saveDeliveryAddress.isPending || addressResolving || deviceLocationBusy || !draftConfirmation} className="mt-6 w-full rounded-xl bg-[#171715] py-3.5 text-sm font-extrabold text-white transition hover:bg-[#050505] disabled:opacity-60">{addressResolving ? "Consultando municipio y CP aproximados…" : saveDeliveryAddress.isPending ? "Guardando dirección…" : isAuthenticated ? "Guardar esta dirección" : "Usar esta dirección"}</button><p className="mt-3 text-center text-xs leading-relaxed text-[#7b857d]">{isAuthenticated ? "La guardaremos para tus próximos envíos. Puedes modificarla cuando quieras." : "La usaremos solo para este pedido, sin crear una cuenta."}</p></fieldset></div></div>}
+
+
+      {tracking && <CustomerTrackingCard
+        reference={visibleTrackingReference}
+        orderNumber={visibleTrackingIdentity?.orderNumber}
+        headline={trackingHeadline}
+        restaurant={liveTracking?.restaurant ?? tracking.restaurant}
+        statusLabel={trackingLookupFailed || !trackingFulfillmentVerified ? "estado no verificado" : riderAssigned && !["picked_up", "delivering", "on_the_way", "delivered", "cancelled"].includes(currentOperationalStatus) ? "rider asignado" : readyForPickup ? "pendiente de recogida" : ({
+          pending: "pedido registrado", placed: "pedido registrado", accepted: "pedido confirmado", preparing: "en cocina",
+          ready: "pendiente de recogida", ready_for_pickup: "pendiente de recogida", assigned: "rider asignado",
+          picked_up: "pedido recogido", delivering: "en ruta", on_the_way: "en ruta", delivered: "entregado", cancelled: "cancelado",
+        } as Record<string, string>)[liveTracking?.operationalStatus || liveTracking?.status || ""] || "estado actualizado"}
+        stage={tracking.stage}
+        fulfillmentVerified={trackingFulfillmentVerified}
+        paymentTitle={trackingLookupFailed ? "Pedido no verificado" : trackingPaymentMessage.title}
+        paymentDescription={trackingLookupFailed
+          ? "No se pudo verificar este pedido con tu acceso. La referencia no confirma su existencia ni el pago; contacta con PIKI antes de repetir la compra."
+          : cashWithoutCardApproved && trackingPayment?.paymentState !== "paid"
+            ? "Pagas en efectivo al recibir. Todavía no hemos registrado el cobro."
+            : trackingPaymentMessage.description}
+        paymentLabel={cashWithoutCardApproved && trackingPayment?.paymentState !== "paid"
+          ? "Pagas en efectivo al rider"
+          : trackingPayment?.paymentState === "paid"
+            ? "Pago confirmado"
+            : trackingPayment?.paymentState === "authorized"
+              ? "Tarjeta autorizada"
+              : !trackingFulfillmentVerified
+                ? "Importe del pedido · pago no confirmado"
+                : "Total del pedido"}
+        receiptPaymentLabel={cashWithoutCardApproved && trackingPayment?.paymentState !== "paid"
+          ? "Pago en efectivo al recibir"
+          : trackingPayment?.paymentState === "paid"
+            ? "Pago confirmado"
+            : trackingPayment?.paymentState === "authorized"
+              ? "Tarjeta autorizada; cargo definitivo pendiente"
+              : isCashTracking
+                ? "Efectivo pendiente de verificación"
+                : trackingPaymentMessage.title}
+        totalCents={trackingTotalCents}
+        cashDue={cashWithoutCardApproved && trackingPayment?.paymentState !== "paid"}
+        receipt={liveTracking?.receipt ?? null}
+        pickupReady={readyForPickup}
+        lookupFailed={trackingLookupFailed}
+        onClose={() => closeTracking()}
+      >
+        {cashNeedsGuaranteeVerification && <div className="mt-4"><CodCardGuarantee orderId={tracking.id} orderCode={tracking.shortOrderNumber ?? liveTracking?.shortOrderNumber ?? null} totalCents={trackingTotalCents ?? 0} maxOrderCents={paymentPolicy?.cash.maxOrderCents ?? null} /></div>}
+        <CustomerLiveTracking isAuthenticated={isAuthenticated} guestAccessVerified={Boolean(trackingGuestToken && liveTracking)} tracking={riderTracking} loading={customerTracking.isLoading && orderTrackingQuery.isLoading} />
+        {isAuthenticated && liveTracking?.status === "delivered" && <section className="mt-5 rounded-2xl border border-[#f0df9f] bg-[#fff9dc] p-4"><p className="text-xs font-extrabold uppercase tracking-[.14em] text-[#8b7110]">Reconoce a tu Rider</p><h3 className="mt-1 text-lg font-extrabold text-[#314037]">¿Quieres dejarle una propina?</h3><p className="mt-1 text-xs leading-relaxed text-[#69756a]">El 100% va para el Rider. El pago se procesa de forma segura con Stripe y no se añade a la tarjeta del pedido.</p><div className="mt-3 grid grid-cols-4 gap-2">{[100, 200, 300, 500].map((tip) => <button key={tip} type="button" disabled={Boolean(liveTracking.tipCents) || tipCheckoutMutation.isPending} onClick={() => { setSelectedTipCents(tip); tipCheckoutMutation.mutate({ id: tracking.id, tipCents: tip }); }} className={`rounded-xl border px-2 py-2 text-sm font-extrabold ${selectedTipCents === tip ? "border-[#171715] bg-[#171715] text-white" : "border-[#e5dba8] bg-white text-[#314037]"}`}>{money.format(tip / 100)}</button>)}</div>{Boolean(liveTracking.tipCents) && <p className="mt-3 text-xs font-bold text-[#35683b]">Propina enviada · gracias por apoyar a tu Rider.</p>}</section>}
+        {canAccessPlusClub && trackingFulfillmentVerified && tracking?.id && <PostOrderClub orderId={String(tracking.id)} />}
+        {chatOpen && !customerChatFinished(liveTracking?.status) && <OrderChat orderId={tracking.id} isAuthenticated={isAuthenticated} guestToken={trackingGuestToken} onClose={() => setChatOpen(false)} />}
+        <div className={`mt-4 grid gap-2 ${customerChatFinished(liveTracking?.status) ? "grid-cols-1" : "grid-cols-2"}`}>
+          {(isAuthenticated || trackingGuestToken) && !customerChatFinished(liveTracking?.status) && <button onClick={() => setChatOpen(true)} disabled={!customerChatAvailable(liveTracking?.status)} title="El chat se activa cuando el rider recoge tu pedido" className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#d8e4d3] bg-white py-3 text-sm font-extrabold text-[#314037] disabled:cursor-not-allowed disabled:opacity-50"><MessageCircle className="h-4 w-4" /> Chat con tu rider</button>}
+          <button type="button" onClick={(event) => { event.preventDefault(); event.stopPropagation(); closeTracking(); }} className="w-full rounded-xl border border-[#ded5cb] bg-white py-3 text-sm font-extrabold text-[#314037]">Seguir explorando</button>
+        </div>
+        <PostOrderAttributionSurvey expectedOrderId={tracking.id} order={liveTracking} fulfillmentVerified={trackingFulfillmentVerified} authenticated={isAuthenticated} />
+      </CustomerTrackingCard>}
+
+      <AccountHub />
+      <CustomerMarketingFooter city={currentMunicipality?.name} />
+
+      <footer id="footer-piki" className="border-t border-[#e6ddd2] bg-[#f6efe6] px-4 py-10 sm:px-6 sm:py-14"><div className="mx-auto max-w-7xl"><div className="mb-6 flex items-center gap-3" data-home-footer-language><span className="text-sm font-bold text-[#58645a]">Idioma</span><LanguageSelector placement="top" /></div><div className="grid gap-9 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]"><div><a href="/" className="inline-flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-[12px] bg-[#FFD72E] text-sm font-black text-[#171715]">P</span><span className="font-display text-2xl font-bold tracking-[-.06em]">PIKI</span></a><p className="mt-3 max-w-xs text-sm leading-relaxed text-[#68756a]">Tu marketplace local para pedir a domicilio. Catálogo, disponibilidad y condiciones se muestran según cada zona.</p></div><nav aria-label="PIKI" className="space-y-3 text-sm"><h2 className="font-extrabold text-[#171715]">PIKI</h2><a className="block text-[#58645a] hover:text-[#171715]" href="/comida-a-domicilio-xativa">Cómo funciona PIKI</a><a className="block text-[#58645a] hover:text-[#171715]" href="/noticias">Noticias PIKI</a><a className="block text-[#58645a] hover:text-[#171715]" href="#restaurantes">Explorar comercios</a></nav><nav aria-label="Ayuda" className="space-y-3 text-sm"><h2 className="font-extrabold text-[#171715]">Ayuda</h2><a className="block font-bold text-[#171715] hover:underline" href="tel:+34634038662" aria-label="Llamar a Soporte PIKI, 634 038 662">? Ayuda · 634 038 662</a><a className="block text-[#58645a] hover:text-[#171715]" href="/comida-a-domicilio-xativa">Cómo pedir</a><a className="block text-[#58645a] hover:text-[#171715]" href="#" onClick={(event) => { event.preventDefault(); window.dispatchEvent(new CustomEvent("piki:open-customer-auth")); }}>Accede a tu cuenta</a></nav><nav aria-label="Trabajo y partners" className="space-y-3 text-sm"><h2 className="font-extrabold text-[#171715]">Colabora con PIKI</h2><a className="block text-[#58645a] hover:text-[#171715]" href="/unete-como-restaurante">Únete como restaurante</a><a className="block text-[#58645a] hover:text-[#171715]" href="/repartidores">Únete como repartidor</a></nav></div><div className="mt-9 flex flex-col gap-3 border-t border-[#e3d9cd] pt-5 text-xs text-[#68756a] sm:flex-row sm:items-center sm:justify-between"><span>© {new Date().getFullYear()} PIKI</span><nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2 font-semibold"><a href="/legal/privacidad" className="hover:text-[#171715]">Privacidad</a><a href="/legal/terminos" className="hover:text-[#171715]">Términos y condiciones</a><a href="/legal/cookies" className="hover:text-[#171715]">Cookies</a></nav></div></div></footer>
+    </div>
+  );
+}
+
+type CustomerChatMessage = { id: string; senderRole: string; body: string; createdAt: string };
+
+function OrderChat({ orderId, isAuthenticated, guestToken, onClose }: { orderId: string; isAuthenticated: boolean; guestToken?: string | null; onClose: () => void }) {
+  const [body, setBody] = useState("");
+  const [guestMessages, setGuestMessages] = useState<CustomerChatMessage[]>([]);
+  const [guestLoading, setGuestLoading] = useState(false);
+  const [guestError, setGuestError] = useState("");
+  const lastGuestIncoming = useRef<string | null>(null);
+  const { data: messages = [], isLoading, isError: messagesError } = trpc.order.messages.useQuery({ id: orderId }, { enabled: isAuthenticated, refetchInterval: customerPollingInterval(4_000, { pauseWhenHidden: false }), refetchIntervalInBackground: true, retry: false });
+  const send = trpc.order.sendMessage.useMutation({ onSuccess: () => setBody(""), onError: (error) => toast.error("Mensaje no enviado", { description: error.message }) });
+  const guestRequest = async (action: "list" | "send", messageBody?: string) => {
+    if (!guestToken) return [] as CustomerChatMessage[];
+    const response = await fetch(`${API_URL}/api/v1/customer/orders/${encodeURIComponent(orderId)}/messages`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, guestToken, ...(messageBody ? { body: messageBody } : {}) }) });
+    if (!response.ok) throw new Error("El chat ya no está disponible para este pedido.");
+    const data = await response.json() as { messages?: CustomerChatMessage[]; message?: CustomerChatMessage };
+    return action === "send" ? (data.message ? [data.message] : []) : (data.messages || []);
+  };
+  const refreshGuest = async (notify = false) => {
+    try {
+      setGuestLoading(true);
+      const next = await guestRequest("list");
+      const incoming = next.filter((message) => message.senderRole === "rider");
+      const newest = incoming.at(-1);
+      if (notify && newest && newest.id !== lastGuestIncoming.current) {
+        toast.success("Nuevo mensaje de tu rider", { description: newest.body });
+        try { await new Audio("/sounds/notification.mp3").play(); } catch { /* autoplay may be blocked */ }
+        if ("vibrate" in navigator) navigator.vibrate?.(120);
+      }
+      if (newest) lastGuestIncoming.current = newest.id;
+      setGuestMessages(next); setGuestError("");
+    } catch (error) { setGuestError(error instanceof Error ? error.message : "No se pudo actualizar la conversación."); }
+    finally { setGuestLoading(false); }
+  };
+  useEffect(() => {
+    if (!guestToken) return;
+    void refreshGuest();
+    const timer = window.setInterval(() => void refreshGuest(true), 4_000);
+    const onRealtime = (event: Event) => {
+      const detail = (event as CustomEvent<{ type?: string; payload?: Record<string, unknown> }>).detail;
+      if (detail?.type === "order.rider_message" && String(detail.payload?.publicCode || "") === orderId) void refreshGuest(true);
+      if (detail?.type === "order.status_changed" && String(detail.payload?.publicCode || "") === orderId && ["delivered", "cancelled"].includes(String(detail.payload?.status))) onClose();
+    };
+    window.addEventListener("piki:realtime", onRealtime);
+    return () => { window.clearInterval(timer); window.removeEventListener("piki:realtime", onRealtime); };
+  }, [guestToken, orderId]);
+  const visibleMessages = isAuthenticated ? messages : guestMessages;
+  const loading = isAuthenticated ? isLoading : guestLoading;
+  const error = isAuthenticated ? (messagesError ? "No se pudo actualizar la conversación." : "") : guestError;
+  const submitMessage = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); const text = body.trim(); if (!text) return;
+    if (isAuthenticated) { send.mutate({ id: orderId, body: text }); return; }
+    try { const sent = await guestRequest("send", text); setGuestMessages((previous) => [...previous, ...sent]); setBody(""); } catch (caught) { setGuestError(caught instanceof Error ? caught.message : "Mensaje no enviado."); }
+  };
+  if (!isAuthenticated && !guestToken) return null;
+  return <div className="fixed inset-0 z-[95] grid place-items-center bg-[#171715]/55 p-4 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-label="Chat con el rider" className="flex max-h-[78vh] w-full max-w-md flex-col overflow-hidden rounded-[1.75rem] border border-[#dce7d8] bg-[#f5f4ed] shadow-2xl"><div className="flex items-center justify-between border-b border-[#dce7d8] bg-[#173f2d] p-4 text-white"><div className="flex items-center gap-2"><MessageCircle className="h-4 w-4" /><div><p className="text-sm font-extrabold">Chat con tu rider</p><p className="text-xs text-[#d7e9cf]">Mensajes privados mientras el pedido está en reparto.</p></div></div><button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full border border-[#dce6d8] bg-white" aria-label="Cerrar chat"><X className="h-4 w-4" /></button></div><div className="p-4"><div className="mt-3 max-h-64 space-y-2 overflow-y-auto rounded-2xl bg-[#e9eee6] p-3">{error ? <p role="alert" className="text-xs text-[#a04b35]">{error}</p> : loading ? <p className="text-xs text-[#718076]">Cargando conversación…</p> : visibleMessages.length ? visibleMessages.map((message) => <div key={message.id} className={`max-w-[85%] rounded-2xl px-3 py-2.5 text-sm shadow-sm ${message.senderRole === "customer" ? "ml-auto rounded-br-sm bg-[#d9fdd3]" : "mr-auto rounded-bl-sm bg-white"}`}><p>{message.body}</p><span className="mt-1 block text-[10px] text-[#718076]">{new Date(message.createdAt).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}</span></div>) : <p className="text-xs text-[#718076]">Todavía no hay mensajes.</p>}</div><form className="mt-3 flex gap-2" onSubmit={submitMessage}><input value={body} onChange={(event) => setBody(event.target.value)} maxLength={500} placeholder="Escribe un mensaje al rider…" className="min-w-0 flex-1 rounded-xl border border-[#e2eadf] px-3 py-2 text-xs outline-none focus:border-[#315b3f]" disabled={send.isPending || guestLoading} /><button className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#171715] text-white disabled:opacity-50" disabled={!body.trim() || send.isPending || guestLoading} aria-label="Enviar mensaje"><MessageCircle className="h-4 w-4" /></button></form></div></section></div>;
+}
