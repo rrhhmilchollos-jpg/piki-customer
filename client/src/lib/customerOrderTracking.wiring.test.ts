@@ -82,7 +82,8 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
   it("missing/error UI cannot celebrate a list or callback confirmation", () => {
     expect(source).toContain('orderTrackingQuery.isError || (orderTrackingQuery.isSuccess && !liveTracking)');
     expect(source).toContain('trackingLookupFailed || !canReadTracking ? undefined');
-    expect(cardSource).toContain('const active = fulfillmentVerified && stageRank[stage] >= index');
+    expect(cardSource).toContain('function displayStepIndex(stage: TrackingStage, fulfillmentVerified: boolean)');
+    expect(cardSource).toContain('if (!fulfillmentVerified || stage === "unverified" || stage === "cancelled") return -1;');
     expect(accountHubSource).toContain('new CustomEvent("piki:open-order"');
     expect(source).toContain('window.addEventListener("piki:open-order", openOrder)');
     expect(source).toContain('<CustomerTrackingCard');

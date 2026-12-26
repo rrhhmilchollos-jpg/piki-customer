@@ -55,7 +55,8 @@ describe("customer delivery without QR/PIN credentials", () => {
 
   it("conserva el mapa y la identidad del rider sin reemplazarlos por credenciales", () => {
     expect(homeSource).toContain("<CustomerLiveTracking");
-    expect(homeSource).toContain("tracking={riderTracking}");
+    expect(homeSource).toContain("tracking={riderTracking ?");
+    expect(homeSource).toContain("onOpenChat={() => setChatOpen(true)}");
     expect(trackingSource).toContain("customerRiderIdentity(tracking)");
     expect(trackingSource).toContain("<MapView");
     expect(trackingSource).toContain("tracking!.latitude!");

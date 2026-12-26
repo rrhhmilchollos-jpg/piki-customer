@@ -14,9 +14,12 @@ export interface MapViewProps {
   route?: Array<{ lat: number; lng: number }>;
   interactive?: boolean;
   followRider?: boolean;
+  /** Solo seguimiento en vivo: etiquetas fijas bajo los marcadores y moto persistente. */
+  liveLabels?: boolean;
 }
 
-const palette: Record<NonNullable<MapPoint["kind"]>, string> = {
+/** Paleta clásica de los mapas operativos (riders/cuenta); el en vivo usa ámbar. */
+const CLASSIC_PALETTE: Record<NonNullable<MapPoint["kind"]>, string> = {
   rider: "#143b2b",
   pickup: "#FFD72E",
   dropoff: "#171715",
@@ -27,23 +30,99 @@ function markerLabel(point: MapPoint, index: number) {
   return point.kind === "rider" ? "R" : point.kind === "pickup" ? "P" : point.kind === "dropoff" ? "D" : String(index + 1);
 }
 
-function markerIcon(point: MapPoint, index: number): google.maps.Symbol {
+function markerIcon(point: MapPoint, index: number, live = false): google.maps.Symbol {
   return {
     path: google.maps.SymbolPath.CIRCLE,
-    fillColor: palette[point.kind || "restaurant"],
+    fillColor: live ? "#F5A623" : CLASSIC_PALETTE[point.kind || "restaurant"],
     fillOpacity: 1,
     strokeColor: "#ffffff",
     strokeWeight: 3,
-    scale: 13,
+    scale: live ? 11 : 13,
     labelOrigin: new google.maps.Point(0, 1),
   };
 }
 
-export function MapView({ className, initialCenter = { lat: 38.9908, lng: -0.5185 }, initialZoom = 14, onMapReady, points = [], route = [], interactive = true, followRider = false }: MapViewProps) {
+/** Modo noche oficial del seguimiento en vivo (DESIGN_SYSTEM.md). */
+const NIGHT_MAP_STYLES: google.maps.MapTypeStyle[] = [
+  { elementType: "geometry", stylers: [{ color: "#15181d" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#15181d" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#8b93a3" }] },
+  { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#2a2d35" }] },
+  { featureType: "administrative.land_parcel", elementType: "labels.text.fill", stylers: [{ color: "#6f7787" }] },
+  { featureType: "poi", elementType: "geometry", stylers: [{ color: "#1b1e24" }] },
+  { featureType: "poi", elementType: "labels.text.fill", stylers: [{ color: "#8b93a3" }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: "#23262e" }] },
+  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#15181d" }] },
+  { featureType: "road", elementType: "labels.text.fill", stylers: [{ color: "#9aa3b2" }] },
+  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#2c2f36" }] },
+  { featureType: "transit", elementType: "geometry", stylers: [{ color: "#1e2128" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#0b0d12" }] },
+  { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: "#5b6472" }] },
+];
+
+/**
+ * Etiqueta fija bajo el marcador (referencia live-tracking.png).
+ * Se dibuja como un div sobre el mapa, siempre visible sin tocar el marcador.
+ */
+function makeLabelDiv(text: string): HTMLDivElement {
+  const el = document.createElement("div");
+  el.textContent = text;
+  el.style.cssText = [
+    "transform:translate(-50%,0)",
+    "background:rgba(15,16,18,.88)",
+    "border:1px solid #2A2D35",
+    "color:#fff",
+    "font:600 11px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif",
+    "padding:3px 8px",
+    "border-radius:999px",
+    "white-space:nowrap",
+    "box-shadow:0 2px 8px rgba(0,0,0,.45)",
+  ].join(";");
+  return el;
+}
+
+class LabelOverlay extends (window.google?.maps?.OverlayView ?? class {}) {
+  private el: HTMLDivElement;
+  private position: google.maps.LatLng;
+  constructor(position: google.maps.LatLng, text: string) {
+    super();
+    this.position = position;
+    this.el = makeLabelDiv(text);
+  }
+  onAdd() {
+    this.getPanes()?.overlayMouseTarget.appendChild(this.el);
+  }
+  draw() {
+    const proj = this.getProjection();
+    if (!proj) return;
+    const p = proj.fromLatLngToDivPixel(this.position);
+    if (!p) return;
+    this.el.style.left = `${p.x}px`;
+    this.el.style.top = `${p.y + 14}px`;
+    this.el.style.position = "absolute";
+  }
+  onRemove() {
+    this.el.remove();
+  }
+  setPosition(position: google.maps.LatLng) {
+    this.position = position;
+    this.draw();
+  }
+  setText(text: string) {
+    this.el.textContent = text;
+  }
+}
+
+export function MapView({ className, initialCenter = { lat: 38.9908, lng: -0.5185 }, initialZoom = 14, onMapReady, points = [], route = [], interactive = true, followRider = false, liveLabels = false }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const overlaysRef = useRef<Array<google.maps.Marker | google.maps.Polyline>>([]);
   const infoWindowsRef = useRef<google.maps.InfoWindow[]>([]);
+  // Modo en vivo: marcadores persistentes por kind para mover la moto sin recrear.
+  const liveMarkersRef = useRef<Map<string, google.maps.Marker>>(new Map());
+  const liveLabelsRef = useRef<Map<string, LabelOverlay>>(new Map());
+  const liveRouteRef = useRef<google.maps.Polyline | null>(null);
+  const animRef = useRef<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -52,6 +131,8 @@ export function MapView({ className, initialCenter = { lat: 38.9908, lng: -0.518
       const map = new Map(containerRef.current, {
         center: initialCenter,
         zoom: initialZoom,
+        styles: liveLabels ? NIGHT_MAP_STYLES : undefined,
+        backgroundColor: liveLabels ? "#0F1012" : undefined,
         mapTypeControl: false,
         streetViewControl: false,
         fullscreenControl: false,
@@ -63,10 +144,117 @@ export function MapView({ className, initialCenter = { lat: 38.9908, lng: -0.518
       mapRef.current = map;
       onMapReady?.(map);
     }).catch(error => reportGoogleMapsFailure("Maps", error));
-    return () => { active = false; };
-  }, [initialZoom, interactive, onMapReady]);
+    return () => {
+      active = false;
+      if (animRef.current != null) window.cancelAnimationFrame(animRef.current);
+      animRef.current = null;
+      liveMarkersRef.current.forEach((m) => m.setMap(null));
+      liveMarkersRef.current.clear();
+      liveLabelsRef.current.forEach((l) => l.setMap(null));
+      liveLabelsRef.current.clear();
+      liveRouteRef.current?.setMap(null);
+      liveRouteRef.current = null;
+    };
+  }, [initialZoom, interactive, onMapReady, liveLabels]);
 
+  // --- Modo en vivo: la moto se mueve sobre el marcador existente (sin saltos) ---
   useEffect(() => {
+    if (!liveLabels) return;
+    const map = mapRef.current;
+    if (!map || typeof window.google?.maps?.Marker === "undefined") return;
+
+    const desired = new Map<string, MapPoint>();
+    points.forEach((point, index) => {
+      const key = point.kind || `point-${index}`;
+      desired.set(key, point);
+    });
+
+    // Retirar los que ya no existen
+    liveMarkersRef.current.forEach((marker, key) => {
+      if (!desired.has(key)) {
+        marker.setMap(null);
+        liveMarkersRef.current.delete(key);
+        liveLabelsRef.current.get(key)?.setMap(null);
+        liveLabelsRef.current.delete(key);
+      }
+    });
+
+    desired.forEach((point, key) => {
+      const latLng = new google.maps.LatLng(point.lat, point.lng);
+      let marker = liveMarkersRef.current.get(key);
+      if (!marker) {
+        marker = new google.maps.Marker({
+          map,
+          position: latLng,
+          title: point.label || "Punto de ruta",
+          icon: markerIcon(point, 0, true),
+          clickable: false,
+        });
+        liveMarkersRef.current.set(key, marker);
+        if (point.label) {
+          const overlay = new LabelOverlay(latLng, point.label);
+          overlay.setMap(map);
+          liveLabelsRef.current.set(key, overlay);
+        }
+      } else {
+        marker.setTitle(point.label || "Punto de ruta");
+        const label = liveLabelsRef.current.get(key);
+        if (label && point.label) label.setText(point.label);
+        if (key === "rider") {
+          // Interpolación suave entre la posición anterior y el GPS nuevo.
+          const from = marker.getPosition();
+          if (from && (from.lat() !== point.lat || from.lng() !== point.lng)) {
+            const start = performance.now();
+            const duration = 900;
+            const step = (now: number) => {
+              const t = Math.min(1, (now - start) / duration);
+              const eased = 1 - Math.pow(1 - t, 3);
+              const lat = from.lat() + (point.lat - from.lat()) * eased;
+              const lng = from.lng() + (point.lng - from.lng()) * eased;
+              const pos = new google.maps.LatLng(lat, lng);
+              marker!.setPosition(pos);
+              label?.setPosition(pos);
+              if (t < 1) {
+                animRef.current = window.requestAnimationFrame(step);
+              } else {
+                animRef.current = null;
+              }
+            };
+            if (animRef.current != null) window.cancelAnimationFrame(animRef.current);
+            animRef.current = window.requestAnimationFrame(step);
+          }
+        } else {
+          marker.setPosition(latLng);
+          liveLabelsRef.current.get(key)?.setPosition(latLng);
+        }
+      }
+    });
+
+    if (route.length > 1) {
+      if (!liveRouteRef.current) {
+        liveRouteRef.current = new google.maps.Polyline({
+          map,
+          path: route,
+          geodesic: true,
+          strokeColor: "#F5A623",
+          strokeOpacity: 1,
+          strokeWeight: 4,
+        });
+      } else {
+        liveRouteRef.current.setPath(route);
+      }
+    } else if (liveRouteRef.current) {
+      liveRouteRef.current.setMap(null);
+      liveRouteRef.current = null;
+    }
+
+    const rider = points.find((point) => point.kind === "rider");
+    if (followRider && rider) map.panTo({ lat: rider.lat, lng: rider.lng });
+  }, [liveLabels, followRider, points, route]);
+
+  // --- Modo clásico (otros mapas): comportamiento anterior intacto ---
+  useEffect(() => {
+    if (liveLabels) return;
     const map = mapRef.current;
     if (!map) return;
     const rider = points.find((point) => point.kind === "rider");
@@ -108,13 +296,13 @@ export function MapView({ className, initialCenter = { lat: 38.9908, lng: -0.518
       overlaysRef.current = [];
       infoWindowsRef.current = [];
     };
-  }, [followRider, initialCenter, initialZoom, points, route]);
+  }, [liveLabels, followRider, initialCenter, initialZoom, points, route]);
 
-  return <div ref={containerRef} className={cn("h-[500px] w-full bg-[#e8f0e6]", className)} aria-label="Mapa de Google Maps" />;
+  return <div ref={containerRef} className={cn("h-[500px] w-full", liveLabels ? "bg-[#0F1012]" : "bg-[#e8f0e6]", className)} aria-label="Mapa de Google Maps" />;
 }
 
 function escapeHtml(value: string) {
-  return value.replace(/[&<>\"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
+  return value.replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
 }
 
 export function StaticRouteMap({ className, initialCenter = { lat: 38.9908, lng: -0.5185 }, initialZoom = 14, points = [], route = [] }: Omit<MapViewProps, "onMapReady">) {

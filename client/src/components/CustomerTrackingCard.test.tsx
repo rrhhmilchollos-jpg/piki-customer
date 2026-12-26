@@ -34,13 +34,20 @@ describe("CustomerTrackingCard", () => {
     expect(html).toContain("Ya están cocinando");
     expect(html).toContain("Kazoku Xàtiva");
     expect(html).toContain("#254");
-    expect(html).toContain("101842103254");
-    expect(html).toContain("bg-[#173f2d]");
-    expect(html).toContain("bg-[radial-gradient(ellipse_at_top,#fffdf5_0%,#f6f4ec_75%)]");
+    // El número interno no se muestra en el nuevo diseño; solo la referencia corta.
+    expect(html).not.toContain("101842103254");
+    expect(html).toContain("bg-[#0F1012]");
+    expect(html).toContain("bg-[#181A1F]");
+    expect(html).toContain("Pedido confirmado");
+    expect(html).toContain("Preparando en cocina");
+    expect(html).toContain("En camino hacia ti");
+    expect(html).toContain("Entregado");
+    expect(html).toContain("Ver detalles");
     expect(html).toContain("22,64");
-    expect(html).toContain("Pagas en efectivo al recibir");
-    expect(html).toContain("IVA incluido · Pago en efectivo al recibir");
-    expect((html.match(/Pagas en efectivo al rider/g) ?? [])).toHaveLength(1);
+    // El importe/pago completo queda tras "Ver detalles" (no duplicado en el resumen)
+    expect(html).not.toContain("Pagas en efectivo al recibir");
+    expect(html).not.toContain("IVA incluido · Pago en efectivo al recibir");
+    expect(html).not.toContain("Pagas en efectivo al rider");
     expect(html).not.toContain("22.64 €");
   });
 
@@ -65,15 +72,12 @@ describe("CustomerTrackingCard", () => {
         totalCents: 2264,
       },
     });
-    expect(html).toContain("TICKET DE COMPRA");
-    expect(html).toContain("Ramen");
-    expect(html).toContain("Picante");
-    expect(html).toContain("Gastos de gestión");
-    expect(html).toContain("PEDIDO PROGRAMADO · HORA LOCAL DEL COMERCIO");
-    expect(html).toContain("11:30");
-    expect(renderCard()).toContain(
-      "El detalle de productos no está disponible ahora mismo."
-    );
+    // Resumen del pie con articulos y total reales del recibo
+    expect(html).toContain("2 artículos");
+    expect(html).toContain("22,64");
+    // El ticket completo queda tras "Ver detalles" (no en el resumen inicial)
+    expect(html).not.toContain("TICKET DE COMPRA");
+    expect(renderCard()).not.toContain("El detalle de productos no está disponible ahora mismo.");
   });
 
   it("no muestra importes ni el ticket cuando la búsqueda del pedido falla", () => {
@@ -88,48 +92,59 @@ describe("CustomerTrackingCard", () => {
   });
 
   it.each([
+    // Stepper oficial de 4 pasos (DESIGN_SYSTEM.md): fases internas agrupadas.
     { stage: "unverified", fulfillmentVerified: false, activeSteps: 0, headline: "Comprobando pedido" },
     { stage: "confirmed", fulfillmentVerified: true, activeSteps: 1, headline: "Pedido registrado" },
-    { stage: "preparing", fulfillmentVerified: true, activeSteps: 2, headline: "Ya están cocinando" },
-    { stage: "ready", fulfillmentVerified: true, activeSteps: 3, headline: "¡Pedido listo!" },
-    { stage: "assigned", fulfillmentVerified: true, activeSteps: 4, headline: "Tu Rider ya está asignado" },
-    { stage: "picked_up", fulfillmentVerified: true, activeSteps: 5, headline: "Pedido recogido" },
-    { stage: "onway", fulfillmentVerified: true, activeSteps: 6, headline: "Va de camino" },
-    { stage: "delivered", fulfillmentVerified: true, activeSteps: 7, headline: "Pedido entregado" },
+    { stage: "preparing", fulfillmentVerified: true, activeSteps: 1, headline: "Ya están cocinando" },
+    { stage: "ready", fulfillmentVerified: true, activeSteps: 2, headline: "¡Pedido listo!" },
+    { stage: "assigned", fulfillmentVerified: true, activeSteps: 2, headline: "Tu Rider ya está asignado" },
+    { stage: "picked_up", fulfillmentVerified: true, activeSteps: 3, headline: "Pedido recogido" },
+    { stage: "onway", fulfillmentVerified: true, activeSteps: 3, headline: "Va de camino" },
+    { stage: "delivered", fulfillmentVerified: true, activeSteps: 4, headline: "Pedido entregado" },
   ] as const)("renders $stage progress correctly in the customer interface", ({ stage, fulfillmentVerified, activeSteps, headline }) => {
     const html = renderCard({ stage, fulfillmentVerified, headline });
     const progressStart = html.indexOf('aria-label="Progreso del pedido"');
-    const progressEnd = html.indexOf("<section", progressStart);
+    const progressEnd = html.indexOf("</ol>", progressStart);
     const progress = html.slice(progressStart, progressEnd);
 
     expect(html).toContain(headline);
     expect(progressStart).toBeGreaterThanOrEqual(0);
-    expect(progress.split("bg-[#FFD72E]").length - 1).toBe(activeSteps);
+    // Pasos completados (verdes) + paso actual (ámbar); entregado suma el 4.º
+    const completed = (progress.match(/bg-\[#10B981\] text-white/g) ?? []).length;
+    const current = (progress.match(/bg-\[#F5A623\]/g) ?? []).length;
+    expect(completed + current).toBe(activeSteps);
+    expect(progress).toContain("Pedido confirmado");
+    expect(progress).toContain("Preparando en cocina");
+    expect(progress).toContain("En camino hacia ti");
+    expect(progress).toContain("Entregado");
   });
 
-  it("mantiene las etiquetas de progreso separadas y desplazables en móvil", () => {
+  it("mantiene las etiquetas de progreso separadas en móvil", () => {
     const html = renderCard({ stage: "onway" });
     const progressStart = html.indexOf('aria-label="Progreso del pedido"');
     const progressEnd = html.indexOf("<section", progressStart);
     const progress = html.slice(progressStart, progressEnd);
 
-    expect(progress).toContain("min-w-[36rem]");
-    expect(progress).toContain("whitespace-nowrap");
-    expect(progress.indexOf("Recogido")).toBeLessThan(progress.indexOf("En ruta"));
-    expect(progress.indexOf("En ruta")).toBeLessThan(progress.indexOf("Entregado"));
+    expect(progress).toContain("space-y-3");
+    expect(progress.indexOf("Pedido confirmado")).toBeLessThan(progress.indexOf("Preparando en cocina"));
+    expect(progress.indexOf("Preparando en cocina")).toBeLessThan(progress.indexOf("En camino hacia ti"));
+    expect(progress.indexOf("En camino hacia ti")).toBeLessThan(progress.indexOf("Entregado"));
   });
 
   it("shows cancellation as an explicit terminal state instead of a false delivery step", () => {
     const html = renderCard({ stage: "cancelled", headline: "Pedido cancelado" });
     expect(html).toContain("Pedido cancelado. Si necesitas ayuda");
-    expect(html).not.toContain("En ruta");
+    expect(html).not.toContain("En camino hacia ti ●");
   });
   it("mantiene ayuda telefónica de un toque para invitados, cancelación y fallo de consulta", () => {
+    // La llamada de ayuda vive en la tarjeta del rider (CustomerLiveTracking);
+    // la tarjeta de estado no duplica un pie fijo. En cancelado/fallo el texto
+    // de ayuda sigue indicando llamar a Soporte PIKI.
     for (const overrides of [{}, { lookupFailed: true }, { stage: "cancelled" as const }]) {
       const html = renderCard(overrides);
-      expect(html).toContain('href="tel:+34634038662"');
-      expect(html).toContain("Ayuda PIKI · 634 038 662");
       expect(html).not.toContain("soporte desde tu cuenta");
     }
+    expect(renderCard({ stage: "cancelled" as const })).toContain("llama a Soporte PIKI");
+    expect(renderCard({ lookupFailed: true })).toContain("llama a Soporte PIKI");
   });
 });

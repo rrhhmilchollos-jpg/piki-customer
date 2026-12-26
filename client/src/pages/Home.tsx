@@ -12,7 +12,7 @@ import { CustomerImage } from "@/components/CustomerImage";
 import { customerCheckoutAttemptScope, prepareCustomerCheckoutAttempt, preserveCustomerCheckoutAttempt, resumeCustomerCheckoutAttempt, completeCustomerCheckoutAttempt, customerCheckoutAttemptForOrder, rejectUncreatedCustomerCheckoutAttempt, hasPendingCustomerCheckoutAttempt } from "@/lib/customerCheckoutAttempt";
 import { effectivePaymentAvailability, canSelectPaymentForQuote, paymentAvailabilityMessage } from "@shared/customerPaymentAvailability";
 import { CustomerAccountIdentity } from "@/components/CustomerAccountIdentity";
-import { CustomerLiveTracking, type CustomerTrackingView } from "@/components/CustomerLiveTracking";
+import { CustomerLiveTracking, liveTrackingEtaLabel, type CustomerTrackingView } from "@/components/CustomerLiveTracking";
 import { CustomerTrackingCard } from "@/components/CustomerTrackingCard";
 import { latestRiderTracking } from "@shared/customerRiderIdentity";
 import { ProductCustomizer } from "@/components/ProductCustomizer";
@@ -1842,10 +1842,11 @@ export default function Home() {
         receipt={liveTracking?.receipt ?? null}
         pickupReady={readyForPickup}
         lookupFailed={trackingLookupFailed}
+        etaLabel={liveTrackingEtaLabel(riderTracking?.etaMinutes)}
         onClose={() => closeTracking()}
       >
         {cashNeedsGuaranteeVerification && <div className="mt-4"><CodCardGuarantee orderId={tracking.id} orderCode={tracking.shortOrderNumber ?? liveTracking?.shortOrderNumber ?? null} totalCents={trackingTotalCents ?? 0} maxOrderCents={paymentPolicy?.cash.maxOrderCents ?? null} /></div>}
-        <CustomerLiveTracking isAuthenticated={isAuthenticated} guestAccessVerified={Boolean(trackingGuestToken && liveTracking)} tracking={riderTracking} loading={customerTracking.isLoading && orderTrackingQuery.isLoading} />
+        <CustomerLiveTracking isAuthenticated={isAuthenticated} guestAccessVerified={Boolean(trackingGuestToken && liveTracking)} tracking={riderTracking ? { ...riderTracking, restaurantName: liveTracking?.restaurant ?? tracking.restaurant } : riderTracking} loading={customerTracking.isLoading && orderTrackingQuery.isLoading} onOpenChat={() => setChatOpen(true)} />
         {isAuthenticated && liveTracking?.status === "delivered" && <section className="mt-5 rounded-2xl border border-[#3a2a08] bg-[#2a2110] p-4"><p className="text-xs font-extrabold uppercase tracking-[.14em] text-[#ffd72e]">Reconoce a tu Rider</p><h3 className="mt-1 text-lg font-extrabold text-[#c8cdd6]">¿Quieres dejarle una propina?</h3><p className="mt-1 text-xs leading-relaxed text-[#c8cdd6]">El 100% va para el Rider. El pago se procesa de forma segura con Stripe y no se añade a la tarjeta del pedido.</p><div className="mt-3 grid grid-cols-4 gap-2">{[100, 200, 300, 500].map((tip) => <button key={tip} type="button" disabled={Boolean(liveTracking.tipCents) || tipCheckoutMutation.isPending} onClick={() => { setSelectedTipCents(tip); tipCheckoutMutation.mutate({ id: tracking.id, tipCents: tip }); }} className={`rounded-xl border px-2 py-2 text-sm font-extrabold ${selectedTipCents === tip ? "border-[#f5a623] bg-[#f5a623] text-[#171a20]" : "border-[#2c2f36] bg-[#171a20] text-[#c8cdd6]"}`}>{money.format(tip / 100)}</button>)}</div>{Boolean(liveTracking.tipCents) && <p className="mt-3 text-xs font-bold text-[#7ee2b8]">Propina enviada · gracias por apoyar a tu Rider.</p>}</section>}
         {canAccessPlusClub && trackingFulfillmentVerified && tracking?.id && <PostOrderClub orderId={String(tracking.id)} />}
         {chatOpen && !customerChatFinished(liveTracking?.status) && <OrderChat orderId={tracking.id} isAuthenticated={isAuthenticated} guestToken={trackingGuestToken} onClose={() => setChatOpen(false)} />}
