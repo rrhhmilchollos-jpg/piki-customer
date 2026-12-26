@@ -1,6 +1,7 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { MapView } from "@/components/Map";
 import { InstallAppBanner } from "@/components/InstallAppBanner";
+import { RiderOfferAlert } from "@/components/RiderOfferAlert";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { PikiSplash } from "@/components/PikiSplash";
 import { trpc } from "@/lib/trpc";
@@ -14,6 +15,12 @@ import {
   Camera,
   CheckCircle2,
   ChevronRight,
+  Check,
+  ArrowRight,
+  Zap,
+  Store,
+  Settings,
+  HandCoins,
   Clock3,
   Crosshair,
   FileCheck2,
@@ -42,7 +49,9 @@ type Tab = "home" | "map" | "calendar" | "profile";
 type DocumentType = "dni" | "driver_license" | "insurance";
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 type BarcodeDetectorLike = { detect: (source: CanvasImageSource) => Promise<Array<{ rawValue?: string }>> };
-type Offer = { id: string; restaurant: string; address: string; payout: number; distanceKm: number; etaMinutes: number };
+type Offer = { id: string; restaurant: string; address: string; payout: number; distanceKm: number; etaMinutes: number; total?: number; status?: string };
+/** Ventana de respuesta de la oferta; al agotarse el dispatch reasigna solo. */
+const OFFER_WINDOW_SECONDS = 40;
 type RiderNotification = { id: string; title: string; body: string; offer?: Offer; createdAt: number; seen: boolean };
 
 declare global { interface Window { BarcodeDetector?: new (options?: { formats?: string[] }) => BarcodeDetectorLike; } }
@@ -97,6 +106,7 @@ export default function Riders() {
   const [sosOpen, setSosOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [assignmentAlert, setAssignmentAlert] = useState<Offer | null>(null);
+  const [offerSecondsLeft, setOfferSecondsLeft] = useState(OFFER_WINDOW_SECONDS);
   const [notifications, setNotifications] = useState<RiderNotification[]>([]);
   const [confirmOrder, setConfirmOrder] = useState<{ id: string; restaurant: string } | null>(null);
   const [pickupOrder, setPickupOrder] = useState<{ id: string; restaurant: string } | null>(null);
@@ -115,6 +125,8 @@ export default function Riders() {
   const locationWatch = useRef<number | null>(null);
   const lastLocationSent = useRef(0);
   const knownOfferIds = useRef<Set<string> | null>(null);
+  const [gpsActive, setGpsActive] = useState(false);
+  const gpsSeenAt = useRef(0);
 
   const rider = trpc.rider.mine.useQuery(undefined, { enabled: isAuthenticated && isRider, refetchInterval: 15_000 });
   const documents = trpc.rider.documents.useQuery(undefined, { enabled: isAuthenticated && isRider, refetchInterval: 15_000 });
@@ -160,6 +172,8 @@ export default function Riders() {
     if (!online || !navigator.geolocation) return;
     const send = (position: GeolocationPosition) => {
       const point = { lat: position.coords.latitude, lng: position.coords.longitude };
+      gpsSeenAt.current = Date.now();
+      setGpsActive(true);
       setCurrentPoint(point);
       if (Date.now() - lastLocationSent.current < 20_000) return;
       lastLocationSent.current = Date.now();
@@ -192,9 +206,32 @@ export default function Riders() {
     const offer = newlyAssigned[0];
     const notification: RiderNotification = { id: `${offer.id}-${Date.now()}`, title: "Nuevo pedido cerca de ti", body: `${offer.restaurant} · ${offer.distanceKm.toFixed(1)} km · ${offer.etaMinutes} min`, offer, createdAt: Date.now(), seen: false };
     setNotifications((previous) => [notification, ...previous].slice(0, 20));
+    setOfferSecondsLeft(OFFER_WINDOW_SECONDS);
     setAssignmentAlert(offer);
-    if (navigator.vibrate) navigator.vibrate([150, 70, 150]);
+    if (navigator.vibrate) navigator.vibrate([180, 80, 180]);
   }, [offers.data, online, operational]);
+
+  useEffect(() => {
+    if (!assignmentAlert) return;
+    const timer = window.setInterval(() => {
+      setOfferSecondsLeft((value) => {
+        if (value <= 1) {
+          setAssignmentAlert(null);
+          return 0;
+        }
+        return value - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [assignmentAlert?.id]);
+
+  useEffect(() => {
+    if (!online) { setGpsActive(false); return; }
+    const timer = window.setInterval(() => {
+      setGpsActive(gpsSeenAt.current > 0 && Date.now() - gpsSeenAt.current <= 60_000);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [online]);
 
   const sendCurrentLocation = (success?: (point: { lat: number; lng: number }) => void) => {
     if (!navigator.geolocation) return toast.error("Tu dispositivo no permite geolocalización");
@@ -278,7 +315,18 @@ export default function Riders() {
       {tab === "profile" && <section className="mt-7 space-y-5"><div className="rounded-[1.6rem] bg-white p-5 shadow-sm ring-1 ring-[#dfe8dc] sm:p-7"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#5f8068]">Perfil operativo</p><h3 className="mt-1 font-display text-3xl font-semibold tracking-[-.05em]">Tu cuenta rider</h3></div><button onClick={() => setProfileOpen(true)} className="rounded-full bg-[#eaf4e6] px-3 py-2 text-xs font-extrabold text-[#171715]">Editar perfil</button></div><div className="mt-5 grid gap-3 sm:grid-cols-2"><StatusCard icon={ShieldCheck} label="Cuenta" value={rider.data?.status === "active" ? "Activa" : rider.data?.status === "suspended" ? "Suspendida" : "Pendiente"} positive={rider.data?.status === "active"} /><StatusCard icon={FileCheck2} label="Validación" value={rider.data?.documentsStatus === "verified" ? "Documentos verificados" : rider.data?.documentsStatus === "rejected" ? "Acción necesaria" : "Pendiente de revisión"} positive={rider.data?.documentsStatus === "verified"} /></div></div><div className="rounded-[1.6rem] bg-white p-5 shadow-sm ring-1 ring-[#dfe8dc] sm:p-7"><p className="text-xs font-bold uppercase tracking-[.16em] text-[#5f8068]">Documentos</p><h3 className="mt-1 font-display text-3xl font-semibold tracking-[-.05em]">Verificación obligatoria</h3><p className="mt-2 text-sm text-[#718076]">Carga exclusivamente PDF legibles. Puedes sustituirlos si caducan o si Operaciones solicita una revisión.</p><div className="mt-6 grid gap-3">{(Object.keys(documentLabels) as DocumentType[]).map((type) => <DocumentCard key={type} type={type} document={docsByType.get(type)} pending={uploadDocument.isPending} onUpload={(event) => upload(type, event)} />)}</div></div></section>}
     </main>
     <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#dce7d8] bg-[#fbfdf9]/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur"><div className="mx-auto flex max-w-md items-center justify-between">{([{ key: "home", label: "Ruta", icon: Bike }, { key: "map", label: "Mapa", icon: MapPin }, { key: "calendar", label: "Calendario", icon: Clock3 }, { key: "profile", label: "Perfil", icon: UserRound }] as const).map(({ key, label, icon: Icon }) => <button key={key} onClick={() => setTab(key)} className={`flex min-w-14 flex-col items-center gap-1 rounded-xl px-3 py-1.5 text-[10px] font-extrabold ${tab === key ? "bg-[#eaf4e6] text-[#1a4030]" : "text-[#6c7b6f]"}`}><Icon className="h-4.5 w-4.5" />{label}</button>)}</div></nav>
-    {assignmentAlert && <div className="fixed inset-x-4 top-20 z-50 mx-auto max-w-lg rounded-[1.4rem] border border-[#b8d9b5] bg-[#f8fff6] p-4 shadow-2xl"><div className="flex items-start gap-3"><div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#171715] text-white"><BellRing className="h-5 w-5" /></div><div className="min-w-0 flex-1"><p className="text-sm font-extrabold">Nuevo pedido cerca de ti</p><p className="mt-1 text-xs text-[#5c7360]">{assignmentAlert.restaurant} · {assignmentAlert.distanceKm.toFixed(1)} km · {assignmentAlert.etaMinutes} min al local</p><div className="mt-3 flex gap-2"><button onClick={() => acceptOffer(assignmentAlert)} className="rounded-full bg-[#143b2b] px-3 py-2 text-xs font-extrabold text-white">Aceptar pedido</button><button onClick={() => setAssignmentAlert(null)} className="rounded-full border border-[#d4e2d2] bg-white px-3 py-2 text-xs font-extrabold text-[#586b5d]">Más tarde</button></div></div><button onClick={() => setAssignmentAlert(null)} aria-label="Cerrar alerta"><X className="h-4 w-4 text-[#657768]" /></button></div></div>}
+    {assignmentAlert && <RiderOfferAlert
+      offer={assignmentAlert}
+      secondsLeft={offerSecondsLeft}
+      windowSeconds={OFFER_WINDOW_SECONDS}
+      accepting={claim.isPending}
+      zoneLabel={rider.data?.zone || null}
+      connected={online}
+      shiftOrders={rider.data ? Math.max(0, Math.floor(((rider.data as { deliveredToday?: number }).deliveredToday ?? 0))) : 0}
+      shiftEarningsEuros={rider.data ? (((rider.data as { earningsTodayCents?: number }).earningsTodayCents ?? 0) / 100) : 0}
+      gpsActive={gpsActive && online}
+      onAccept={() => acceptOffer(assignmentAlert)}
+    />}
     {notificationOpen && <NotificationCenter notifications={notifications} offers={offers.data || []} onClose={() => setNotificationOpen(false)} onAccept={acceptOffer} />}
     {menuOpen && <div className="fixed inset-0 z-50 bg-[#10251d]/35 backdrop-blur-sm" onMouseDown={() => setMenuOpen(false)}><aside onMouseDown={(event) => event.stopPropagation()} className="ml-auto flex h-full w-full max-w-sm flex-col bg-[#fbfdf9] p-5 shadow-2xl"><div className="flex items-center justify-between"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#5f8068]">PIKI Riders</p><h2 className="font-display text-3xl font-semibold">Menú</h2></div><button onClick={() => setMenuOpen(false)} className="grid h-10 w-10 place-items-center rounded-full border border-[#dce7d8] bg-white"><X className="h-5 w-5" /></button></div><div className="mt-8 space-y-3"><button onClick={installApp} className="flex w-full items-center gap-3 rounded-2xl bg-[#eaf4e6] p-4 text-left text-[#171715]"><Smartphone className="h-5 w-5" /><span><span className="block text-sm font-extrabold">Instalar app</span><span className="block text-xs opacity-80">Instalación directa desde Chrome en Android</span></span></button><button onClick={() => { setMenuOpen(false); setTab("profile"); }} className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left ring-1 ring-[#dce7d8]"><FileCheck2 className="h-5 w-5 text-[#171715]" /><span><span className="block text-sm font-extrabold">Perfil y documentos</span><span className="block text-xs text-[#718076]">DNI, licencia y seguro</span></span></button><button onClick={() => { setMenuOpen(false); setIncidentOpen(true); }} className="flex w-full items-center gap-3 rounded-2xl bg-[#fff0e9] p-4 text-left text-[#a85135]"><ShieldAlert className="h-5 w-5" /><span><span className="block text-sm font-extrabold">Reportar incidencia</span><span className="block text-xs opacity-80">Retraso, dirección o seguridad</span></span></button></div><div className="mt-auto space-y-3"><Link href="/" className="flex items-center gap-2 p-3 text-sm font-bold text-[#647268]"><ArrowLeft className="h-4 w-4" /> Volver a PIKI</Link><button onClick={() => { void logout().then(() => { window.location.assign("/riders"); }); }} className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#dce7d8] bg-white py-3 text-sm font-extrabold text-[#617164]"><LogOut className="h-4 w-4" /> Cerrar sesión</button></div></aside></div>}
     {profileOpen && <Modal title="Completa tu perfil" onClose={() => setProfileOpen(false)}><p className="text-sm leading-relaxed text-[#6b7a6e]">Estos datos se revisan con tus documentos antes de activar ofertas.</p><div className="mt-6 space-y-4"><Field label="Nombre operativo" value={profileForm.riderName} onChange={(value) => setProfileForm((current) => ({ ...current, riderName: value }))} /><Field label="Teléfono" value={profileForm.phone} type="tel" onChange={(value) => setProfileForm((current) => ({ ...current, phone: value }))} /><label className="block"><span className="mb-1.5 block text-sm font-bold">Vehículo</span><select value={profileForm.vehicle} onChange={(event) => setProfileForm((current) => ({ ...current, vehicle: event.target.value as "bike" | "moto" | "car" }))} className="w-full rounded-xl border border-[#d4e0d2] bg-white px-3 py-3 text-sm outline-none focus:border-[#171715]"><option value="bike">Bicicleta</option><option value="moto">Moto</option><option value="car">Coche</option></select></label><Field label="Zona habitual" value={profileForm.zone} placeholder="Ej. Xàtiva centro" onChange={(value) => setProfileForm((current) => ({ ...current, zone: value }))} /></div><button onClick={submitProfile} disabled={saveProfile.isPending} className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#1a4030] py-3.5 text-sm font-extrabold text-white disabled:opacity-60"><CheckCircle2 className="h-4 w-4" /> {saveProfile.isPending ? "Guardando…" : "Guardar perfil"}</button></Modal>}

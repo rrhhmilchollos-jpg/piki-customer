@@ -54,3 +54,47 @@ del pedido y del GPS del rider (nada de datos inventados).
   pedido. La posición del rider llega por su GPS y se fusiona con
   `latestRiderTracking`; el cliente no recarga la página.
 - Los estados cambian automáticamente con el estado operativo del pedido.
+
+## Modo Rider — alerta de nueva oferta
+
+Referencia visual oficial: [`design-system/rider-offer-alert.jpg`](design-system/rider-offer-alert.jpg)
+
+Pantalla modal a pantalla completa que salta en primer plano cuando el
+dispatch crea una oferta para el rider conectado (`rider.offers` devuelve un
+pedido `ready` nuevo y el rider está en línea y sin pedido activo).
+
+### Diseño (misma paleta)
+
+- Fondo `#0F1012`, tarjeta `#181A1F` con borde ámbar `#F5A623`, botón
+  principal ámbar y estado activo `#10B981`.
+- Cabecera: `Modo Rider · [Zona]` y píldora `● Conectado` solo si el rider
+  está realmente en línea.
+- Tarjeta de oferta: `⚡ NUEVO PEDIDO ENTRANTE · 0:38s` con cuenta atrás en
+  tiempo real, ganancia estimada grande en ámbar, recogida con distancia al
+  local (`Recogida (600 m)` + restaurante), entrega con la dirección del
+  cliente y, solo si el backend la publica, el total del cliente. Nada de
+  distancias, artículos ni minutos inventados: la distancia de entrega y el
+  detalle de artículos no se muestran si el backend no los publica.
+- Botón único: `✓ Aceptar pedido ahora →`. **Prohibido rechazar**: no existe
+  botón de rechazo ni de cierre. La aceptación confirma la asignación en el
+  backend (`order.claim` atómico) y cierra la alerta solo tras el ACK.
+- Texto inferior exacto: «Si no respondes en 40s, el sistema reasignará
+  automáticamente el pedido a otro rider disponible». Al agotar la ventana
+  la pantalla se cierra sola; la reasignación la ejecuta el dispatch.
+- Alerta sonora (WebAudio, sin archivos) y vibración al entrar la oferta y
+  cada 4 s hasta aceptar o agotar el tiempo.
+- Barra inferior siempre visible: resumen del turno (`Turno hoy: N pedidos`
+  y ganancias del día solo si el backend los publica; si no, 0) e indicador
+  `● GPS Activo` en verde únicamente cuando hay una posición GPS reciente
+  (≤60 s) enviada por el rider; sin señal se muestra `GPS sin señal`.
+
+### Funcionamiento
+
+- La oferta se detecta al aparecer un `id` nuevo en `rider.offers`
+  (polling de 6 s existente); no se crea ningún endpoint nuevo.
+- Aceptar llama al mismo `order.claim` de siempre; si el pedido ya no está
+  disponible, el backend responde conflicto y la alerta se cierra al
+  recargar ofertas.
+- La interpolación suave de la moto en el mapa del cliente se mantiene:
+  marcador persistente por tipo, animación entre posiciones GPS reales y
+  ruta actualizada sobre la misma línea (sin recrear overlays).
