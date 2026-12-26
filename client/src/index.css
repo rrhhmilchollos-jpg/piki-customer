@@ -80,10 +80,15 @@ button { -webkit-tap-highlight-color: transparent; }
 .piki-app .campaign-sticker { border: 3px solid #171715; box-shadow: 5px 5px 0 #dc5c35; transform: rotate(-2deg); }
 .piki-app a.go-tacos-cta { color: #FFFFFF !important; }
 .piki-app .campaign-sticker:hover { transform: rotate(1deg) translateY(-2px); }
-.piki-app .piki-grid { background-color: #fffdf5; }
+.piki-app .piki-grid { background-color: #0b0d12; }
 @media (prefers-reduced-motion: no-preference) { .piki-app .brand-spark { animation: piki-wiggle 5s ease-in-out infinite; } @keyframes piki-wiggle { 0%,100%{transform:rotate(-1deg)} 50%{transform:rotate(1deg)} } }
 
-html, body, #root { max-width: 100%; overflow-x: hidden; }
+html, body, #root { max-width: 100%; overflow-x: hidden; background:#0b0d12; }
+/* Blindaje tema oscuro: ningún CSS claro anterior puede dejar la Home en blanco */
+.piki-app.conversion-home { background:#0b0d12 !important; color:#fff !important; }
+.piki-app .home-header { background:#0b0d12 !important; }
+.piki-app .home-hero-visual { background:#171a20 !important; }
+.piki-app .home-address-search { background:#12141a !important; border-color:#2c2f36 !important; color:#fff !important; }
 @media (max-width: 520px) { .piki-app { width: 100%; min-width: 0; overflow-x: hidden; } .piki-app img, .piki-app video, .piki-app iframe { max-width: 100%; } .piki-app button, .piki-app a { -webkit-tap-highlight-color: transparent; } }
 
 /* Product sheet layout is scoped in components/ProductCustomizer.css. */

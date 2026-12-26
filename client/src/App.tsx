@@ -150,7 +150,7 @@ function RouteAppManifest() {
     let link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
     if (!link) { link = document.createElement("link"); link.rel = "manifest"; document.head.appendChild(link); }
     link.href = manifest;
-    const themeColor = "#FFD72E";
+    const themeColor = "#0b0d12";
     document.documentElement.style.backgroundColor = themeColor;
     const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (themeMeta) themeMeta.content = themeColor;
