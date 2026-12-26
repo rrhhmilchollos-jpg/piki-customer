@@ -4,6 +4,7 @@ import { InstallAppBanner } from "@/components/InstallAppBanner";
 import { RiderOfferAlert } from "@/components/RiderOfferAlert";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { PikiSplash } from "@/components/PikiSplash";
+import { shouldUploadRiderLocation } from "@/lib/riderGpsCadence";
 import { trpc } from "@/lib/trpc";
 import {
   AlertTriangle,
@@ -175,13 +176,15 @@ export default function Riders() {
       gpsSeenAt.current = Date.now();
       setGpsActive(true);
       setCurrentPoint(point);
-      if (Date.now() - lastLocationSent.current < 20_000) return;
+      // Fase 2: durante el reparto (picked_up/delivering) se sube cada 5 s
+      // para que el cliente vea la moto en continuo; en el resto del turno, 20 s.
+      if (!shouldUploadRiderLocation(activeOrder?.status, lastLocationSent.current, Date.now())) return;
       lastLocationSent.current = Date.now();
       reportLocation.mutate({ latitude: point.lat, longitude: point.lng, accuracyMeters: position.coords.accuracy });
     };
     locationWatch.current = navigator.geolocation.watchPosition(send, () => undefined, { enableHighAccuracy: true, maximumAge: 10_000, timeout: 15_000 });
     return () => { if (locationWatch.current !== null) navigator.geolocation.clearWatch(locationWatch.current); locationWatch.current = null; };
-  }, [online]);
+  }, [online, activeOrder?.id, activeOrder?.status]);
 
   // The pickup button changes the order phase before the next watchPosition
   // tick arrives. Capture one fresh fix at that boundary so the rider map and
