@@ -195,3 +195,7 @@ body:not(:has(.native-cart-dock, .native-bottom-navigation)) .piki-cookie-notice
   .piki-app .native-featured-dishes > div:first-child { margin-bottom: 8px; }
   .piki-app .native-featured-dishes h2 { font-size: 22px; }
 }
+
+/* Buscador de direcciones de Google en tema oscuro */
+gmp-place-autocomplete { color-scheme: dark; --gmp-mat-color-on-surface: #fff; --gmp-mat-color-surface: #171a20; --gmp-mat-color-on-surface-variant: #a7adb8; --gmp-mat-color-primary: #f5a623; --gmp-mat-color-outline: #2c2f36; }
+gmp-place-autocomplete input { color: #fff; }

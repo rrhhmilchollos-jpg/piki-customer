@@ -210,7 +210,7 @@ function CustomerDashboard({
       <div className="mx-auto max-w-2xl">
         <button
           onClick={onBack}
-          className="mb-5 flex items-center gap-2 text-sm font-extrabold text-[#0f2d20]"
+          className="mb-5 flex items-center gap-2 text-sm font-extrabold text-white"
         >
           <ArrowLeft className="h-4 w-4" /> Volver
         </button>
@@ -218,7 +218,7 @@ function CustomerDashboard({
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <div className="min-w-0 flex-1">
               <CustomerAccountIdentity />
-              <p className="mt-2 break-words text-sm font-semibold text-[#4e3022]">
+              <p className="mt-2 break-words text-sm font-semibold text-[#c8cdd6]">
                 {email || ""}
               </p>
             </div>
@@ -227,32 +227,32 @@ function CustomerDashboard({
             PIKI
           </span>
         </div>
-        <p className="mb-4 text-2xl font-black text-[#171715]">Perfil</p>
+        <p className="mb-4 text-2xl font-black text-white">Perfil</p>
         <RaffleCard />
         <div className="grid gap-4 sm:grid-cols-2">
           <button
             onClick={onOrders}
-            className="flex min-h-32 flex-col items-center justify-center rounded-2xl bg-white p-5 shadow-sm"
+            className="flex min-h-32 flex-col items-center justify-center rounded-2xl bg-[#12141a] p-5 shadow-sm"
           >
             <span className="text-4xl">🛍️</span>
             <span className="mt-2 text-lg font-black">Pedidos</span>
           </button>
           <button
             onClick={onAccount}
-            className="flex min-h-32 flex-col items-center justify-center rounded-2xl bg-white p-5 shadow-sm"
+            className="flex min-h-32 flex-col items-center justify-center rounded-2xl bg-[#12141a] p-5 shadow-sm"
           >
             <span className="text-4xl">💳</span>
             <span className="mt-2 text-lg font-black">Cuenta</span>
           </button>
         </div>
-        <div className="mt-5 overflow-hidden rounded-2xl bg-white shadow-sm">
+        <div className="mt-5 overflow-hidden rounded-2xl bg-[#12141a] shadow-sm">
           {items
             .filter(([, handler]) => Boolean(handler))
             .map(([label, handler]) => (
               <button
                 key={label}
                 onClick={handler}
-                className={`flex w-full items-center justify-between border-b border-[#eee8dd] px-5 py-4 text-left text-sm font-semibold ${label === "Invita y gana 20 €" ? "bg-[#25D366] text-white" : ""}`}
+                className={`flex w-full items-center justify-between border-b border-[#23262e] px-5 py-4 text-left text-sm font-semibold ${label === "Invita y gana 20 €" ? "bg-[#25D366] text-white" : ""}`}
               >
                 <span>{label}</span>
                 <ChevronRight className="h-4 w-4" />
@@ -335,17 +335,17 @@ function OrdersPanel({
   onOpen: (id: string) => void;
 }) {
   return (
-    <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-white p-5 sm:-mx-8 sm:-mt-8 sm:p-10">
+    <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-[#0b0d12] p-5 text-white sm:-mx-8 sm:-mt-8 sm:p-10">
       <div className="mx-auto max-w-2xl">
         <button
           onClick={onBack}
-          className="mb-6 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"
+          className="mb-6 flex items-center gap-2 text-sm font-extrabold text-[#7ee2b8]"
         >
           <ArrowLeft className="h-4 w-4" /> Perfil
         </button>
-        <p className="text-xs font-bold text-[#16856f]">Perfil &gt; Pedidos</p>
+        <p className="text-xs font-bold text-[#7ee2b8]">Perfil &gt; Pedidos</p>
         <h2 className="mt-2 text-3xl font-black">Pedidos</h2>
-        <p className="mt-2 text-sm text-[#69766c]">
+        <p className="mt-2 text-sm text-[#a7adb8]">
           Toca cualquier pedido para consultar la ficha completa y volver a su
           seguimiento.
         </p>
@@ -368,22 +368,22 @@ function OrdersPanel({
                   type="button"
                   key={order.id}
                   onClick={() => onOpen(order.id)}
-                  className="mb-3 flex w-full items-center justify-between gap-3 rounded-2xl border border-[#e8e1d8] bg-white p-4 text-left text-sm shadow-sm transition hover:-translate-y-0.5 hover:border-[#16856f]"
+                  className="mb-3 flex w-full items-center justify-between gap-3 rounded-2xl border border-[#23262e] bg-[#12141a] p-4 text-left text-sm shadow-sm transition hover:-translate-y-0.5 hover:border-[#7ee2b8]"
                 >
                   <span className="min-w-0">
                     <span className="block truncate font-bold">
                       {order.restaurant}
                     </span>
-                    <span className="mt-1 block font-mono text-sm font-black text-[#171715]">
+                    <span className="mt-1 block font-mono text-sm font-black text-white">
                       Pedido #{identity.pickupShortCode}
                     </span>
-                    <span className="block font-mono text-[11px] font-semibold text-[#69766c]">
+                    <span className="block font-mono text-[11px] font-semibold text-[#a7adb8]">
                       {identity.orderNumber}
                     </span>
-                    <span className="mt-1 block text-xs text-[#69766c]">
+                    <span className="mt-1 block text-xs text-[#a7adb8]">
                       {message.title}
                     </span>
-                    <span className="mt-1 block text-xs font-semibold text-[#16856f]">
+                    <span className="mt-1 block text-xs font-semibold text-[#7ee2b8]">
                       {order.active
                         ? "Ver pedido y seguimiento"
                         : "Ver ficha del pedido"}
@@ -391,13 +391,13 @@ function OrdersPanel({
                   </span>
                   <span className="flex shrink-0 items-center gap-2">
                     <b>{order.total.toFixed(2).replace(".", ",")} €</b>
-                    <ChevronRight className="h-4 w-4 text-[#16856f]" />
+                    <ChevronRight className="h-4 w-4 text-[#7ee2b8]" />
                   </span>
                 </button>
               );
             })
           ) : (
-            <p className="rounded-2xl border border-dashed p-5 text-sm text-[#69766c]">
+            <p className="rounded-2xl border border-dashed p-5 text-sm text-[#a7adb8]">
               Todavía no tienes pedidos.
             </p>
           )}
@@ -436,11 +436,11 @@ function OrderDetailPanel({
   const money = (cents: number) =>
     `${(Number(cents || 0) / 100).toFixed(2).replace(".", ",")} €`;
   return (
-    <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-white p-5 sm:-mx-8 sm:-mt-8 sm:p-10">
+    <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-[#0b0d12] p-5 text-white sm:-mx-8 sm:-mt-8 sm:p-10">
       <div className="mx-auto max-w-2xl">
         <button
           onClick={onBack}
-          className="mb-6 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"
+          className="mb-6 flex items-center gap-2 text-sm font-extrabold text-[#7ee2b8]"
         >
           <ArrowLeft className="h-4 w-4" /> Pedidos
         </button>
@@ -476,7 +476,7 @@ function OrderDetailPanel({
                   : "Seguimiento actualizado automáticamente"}
               </p>
             </div>
-            <section className="mt-5 rounded-2xl border border-[#e8e1d8] bg-white p-5">
+            <section className="mt-5 rounded-2xl border border-[#23262e] bg-[#12141a] p-5">
               <h3 className="text-lg font-black">Seguimiento del pedido</h3>
               <div className="mt-5 space-y-4">
                 {timeline.map((step: any, index: number) => (
@@ -485,7 +485,7 @@ function OrderDetailPanel({
                     className="flex items-center gap-3"
                   >
                     <span
-                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${step.completed ? "bg-[#16856f] text-white" : step.current ? "border-2 border-[#16856f] text-[#16856f]" : "bg-[#edf0eb] text-[#879187]"}`}
+                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${step.completed ? "bg-[#16856f] text-white" : step.current ? "border-2 border-[#16856f] text-[#7ee2b8]" : "bg-[#171a20] text-[#9aa3b2]"}`}
                     >
                       {step.completed ? (
                         <Check className="h-4 w-4" />
@@ -494,12 +494,12 @@ function OrderDetailPanel({
                       )}
                     </span>
                     <span
-                      className={`text-sm ${step.completed || step.current ? "font-black text-[#263229]" : "font-semibold text-[#879187]"}`}
+                      className={`text-sm ${step.completed || step.current ? "font-black text-white" : "font-semibold text-[#9aa3b2]"}`}
                     >
                       {step.label}
                     </span>
                     {step.current && (
-                      <span className="ml-auto rounded-full bg-[#fff4be] px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-[#6b5900]">
+                      <span className="ml-auto rounded-full bg-[#2a2110] px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-[#ffd72e]">
                         Actual
                       </span>
                     )}
@@ -507,7 +507,7 @@ function OrderDetailPanel({
                 ))}
               </div>
             </section>
-            <section className="mt-5 rounded-2xl border border-[#e8e1d8] bg-[#fffdf5] p-5">
+            <section className="mt-5 rounded-2xl border border-[#23262e] bg-[#12141a] p-5">
               <h3 className="text-lg font-black">Detalle del pedido</h3>
               <div className="mt-4 space-y-3">
                 {(order.items || []).map((item: any, index: number) => (
@@ -518,7 +518,7 @@ function OrderDetailPanel({
                     <span>
                       <b>{item.quantity} ×</b> {item.name}
                       {item.selectedOptions?.length ? (
-                        <span className="block pl-7 text-xs text-[#69766c]">
+                        <span className="block pl-7 text-xs text-[#a7adb8]">
                           {item.selectedOptions
                             .map((option: any) => option.optionName)
                             .join(", ")}
@@ -534,7 +534,7 @@ function OrderDetailPanel({
                   </div>
                 ))}
               </div>
-              <div className="mt-5 space-y-2 border-t border-[#e8e1d8] pt-4 text-sm">
+              <div className="mt-5 space-y-2 border-t border-[#23262e] pt-4 text-sm">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
                   <b>{money(order.subtotalCents)}</b>
@@ -558,11 +558,11 @@ function OrderDetailPanel({
               </div>
             </section>
             {order.address && (
-              <section className="mt-5 rounded-2xl bg-[#e8f1e4] p-5">
-                <p className="text-xs font-black uppercase tracking-[.14em] text-[#35683b]">
+              <section className="mt-5 rounded-2xl border border-[#1f6b4a] bg-[#123528] p-5">
+                <p className="text-xs font-black uppercase tracking-[.14em] text-[#7ee2b8]">
                   Dirección de entrega
                 </p>
-                <p className="mt-2 text-sm font-bold text-[#314037]">
+                <p className="mt-2 text-sm font-bold text-white">
                   {order.address}
                 </p>
               </section>
@@ -600,18 +600,18 @@ function InfoPanel({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-white p-5 sm:-mx-8 sm:-mt-8 sm:p-10">
+    <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-[#0b0d12] p-5 text-white sm:-mx-8 sm:-mt-8 sm:p-10">
       <div className="mx-auto max-w-2xl">
         <button
           onClick={onBack}
-          className="mb-6 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"
+          className="mb-6 flex items-center gap-2 text-sm font-extrabold text-[#7ee2b8]"
         >
           <ArrowLeft className="h-4 w-4" /> Volver al perfil
         </button>
         <p className="text-xs font-bold text-[#dc5c35]">{eyebrow}</p>
         <h2 className="mt-2 text-3xl font-black">{title}</h2>
-        <p className="mt-3 text-sm leading-relaxed text-[#69766c]">{body}</p>
-        <div className="mt-7 rounded-2xl border border-[#eee8dd] bg-[#fff8d9] p-5">
+        <p className="mt-3 text-sm leading-relaxed text-[#a7adb8]">{body}</p>
+        <div className="mt-7 rounded-2xl border border-[#3a2a08] bg-[#2a2110] p-5">
           {children}
         </div>
       </div>
@@ -649,11 +649,11 @@ function StripeCardForm({
     setBusy(false);
   };
   return (
-    <div className="mt-4 rounded-xl border border-[#ded7cc] bg-[#fffdf7] p-4">
+    <div className="mt-4 rounded-xl border border-[#23262e] bg-[#12141a] p-4">
       <p className="text-sm font-black">
         Datos de tarjeta protegidos por Stripe
       </p>
-      <div className="mt-3 rounded-lg border border-[#cfc6b9] bg-white p-3">
+      <div className="mt-3 rounded-lg border border-[#2c2f36] bg-[#171a20] p-3">
         <CardElement
           options={{
             style: {
@@ -667,7 +667,7 @@ function StripeCardForm({
         />
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-xs font-bold text-[#b53d2d]">
+        <p role="alert" className="mt-2 text-xs font-bold text-[#ff7a59]">
           {error}
         </p>
       )}
@@ -792,11 +792,11 @@ function PaymentMethodsPanel({ onBack }: { onBack: () => void }) {
     }
   };
   return (
-    <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-[#f6f1e9] p-5 sm:-mx-8 sm:-mt-8 sm:p-10">
+    <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-[#0b0d12] p-5 text-white sm:-mx-8 sm:-mt-8 sm:p-10">
       <div className="mx-auto max-w-2xl">
         <button
           onClick={onBack}
-          className="mb-5 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"
+          className="mb-5 flex items-center gap-2 text-sm font-extrabold text-[#7ee2b8]"
         >
           <ArrowLeft className="h-4 w-4" /> Cuenta
         </button>
@@ -809,47 +809,47 @@ function PaymentMethodsPanel({ onBack }: { onBack: () => void }) {
             Gestiona tus tarjetas de forma segura con Stripe. SetupIntent de Stripe.
           </p>
         </div>
-        <section className="mt-4 rounded-[1.5rem] border border-[#ded7cc] bg-white p-5 shadow-sm">
+        <section className="mt-4 rounded-[1.5rem] border border-[#23262e] bg-[#12141a] p-5 shadow-sm">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-black uppercase tracking-[.16em] text-[#16856f]">
+              <p className="text-xs font-black uppercase tracking-[.16em] text-[#7ee2b8]">
                 Tarjetas
               </p>
               <h3 className="mt-1 text-lg font-black">Tus métodos guardados</h3>
             </div>
-            <CreditCard className="h-6 w-6 text-[#16856f]" />
+            <CreditCard className="h-6 w-6 text-[#7ee2b8]" />
           </div>
           {loading ? (
-            <p className="mt-5 text-sm text-[#69766c]">Cargando tarjetas…</p>
+            <p className="mt-5 text-sm text-[#a7adb8]">Cargando tarjetas…</p>
           ) : loadError ? (
-            <div role="alert" className="mt-5 text-sm text-[#a04b35]"><p>{loadError}</p><button type="button" onClick={() => void loadMethods()} className="mt-2 font-bold underline">Reintentar tarjetas</button></div>
+            <div role="alert" className="mt-5 text-sm text-[#ff7a59]"><p>{loadError}</p><button type="button" onClick={() => void loadMethods()} className="mt-2 font-bold underline">Reintentar tarjetas</button></div>
           ) : methods.length ? (
             <div className="mt-5 space-y-3">
               {methods.map(method => (
                 <div
                   key={method.id}
-                  className="flex items-center gap-3 rounded-xl border border-[#e4ddd3] p-3"
+                  className="flex items-center gap-3 rounded-xl border border-[#23262e] p-3"
                 >
-                  <CreditCard className="h-5 w-5 text-[#16856f]" />
+                  <CreditCard className="h-5 w-5 text-[#7ee2b8]" />
                   <div className="min-w-0 flex-1">
                     <p className="font-black">
                       {method.brand[0]?.toUpperCase() + method.brand.slice(1)}{" "}
                       ···· {method.last4}
                     </p>
-                    <p className="text-xs text-[#69766c]">
+                    <p className="text-xs text-[#a7adb8]">
                       Caduca {String(method.expMonth).padStart(2, "0")}/
                       {method.expYear}
                     </p>
                   </div>
                   {method.isDefault && (
-                    <span className="text-[10px] font-black uppercase text-[#16856f]">
+                    <span className="text-[10px] font-black uppercase text-[#7ee2b8]">
                       Principal
                     </span>
                   )}
                   <button
                     type="button"
                     onClick={() => remove(method.id)}
-                    className="rounded-lg border px-2.5 py-2 text-xs font-bold text-[#b53d2d]"
+                    className="rounded-lg border px-2.5 py-2 text-xs font-bold text-[#ff7a59]"
                   >
                     Eliminar
                   </button>
@@ -857,12 +857,12 @@ function PaymentMethodsPanel({ onBack }: { onBack: () => void }) {
               ))}
             </div>
           ) : (
-            <div className="mt-5 rounded-2xl border border-dashed border-[#cfc6b9] bg-[#fffdf7] p-5 text-center">
-              <CreditCard className="mx-auto h-8 w-8 text-[#8b9188]" />
+            <div className="mt-5 rounded-2xl border border-dashed border-[#2c2f36] bg-[#12141a] p-5 text-center">
+              <CreditCard className="mx-auto h-8 w-8 text-[#9aa3b2]" />
               <p className="mt-3 font-extrabold">
                 Todavía no hay tarjetas guardadas
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-[#69766c]">
+              <p className="mt-1 text-xs leading-relaxed text-[#a7adb8]">
                 Añade una tarjeta mediante el formulario seguro de Stripe.
               </p>
             </div>
@@ -892,16 +892,16 @@ function PaymentMethodsPanel({ onBack }: { onBack: () => void }) {
             </Elements>
           )}
         </section>
-        <section className="mt-4 rounded-[1.5rem] bg-[#e8f1e4] p-5">
+        <section className="mt-4 rounded-[1.5rem] border border-[#1f6b4a] bg-[#123528] p-5">
           <div className="flex gap-3">
-            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#16856f]" />
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#7ee2b8]" />
             <div>
               <h3 className="font-black">Pago rápido y protegido</h3>
-              <p className="mt-1 text-sm leading-relaxed text-[#465348]">
+              <p className="mt-1 text-sm leading-relaxed text-[#c8cdd6]">
                 Tus datos de pago se procesan directamente en Stripe. PIKI nunca
                 recibe ni guarda el número completo o el CVC.
               </p>
-              <p className="mt-3 text-xs font-bold text-[#16856f]">
+              <p className="mt-3 text-xs font-bold text-[#7ee2b8]">
                 Stripe · PCI DSS · sin almacenamiento de PAN/CVC
               </p>
             </div>
@@ -1359,12 +1359,12 @@ export default function AccountHub({
               />
             )}
             {panel === "favorites" && isAuthenticated && (
-              <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-white p-5 sm:-mx-8 sm:-mt-8 sm:p-10">
+              <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-[#0b0d12] p-5 text-white sm:-mx-8 sm:-mt-8 sm:p-10">
                 <div className="mx-auto max-w-2xl">
                   <div className="flex items-center justify-between">
                     <button
                       onClick={() => setPanel("profile")}
-                      className="flex items-center gap-2 text-sm font-extrabold text-[#16856f]"
+                      className="flex items-center gap-2 text-sm font-extrabold text-[#7ee2b8]"
                     >
                       <ArrowLeft className="h-4 w-4" /> Perfil
                     </button>
@@ -1372,11 +1372,11 @@ export default function AccountHub({
                       <X />
                     </button>
                   </div>
-                  <p className="mt-8 text-xs font-bold text-[#16856f]">
+                  <p className="mt-8 text-xs font-bold text-[#7ee2b8]">
                     Perfil &gt; Favoritos
                   </p>
                   <h2 className="mt-2 text-3xl font-black">Favoritos</h2>
-                  <p className="mt-2 text-sm text-[#69766c]">
+                  <p className="mt-2 text-sm text-[#a7adb8]">
                     Tus restaurantes guardados con el corazón en este
                     dispositivo.
                   </p>
@@ -1385,9 +1385,9 @@ export default function AccountHub({
                       favoriteRestaurants.map(restaurant => (
                         <div
                           key={restaurant.id}
-                          className="flex items-center gap-3 rounded-2xl border bg-white p-3"
+                          className="flex items-center gap-3 rounded-2xl border border-[#23262e] bg-[#12141a] p-3"
                         >
-                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#fff1f1]">
+                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#2b1710]">
                             <Heart
                               className="h-5 w-5 fill-red-600 text-red-600"
                               aria-hidden="true"
@@ -1397,7 +1397,7 @@ export default function AccountHub({
                             <p className="truncate font-extrabold">
                               {restaurant.name}
                             </p>
-                            <p className="truncate text-xs text-[#69766c]">
+                            <p className="truncate text-xs text-[#a7adb8]">
                               {restaurant.cuisine || restaurant.category}
                             </p>
                           </div>
@@ -1426,13 +1426,13 @@ export default function AccountHub({
                     ) : (
                       <div className="rounded-2xl border border-dashed p-8 text-center">
                         <Heart
-                          className="mx-auto h-8 w-8 text-[#d95737]"
+                          className="mx-auto h-8 w-8 text-[#ff7a59]"
                           aria-hidden="true"
                         />
                         <p className="mt-3 font-extrabold">
                           Aún no tienes favoritos
                         </p>
-                        <p className="mt-1 text-sm text-[#69766c]">
+                        <p className="mt-1 text-sm text-[#a7adb8]">
                           Toca el corazón de un restaurante y lo encontrarás
                           aquí.
                         </p>
@@ -1501,15 +1501,15 @@ export default function AccountHub({
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button type="button" onClick={shareReferral} disabled={!referralUrl} className="rounded-xl bg-[#25D366] px-4 py-2.5 font-extrabold text-white disabled:opacity-50">Invitar por WhatsApp</button>
-                  <button type="button" onClick={copyReferral} disabled={!referralUrl} className="rounded-xl border border-[#ded7cc] px-4 py-2.5 font-extrabold disabled:opacity-50">Copiar enlace</button>
+                  <button type="button" onClick={copyReferral} disabled={!referralUrl} className="rounded-xl border border-[#23262e] px-4 py-2.5 font-extrabold disabled:opacity-50">Copiar enlace</button>
                 </div>
                 {engagementError && <p role="alert" className="mt-4 text-sm">No se pudieron consultar tus bonos. No significa que no tengas bonos disponibles; vuelve a abrir este panel para reintentar.</p>}
                 {referralCoupons.length > 0 && (
-                  <div className="mt-5 rounded-xl border border-[#ffe28c] bg-[#fff8d9] p-4">
+                  <div className="mt-5 rounded-xl border border-[#3a2a08] bg-[#2a2110] p-4">
                     <p className="font-extrabold">Tus bonos disponibles</p>
                     <ul className="mt-2 space-y-2 text-sm">
                       {referralCoupons.map(coupon => (
-                        <li key={coupon.id} className="flex flex-wrap items-center justify-between gap-2"><span>{coupon.label || "Bono de referido"} · {Number(coupon.amount).toFixed(2).replace(".", ",")} €</span><code className="rounded bg-white px-2 py-1">{coupon.code}</code></li>
+                        <li key={coupon.id} className="flex flex-wrap items-center justify-between gap-2"><span>{coupon.label || "Bono de referido"} · {Number(coupon.amount).toFixed(2).replace(".", ",")} €</span><code className="rounded bg-[#171a20] px-2 py-1 text-[#ffd72e]">{coupon.code}</code></li>
                       ))}
                     </ul>
                     <p className="mt-2 text-xs">Introduce un código al pagar; puedes usar un bono por pedido con al menos 15 € en productos.</p>
@@ -1660,19 +1660,19 @@ export default function AccountHub({
               </div>
             )}
             {panel === "account" && isAuthenticated && (
-              <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-[#f6f1e9] p-5 sm:-mx-8 sm:-mt-8 sm:p-10">
+              <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-[#0b0d12] p-5 text-white sm:-mx-8 sm:-mt-8 sm:p-10">
                 <div className="mx-auto max-w-2xl">
                   <div className="flex items-center justify-between">
                     <button
                       onClick={() => setPanel("profile")}
-                      className="flex items-center gap-2 text-sm font-extrabold text-[#16856f]"
+                      className="flex items-center gap-2 text-sm font-extrabold text-[#7ee2b8]"
                     >
                       <ArrowLeft className="h-4 w-4" /> Perfil
                     </button>
                     <button
                       onClick={() => setPanel(null)}
                       aria-label="Cerrar cuenta"
-                      className="grid h-9 w-9 place-items-center rounded-full bg-white"
+                      className="grid h-9 w-9 place-items-center rounded-full border border-[#2c2f36] bg-[#171a20] text-white"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -1687,8 +1687,8 @@ export default function AccountHub({
                     </p>
                   </div>
                   {canAccessPlusClub && (
-                    <div className="mt-4 rounded-2xl border border-[#ffe28c] bg-[#fff8d9] p-4">
-                      <p className="text-xs font-bold uppercase text-[#16856f]">
+                    <div className="mt-4 rounded-2xl border border-[#3a2a08] bg-[#2a2110] p-4">
+                      <p className="text-xs font-bold uppercase text-[#7ee2b8]">
                         PIKI Pass
                       </p>
                       <p className="mt-1 text-sm font-extrabold">
@@ -1701,56 +1701,56 @@ export default function AccountHub({
                           .toFixed(2)
                           .replace(".", ",")}{" "}
                         €{" "}
-                        <span className="text-xs font-bold text-[#69766c]">
+                        <span className="text-xs font-bold text-[#a7adb8]">
                           ahorrados en entregas
                         </span>
                       </p>
                     </div>
                   )}
-                  <section className="mt-4 rounded-[1.5rem] border border-[#ded7cc] bg-white p-5 shadow-sm">
-                    <p className="text-xs font-black uppercase tracking-[.16em] text-[#16856f]">
+                  <section className="mt-4 rounded-[1.5rem] border border-[#23262e] bg-[#12141a] p-5 shadow-sm">
+                    <p className="text-xs font-black uppercase tracking-[.16em] text-[#7ee2b8]">
                       Datos de entrega
                     </p>
                     <h3 className="mt-1 text-lg font-black">
                       Tu información habitual
                     </h3>
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                      <label className="text-xs font-bold text-[#69766c]">
+                      <label className="text-xs font-bold text-[#a7adb8]">
                         Correo electrónico
                         <input
                           value={profileEmail}
                           onChange={e => setProfileEmail(e.target.value)}
                           type="email"
                           autoComplete="email"
-                          className="mt-1 w-full rounded-xl border border-[#ded5ca] px-3 py-2.5 text-sm text-[#171715]"
+                          className="mt-1 w-full rounded-xl border border-[#2c2f36] bg-[#171a20] px-3 py-2.5 text-sm text-white outline-none placeholder:text-[#7d8593] focus:border-[#f5a623]"
                         />
                       </label>
-                      <label className="text-xs font-bold text-[#69766c]">
+                      <label className="text-xs font-bold text-[#a7adb8]">
                         Teléfono
                         <input
                           value={profilePhone}
                           onChange={e => setProfilePhone(e.target.value)}
-                          className="mt-1 w-full rounded-xl border border-[#ded5ca] px-3 py-2.5 text-sm text-[#171715]"
+                          className="mt-1 w-full rounded-xl border border-[#2c2f36] bg-[#171a20] px-3 py-2.5 text-sm text-white outline-none placeholder:text-[#7d8593] focus:border-[#f5a623]"
                         />
                       </label>
-                      <label className="text-xs font-bold text-[#69766c]">
+                      <label className="text-xs font-bold text-[#a7adb8]">
                         Localidad
                         <input
                           value={profileLocality} readOnly
                           aria-label="Localidad de perfil, solo lectura"
-                          className="mt-1 w-full rounded-xl border border-[#ded5ca] bg-[#f8f5ef] px-3 py-2.5 text-sm text-[#171715]"
+                          className="mt-1 w-full rounded-xl border border-[#2c2f36] bg-[#12141a] px-3 py-2.5 text-sm text-[#c8cdd6]"
                         />
                       </label>
                     </div>
-                    <label className="mt-3 block text-xs font-bold text-[#69766c]">
+                    <label className="mt-3 block text-xs font-bold text-[#a7adb8]">
                       Dirección habitual
                       <input
                         value={profileAddress} readOnly
                         aria-label="Dirección habitual, solo lectura"
-                        className="mt-1 w-full rounded-xl border border-[#ded5ca] bg-[#f8f5ef] px-3 py-2.5 text-sm text-[#171715]"
+                        className="mt-1 w-full rounded-xl border border-[#2c2f36] bg-[#12141a] px-3 py-2.5 text-sm text-[#c8cdd6]"
                       />
                     </label>
-                    <p className="mt-2 text-xs text-[#69766c]">
+                    <p className="mt-2 text-xs text-[#a7adb8]">
                       La dirección se confirma desde el selector del mapa para
                       proteger la entrega.
                     </p>
@@ -1763,25 +1763,25 @@ export default function AccountHub({
                   </section>
                   <button
                     onClick={() => setPanel("payments")}
-                    className="mt-4 flex w-full items-center justify-between rounded-[1.5rem] border border-[#ded7cc] bg-white p-5 text-left shadow-sm"
+                    className="mt-4 flex w-full items-center justify-between rounded-[1.5rem] border border-[#23262e] bg-[#12141a] p-5 text-left shadow-sm"
                   >
                     <span>
-                      <CreditCard className="mr-3 inline h-5 w-5 text-[#16856f]" />
+                      <CreditCard className="mr-3 inline h-5 w-5 text-[#7ee2b8]" />
                       <span className="font-black">Métodos de pago</span>
-                      <span className="mt-1 block pl-8 text-xs font-semibold text-[#69766c]">
+                      <span className="mt-1 block pl-8 text-xs font-semibold text-[#a7adb8]">
                         Tarjetas protegidas por Stripe
                       </span>
                     </span>
                     <ChevronRight className="h-4 w-4" />
                   </button>
-                  <section className="mt-4 rounded-[1.5rem] border border-[#ded7cc] bg-white p-5 shadow-sm">
+                  <section className="mt-4 rounded-[1.5rem] border border-[#23262e] bg-[#12141a] p-5 shadow-sm">
                     <div className="flex items-center gap-3">
-                      <span className="grid h-10 w-10 place-items-center rounded-full bg-[#e8f1e4]">
-                        <ShieldCheck className="h-5 w-5 text-[#16856f]" />
+                      <span className="grid h-10 w-10 place-items-center rounded-full bg-[#1f6b4a]">
+                        <ShieldCheck className="h-5 w-5 text-[#7ee2b8]" />
                       </span>
                       <div>
                         <h3 className="font-black">Seguridad biométrica</h3>
-                        <p className="mt-1 text-xs text-[#69766c]">
+                        <p className="mt-1 text-xs text-[#a7adb8]">
                           Huella, Face ID o PIN mediante WebAuthn.
                         </p>
                       </div>
@@ -1807,7 +1807,7 @@ export default function AccountHub({
                         setPanel(null);
                       });
                     }}
-                    className="mt-5 w-full rounded-xl border border-[#171715] bg-white py-3.5 font-extrabold"
+                    className="mt-5 w-full rounded-xl border border-[#2c2f36] bg-[#171a20] py-3.5 font-extrabold text-white"
                   >
                     <LogOut className="mr-2 inline h-4 w-4" />
                     Cerrar sesión
@@ -1819,7 +1819,7 @@ export default function AccountHub({
               <div>
                 <button
                   onClick={() => setPanel("profile")}
-                  className="mb-5 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"
+                  className="mb-5 flex items-center gap-2 text-sm font-extrabold text-[#7ee2b8]"
                 >
                   <ArrowLeft className="h-4 w-4" /> Volver al perfil
                 </button>
@@ -1830,11 +1830,11 @@ export default function AccountHub({
               <div className="mt-6">
                 <button
                   onClick={() => setPanel(null)}
-                  className="mb-5 flex items-center gap-2 text-sm font-extrabold text-[#16856f]"
+                  className="mb-5 flex items-center gap-2 text-sm font-extrabold text-[#7ee2b8]"
                 >
                   <ArrowLeft className="h-4 w-4" /> Volver
                 </button>
-                <div className="mb-4 rounded-2xl bg-[#FFF4BE] p-4 font-extrabold">
+                <div className="mb-4 rounded-2xl border border-[#3a2a08] bg-[#2a2110] p-4 font-extrabold text-[#ffd72e]">
                   Restaurantes en tu zona
                 </div>
                 <MapView

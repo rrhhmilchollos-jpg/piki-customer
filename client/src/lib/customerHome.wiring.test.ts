@@ -76,12 +76,14 @@ describe("customer Home reference sections", () => {
     expect(homeSource).not.toContain("ENVIO_GRATIS_SEMANA_PIKI_2026");
   });
 
-  it("quita los botones flotantes Mapa/Acceder y deja el acceso en la cabecera", () => {
+  it("quita los botones flotantes y deja el acceso a cuenta fuera de la cabecera principal", () => {
     expect(accountSource).not.toContain("piki-account-launcher");
     expect(accountSource).not.toContain('setPanel("map")');
     const header = homeSource.slice(homeSource.indexOf("<header"), homeSource.indexOf("</header>"));
-    expect(header).toContain('aria-label="Iniciar sesión"');
-    expect(header).toContain('aria-label="Abrir mi perfil"');
+    expect(header).not.toContain('aria-label="Iniciar sesión"');
+    expect(header).not.toContain(">Restaurantes</button>");
+    expect(homeSource).toContain("Accede a tu cuenta");
+    expect(homeSource).toContain('window.dispatchEvent(new CustomEvent("piki:open-customer-auth"))');
   });
 
   it("los corazones guardan favoritos con estado visible y la cuenta los muestra", () => {

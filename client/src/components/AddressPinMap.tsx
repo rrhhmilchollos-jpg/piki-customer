@@ -76,8 +76,8 @@ export function AddressPinMap({ latitude, longitude, onChange }: AddressPinMapPr
     map.panTo(position);
   }, [latitude, longitude]);
 
-  return <div className="overflow-hidden rounded-2xl border border-[#e9dfd5]">
-    <p className="bg-white px-3 py-2 text-xs font-semibold text-[#526052]">Ajusta el pin arrastrándolo o toca el punto exacto en el mapa de Google.</p>
-    {error ? <div className="grid h-52 place-items-center bg-[#f5f8f3] p-4 text-center text-xs text-[#8b3d26]" role="alert">{error}</div> : <div ref={containerRef} className="h-52 w-full bg-[#e8f0e6]" aria-label="Mapa de Google Maps para ajustar el punto de entrega" />}
+  return <div className="overflow-hidden rounded-2xl border border-[#23262e] bg-[#12141a]">
+    <p className="bg-[#12141a] px-3 py-2 text-xs font-semibold text-[#a7adb8]">Ajusta el pin arrastrándolo o toca el punto exacto en el mapa de Google.</p>
+    {error ? <div className="grid h-52 place-items-center bg-[#12141a] p-4 text-center text-xs text-[#ff7a59]" role="alert">{error}</div> : <div ref={containerRef} className="h-52 w-full bg-[#12141a]" aria-label="Mapa de Google Maps para ajustar el punto de entrega" />}
   </div>;
 }
