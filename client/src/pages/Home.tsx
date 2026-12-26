@@ -1365,7 +1365,7 @@ export default function Home() {
         <div className="home-hero-visual relative hidden min-h-[320px] overflow-hidden rounded-3xl lg:block" aria-hidden="true">
           <div className="grid h-full grid-cols-4 gap-1.5">
             <img src="https://pikidelivery.com/images/home/rooster-card.webp" alt="" className="h-full min-h-[320px] w-full object-cover" loading="eager" decoding="async" />
-            <img src="https://pikidelivery.com/images/home/burger-hero.webp" alt="Hamburguesa con queso, verduras y patatas. Fotografía gastronómica ilustrativa." fetchPriority="high" width="1600" height="1067" className="home-hero-photo h-full min-h-[320px] w-full -skew-x-6 scale-110 object-cover" loading="eager" decoding="async" />
+            <img src="https://pikidelivery.com/images/home/burger-hero.webp" alt="Hamburguesa con queso, verduras y patatas. Fotografía gastronómica ilustrativa." fetchPriority="high" width="1600" height="1067" className="h-full min-h-[320px] w-full -skew-x-6 scale-110 object-cover" loading="eager" decoding="async" />
             <img src="https://pikidelivery.com/images/home/tacos-card.webp" alt="" className="h-full min-h-[320px] w-full -skew-x-6 scale-110 object-cover" loading="eager" decoding="async" />
             <img src="https://pikidelivery.com/images/home/pizza-card.webp" alt="" className="h-full min-h-[320px] w-full object-cover" loading="eager" decoding="async" />
           </div>
