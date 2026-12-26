@@ -147,7 +147,7 @@ function PasswordField({
           type={visible ? "text" : "password"}
           minLength={8}
           autoComplete={autoComplete}
-          className="w-full rounded-xl border border-[#ded5ca] bg-white px-3.5 py-3 pr-11 text-sm"
+          className="w-full rounded-xl border border-[#2c2f36] bg-[#12141a] px-3.5 py-3 pr-11 text-sm text-white placeholder:text-[#7d8593]"
         />
         <button
           type="button"
@@ -1340,7 +1340,7 @@ export default function AccountHub({
         >
           <div
             onMouseDown={event => event.stopPropagation()}
-            className="ml-auto h-full w-full overflow-y-auto bg-[#FFFDF5] p-5 shadow-2xl sm:rounded-[2rem] sm:p-8"
+            className="ml-auto h-full w-full overflow-y-auto bg-[#0b0d12] p-5 text-white shadow-2xl sm:rounded-[2rem] sm:p-8"
           >
             {panel === "profile" && isAuthenticated && (
               <CustomerDashboard
@@ -1531,10 +1531,10 @@ export default function AccountHub({
               <div className="mx-auto max-w-md py-6">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-[.16em] text-[#dc5c35]">
+                    <p className="text-xs font-bold uppercase tracking-[.16em] text-[#f5a623]">
                       PIKI
                     </p>
-                    <h2 className="text-3xl font-black">
+                    <h2 className="text-3xl font-black text-white">
                       {authMode === "login"
                         ? "Qué bueno verte"
                         : "Crea tu cuenta"}
@@ -1546,7 +1546,7 @@ export default function AccountHub({
                 </div>
                 {authMode === "login" ? (
                   <>
-                    <p className="mt-3 text-sm text-[#69766c]">
+                    <p className="mt-3 text-sm text-[#a7adb8]">
                       Entra en tu cuenta de cliente.
                     </p>
                     <div className="mt-6 space-y-4">
@@ -1558,14 +1558,14 @@ export default function AccountHub({
                         type="email"
                         autoComplete="email"
                         placeholder="nombre@ejemplo.com"
-                        className="w-full rounded-xl border border-[#ded5ca] bg-white px-3.5 py-3"
+                        className="w-full rounded-xl border border-[#2c2f36] bg-[#12141a] text-white placeholder:text-[#7d8593] px-3.5 py-3"
                       />
                       <PasswordField value={password} onChange={setPassword} />
                     </div>
                     <button
                       disabled={pending}
                       onClick={submitLogin}
-                      className="mt-6 w-full rounded-xl bg-[#171715] py-3.5 font-extrabold text-white"
+                      className="mt-6 w-full rounded-xl bg-[#f5a623] py-3.5 font-extrabold text-[#171a20] hover:bg-[#ffb840]"
                     >
                       {pending ? (
                         <Loader2 className="mx-auto animate-spin" />
@@ -1576,7 +1576,7 @@ export default function AccountHub({
                     <button
                       disabled={passkeyBusy}
                       onClick={loginWithPasskey}
-                      className="mt-3 w-full rounded-xl border bg-white py-3 font-extrabold"
+                      className="mt-3 w-full rounded-xl border border-[#2c2f36] bg-[#171a20] py-3 font-extrabold text-white"
                     >
                       <ShieldCheck className="mr-2 inline h-4 w-4" />
                       Entrar con huella / Face ID
@@ -1597,14 +1597,14 @@ export default function AccountHub({
                           setReferralCode(e.target.value.toUpperCase())
                         }
                         placeholder="Código de invitación (opcional)"
-                        className="w-full rounded-xl border border-[#ded5ca] bg-white px-3.5 py-3"
+                        className="w-full rounded-xl border border-[#2c2f36] bg-[#12141a] text-white placeholder:text-[#7d8593] px-3.5 py-3"
                       />
                       <input
                         value={fullName}
                         onChange={e => setFullName(e.target.value)}
                         placeholder="Nombre completo"
                         autoComplete="name"
-                        className="w-full rounded-xl border border-[#ded5ca] bg-white px-3.5 py-3"
+                        className="w-full rounded-xl border border-[#2c2f36] bg-[#12141a] text-white placeholder:text-[#7d8593] px-3.5 py-3"
                       />
                       <input
                         value={email}
@@ -1612,7 +1612,7 @@ export default function AccountHub({
                         type="email"
                         placeholder="nombre@ejemplo.com"
                         autoComplete="email"
-                        className="w-full rounded-xl border border-[#ded5ca] bg-white px-3.5 py-3"
+                        className="w-full rounded-xl border border-[#2c2f36] bg-[#12141a] text-white placeholder:text-[#7d8593] px-3.5 py-3"
                       />
                       <input
                         value={registerPhone}
@@ -1620,21 +1620,21 @@ export default function AccountHub({
                         type="tel"
                         placeholder="Teléfono"
                         autoComplete="tel"
-                        className="w-full rounded-xl border border-[#ded5ca] bg-white px-3.5 py-3"
+                        className="w-full rounded-xl border border-[#2c2f36] bg-[#12141a] text-white placeholder:text-[#7d8593] px-3.5 py-3"
                       />
                       <input
                         value={registerAddress}
                         onChange={e => setRegisterAddress(e.target.value)}
                         placeholder="Dirección de entrega"
                         autoComplete="street-address"
-                        className="w-full rounded-xl border border-[#ded5ca] bg-white px-3.5 py-3"
+                        className="w-full rounded-xl border border-[#2c2f36] bg-[#12141a] text-white placeholder:text-[#7d8593] px-3.5 py-3"
                       />
                       <input
                         value={registerLocality}
                         onChange={e => setRegisterLocality(e.target.value)}
                         placeholder="Localidad"
                         autoComplete="address-level2"
-                        className="w-full rounded-xl border border-[#ded5ca] bg-white px-3.5 py-3"
+                        className="w-full rounded-xl border border-[#2c2f36] bg-[#12141a] text-white placeholder:text-[#7d8593] px-3.5 py-3"
                       />
                       <PasswordField
                         value={password}
@@ -1645,7 +1645,7 @@ export default function AccountHub({
                     <button
                       disabled={pending}
                       onClick={submitRegister}
-                      className="mt-6 w-full rounded-xl bg-[#FFD72E] py-3.5 font-extrabold"
+                      className="mt-6 w-full rounded-xl bg-[#f5a623] py-3.5 font-extrabold text-[#171a20] hover:bg-[#ffb840]"
                     >
                       Crear cuenta
                     </button>
