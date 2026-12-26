@@ -64,7 +64,7 @@ describe("customer Home reference sections", () => {
     for (const phrase of ["La API confirma", "no se presupone", "Fase 1", "Comercios publicados", "Elige algo que te apetezca", "geocerca", "catálogo operativo", "por el servidor", "El servidor ", "primer pedido elegible", "cuenta es elegible", "el checkout", "este checkout", "el worker", "build publicado", "nuevo build"]) {
       expect(visibleSources, phrase).not.toContain(phrase);
     }
-    expect(homeSource).toContain('Abierto ahora en ${currentMunicipality?.name || "Canals"}');
+    expect(homeSource).toContain('currentMunicipality ? `Abierto ahora en ${currentMunicipality.name}` : "Abierto ahora cerca de ti"');
     expect(homeSource.match(/Abierto ahora en \$\{currentMunicipality/g)).toHaveLength(1);
   });
 

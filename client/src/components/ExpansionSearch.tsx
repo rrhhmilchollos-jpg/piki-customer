@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, CheckCircle2, Loader2, MapPin, Search, Sparkles } from "lucide-react";
 import { resolveExpansion, submitExpansionDemand, validExpansionContact, type ExpansionResolution } from "@/lib/expansion";
 
-export function ExpansionSearch({ onResolution, onBrowse, onUseLocation, embedded = false, placeholderCity = "Canals" }: { onResolution: (result: ExpansionResolution | null) => void; onBrowse: () => void; onUseLocation?: () => void; embedded?: boolean; placeholderCity?: string }) {
+export function ExpansionSearch({ onResolution, onBrowse, onUseLocation, embedded = false, placeholderCity }: { onResolution: (result: ExpansionResolution | null) => void; onBrowse: () => void; onUseLocation?: () => void; embedded?: boolean; placeholderCity?: string }) {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<ExpansionResolution[]>([]);
@@ -81,7 +81,7 @@ export function ExpansionSearch({ onResolution, onBrowse, onUseLocation, embedde
         <form aria-label="Buscar mi zona" onSubmit={search} className={embedded ? "" : "mt-6"}>
           <label htmlFor="expansion-query" className="sr-only">Dirección o código postal</label>
           <div className={`flex flex-col gap-2 sm:flex-row ${embedded ? "rounded-2xl border border-[#2c2f36] bg-[#12141a] p-2 focus-within:border-[#f5a623]" : "rounded-2xl border border-[#2c2f36] bg-[#12141a] p-2 focus-within:border-[#f5a623]"}`}>
-            <div className="flex min-w-0 flex-1 items-center gap-2 px-2"><MapPin className={`h-5 w-5 shrink-0 ${embedded ? "text-[#f5a623]" : "text-[#6b5b18]"}`} /><input id="expansion-query" type="search" value={query} onChange={(event) => { reset(); setQuery(event.target.value); }} maxLength={280} autoComplete="street-address" placeholder={embedded ? `Introduce tu calle y número en ${placeholderCity}…` : "Calle, número y ciudad, o CP"} aria-describedby="expansion-search-help" className={`min-h-12 w-full min-w-0 bg-transparent text-base outline-none ${embedded ? "text-white placeholder:text-[#7d8593]" : ""}`} /></div>
+            <div className="flex min-w-0 flex-1 items-center gap-2 px-2"><MapPin className={`h-5 w-5 shrink-0 ${embedded ? "text-[#f5a623]" : "text-[#6b5b18]"}`} /><input id="expansion-query" type="search" value={query} onChange={(event) => { reset(); setQuery(event.target.value); }} maxLength={280} autoComplete="street-address" placeholder={embedded ? (placeholderCity ? `Introduce tu calle y número en ${placeholderCity}…` : "Introduce tu calle, número y ciudad…") : "Calle, número y ciudad, o CP"} aria-describedby="expansion-search-help" className={`min-h-12 w-full min-w-0 bg-transparent text-base outline-none ${embedded ? "text-white placeholder:text-[#7d8593]" : ""}`} /></div>
             <button className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-extrabold disabled:opacity-60 ${embedded ? "bg-[#f5a623] text-[#171a20] hover:bg-[#ffb840]" : "bg-[#171715] text-white"}`} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : embedded ? <span>Buscar cena</span> : <Search className="h-4 w-4" />}{loading ? "Consultando…" : embedded ? "→" : "Consultar delivery"}</button>
           </div>
           {loading && <div className="mt-3 flex items-center gap-4 text-sm" role="status"><span>Buscando tu ubicación…</span><button type="button" onClick={reset} className="font-bold underline">Cancelar búsqueda</button></div>}

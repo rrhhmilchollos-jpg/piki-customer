@@ -100,6 +100,43 @@ describe("flujo Google simulado", () => {
     await click(byText("Guardar esta dirección"));
     expect(save.mock.calls[0][1]).toEqual({ latitude: 38.99, longitude: -0.52 });
   });
+  it("extremo a extremo: doble confirmación sin mover completa el guardado y emite el rastreo anónimo", async () => {
+    const gtag = vi.fn();
+    Object.defineProperty(window, "gtag", { configurable: true, value: gtag });
+    window.localStorage.setItem("piki-cookie-consent-v1", "accepted");
+    try {
+      await selectPrediction();
+      await click(byText("Continuar"));
+      await click(byText("Confirmar este punto"));
+      // Primera confirmación sin mover: solo advertencia, aún sin guardar.
+      expect(host.textContent).toContain("No has ajustado el pin");
+      expect(save).not.toHaveBeenCalled();
+      expect(gtag).not.toHaveBeenCalledWith("event", "delivery_pin_unmoved_confirmed", expect.anything());
+      await click(byText("Confirmar este punto sin mover"));
+      expect(gtag).toHaveBeenCalledWith("event", "delivery_pin_unmoved_confirmed", { pin_moved: false });
+      expect(JSON.stringify(gtag.mock.calls)).not.toContain("Carrer de la Reina");
+      expect(JSON.stringify(gtag.mock.calls)).not.toContain("38.99");
+      await click(byText("Guardar esta dirección"));
+      expect(save).toHaveBeenCalledWith("Carrer de la Reina 12, 46800, Xàtiva", { latitude: 38.99, longitude: -0.52 }, fakes.municipalities[0], "google_places");
+    } finally {
+      window.localStorage.removeItem("piki-cookie-consent-v1");
+      delete (window as Window & { gtag?: unknown }).gtag;
+    }
+  });
+  it("extremo a extremo: confirmar tras mover el pin emite el evento de pin ajustado", async () => {
+    const gtag = vi.fn();
+    Object.defineProperty(window, "gtag", { configurable: true, value: gtag });
+    window.localStorage.setItem("piki-cookie-consent-v1", "accepted");
+    try {
+      await selectPrediction(); await click(byText("Continuar")); await click(byText("Mover pin")); await click(byText("Confirmar este punto"));
+      expect(gtag).toHaveBeenCalledWith("event", "delivery_pin_adjusted_confirmed", { pin_moved: true });
+      await click(byText("Guardar esta dirección"));
+      expect(save).toHaveBeenCalledWith("Carrer Nou 7, 46800, Xàtiva", { latitude: 38.98, longitude: -0.51 }, fakes.municipalities[0], "google_geocoding");
+    } finally {
+      window.localStorage.removeItem("piki-cookie-consent-v1");
+      delete (window as Window & { gtag?: unknown }).gtag;
+    }
+  });
   it("ignora una selección pendiente si se edita el widget antes de resolver", async () => {
     let release!: () => void;
     const deferred = new Promise<void>(resolve => { release = resolve; });

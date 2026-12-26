@@ -133,9 +133,11 @@ describe('quote is the only checkout authority', () => {
 });
 
 describe('national municipalities, structured geocoder and honest announcements', () => {
-  it('opens the catalogue in Xàtiva without requiring a saved delivery address', () => {
+  it('opens without a preset municipality and still filters the catalogue by explicit locality', () => {
     const home = read('../pages/Home.tsx');
-    expect(home).toContain('useState<Municipality | null>({ code: "46145", name: "Xàtiva"');
+    // Sin ciudad fijada al abrir: la cabecera no debe afirmar Xàtiva si el cliente está en Canals.
+    expect(home).toContain('useState<Municipality | null>(null)');
+    expect(home).not.toContain('useState<Municipality | null>({ code: "46145", name: "Xàtiva"');
     const filter = catalogueBrowseFilter('', 'Xàtiva', null);
     expect(filter).toEqual({ locality: 'Xàtiva' });
     expect(filterCatalogue([a, b], filter).map(item => item.id)).toEqual(['a']);

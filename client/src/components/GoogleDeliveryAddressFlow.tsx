@@ -9,6 +9,16 @@ import type { GoogleAddressCandidate } from "@/lib/googlePlacesAddress";
 import { loadGoogleGeocoding, loadGooglePlaces, reportGoogleMapsFailure } from "@/lib/googlePlacesLoader";
 import { loadOfficialMunicipalities, type Municipality } from "@/lib/municipalities";
 import { geolocationErrorMessage } from "@/lib/customerUxErrors";
+import { optionalCookiesAccepted } from "@/lib/cookiePreferences";
+
+/** Rastreo anónimo del pin: solo con consentimiento y sin dirección ni coordenadas. */
+function trackPinConfirmation(pinMoved: boolean) {
+  try {
+    if (!optionalCookiesAccepted()) return;
+    const googleTag = (window as Window & { gtag?: (command: string, eventName: string, parameters?: Record<string, string | boolean>) => void }).gtag;
+    googleTag?.("event", pinMoved ? "delivery_pin_adjusted_confirmed" : "delivery_pin_unmoved_confirmed", { pin_moved: pinMoved });
+  } catch { /* el rastreo nunca debe bloquear el pedido */ }
+}
 
 type Props = {
   initialAddress: string;
@@ -113,8 +123,10 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
     if (samePoint(point, selected.point)) {
       // Validación estricta del pin: sin movimiento previo, primer toque solo muestra la advertencia.
       if (!pinUnmovedWarning) { setPinUnmovedWarning(true); return; }
+      trackPinConfirmation(false);
       setPinUnmovedWarning(false); setMapConfirmed(true); setStage("form"); return;
     }
+    trackPinConfirmation(true);
     setPinUnmovedWarning(false);
     // Unmount the map before asking for or displaying reverse-geocoded text.
     const request = ++version.current;
@@ -143,9 +155,9 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
     <div className="mx-auto max-w-md pt-4"><h2 className="font-display text-3xl font-semibold text-white">Ajusta el punto de entrega</h2>
       <p className="mt-2 text-sm text-[#a7adb8]">Toca o arrastra el pin hasta el punto de entrega. Esto no confirma disponibilidad.</p>
       <div className="mt-5"><AddressPinMap latitude={mapPoint.latitude} longitude={mapPoint.longitude} onChange={point => { setMapPoint(point); setMapConfirmed(false); setPinUnmovedWarning(false); }} /></div>
-      {pinUnmovedWarning && <div role="alert" className="mt-4 rounded-xl border border-[#f5a623] bg-[#2a2110] p-4 text-sm leading-relaxed text-[#ffd98a]"><p className="font-extrabold text-[#f5a623]">⚠️ No has ajustado el pin</p><p className="mt-1">El pin sigue en la posición de Google y no lo has movido ni tocado en el mapa. Comprueba en la imagen de Google Maps que el punto rojo está exactamente en tu puerta. Si es correcto, pulsa de nuevo «Confirmar este punto sin mover»; si no, arrastra el pin o toca el punto exacto y después confirma.</p></div>}
-      <button type="button" onClick={() => void confirmMap()} className="mt-5 w-full rounded-xl bg-[#f5a623] py-3 text-sm font-extrabold text-[#171a20]">{pinUnmovedWarning ? "Confirmar este punto sin mover" : "Confirmar este punto"}</button>
-      <button type="button" onClick={() => { setMapConfirmed(false); setPinUnmovedWarning(false); setStage("form"); }} className="mt-3 w-full rounded-xl border border-[#2c2f36] bg-[#171a20] py-3 text-sm font-bold text-white">Volver sin confirmar</button>
+      {pinUnmovedWarning && <div role="alert" aria-live="assertive" className="mt-4 rounded-xl border-2 border-[#ffb020] bg-[#241a05] p-4 text-base leading-relaxed text-white"><p className="font-extrabold text-[#ffc233]">⚠️ No has ajustado el pin</p><p className="mt-1">El pin sigue en la posición de Google y no lo has movido ni tocado en el mapa. Comprueba en la imagen de Google Maps que el punto rojo está exactamente en tu puerta. Si es correcto, pulsa de nuevo «Confirmar este punto sin mover»; si no, arrastra el pin o toca el punto exacto y después confirma.</p></div>}
+      <button type="button" onClick={() => void confirmMap()} className="mt-5 min-h-12 w-full rounded-xl bg-[#f5a623] py-3 text-base font-extrabold text-[#171a20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">{pinUnmovedWarning ? "Confirmar este punto sin mover" : "Confirmar este punto"}</button>
+      <button type="button" onClick={() => { setMapConfirmed(false); setPinUnmovedWarning(false); setStage("form"); }} className="mt-3 min-h-12 w-full rounded-xl border border-[#2c2f36] bg-[#171a20] py-3 text-base font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Volver sin confirmar</button>
     </div>
   </div>;
 
