@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const source = readFileSync(new URL("./Map.tsx", import.meta.url), "utf8");
 const liveSource = readFileSync(new URL("./CustomerLiveTracking.tsx", import.meta.url), "utf8");
+const interpSource = readFileSync(new URL("../lib/liveInterpolation.ts", import.meta.url), "utf8");
 
 describe("interpolacion GPS del seguimiento en vivo", () => {
   it("mueve la moto sobre el marcador persistente sin recrearlo", () => {
@@ -25,5 +26,15 @@ describe("interpolacion GPS del seguimiento en vivo", () => {
     expect(source).toContain("#143b2b");
     expect(source).toContain('"R"');
     expect(source).toContain('point.kind === "pickup" ? "P"');
+  });
+
+  it("la duracion se adapta al intervalo y a la distancia, sin 900 ms fijos", () => {
+    expect(source).toContain("riderInterpolationDurationMs");
+    expect(source).toContain("haversineMeters");
+    expect(source).toContain("lastRiderPointAtRef");
+    expect(source).not.toContain("const duration = 900");
+    expect(interpSource).toContain("RIDER_INTERPOLATION_MAX_MS = 8000");
+    expect(interpSource).toContain("RIDER_INTERPOLATION_STALE_GAP_MS = 60_000");
+    expect(interpSource).toContain("RIDER_INTERPOLATION_SNAP_METERS = 12");
   });
 });

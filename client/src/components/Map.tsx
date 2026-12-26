@@ -1,6 +1,7 @@
 /// <reference types="google.maps" />
 import { useEffect, useRef } from "react";
 import { loadGoogleMaps, reportGoogleMapsFailure } from "@/lib/googlePlacesLoader";
+import { haversineMeters, riderInterpolationDurationMs, riderInterpolationEasing } from "@/lib/liveInterpolation";
 import { cn } from "@/lib/utils";
 
 type MapPoint = { lat: number; lng: number; label?: string; kind?: "rider" | "pickup" | "dropoff" | "restaurant" };
@@ -123,6 +124,8 @@ export function MapView({ className, initialCenter = { lat: 38.9908, lng: -0.518
   const liveLabelsRef = useRef<Map<string, LabelOverlay>>(new Map());
   const liveRouteRef = useRef<google.maps.Polyline | null>(null);
   const animRef = useRef<number | null>(null);
+  // Instante (performance.now()) de la última posición distinta del rider, para adaptar la duración del tramo.
+  const lastRiderPointAtRef = useRef<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -176,6 +179,7 @@ export function MapView({ className, initialCenter = { lat: 38.9908, lng: -0.518
         liveMarkersRef.current.delete(key);
         liveLabelsRef.current.get(key)?.setMap(null);
         liveLabelsRef.current.delete(key);
+        if (key === "rider") lastRiderPointAtRef.current = null;
       }
     });
 
@@ -201,27 +205,54 @@ export function MapView({ className, initialCenter = { lat: 38.9908, lng: -0.518
         const label = liveLabelsRef.current.get(key);
         if (label && point.label) label.setText(point.label);
         if (key === "rider") {
-          // Interpolación suave entre la posición anterior y el GPS nuevo.
+          // Interpolación suave entre la posición anterior y el GPS nuevo. La
+          // duración se adapta al intervalo entre posiciones y a la distancia
+          // del tramo, para que con red lenta la velocidad visual siga siendo
+          // realista en lugar de un salto de 900 ms seguido de 19 s parado.
           const from = marker.getPosition();
           if (from && (from.lat() !== point.lat || from.lng() !== point.lng)) {
-            const start = performance.now();
-            const duration = 900;
-            const step = (now: number) => {
-              const t = Math.min(1, (now - start) / duration);
-              const eased = 1 - Math.pow(1 - t, 3);
-              const lat = from.lat() + (point.lat - from.lat()) * eased;
-              const lng = from.lng() + (point.lng - from.lng()) * eased;
-              const pos = new google.maps.LatLng(lat, lng);
-              marker!.setPosition(pos);
-              label?.setPosition(pos);
-              if (t < 1) {
-                animRef.current = window.requestAnimationFrame(step);
-              } else {
-                animRef.current = null;
-              }
-            };
-            if (animRef.current != null) window.cancelAnimationFrame(animRef.current);
-            animRef.current = window.requestAnimationFrame(step);
+            const now = performance.now();
+            const distanceMeters = haversineMeters(
+              { lat: from.lat(), lng: from.lng() },
+              { lat: point.lat, lng: point.lng },
+            );
+            const duration = riderInterpolationDurationMs({
+              lastDistinctAt: lastRiderPointAtRef.current,
+              now,
+              distanceMeters,
+            });
+            lastRiderPointAtRef.current = now;
+            if (duration <= 0) {
+              // Jitter de GPS en parado: recolocar sin bailar.
+              if (animRef.current != null) window.cancelAnimationFrame(animRef.current);
+              animRef.current = null;
+              marker.setPosition(latLng);
+              label?.setPosition(latLng);
+            } else {
+              const start = now;
+              let lastPanAt = 0;
+              const step = (frameNow: number) => {
+                const t = Math.min(1, (frameNow - start) / duration);
+                const eased = riderInterpolationEasing(t, duration);
+                const lat = from.lat() + (point.lat - from.lat()) * eased;
+                const lng = from.lng() + (point.lng - from.lng()) * eased;
+                const pos = new google.maps.LatLng(lat, lng);
+                marker!.setPosition(pos);
+                label?.setPosition(pos);
+                // La cámara sigue la posición interpolada (con throttle), no el destino.
+                if (followRider && (t >= 1 || frameNow - lastPanAt >= 200)) {
+                  lastPanAt = frameNow;
+                  map.panTo(pos);
+                }
+                if (t < 1) {
+                  animRef.current = window.requestAnimationFrame(step);
+                } else {
+                  animRef.current = null;
+                }
+              };
+              if (animRef.current != null) window.cancelAnimationFrame(animRef.current);
+              animRef.current = window.requestAnimationFrame(step);
+            }
           }
         } else {
           marker.setPosition(latLng);
@@ -249,7 +280,8 @@ export function MapView({ className, initialCenter = { lat: 38.9908, lng: -0.518
     }
 
     const rider = points.find((point) => point.kind === "rider");
-    if (followRider && rider) map.panTo({ lat: rider.lat, lng: rider.lng });
+    // Si hay una animación en curso, la cámara ya sigue la posición interpolada.
+    if (followRider && rider && animRef.current == null) map.panTo({ lat: rider.lat, lng: rider.lng });
   }, [liveLabels, followRider, points, route]);
 
   // --- Modo clásico (otros mapas): comportamiento anterior intacto ---
