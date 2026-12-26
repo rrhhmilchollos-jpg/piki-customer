@@ -105,7 +105,7 @@ describe("customer Home reference sections", () => {
   it("renders the marketplace before retained banners and the footer", () => {
     const orderedSections = [
       '<section data-home-hero',
-      'className="home-section home-categories"',
+      'className="home-section home-categories ',
       '<section id="restaurantes"',
       '<CustomerMarketingFooter city=',
       '<footer id="footer-piki"',

@@ -9,6 +9,8 @@ export const HOME_FOOD_CATEGORIES = [
   { key: "tacos", label: "Tacos", emoji: "🌮", image: "https://pikidelivery.com/images/home/tacos-card.webp", pattern: /taco|mexican|burrito|tex.?mex/i },
   { key: "pizza", label: "Pizza", emoji: "🍕", image: "https://pikidelivery.com/images/home/pizza-card.webp", pattern: /pizza|pizzer/i },
   { key: "kebab", label: "Kebab", emoji: "🥙", image: "https://pikidelivery.com/images/home/kebab-card.webp", pattern: /kebab|durum|döner|doner|shawarma/i },
+  { key: "postres", label: "Postres", emoji: "🧁", image: "https://pikidelivery.com/images/home/pizza-card.webp", pattern: /postre|dulce|helado|tarta|pastel/i },
+  { key: "entrantes", label: "Entrantes", emoji: "🍟", image: "https://pikidelivery.com/images/home/rooster-card.webp", pattern: /entrante|aperitivo|picoteo|patata|alita/i },
 ] as const;
 
 /** Match published cuisine/category fields, not guessed opening hours or delivery coverage. */

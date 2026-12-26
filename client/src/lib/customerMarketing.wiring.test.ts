@@ -21,7 +21,7 @@ describe("marketing 1–3 sin modificar compra ni instituciones", () => {
     expect(marketingIndex).toBeGreaterThanOrEqual(0);
     expect(footerIndex).toBeGreaterThanOrEqual(0);
     expect(marketingIndex).toBeLessThan(footerIndex);
-    expect(home).toContain("<HomeApp"); expect(home).not.toContain("CUSTOMER_HOME_PROMOTION"); expect(home).toContain("<RaffleBanner />"); expect(home).toContain("CUSTOMER_HOME_TITLE");
+    expect(home).toContain("<HomeApp"); expect(home).not.toContain("CUSTOMER_HOME_PROMOTION"); expect(home).not.toContain("<RaffleBanner />"); expect(home).toContain("CUSTOMER_HOME_TITLE");
   });
   it("HTML inicial conserva un H1 y copy exacto, canales y cuatro details cerrados", () => {
     const template = document.createElement("div"); template.innerHTML = html;

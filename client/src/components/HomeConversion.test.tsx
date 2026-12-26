@@ -42,7 +42,7 @@ describe("Home conversion · categorías y cobertura", () => {
     expect(filtered[0].canOrder).toBe(false);
     expect(JSON.stringify(rows)).toBe(snapshot);
     expect(matchesHomeFoodCategory({}, "pizza")).toBe(false);
-    expect(HOME_FOOD_CATEGORIES).toHaveLength(5);
+    expect(HOME_FOOD_CATEGORIES).toHaveLength(7);
   });
   it("elimina la sección editorial y sus seis tarjetas de la Home React y del shell estático", () => {
     expect(homeSource).not.toContain("HomePartnerDiscovery");

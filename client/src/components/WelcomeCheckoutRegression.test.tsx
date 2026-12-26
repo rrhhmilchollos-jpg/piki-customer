@@ -43,10 +43,10 @@ describe("welcome and guest checkout regression (offline)", () => {
   });
   it("keeps current checkout quote and app basket while restoring modern React hero", () => {
     const home = readFileSync(new URL('../pages/Home.tsx', import.meta.url), 'utf8');
-    expect(home).toContain('className="home-hero home-section"');
+    expect(home).toContain('className="home-hero home-section ');
     expect(home).not.toContain('CUSTOMER_HOME_PROMOTION');
     expect(home).toContain('CUSTOMER_HOME_TITLE');
-    expect(home).toContain('<RaffleBanner />');
+    expect(home).not.toContain('<RaffleBanner />');
     expect(home).toContain('customerEmail: cleanCustomerEmail');
     expect(home).toContain('expectation: submittedQuote.expectation');
     expect(home).toContain('data-piki-sensitive-activity');

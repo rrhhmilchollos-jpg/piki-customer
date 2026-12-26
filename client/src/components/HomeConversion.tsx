@@ -26,25 +26,25 @@ export function GooglePlayBadge({ className = "", compact = false }: { className
 }
 
 export function HomeWhyPiki() {
-  return <section className="home-section home-why" aria-labelledby="home-why-title" data-home-seo>
-    <div className="home-section-heading"><div><p className="home-eyebrow">Lo rico, sin complicarte</p><h2 id="home-why-title">¿Por qué pedir en PIKI?</h2></div><a href="/como-funciona">Así funciona <ArrowRight size={16} /></a></div>
-    <div className="home-benefit-grid"><article><span className="home-benefit-icon"><ReceiptText /></span><h3>Tu total, bien claro.</h3><p>Productos, envío y tasas visibles antes de pagar. Comprueba envío con tu dirección y revisa el importe final.</p></article><article><span className="home-benefit-icon"><Gift /></span><h3>Invita y participa.</h3><p>Comparte tu enlace personal: si tu amigo completa un primer pedido entregado de al menos 40 €, recibes 4 vales de 5 €. Además, participa en el Gran Sorteo Doble.</p></article><article><span className="home-benefit-icon"><Bike /></span><h3>Tu pedido, más cerca.</h3><p>Consulta el estado del pedido y el seguimiento disponible cuando el rider está en ruta. Delivery con atención local.</p></article></div>
+  return <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8" aria-labelledby="home-why-title" data-home-seo>
+    <div className="home-section-heading"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-[#f5a623]">Lo rico, sin complicarte</p><h2 id="home-why-title" className="text-2xl font-extrabold text-white">¿Por qué pedir en PIKI?</h2></div><a href="/como-funciona" className="inline-flex items-center gap-1 text-sm font-bold text-[#f5a623]">Así funciona <ArrowRight size={16} /></a></div>
+    <div className="grid gap-3 sm:grid-cols-3"><article className="rounded-2xl border border-[#23262e] bg-[#12141a] p-5"><span className="text-[#f5a623]"><ReceiptText /></span><h3 className="mt-2 font-extrabold text-white">Tu total, bien claro.</h3><p className="mt-1 text-sm leading-relaxed text-[#a7adb8]">Productos, envío y tasas visibles antes de pagar. Comprueba envío con tu dirección y revisa el importe final.</p></article><article className="rounded-2xl border border-[#23262e] bg-[#12141a] p-5"><span className="text-[#f5a623]"><Gift /></span><h3 className="mt-2 font-extrabold text-white">Invita y gana vales.</h3><p className="mt-1 text-sm leading-relaxed text-[#a7adb8]">Comparte tu enlace personal: si tu amigo completa un primer pedido entregado de al menos 40 €, recibes 4 vales de 5 €.</p></article><article className="rounded-2xl border border-[#23262e] bg-[#12141a] p-5"><span className="text-[#f5a623]"><Bike /></span><h3 className="mt-2 font-extrabold text-white">Tu pedido, más cerca.</h3><p className="mt-1 text-sm leading-relaxed text-[#a7adb8]">Consulta el estado del pedido y el seguimiento disponible cuando el rider está en ruta. Delivery con atención local.</p></article></div>
   </section>;
 }
 
 export function HomeApp() {
   return (
-    <section id="app" className="home-section home-app-section" aria-labelledby="home-app-title">
-      <div className="home-app-copy">
-        <p className="home-eyebrow">Un antojo. Un toque.</p>
-        <h2 id="home-app-title">Tu próxima cena,<br />a mano.</h2>
-        <p>Descarga la app oficial de Piki: Comida a domicilio en Android y sigue tus pedidos en tiempo real.</p>
+    <section id="app" className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8" aria-labelledby="home-app-title">
+      <div className="">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#f5a623]">Un antojo. Un toque.</p>
+        <h2 id="home-app-title" className="text-2xl font-extrabold text-white">Tu próxima cena, a mano.</h2>
+        <p className="mt-1 text-sm text-[#a7adb8]">Descarga la app oficial de Piki: Comida a domicilio en Android y sigue tus pedidos en tiempo real.</p>
         <div className="mt-4">
           <GooglePlayBadge />
         </div>
       </div>
-      <div className="home-install">
-        <span className="home-app-mark" aria-hidden="true">PIKI<span>.</span></span>
+      <div className="mt-4 flex items-center gap-4 rounded-2xl border border-[#23262e] bg-[#12141a] p-5">
+        <span className="text-2xl font-black text-[#f5a623]" aria-hidden="true">PIKI<span>.</span></span>
         <GooglePlayBadge />
         <p>Descarga oficial desde Google Play Store para Android.</p>
       </div>
