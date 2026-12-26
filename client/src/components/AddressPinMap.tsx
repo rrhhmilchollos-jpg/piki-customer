@@ -21,8 +21,10 @@ export function AddressPinMap({ latitude, longitude, onChange }: AddressPinMapPr
       const position = { lat: latitude, lng: longitude };
       const map = new Map(containerRef.current, {
         center: position,
-        zoom: 16,
-        mapTypeControl: false,
+        zoom: 18,
+        mapTypeId: google.maps.MapTypeId.ROADMAP,
+        mapTypeControl: true,
+        mapTypeControlOptions: { style: google.maps.MapTypeControlStyle.HORIZONTAL_BAR, position: google.maps.ControlPosition.TOP_RIGHT },
         streetViewControl: false,
         fullscreenControl: false,
         clickableIcons: false,
@@ -78,6 +80,6 @@ export function AddressPinMap({ latitude, longitude, onChange }: AddressPinMapPr
 
   return <div className="overflow-hidden rounded-2xl border border-[#23262e] bg-[#12141a]">
     <p className="bg-[#12141a] px-3 py-2 text-xs font-semibold text-[#a7adb8]">Ajusta el pin arrastrándolo o toca el punto exacto en el mapa de Google.</p>
-    {error ? <div className="grid h-52 place-items-center bg-[#12141a] p-4 text-center text-xs text-[#ff7a59]" role="alert">{error}</div> : <div ref={containerRef} className="h-52 w-full bg-[#12141a]" aria-label="Mapa de Google Maps para ajustar el punto de entrega" />}
+    {error ? <div className="grid h-80 place-items-center bg-[#12141a] p-4 text-center text-xs text-[#ff7a59]" role="alert">{error}</div> : <div ref={containerRef} className="h-80 w-full bg-[#12141a]" aria-label="Mapa de Google Maps para ajustar el punto de entrega" />}
   </div>;
 }

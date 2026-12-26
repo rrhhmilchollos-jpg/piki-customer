@@ -70,6 +70,10 @@ describe("flujo Google simulado", () => {
     expect(host.textContent).not.toContain("Carrer");
     expect(host.textContent).not.toContain("Xàtiva");
     await click(byText("Confirmar este punto"));
+    // Sin mover el pin, el primer toque solo muestra la advertencia explícita.
+    expect(host.textContent).toContain("No has ajustado el pin");
+    expect(host.querySelector("[data-map]")).not.toBeNull();
+    await click(byText("Confirmar este punto sin mover"));
     expect(host.querySelector("[data-map]")).toBeNull();
     expect(save).not.toHaveBeenCalled();
     await click(byText("Guardar esta dirección"));
@@ -91,6 +95,8 @@ describe("flujo Google simulado", () => {
     expect(host.textContent).toContain("15 m");
     expect(byText("Guardar esta dirección").disabled).toBe(true);
     await click(byText("Continuar")); await click(byText("Confirmar este punto"));
+    expect(host.textContent).toContain("No has ajustado el pin");
+    await click(byText("Confirmar este punto sin mover"));
     await click(byText("Guardar esta dirección"));
     expect(save.mock.calls[0][1]).toEqual({ latitude: 38.99, longitude: -0.52 });
   });

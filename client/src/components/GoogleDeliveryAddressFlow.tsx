@@ -42,6 +42,8 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
   const [busy, setBusy] = useState(false);
   const [placesFailed, setPlacesFailed] = useState(false);
   const [placesAttempt, setPlacesAttempt] = useState(0);
+  // Advertencia explícita: confirmar sin mover el pin exige un segundo toque consciente.
+  const [pinUnmovedWarning, setPinUnmovedWarning] = useState(false);
   const version = useRef(0);
 
   useEffect(() => {
@@ -54,12 +56,12 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
   const invalidate = () => {
     version.current++;
     setSelected(null); setMapPoint(null); setMapConfirmed(false);
-    setWithoutNumber(false); setApproximate(false); setGpsAccuracy(null); setBusy(false);
+    setWithoutNumber(false); setApproximate(false); setGpsAccuracy(null); setBusy(false); setPinUnmovedWarning(false);
   };
   const applyCandidate = (candidate: ResolvedGoogleAddress, isApproximate: boolean, confirmed = false) => {
     setSelected(candidate); setDraft(googleStreet(candidate)); setPostalCode(candidate.postalCode);
     setLocality(candidate.municipality); setMapPoint(candidate.point); setMapConfirmed(confirmed);
-    setWithoutNumber(false); setApproximate(isApproximate); setError("");
+    setWithoutNumber(false); setApproximate(isApproximate); setError(""); setPinUnmovedWarning(false);
   };
   const applyGoogleSelection = async (candidate: GoogleAddressCandidate) => {
     const request = ++version.current;
@@ -103,12 +105,17 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
   };
   const enterMap = () => {
     if (!selected) return;
-    setMapPoint(selected.point); setMapConfirmed(false); setStage("map");
+    setMapPoint(selected.point); setMapConfirmed(false); setPinUnmovedWarning(false); setStage("map");
   };
   const confirmMap = async () => {
     if (!selected || !mapPoint) return;
     const point = mapPoint;
-    if (samePoint(point, selected.point)) { setMapConfirmed(true); setStage("form"); return; }
+    if (samePoint(point, selected.point)) {
+      // Validación estricta del pin: sin movimiento previo, primer toque solo muestra la advertencia.
+      if (!pinUnmovedWarning) { setPinUnmovedWarning(true); return; }
+      setPinUnmovedWarning(false); setMapConfirmed(true); setStage("form"); return;
+    }
+    setPinUnmovedWarning(false);
     // Unmount the map before asking for or displaying reverse-geocoded text.
     const request = ++version.current;
     setStage("loading"); setBusy(true); setError("");
@@ -135,9 +142,10 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
   if (stage === "map" && mapPoint) return <div className="fixed inset-0 z-[80] overflow-y-auto bg-[#0b0d12] p-5 text-white" role="dialog" aria-modal="true" aria-label="Confirmar punto de entrega" data-piki-sensitive-activity="true">
     <div className="mx-auto max-w-md pt-4"><h2 className="font-display text-3xl font-semibold text-white">Ajusta el punto de entrega</h2>
       <p className="mt-2 text-sm text-[#a7adb8]">Toca o arrastra el pin hasta el punto de entrega. Esto no confirma disponibilidad.</p>
-      <div className="mt-5"><AddressPinMap latitude={mapPoint.latitude} longitude={mapPoint.longitude} onChange={point => { setMapPoint(point); setMapConfirmed(false); }} /></div>
-      <button type="button" onClick={() => void confirmMap()} className="mt-5 w-full rounded-xl bg-[#f5a623] py-3 text-sm font-extrabold text-[#171a20]">Confirmar este punto</button>
-      <button type="button" onClick={() => { setMapConfirmed(false); setStage("form"); }} className="mt-3 w-full rounded-xl border border-[#2c2f36] bg-[#171a20] py-3 text-sm font-bold text-white">Volver sin confirmar</button>
+      <div className="mt-5"><AddressPinMap latitude={mapPoint.latitude} longitude={mapPoint.longitude} onChange={point => { setMapPoint(point); setMapConfirmed(false); setPinUnmovedWarning(false); }} /></div>
+      {pinUnmovedWarning && <div role="alert" className="mt-4 rounded-xl border border-[#f5a623] bg-[#2a2110] p-4 text-sm leading-relaxed text-[#ffd98a]"><p className="font-extrabold text-[#f5a623]">⚠️ No has ajustado el pin</p><p className="mt-1">El pin sigue en la posición de Google y no lo has movido ni tocado en el mapa. Comprueba en la imagen de Google Maps que el punto rojo está exactamente en tu puerta. Si es correcto, pulsa de nuevo «Confirmar este punto sin mover»; si no, arrastra el pin o toca el punto exacto y después confirma.</p></div>}
+      <button type="button" onClick={() => void confirmMap()} className="mt-5 w-full rounded-xl bg-[#f5a623] py-3 text-sm font-extrabold text-[#171a20]">{pinUnmovedWarning ? "Confirmar este punto sin mover" : "Confirmar este punto"}</button>
+      <button type="button" onClick={() => { setMapConfirmed(false); setPinUnmovedWarning(false); setStage("form"); }} className="mt-3 w-full rounded-xl border border-[#2c2f36] bg-[#171a20] py-3 text-sm font-bold text-white">Volver sin confirmar</button>
     </div>
   </div>;
 
