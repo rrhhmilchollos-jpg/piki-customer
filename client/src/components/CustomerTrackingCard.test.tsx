@@ -107,6 +107,18 @@ describe("CustomerTrackingCard", () => {
     expect(progress.split("bg-[#FFD72E]").length - 1).toBe(activeSteps);
   });
 
+  it("mantiene las etiquetas de progreso separadas y desplazables en móvil", () => {
+    const html = renderCard({ stage: "onway" });
+    const progressStart = html.indexOf('aria-label="Progreso del pedido"');
+    const progressEnd = html.indexOf("<section", progressStart);
+    const progress = html.slice(progressStart, progressEnd);
+
+    expect(progress).toContain("min-w-[36rem]");
+    expect(progress).toContain("whitespace-nowrap");
+    expect(progress.indexOf("Recogido")).toBeLessThan(progress.indexOf("En ruta"));
+    expect(progress.indexOf("En ruta")).toBeLessThan(progress.indexOf("Entregado"));
+  });
+
   it("shows cancellation as an explicit terminal state instead of a false delivery step", () => {
     const html = renderCard({ stage: "cancelled", headline: "Pedido cancelado" });
     expect(html).toContain("Pedido cancelado. Si necesitas ayuda");

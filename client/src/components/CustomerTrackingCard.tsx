@@ -111,34 +111,36 @@ export function CustomerTrackingCard({
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_top,#fffdf5_0%,#f6f4ec_75%)] p-4">
-          <div
-            aria-label="Progreso del pedido"
-            className="relative grid grid-cols-7 rounded-2xl border border-[#e7e9dd] bg-white/80 px-2 py-3 before:absolute before:left-[7.14%] before:right-[7.14%] before:top-7 before:h-0.5 before:bg-[#dfe6dc]"
-          >
-            {stage === "cancelled" ? (
-              <p role="status" className="col-span-7 rounded-xl border border-[#e7c9c2] bg-[#fff1ed] px-3 py-3 text-center text-sm font-extrabold text-[#8a3d2c]">
-                Pedido cancelado. Si necesitas ayuda, llama a Soporte PIKI.
-              </p>
-            ) : steps.map(({ label, state, icon: Icon }, index) => {
-              const active = fulfillmentVerified && stageRank[stage] >= index;
-              return (
-                <div
-                  key={state}
-                  className="relative z-10 flex flex-col items-center gap-1 text-center"
-                >
+          <div className="-mx-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div
+              aria-label="Progreso del pedido"
+              className="relative grid min-w-[36rem] grid-cols-7 rounded-2xl border border-[#e7e9dd] bg-white/80 px-2 py-3 before:absolute before:left-[7.14%] before:right-[7.14%] before:top-7 before:h-0.5 before:bg-[#dfe6dc] sm:min-w-0"
+            >
+              {stage === "cancelled" ? (
+                <p role="status" className="col-span-7 rounded-xl border border-[#e7c9c2] bg-[#fff1ed] px-3 py-3 text-center text-sm font-extrabold text-[#8a3d2c]">
+                  Pedido cancelado. Si necesitas ayuda, llama a Soporte PIKI.
+                </p>
+              ) : steps.map(({ label, state, icon: Icon }, index) => {
+                const active = fulfillmentVerified && stageRank[stage] >= index;
+                return (
                   <div
-                    className={`grid h-8 w-8 place-items-center rounded-full border-4 border-[#FFFDF5] ${active ? "bg-[#FFD72E] text-white" : "bg-[#dfe6dc] text-[#758275]"}`}
+                    key={state}
+                    className="relative z-10 flex min-w-0 flex-col items-center gap-1 text-center"
                   >
-                    <Icon className="h-4 w-4" />
+                    <div
+                      className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border-4 border-[#FFFDF5] ${active ? "bg-[#FFD72E] text-white" : "bg-[#dfe6dc] text-[#758275]"}`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <span
+                      className={`whitespace-nowrap text-xs font-bold ${active ? "text-[#263229]" : "text-[#879187]"}`}
+                    >
+                      {label}
+                    </span>
                   </div>
-                  <span
-                    className={`text-xs font-bold ${active ? "text-[#263229]" : "text-[#879187]"}`}
-                  >
-                    {label}
-                  </span>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
 
           <section
