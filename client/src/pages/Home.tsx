@@ -1362,12 +1362,12 @@ export default function Home() {
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#f5a623]">Tu dirección seleccionada</p><p className="mt-1 text-sm text-[#c8cdd6]">Entregar en: <strong className="text-white">{address}</strong></p><CoverageNotice state={coverage} onRetry={() => void coverageQuery.refetch()} /><button type="button" onClick={openAddressDialog} className="mt-2 inline-flex items-center gap-1 text-sm font-extrabold text-[#f5a623]">Cambiar dirección <ArrowRight size={16} /></button>
           </div> : <div className="mt-5"><ExpansionSearch onResolution={selectExpansionResolution} embedded onUseLocation={detectLocationForBrowsing} onBrowse={() => requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }))} /></div>}
         </div>
-        <div className="home-hero-visual relative hidden min-h-[320px] overflow-hidden rounded-3xl lg:block" aria-hidden="true">
-          <div className="grid h-full grid-cols-4 gap-1.5">
-            <img src="https://pikidelivery.com/images/home/rooster-card.webp" alt="" className="h-full min-h-[320px] w-full object-cover" loading="eager" decoding="async" />
-            <img src="https://pikidelivery.com/images/home/burger-hero.webp" alt="Hamburguesa con queso, verduras y patatas. Fotografía gastronómica ilustrativa." fetchPriority="high" width="1600" height="1067" className="h-full min-h-[320px] w-full -skew-x-6 scale-110 object-cover" loading="eager" decoding="async" />
-            <img src="https://pikidelivery.com/images/home/tacos-card.webp" alt="" className="h-full min-h-[320px] w-full -skew-x-6 scale-110 object-cover" loading="eager" decoding="async" />
-            <img src="https://pikidelivery.com/images/home/pizza-card.webp" alt="" className="h-full min-h-[320px] w-full object-cover" loading="eager" decoding="async" />
+        <div className="home-hero-visual relative hidden h-[420px] overflow-hidden rounded-3xl lg:block" aria-hidden="true">
+          <div className="absolute inset-0 grid grid-cols-4 gap-1.5">
+            <div className="relative overflow-hidden"><img src="https://pikidelivery.com/images/home/rooster-card.webp" alt="" className="absolute inset-0 h-full w-full object-cover" loading="eager" decoding="async" /></div>
+            <div className="relative overflow-hidden"><img src="https://pikidelivery.com/images/home/burger-hero.webp" alt="Hamburguesa con queso, verduras y patatas. Fotografía gastronómica ilustrativa." fetchPriority="high" className="absolute inset-0 h-full w-full -skew-x-6 scale-125 object-cover" loading="eager" decoding="async" /></div>
+            <div className="relative overflow-hidden"><img src="https://pikidelivery.com/images/home/tacos-card.webp" alt="" className="absolute inset-0 h-full w-full -skew-x-6 scale-125 object-cover" loading="eager" decoding="async" /></div>
+            <div className="relative overflow-hidden"><img src="https://pikidelivery.com/images/home/pizza-card.webp" alt="" className="absolute inset-0 h-full w-full object-cover" loading="eager" decoding="async" /></div>
           </div>
           <div className="absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-[#0b0d12] to-transparent" />
           <span className="absolute bottom-3 right-3 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-semibold text-white/85">Fotografía ilustrativa</span>
