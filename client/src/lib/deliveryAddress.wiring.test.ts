@@ -58,8 +58,8 @@ describe("integración de direcciones en Home", () => {
     expect(gpsLimitMeters).toBeGreaterThan(0);
     expect(gpsLimitMeters).toBeLessThanOrEqual(1_500);
     expect(home).toContain("setAddressDraft(current => current.trim() || reverseRoad");
-    expect(home).toContain("const closeAddressDialog = () => { invalidateAddressLookup(); setAddressOpen(false); }");
-    expect(home.match(/setAddressOpen\(true\)/g)).toHaveLength(1);
+    expect(home).toContain('const closeAddressDialog = () => { invalidateAddressLookup(); setGoogleSeedAddress(""); setAddressOpen(false); }');
+    expect(home.match(/setAddressOpen\(true\)/g)).toHaveLength(2);
     expect(home).toContain("openAddressDialog();");
     expect(home).not.toContain("setCheckoutOpen(false); openAddressDialog();");
     expect(home).toContain("splitSavedDeliveryAddress(savedInstructions.address)");

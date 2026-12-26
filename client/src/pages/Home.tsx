@@ -343,6 +343,7 @@ export default function Home() {
   }, []);
   const [addressOpen, setAddressOpen] = useState(false);
   const [googleAddressMode, setGoogleAddressMode] = useState(false);
+  const [googleSeedAddress, setGoogleSeedAddress] = useState("");
   const [address, setAddress] = useState("");
   const [addressDraft, setAddressDraft] = useState(address);
   const [addressPortal, setAddressPortal] = useState("");
@@ -718,6 +719,7 @@ export default function Home() {
     invalidateAddressLookup();
     const googleMode = true;
     setGoogleAddressMode(googleMode);
+    setGoogleSeedAddress("");
     const savedInstructions = splitDeliveryInstructions(address);
     const details = splitSavedDeliveryAddress(savedInstructions.address);
     setAddressDraft(details.street);
@@ -728,7 +730,7 @@ export default function Home() {
     // Recheck the saved point without pretending that it was moved.
     if (!googleMode && deliveryLocation && isValidDeliveryPoint(deliveryLocation)) void adjustAddressPin(deliveryLocation);
   };
-  const closeAddressDialog = () => { invalidateAddressLookup(); setAddressOpen(false); };
+  const closeAddressDialog = () => { invalidateAddressLookup(); setGoogleSeedAddress(""); setAddressOpen(false); };
   const chooseAddressCandidate = (candidate: AddressCandidate) => {
     invalidateAddressLookup();
     setDraftDeliveryLocation(candidate.point);
@@ -743,13 +745,12 @@ export default function Home() {
     setBrowseMunicipality(expansionMunicipality(result));
     const candidate = expansionAddressCandidate(result);
     if (candidate) {
-      // Unreviewed address point: reuse existing reverse/pin confirmation, never save it here.
-      openAddressDialog();
+      // Dirección precisa: abrir el buscador de Google ya probado en el pago,
+      // sembrado con calle/CP/localidad. Nunca guardar sin confirmar pin.
+      const seed = addressWithGeography(splitSavedDeliveryAddress(result.label).street, result.postalCode, result.city);
+      setGoogleSeedAddress(seed);
       setGoogleAddressMode(true);
-      setAddressDraft(splitSavedDeliveryAddress(result.label).street);
-      setAddressPostalCode(result.postalCode); setAddressLocality(result.city);
-      setAddressPortal(""); setAddressFloor(""); setAddressDoor(""); setAddressInstructionsDraft(""); setAmbiguousAddressInstructions(false);
-      void adjustAddressPin(candidate);
+      setAddressOpen(true);
     }
   };
   const applyReverseCandidate = (candidate: AddressCandidate) => {
@@ -1791,7 +1792,7 @@ export default function Home() {
 </button>
 <p className="mt-3 text-center text-xs leading-relaxed text-[#7d8593]">{!quoteReady ? checkoutNeedsAddress ? "Añade y confirma la dirección de entrega para calcular el total final. No se iniciará ningún pago hasta que lo revises. " : "Estamos verificando el total y la disponibilidad antes de abrir el pago. " : effectivePaymentMethod === "cash" && cashWithoutCardAvailable ? `Pagarás en efectivo al recibir, sin garantía con tarjeta. ${cashPolicySummary(paymentPolicy?.cash)} ` : "El importe se verifica automáticamente antes de confirmar. "}Sólo se ofrecen métodos publicados para este comercio y su modalidad de entrega.</p></div></div></div>}
 
-      {addressOpen && googleAddressMode && <GoogleDeliveryAddressFlow initialAddress={address} saving={saveDeliveryAddress.isPending} guest={!isAuthenticated} getPosition={getFreshPrecisePosition} onClose={closeAddressDialog} onSave={(nextAddress, point, municipality, coordinateSource) => {
+      {addressOpen && googleAddressMode && <GoogleDeliveryAddressFlow initialAddress={googleSeedAddress || address} saving={saveDeliveryAddress.isPending} guest={!isAuthenticated} getPosition={getFreshPrecisePosition} onClose={closeAddressDialog} onSave={(nextAddress, point, municipality, coordinateSource) => {
         if (!isAuthenticated) { setAddress(nextAddress); setDeliveryLocation(point); setDeliveryMunicipality(municipality); closeAddressDialog(); toast("Dirección seleccionada", { description: "La usaremos solo para este pedido." }); return; }
         pendingMunicipality.current = municipality;
         saveDeliveryAddress.mutate({ address: nextAddress, deliveryLocation: point, deliveryCoordinateSource: coordinateSource });

@@ -10,7 +10,8 @@ describe("expansión nacional · rutas y seguridad de integración", () => {
     expect(selection).not.toContain("setDeliveryAddressReviewed(");
     expect(selection).not.toContain("setDeliveryLocation("); expect(selection).not.toContain("setDeliveryAddressReviewed(true)");
     expect(selection).not.toContain("saveDeliveryAddress.mutate");
-    expect(selection).toContain("expansionAddressCandidate(result)"); expect(selection).toContain("openAddressDialog()"); expect(selection).toContain("adjustAddressPin(candidate)");
+    expect(selection).toContain("expansionAddressCandidate(result)"); expect(selection).toContain("setGoogleSeedAddress(seed)"); expect(selection).toContain("setGoogleAddressMode(true)"); expect(selection).toContain("setAddressOpen(true)");
+    expect(home).toContain("<GoogleDeliveryAddressFlow initialAddress={googleSeedAddress || address}");
     const input = home.slice(home.indexOf("const catalogInput ="), home.indexOf("// Opening/closing"));
     expect(input).toContain('if (expansionSelection && expansionSelection.coverage !== "not_covered") return catalogueBrowseFilter("", expansionSelection.city, null)');
     expect(home).not.toContain("(!expansionSelection || isExpansionRestaurantOpen(r))");
