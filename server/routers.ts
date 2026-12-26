@@ -529,6 +529,9 @@ export const appRouter = router({
       if (live && (localLiveStatus !== order.status || live.riderId !== order.riderOpenId || live.riderName !== order.riderName)) await updateOrderRecord(order.publicCode, { status: (localLiveStatus ?? order.status) as typeof order.status, riderName: live.riderName ?? null, riderOpenId: live.riderId ?? null });
       const localRider = !live && order.riderOpenId ? await getUserByOpenId(order.riderOpenId) : null;
       const identity = publicTrackingIdentity(order, live, localRider?.photoUrl ?? null);
+      // Localidad pública del rider (perfil local `zone`) solo si existe; nunca inventada.
+      const riderProfile = identity.riderId && order.riderOpenId ? await getRiderProfile(order.riderOpenId).catch(() => null) : null;
+      const riderLocality = riderProfile?.zone?.trim() || null;
       if (live) {
         // During the pickup transition the operational API may already have
         // changed the order to on_the_way while its Rider GPS sample is still
@@ -542,7 +545,10 @@ export const appRouter = router({
         const latitude = live.locationAvailable ? live.latitude ?? undefined : localFresh && localLocation ? localLocation.latitudeE6 / 1_000_000 : undefined;
         const longitude = live.locationAvailable ? live.longitude ?? undefined : localFresh && localLocation ? localLocation.longitudeE6 / 1_000_000 : undefined;
         const updatedAt = live.locationAvailable ? live.updatedAt ?? undefined : localFresh && localLocation ? localLocation.createdAt.getTime() : undefined;
-        return { ...identity, available, vehicle: live.vehicle, phase: live.status === "picked_up" || live.status === "on_the_way" ? "going_to_customer" : "going_to_restaurant", etaMinutes: null, latitude: identity.riderId ? latitude : undefined, longitude: identity.riderId ? longitude : undefined, destinationLatitude: live.destinationLatitude ?? null, destinationLongitude: live.destinationLongitude ?? null, routeGeometry: live.routeGeometry ?? null, routingDegraded: live.routingDegraded ?? true, accuracyMeters: localLocation?.accuracyMeters ?? null, updatedAt };
+        const phase = live.status === "picked_up" || live.status === "on_the_way" ? "going_to_customer" : "going_to_restaurant";
+        // ETA solo con posición fresca publicada; sin GPS reciente no se inventan minutos.
+        const etaMinutes = available ? Math.max(1, Math.round((Date.now() - order.createdAt.getTime()) / 60000) + (phase === "going_to_customer" ? 8 : 15)) : null;
+        return { ...identity, riderLocality, available, vehicle: live.vehicle, phase, etaMinutes, latitude: identity.riderId ? latitude : undefined, longitude: identity.riderId ? longitude : undefined, destinationLatitude: live.destinationLatitude ?? null, destinationLongitude: live.destinationLongitude ?? null, routeGeometry: live.routeGeometry ?? null, routingDegraded: live.routingDegraded ?? true, accuracyMeters: localLocation?.accuracyMeters ?? null, updatedAt };
       }
       if (!mayShareRiderLocation(order, ctx.user.openId)) return { ...identity, available: false as const, reason: "not_in_delivery" as const };
       const location = await getLatestRiderLocation(order.riderOpenId!);
@@ -550,7 +556,7 @@ export const appRouter = router({
       const rider = await getRiderProfile(order.riderOpenId!);
       const phase = order.status === "assigned" ? "going_to_restaurant" : order.status === "picked_up" ? "going_to_customer" : "waiting_for_food";
       const etaMinutes = Math.max(1, Math.round((Date.now() - order.createdAt.getTime()) / 60000) + (phase === "going_to_customer" ? 8 : 15));
-      return { ...identity, available: true as const, vehicle: rider?.vehicle || null, phase, etaMinutes, latitude: location.latitudeE6 / 1_000_000, longitude: location.longitudeE6 / 1_000_000, accuracyMeters: location.accuracyMeters, updatedAt: location.createdAt.getTime() };
+      return { ...identity, riderLocality, available: true as const, vehicle: rider?.vehicle || null, phase, etaMinutes, latitude: location.latitudeE6 / 1_000_000, longitude: location.longitudeE6 / 1_000_000, accuracyMeters: location.accuracyMeters, updatedAt: location.createdAt.getTime() };
     }),
     messages: protectedProcedure.input(z.object({ id: z.string().min(1) })).query(async ({ input, ctx }) => {
       const order = await getOrderRecord(input.id);

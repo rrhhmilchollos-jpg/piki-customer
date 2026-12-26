@@ -1073,7 +1073,8 @@ export default function Home() {
     if (!canClearSubmittedBasket(liveTracking, submitted, basket)) return;
     setBasket(emptyBasket); setDeliveryNote(""); submittedBasket.current = null;
   }, [liveTracking, orderTrackingQuery.isError, canReadTracking, basket, guestAccess]);
-  const trackingHeadline = trackingLookupFailed ? "Pedido no verificado" : !trackingFulfillmentVerified ? trackingPaymentMessage.title : tracking?.stage === "cancelled" ? "Pedido cancelado" : tracking?.stage === "delivered" ? "Pedido entregado" : tracking?.stage === "onway" ? "Va de camino" : tracking?.stage === "picked_up" ? "Pedido recogido" : tracking?.stage === "assigned" ? "Tu Rider ya está asignado" : readyForPickup ? "¡Pedido listo!" : tracking?.stage === "confirmed" ? "Pedido registrado" : tracking?.stage === "preparing" ? "Ya están cocinando" : "Comprobando pedido";
+  const trackingRiderName = riderTracking?.riderName?.trim() || null;
+  const trackingHeadline = trackingLookupFailed ? "Pedido no verificado" : !trackingFulfillmentVerified ? trackingPaymentMessage.title : tracking?.stage === "cancelled" ? "Pedido cancelado" : tracking?.stage === "delivered" ? "Pedido entregado" : tracking?.stage === "onway" ? (trackingRiderName ? `Tu rider ${trackingRiderName} está en camino` : "Va de camino") : tracking?.stage === "picked_up" ? "Pedido recogido" : tracking?.stage === "assigned" ? "Tu Rider ya está asignado" : readyForPickup ? "¡Pedido listo!" : tracking?.stage === "confirmed" ? "Pedido registrado" : tracking?.stage === "preparing" ? "Ya están cocinando" : "Comprobando pedido";
 
   const addItem = (
     restaurant: Restaurant,
@@ -1843,6 +1844,7 @@ export default function Home() {
         pickupReady={readyForPickup}
         lookupFailed={trackingLookupFailed}
         etaLabel={liveTrackingEtaLabel(riderTracking?.etaMinutes)}
+        riderName={trackingRiderName}
         onClose={() => closeTracking()}
       >
         {cashNeedsGuaranteeVerification && <div className="mt-4"><CodCardGuarantee orderId={tracking.id} orderCode={tracking.shortOrderNumber ?? liveTracking?.shortOrderNumber ?? null} totalCents={trackingTotalCents ?? 0} maxOrderCents={paymentPolicy?.cash.maxOrderCents ?? null} /></div>}

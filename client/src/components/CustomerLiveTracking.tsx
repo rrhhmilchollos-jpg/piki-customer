@@ -5,7 +5,7 @@ import { MapView } from "./Map";
 import { useEffect, useState } from "react";
 import { CUSTOMER_GPS_STALE_MS, hasFreshCustomerGps } from "@/lib/customerTrackingRealtime";
 
-export type CustomerTrackingView = CustomerRiderIdentityInput & { available?: boolean; vehicle?: string | null; phase?: string; etaMinutes?: number | null; latitude?: number | null; longitude?: number | null; destinationLatitude?: number | null; destinationLongitude?: number | null; restaurantLatitude?: number | null; restaurantLongitude?: number | null; restaurantName?: string | null; routeGeometry?: Array<{ lat: number; lng: number }> | null; routingDegraded?: boolean; accuracyMeters?: number | null; updatedAt?: number | null };
+export type CustomerTrackingView = CustomerRiderIdentityInput & { available?: boolean; vehicle?: string | null; phase?: string; etaMinutes?: number | null; latitude?: number | null; longitude?: number | null; destinationLatitude?: number | null; destinationLongitude?: number | null; restaurantLatitude?: number | null; restaurantLongitude?: number | null; restaurantName?: string | null; routeGeometry?: Array<{ lat: number; lng: number }> | null; routingDegraded?: boolean; accuracyMeters?: number | null; updatedAt?: number | null; riderLocality?: string | null };
 
 /** ETA grande del diseño oficial solo con dato real del backend; nunca inventar minutos. */
 export function liveTrackingEtaLabel(etaMinutes?: number | null): string | null {
@@ -45,7 +45,7 @@ export function CustomerLiveTracking({ isAuthenticated, guestAccessVerified = fa
     <div className="mx-5 flex min-w-0 items-center gap-3 rounded-2xl border border-[#2A2D35] bg-[#0F1012] p-3">
       <IdentityPhoto key={`${rider.id}:${rider.photoUrl}`} name={rider.name} photoUrl={rider.photoUrl} className="h-12 w-12 border-2 border-[#F5A623]" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-base font-extrabold text-white">{rider.name} · Rider PIKI</p>
+        <p className="truncate text-base font-extrabold text-white">{rider.name} · Rider PIKI{tracking?.riderLocality ? ` ${tracking.riderLocality}` : ""}</p>
         <p className="text-xs text-[#8b93a3]">{vehicle || "En reparto"}</p>
       </div>
       <a href="tel:+34634038662" aria-label={`Llamar a Soporte PIKI sobre la entrega de ${rider.name}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#F5A623] text-[#171a20] transition hover:bg-[#ffb840]">

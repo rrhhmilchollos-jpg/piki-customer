@@ -26,7 +26,7 @@ export function latestRiderTracking<T extends CustomerRiderIdentityInput>(order:
   if (!newest.riderId || newest.riderId !== other.riderId || !customerRiderIdentity(newest)) return newest;
   const merged: Record<string, unknown> = { ...other, ...newest };
   const gps = tracking as T & Record<string, unknown>;
-  for (const key of ["available", "latitude", "longitude", "accuracyMeters", "updatedAt", "phase", "etaMinutes", "vehicle"]) {
+  for (const key of ["available", "latitude", "longitude", "accuracyMeters", "updatedAt", "phase", "etaMinutes", "vehicle", "riderLocality"]) {
     if (Object.hasOwn(gps, key)) merged[key] = gps[key];
     else delete merged[key];
   }

@@ -22,6 +22,8 @@ type Props = {
   lookupFailed: boolean;
   /** ETA grande solo si el backend la publica (nunca inventada). */
   etaLabel?: string | null;
+  /** Nombre público del rider asignado (solo si el backend lo publica). */
+  riderName?: string | null;
   onClose: () => void;
   children: React.ReactNode;
 };
@@ -65,6 +67,7 @@ export function CustomerTrackingCard({
   pickupReady,
   lookupFailed,
   etaLabel,
+  riderName,
   onClose,
   children,
 }: Props) {
@@ -139,7 +142,10 @@ export function CustomerTrackingCard({
                     >
                       {done || delivered ? <Check className="h-4 w-4" /> : current ? <Bike className="h-4 w-4" /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
                     </span>
-                    <span className={`text-sm ${done || delivered ? "font-semibold text-white" : current ? "font-extrabold text-[#F5A623]" : "text-[#8b93a3]"}`}>{step.label}</span>
+                    <span className="min-w-0">
+                      <span className={`block text-sm ${done || delivered ? "font-semibold text-white" : current ? "font-extrabold text-[#F5A623]" : "text-[#8b93a3]"}`}>{step.label}</span>
+                      {current && index === 2 && riderName && <span className="block text-xs font-normal text-[#8b93a3]">{riderName} lleva tu pedido caliente</span>}
+                    </span>
                     {(done || delivered) && <Check aria-hidden="true" className="h-4 w-4 text-[#10B981]" />}
                     {current && index === 2 && <span className="sr-only">●</span>}
                   </li>

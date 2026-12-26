@@ -43,6 +43,23 @@ function markerIcon(point: MapPoint, index: number, live = false): google.maps.S
   };
 }
 
+/**
+ * Pins del seguimiento en vivo (referencia live-tracking.png): pin ámbar con
+ * icono oscuro — moto del rider, restaurante y casa del cliente. Se dibujan
+ * como SVG data-URI para que el icono se vea dentro del pin.
+ */
+function livePinIcon(kind: MapPoint["kind"]): google.maps.Icon | undefined {
+  const glyphs: Record<NonNullable<MapPoint["kind"]>, string> = {
+    rider: '<path d="M12 2.6c.9 0 1.7.8 1.7 1.7 0 .5-.2.9-.5 1.2l2.5 3.7h2.5c.6 0 1 .4 1 1v1.6c0 .6-.4 1-1 1h-6.9l-1.5-2.2-1.5 2.2H5.6c-.5 0-.9-.4-.9-.9v-.8c0-.4.3-.7.7-.7h2.1l1.6-2.4c-.6-.3-1-1-1-1.7C8.1 3.4 8.9 2.6 12 2.6Z" fill="#171A20"/><circle cx="6.6" cy="15.4" r="2.1" fill="#171A20"/><circle cx="17.4" cy="15.4" r="2.1" fill="#171A20"/>',
+    pickup: '<path d="M12 3.2c2.4 0 4.3 1.9 4.3 4.2 0 3-4.3 8.4-4.3 8.4s-4.3-5.4-4.3-8.4c0-2.3 1.9-4.2 4.3-4.2Z" fill="#171A20"/><circle cx="12" cy="7.6" r="1.5" fill="#F5A623"/>',
+    dropoff: '<path d="M12 4.2 20 11v8.6c0 .8-.6 1.4-1.4 1.4h-4.4v-5.8h-4.4V21H5.4C4.6 21 4 20.4 4 19.6V11l8-6.8Z" fill="#171A20"/>',
+    restaurant: '<path d="M12 3.2c2.4 0 4.3 1.9 4.3 4.2 0 3-4.3 8.4-4.3 8.4s-4.3-5.4-4.3-8.4c0-2.3 1.9-4.2 4.3-4.2Z" fill="#171A20"/><circle cx="12" cy="7.6" r="1.5" fill="#F5A623"/>',
+  };
+  const glyph = glyphs[kind || "restaurant"];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="60" viewBox="0 0 24 30"><path d="M12 1C6.5 1 2 5.5 2 11c0 7.2 10 18 10 18s10-10.8 10-18C22 5.5 17.5 1 12 1Z" fill="#F5A623" stroke="#0F1012" stroke-width="1.4"/>${glyph}</svg>`;
+  return { url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`, scaledSize: new google.maps.Size(44, 55), anchor: new google.maps.Point(22, 52) };
+}
+
 /** Modo noche oficial del seguimiento en vivo (DESIGN_SYSTEM.md). */
 const NIGHT_MAP_STYLES: google.maps.MapTypeStyle[] = [
   { elementType: "geometry", stylers: [{ color: "#15181d" }] },
@@ -191,7 +208,7 @@ export function MapView({ className, initialCenter = { lat: 38.9908, lng: -0.518
           map,
           position: latLng,
           title: point.label || "Punto de ruta",
-          icon: markerIcon(point, 0, true),
+          icon: livePinIcon(point.kind) ?? markerIcon(point, 0, true),
           clickable: false,
         });
         liveMarkersRef.current.set(key, marker);
