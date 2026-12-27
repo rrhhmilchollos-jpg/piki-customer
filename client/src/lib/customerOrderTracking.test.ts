@@ -59,3 +59,24 @@ describe("customer tracking payment evidence", () => {
     expect(customerOrderTrackingStage("preparing", { id: cash.id, ...customerOrderPayment({ paymentMethod: "cash" }) })).toBe("unverified");
   });
 });
+
+describe("pedidos en efectivo cancelados o aceptados", () => {
+  it("un pedido COD cancelado no muestra mensajes de Stripe y dice que no se cobró nada", () => {
+    const cancelled = { id: cash.id, ...customerOrderPayment({ ...cash, status: "cancelled" }) };
+    expect(customerOrderTrackingStage("cancelled", cancelled)).toBe("cancelled");
+    const message = customerOrderTrackingMessage(cancelled);
+    expect(message.title).toBe("Pedido cancelado · no se ha cobrado nada");
+    expect(message.title).not.toMatch(/Stripe|pendiente de verificación/);
+    expect(message.description).toContain("no se te ha cobrado nada");
+  });
+  it("efectivo aceptado por el servidor sin flag local se explica como efectivo al recibir", () => {
+    expect(customerOrderTrackingMessage({ paymentMethod: "cash", paymentState: "pending_cash_collection" }).title).toBe("Efectivo al recibir");
+  });
+  it("un Stripe cancelado sin pago conserva el mensaje de pago no confirmado", () => {
+    expect(customerOrderTrackingMessage({ id: "mock", paymentMethod: "stripe", paymentState: "cancelled" }).title).toBe("Pago no confirmado");
+  });
+  it("no copia el estado operativo no terminal como cancelación", () => {
+    expect(customerOrderPayment({ status: "preparing" })).toEqual({});
+    expect(customerOrderPayment({ status: "cancelled" })).toEqual({ status: "cancelled" });
+  });
+});

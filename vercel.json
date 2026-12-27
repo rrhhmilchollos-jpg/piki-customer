@@ -150,9 +150,35 @@
           "value": "frame-ancestors 'none'; base-uri 'self'"
         }
       ]
+    },
+    {
+      "source": "/pedido/:id",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/pedido/:id/",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ],
   "rewrites": [
+    {
+      "source": "/pedido/:id",
+      "destination": "/"
+    },
+    {
+      "source": "/pedido/:id/",
+      "destination": "/"
+    },
     {
       "source": "/bases-sorteo",
       "destination": "/"

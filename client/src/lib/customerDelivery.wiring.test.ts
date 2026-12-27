@@ -80,7 +80,7 @@ describe("customer delivery without QR/PIN credentials", () => {
     expect(homeSource).toContain("<CodCardGuarantee orderId={tracking.id}");
     expect(homeSource).toContain("maxOrderCents={paymentPolicy?.cash.maxOrderCents ?? null}");
     expect(homeSource).toContain("totalCents={trackingTotalCents}");
-    expect(homeSource).toContain("cashDue={cashWithoutCardApproved && trackingPayment?.paymentState !== \"paid\"}");
+    expect(homeSource).toContain("cashDue={!cashOrderCancelled && cashWithoutCardApproved && trackingPayment?.paymentState !== \"paid\"}");
     expect(homeSource).toContain("receipt={liveTracking?.receipt ?? null}");
     expect(cardSource).toContain("<OrderReceipt");
     expect(cardSource).toContain('stage === "delivered"');
