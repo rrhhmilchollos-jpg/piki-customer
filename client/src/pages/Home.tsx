@@ -935,7 +935,7 @@ export default function Home() {
   const quoteReady = quoteReadyForCheckout({ quote: quoteQuery.data, subtotalCents, hasDeliveryLocation: Boolean(deliveryLocation), basketValid, fetching: quoteQuery.isFetching, error: quoteQuery.isError, dataUpdatedAt: quoteQuery.dataUpdatedAt, catalogUpdatedAt, now: Date.now() });
   const total = quoteReady ? quoteQuery.data!.totalCents! / 100 : subtotalCents / 100;
   const checkoutNeedsAddress = !deliveryLocation || !address || coverage !== "covered";
-  const paymentMethodsQuery = trpc.order.paymentMethods.useQuery({ restaurantId: paymentRestaurant?.id ?? "", ...(typeof quoteQuery.data?.totalCents === "number" ? { totalCents: quoteQuery.data.totalCents } : {}) }, { enabled: Boolean(paymentRestaurant && cart.length && hasCheckoutScheduledSlot), staleTime: 0, retry: false, refetchOnWindowFocus: true });
+  const paymentMethodsQuery = trpc.order.paymentMethods.useQuery({ restaurantId: paymentRestaurant?.id ?? "", paymentMethod, ...(typeof quoteQuery.data?.totalCents === "number" ? { totalCents: quoteQuery.data.totalCents } : {}) }, { enabled: Boolean(paymentRestaurant && cart.length && hasCheckoutScheduledSlot), staleTime: 0, retry: false, refetchOnWindowFocus: true });
   const paymentPolicy = paymentMethodsQuery.isError ? null : paymentMethodsQuery.data;
   const cashUnavailableCopy = cashUnavailableMessage(paymentPolicy?.cash.maxOrderCents);
   const paymentMethodReady = hasCheckoutScheduledSlot && effectivePaymentAvailability(paymentPolicy, paymentMethod) && !paymentMethodsQuery.isFetching;

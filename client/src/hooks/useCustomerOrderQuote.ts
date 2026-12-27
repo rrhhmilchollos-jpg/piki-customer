@@ -6,6 +6,15 @@ import { customerQuoteSession } from "../lib/customerQuoteSession";
 import { customerPollingInterval } from "../lib/polling";
 import type { basketQuoteInput } from "../lib/customerBasket";
 
+const CUSTOMER_QUOTE_TIMEOUT_MS = 12_000;
+
+function quoteTimeout(signal: AbortSignal) {
+  return new Promise<never>((_, reject) => {
+    const timer = window.setTimeout(() => reject(new Error("No se pudo actualizar el importe. Reinténtalo.")), CUSTOMER_QUOTE_TIMEOUT_MS);
+    signal.addEventListener("abort", () => { window.clearTimeout(timer); reject(new DOMException("Aborted", "AbortError")); }, { once: true });
+  });
+}
+
 export function useCustomerOrderQuote(input: ReturnType<typeof basketQuoteInput>, basketValid: boolean) {
   const client = useQueryClient();
   const utils = trpc.useUtils();
@@ -18,7 +27,7 @@ export function useCustomerOrderQuote(input: ReturnType<typeof basketQuoteInput>
     queryFn: async ({ signal }) => {
       if (!isCurrent()) throw new Error("Recotiza con la sesión actual.");
       if (!input.paymentMethod) throw new Error("El comercio todavía no ha publicado sus métodos de pago.");
-      const quote = await utils.client.order.quote.query(input, { signal });
+      const quote = await Promise.race([utils.client.order.quote.query(input, { signal }), quoteTimeout(signal)]);
       if (!isCurrent()) throw new Error("La sesión ha cambiado. Recotiza antes de pagar.");
       return { quote, scope };
     },

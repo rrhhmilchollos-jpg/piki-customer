@@ -372,7 +372,7 @@ export const appRouter = router({
     quote: publicProcedure.input(basketInput).query(async ({ input }) => buildOrderQuote(input.restaurantId, input.items, await customerCatalogue()).quote),
   }),
   order: router({
-    paymentMethods: publicProcedure.input(z.object({ restaurantId: z.string().min(1), totalCents: z.number().int().nonnegative().optional(), customerCountry: z.literal("ES").optional() })).query((): import("../shared/customerPaymentAvailability").CustomerPaymentPolicy => {
+    paymentMethods: publicProcedure.input(z.object({ restaurantId: z.string().min(1), paymentMethod: z.enum(["stripe", "bizum", "cash"]).optional(), totalCents: z.number().int().nonnegative().optional(), customerCountry: z.literal("ES").optional() })).query((): import("../shared/customerPaymentAvailability").CustomerPaymentPolicy => {
       throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Los métodos de pago deben comprobarse en la API central de PIKI." });
     }),
     // Vercel/Capacitor send this procedure to Render. The legacy local server
