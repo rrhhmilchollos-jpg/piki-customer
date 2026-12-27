@@ -25,10 +25,11 @@ function coverageGuardPaths() {
 }
 
 describe("integración de direcciones en Home", () => {
-  it("mantiene candidatos separados de la confirmación explícita y exige esta antes de guardar", () => {
+  it("mantiene candidatos separados de la confirmación explícita y guarda solo después de confirmarla", () => {
     const saving = home.slice(home.indexOf("  const saveSelectedAddress ="), home.indexOf("  useEffect(() => {\n    const query = addressSearchQuery("));
     expect(saving).toContain("isValidSpanishPostalCode(inferredPostalCode)");
-    expect(saving.indexOf("addressConfirmationMatches(")).toBeLessThan(saving.indexOf("La dirección debe validarse con Google Maps"));
+    expect(saving.indexOf("addressConfirmationMatches(")).toBeLessThan(saving.indexOf("saveDeliveryAddress.mutate({"));
+    expect(saving).toContain('deliveryCoordinateSource: "google_geocoding"');
     expect(saving).not.toContain('deliveryCoordinateSource: "non_google"');
     expect(home).toContain("canSearchDeliveryAddress(addressOpen, query, addressLocality, addressPostalCode)");
     expect(home).toContain("confirmAddressSuggestion(suggestion, officialMunicipalities, addressLocality, addressPostalCode, addressSearchQuery(addressDraft, addressPortal))");

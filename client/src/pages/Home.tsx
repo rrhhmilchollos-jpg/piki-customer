@@ -826,7 +826,11 @@ export default function Home() {
       return;
     }
     pendingMunicipality.current = verifiedMunicipality;
-    toast.error("La dirección debe validarse con Google Maps", { description: "Activa la clave restringida de Google Maps para guardar una dirección. No se ha guardado ninguna coordenada alternativa." });
+    saveDeliveryAddress.mutate({
+      address: completeAddress,
+      deliveryLocation: verifiedLocation,
+      deliveryCoordinateSource: "google_geocoding",
+    });
   };
 
   useEffect(() => {
