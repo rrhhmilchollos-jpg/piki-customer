@@ -118,6 +118,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { buildReorderBasket, onReorderEvent } from "@/lib/reorderBasket";
 
 type CustomizingProduct = { restaurant: Restaurant; item: MenuItem };
 type TrackingOrder = CustomerOrderPayment & { id: string; orderNumber?: string | null; pickupShortCode?: string | null; shortOrderNumber?: string | null; restaurant: string; eta: string; stage: TrackingStage; totalCents?: number };
@@ -452,6 +453,30 @@ export default function Home() {
   // Keep browse/address context untouched. A canonical location-scoped row wins
   // when present; the linked public menu can also be read outside that filter.
   const menuCatalogue = useMemo(() => catalogueWithLinkedRestaurant(publishedRestaurants, linkedRestaurant), [publishedRestaurants, linkedRestaurant]);
+  // "Volver a pedir" from the order history: replace the basket with the rebuilt
+  // order, then open the cart so the customer reviews address (saved default) and pays.
+  const reorderCatalogue = useRef(menuCatalogue);
+  useEffect(() => { reorderCatalogue.current = menuCatalogue; }, [menuCatalogue]);
+  useEffect(() => onReorderEvent(({ cart }) => {
+    const result = buildReorderBasket(reorderCatalogue.current || [], cart);
+    if (!result.added) {
+      const description = result.reason === "restaurant_unavailable"
+        ? "Este restaurante no reparte en tu zona ahora mismo."
+        : result.reason === "restaurant_closed"
+          ? "Puedes volver a pedir cuando abra."
+          : "Hemos actualizado la carta: elige los productos que quieras.";
+      toast.error(result.reason === "restaurant_closed" ? `${cart.restaurant?.name || "El restaurante"} está cerrado ahora` : result.reason === "restaurant_unavailable" ? "Restaurante no disponible" : "Nada de ese pedido está disponible hoy", { description });
+      return;
+    }
+    submittedBasket.current = null;
+    setScheduledFor(null);
+    setSelectedRestaurant(result.basket.restaurant);
+    setBasket(result.basket);
+    setCartOpen(true);
+    const removed = result.unavailable.length;
+    toast(removed ? `${removed} producto${removed === 1 ? " ya no está disponible y se ha quitado" : "s ya no están disponibles y se han quitado"}` : "Pedido cargado en tu cesta",
+      { description: removed ? result.unavailable.slice(0, 3).join(", ") + (removed > 3 ? "…" : "") + ". Revisa la cesta y la dirección antes de pagar." : result.priceChanged ? "Hemos aplicado los precios de hoy. Revisa tu dirección y confirma." : "Revisa tu dirección habitual y confirma el pedido." });
+  }), []);
   useEffect(() => {
     if (!restaurantLink.identifier || linkedRestaurantQuery.isLoading || linkedRestaurantQuery.isFetching) return;
     const key = `${restaurantLink.version}:${restaurantLink.identifier}`;

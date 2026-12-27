@@ -11,8 +11,8 @@ import { hasPersistedCustomerOrderId } from "./checkoutSafety";
 const source = readFileSync(new URL("../components/AccountHub.tsx", import.meta.url), "utf8");
 const ast = ts.createSourceFile("AccountHub.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const declarations = ast.statements.filter((node): node is ts.FunctionDeclaration => ts.isFunctionDeclaration(node)
-  && ["orderTimeline", "OrdersPanel", "OrderDetailPanel"].includes(node.name?.text ?? ""));
-expect(declarations).toHaveLength(3);
+  && ["orderTimeline", "useReorderOrder", "OrdersPanel", "OrderDetailPanel"].includes(node.name?.text ?? ""));
+expect(declarations).toHaveLength(4);
 let onTrackSource = "";
 function visit(node: ts.Node) {
   if (ts.isJsxAttribute(node) && node.name.getText(ast) === "onTrack" && node.initializer && ts.isJsxExpression(node.initializer)) {
@@ -33,17 +33,18 @@ function evaluate(text: string, context: Record<string, any>, result: string) {
 }
 function harness(data: any, flags: Record<string, boolean> = {}) {
   const useQuery = vi.fn(() => ({ data, isLoading: false, isError: false, ...flags }));
+  const reorderMutate = vi.fn();
   const context = {
     customerOrderPayment, customerOrderTrackingMessage, customerOrderCanTrackFulfillment, orderReference,
     customerPollingInterval: (value: number) => value,
-    trpc: { order: { get: { useQuery } } },
-    ArrowLeft: () => null, ChevronRight: () => null,
+    trpc: { order: { get: { useQuery }, reorder: { useMutation: vi.fn(() => ({ mutate: reorderMutate, isPending: false, variables: undefined })) } } },
+    ArrowLeft: () => null, ChevronRight: () => null, RotateCcw: () => null, Loader2: () => null,
     Check: () => createElement("svg", { "data-testid": "confirmed-step" }),
   };
   const panels = evaluate(declarations.map(node => node.getText(ast)).join("\n"), context, "({orderTimeline, OrdersPanel, OrderDetailPanel})");
   const onTrack = vi.fn();
   const tree = panels.OrderDetailPanel({ orderId: "mock-order", onBack: vi.fn(), onTrack });
-  return { ...panels, onTrack, useQuery, tree, html: renderToStaticMarkup(tree) };
+  return { ...panels, onTrack, useQuery, reorderMutate, tree, html: renderToStaticMarkup(tree) };
 }
 function buttons(node: ReactNode): ReactElement<any>[] {
   if (Array.isArray(node)) return node.flatMap(buttons);
@@ -137,8 +138,15 @@ describe("real AccountHub detail/list payment truth (AST + SSR; offline, not DOM
     const tree = h.OrdersPanel({ orders: [data], loading: false, onBack: vi.fn(), onOpen });
     expect(renderToStaticMarkup(tree)).toContain(customerOrderTrackingMessage({ id: data.id, ...customerOrderPayment(data) }).title);
     const clickable = buttons(tree);
-    expect(clickable).toHaveLength(2); clickable[1].props.onClick();
+    expect(clickable).toHaveLength(3);
+    const openCard = clickable.find(button => button.props["aria-label"] === "Ver el pedido 254");
+    expect(openCard).toBeDefined(); openCard!.props.onClick();
     expect(onOpen).toHaveBeenCalledWith(data.id);
+    // "Volver a pedir" solo pide al servidor el carrito reconstruido; no abre el pedido ni lo modifica.
+    const reorderCard = clickable.find(button => button.props["aria-label"] === `Volver a pedir de ${data.restaurant}`);
+    expect(reorderCard).toBeDefined(); reorderCard!.props.onClick();
+    expect(h.reorderMutate).toHaveBeenCalledExactlyOnceWith({ id: data.id });
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
   it.each([cash, { ...order, paymentMethod: "stripe", paymentState: "pending_payment" }, order])("detail event keeps canonical fields without inventing a stage for %j", data => {
     expect(onTrackSource).not.toBe("");

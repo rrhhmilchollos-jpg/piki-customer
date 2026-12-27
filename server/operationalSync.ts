@@ -34,8 +34,10 @@ export async function syncOperationalOrder(
   }
 
   let requestedItems: CheckoutLine[];
+  let requestedLines: Array<CheckoutLine & { notes?: string }> = [];
   try {
-    requestedItems = JSON.parse(order.itemsJson) as CheckoutLine[];
+    requestedLines = JSON.parse(order.itemsJson) as Array<CheckoutLine & { notes?: string }>;
+    requestedItems = requestedLines;
   } catch {
     console.warn(`[OperationalSync] itemsJson inválido para ${order.publicCode}`);
     return null;
@@ -50,11 +52,16 @@ export async function syncOperationalOrder(
   }
 
   const { restaurant, quote } = quoteResult;
+  const notesById = new Map(requestedLines.map(line => [line.id, typeof line.notes === "string" ? line.notes.trim().slice(0, 500) : ""]));
+  const selectionsById = new Map(requestedLines.map(line => [line.id, Array.isArray(line.selections) ? line.selections.map(selection => ({ groupId: selection.groupId, optionIds: [...selection.optionIds] })) : []]));
   const items = quote.displayLines.map(line => ({
     itemId: line.itemId,
     name: line.name,
     quantity: line.quantity,
     unitPriceCents: line.partnerUnitCents,
+    // Persisted so "Volver a pedir" can reproduce modifiers and kitchen notes.
+    ...((selectionsById.get(line.itemId)?.length) ? { selections: selectionsById.get(line.itemId) } : {}),
+    ...(notesById.get(line.itemId) ? { notes: notesById.get(line.itemId) } : {}),
   }));
 
   try {
@@ -192,6 +199,29 @@ export async function fetchOperationalMessages(publicCode: string, customerId: s
 export async function sendOperationalMessage(publicCode: string, customerId: string, body: string) {
   const secret = syncSecret(); if (!secret) return null;
   try { const response = await fetch(`${apiUrl}/api/v1/internal/customer-orders/${encodeURIComponent(publicCode)}/messages`, { method: "POST", headers: { "Content-Type": "application/json", "x-piki-customer-sync-secret": secret }, body: JSON.stringify({ action: "send", customerId, body }) }); return response.ok ? await response.json() : null; } catch { return null; }
+}
+
+export type OperationalReorderLine = { itemId: string; name: string; quantity: number; unitPriceCents: number; previousUnitPriceCents: number; selections: Array<{ groupId: string; optionIds: string[] }>; notes?: string };
+export type OperationalReorder = {
+  order: { id: string; publicCode: string; status: string; createdAt: string | null };
+  restaurant: { id: string; name: string; slug: string; available: boolean; canOrder: boolean; withinHours: boolean; availabilityLabel: string; kitchenPausedUntil: string | null; cashPaymentsEnabled: boolean };
+  lines: OperationalReorderLine[];
+  unavailableItems: Array<{ itemId: string; name: string; quantity: number; reason: "removed" | "sold_out" | "options_changed"; message: string }>;
+  subtotalCents: number; previousSubtotalCents: number; priceChanged: boolean;
+  delivery: { address: string; note: string };
+};
+export type OperationalReorderResult = { ok: true; cart: OperationalReorder } | { ok: false; code: string; message: string };
+
+/** Rebuilds a past order against today's menu in piki-api. Read-only; ownership is enforced server-side. */
+export async function fetchOperationalReorder(publicCode: string, customerId: string): Promise<OperationalReorderResult> {
+  const secret = syncSecret(); if (!secret || !publicCode.trim() || !customerId.trim()) return { ok: false, code: "REORDER_UNAVAILABLE", message: "Sin conexión segura con operaciones." };
+  try {
+    const response = await fetch(`${apiUrl}/api/v1/internal/customer-orders/${encodeURIComponent(publicCode)}/reorder`, { method: "POST", headers: { "Content-Type": "application/json", "x-piki-customer-sync-secret": secret }, body: JSON.stringify({ customerId }) });
+    const payload = await response.json().catch(() => ({})) as { code?: string; error?: string; message?: string } & Partial<OperationalReorder>;
+    if (!response.ok) return { ok: false, code: String(payload.code || payload.error || "REORDER_FAILED"), message: String(payload.message || (response.status === 404 ? "No encontramos ese pedido en tu cuenta." : "No se pudo preparar tu pedido anterior.")) };
+    if (!payload.restaurant || !Array.isArray(payload.lines)) return { ok: false, code: "REORDER_INVALID_RESPONSE", message: "No se pudo preparar tu pedido anterior." };
+    return { ok: true, cart: payload as OperationalReorder };
+  } catch { return { ok: false, code: "REORDER_UNAVAILABLE", message: "No se pudo conectar con operaciones. Inténtalo de nuevo." }; }
 }
 
 export async function createOperationalTipCheckout(input: { publicCode: string; customerId: string; tipCents: number; origin: string; customerEmail?: string | null }): Promise<{ checkoutUrl: string; sessionId: string } | null> {

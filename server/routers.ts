@@ -85,7 +85,7 @@ import {
   upsertRiderPushSubscription,
   upsertRiderProfile,
 } from "./db";
-import { confirmOperationalPickup, createCustomerSupportTicket, createOperationalTipCheckout, customerStatusFromOperational, fetchOperationalMessages, fetchOperationalRiderPresence, fetchOperationalTracking, listCustomerSupportTickets, reactivateOperationalRider, sendOperationalMessage, syncOperationalOrder, writeCanonicalOrder } from "./operationalSync";
+import { confirmOperationalPickup, createCustomerSupportTicket, createOperationalTipCheckout, customerStatusFromOperational, fetchOperationalMessages, fetchOperationalReorder, fetchOperationalRiderPresence, fetchOperationalTracking, listCustomerSupportTickets, reactivateOperationalRider, sendOperationalMessage, syncOperationalOrder, writeCanonicalOrder } from "./operationalSync";
 import { isRiderPresenceOwner } from "./riderPresence";
 import { syncCustomerRegistration } from "./customerApiBridge";
 import { sendPasswordResetEmail } from "./credentialEmail";
@@ -512,6 +512,14 @@ export const appRouter = router({
       const localRider = !live && row.riderOpenId ? await getUserByOpenId(row.riderOpenId) : null;
       const identity = publicTrackingIdentity(row, live, localRider?.photoUrl ?? null);
       return { ...identity, id: row.publicCode, ...orderReference(row.publicCode, live?.orderNumber ?? row.orderNumber), receipt: live?.receipt ?? null, status: localLiveStatus ?? row.status, operationalStatus: live?.status ?? null, paymentMethod: live?.paymentMethod ?? "cash", paymentState: live?.paymentState ?? row.paymentState, cashDueAtDelivery: live?.cashDueAtDelivery ?? (row.paymentState !== "paid"), tipCents: live?.tipCents ?? row.tipCents ?? 0, tipGivenAt: live?.tipGivenAt ?? null, routeGeometry: live?.routeGeometry ?? null, routingDegraded: live?.routingDegraded ?? true, totalCents: row.totalCents, restaurant: row.restaurantName, address: row.address, deliveryVerificationState: row.deliveryVerificationState, updatedAt: live?.updatedAt ?? row.updatedAt.getTime() };
+    }),
+    // "Volver a pedir": read-only rebuild of a past order against today's menu.
+    reorder: protectedProcedure.input(z.object({ id: z.string().trim().min(1).max(64) })).mutation(async ({ input, ctx }) => {
+      const row = await getOrderRecord(input.id);
+      if (!row || row.customerOpenId !== ctx.user.openId) throw new TRPCError({ code: "FORBIDDEN", message: "Solo la cuenta que realizó el pedido puede repetirlo." });
+      const result = await fetchOperationalReorder(row.publicCode, ctx.user.openId);
+      if (!result.ok) throw new TRPCError({ code: result.code === "CUSTOMER_ORDER_NOT_FOUND" ? "NOT_FOUND" : result.code === "RESTAURANT_NOT_AVAILABLE" ? "PRECONDITION_FAILED" : "SERVICE_UNAVAILABLE", message: result.message });
+      return result.cart;
     }),
     deliveryCredentials: protectedProcedure.input(z.object({ id: z.string().min(1), guestToken: z.string().min(16).max(2048).optional() })).query(async ({ input, ctx }) => {
       const row = await getOrderRecord(input.id);

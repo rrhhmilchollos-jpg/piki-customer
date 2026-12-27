@@ -23,6 +23,7 @@ import {
   LogOut,
   Map as MapIcon,
   PackageCheck,
+  RotateCcw,
   ShieldCheck,
   UserPlus,
   UserRound,
@@ -55,6 +56,7 @@ import {
 } from "@stripe/react-stripe-js";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { customerSessionHeaders } from "@/lib/customerSessionHeaders";
+import { dispatchReorderEvent, type ReorderCartPayload } from "@/lib/reorderBasket";
 import { getQueryKey } from "@trpc/react-query";
 import {
   customerOrderCanTrackFulfillment,
@@ -323,17 +325,31 @@ function orderTimeline(
   }));
 }
 
+function useReorderOrder(onDone: () => void) {
+  return trpc.order.reorder.useMutation({
+    onSuccess: (cart: ReorderCartPayload) => {
+      onDone();
+      dispatchReorderEvent({ cart, orderId: cart.order?.publicCode ?? cart.restaurant.id });
+    },
+    onError: error => {
+      toast.error("No se pudo repetir el pedido", { description: error.message || "Inténtalo de nuevo en unos segundos." });
+    },
+  });
+}
 function OrdersPanel({
   orders,
   loading,
   onBack,
   onOpen,
+  onReordered,
 }: {
   orders: OrderRecord[];
   loading: boolean;
   onBack: () => void;
   onOpen: (id: string) => void;
+  onReordered: () => void;
 }) {
+  const reorder = useReorderOrder(onReordered);
   return (
     <div className="-mx-5 -mt-5 min-h-[calc(100vh-2.5rem)] bg-[#0b0d12] p-5 text-white sm:-mx-8 sm:-mt-8 sm:p-10">
       <div className="mx-auto max-w-2xl">
@@ -364,11 +380,12 @@ function OrdersPanel({
                 order.orderNumber ?? order.shortOrderNumber
               );
               return (
+                <div key={order.id} className="mb-3 rounded-2xl border border-[#23262e] bg-[#12141a] p-4 text-sm shadow-sm">
                 <button
                   type="button"
-                  key={order.id}
                   onClick={() => onOpen(order.id)}
-                  className="mb-3 flex w-full items-center justify-between gap-3 rounded-2xl border border-[#23262e] bg-[#12141a] p-4 text-left text-sm shadow-sm transition hover:-translate-y-0.5 hover:border-[#7ee2b8]"
+                  aria-label={`Ver el pedido ${identity.pickupShortCode}`}
+                  className="flex w-full items-center justify-between gap-3 text-left"
                 >
                   <span className="min-w-0">
                     <span className="block truncate font-bold">
@@ -394,6 +411,17 @@ function OrdersPanel({
                     <ChevronRight className="h-4 w-4 text-[#7ee2b8]" />
                   </span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => reorder.mutate({ id: order.id })}
+                  disabled={reorder.isPending}
+                  aria-label={`Volver a pedir de ${order.restaurant}`}
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#ffd72e] py-2.5 text-sm font-black text-[#171715] transition active:scale-[.98] disabled:opacity-60"
+                >
+                  {reorder.isPending && reorder.variables?.id === order.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
+                  Volver a pedir
+                </button>
+                </div>
               );
             })
           ) : (
@@ -411,11 +439,14 @@ function OrderDetailPanel({
   orderId,
   onBack,
   onTrack,
+  onReordered,
 }: {
   orderId: string;
   onBack: () => void;
   onTrack: (order: any) => void;
+  onReordered: () => void;
 }) {
+  const reorder = useReorderOrder(onReordered);
   const query = trpc.order.get.useQuery(
     { id: orderId },
     {
@@ -475,6 +506,15 @@ function OrderDetailPanel({
                   ? "Pedido recibido"
                   : "Seguimiento actualizado automáticamente"}
               </p>
+              <button
+                type="button"
+                onClick={() => reorder.mutate({ id: orderId })}
+                disabled={reorder.isPending}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#ffd72e] py-3 text-sm font-black text-[#171715] transition active:scale-[.98] disabled:opacity-60"
+              >
+                {reorder.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
+                Volver a pedir
+              </button>
             </div>
             <section className="mt-5 rounded-2xl border border-[#23262e] bg-[#12141a] p-5">
               <h3 className="text-lg font-black">Seguimiento del pedido</h3>
@@ -1451,12 +1491,14 @@ export default function AccountHub({
                   setSelectedOrderId(id);
                   setPanel("order-detail");
                 }}
+                onReordered={() => setPanel(null)}
               />
             )}
             {panel === "order-detail" && selectedOrderId && (
               <OrderDetailPanel
                 orderId={selectedOrderId}
                 onBack={() => setPanel("orders")}
+                onReordered={() => setPanel(null)}
                 onTrack={order => {
                   window.dispatchEvent(
                     new CustomEvent("piki:open-order", {
