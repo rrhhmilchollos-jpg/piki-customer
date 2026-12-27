@@ -9,7 +9,7 @@ import { CUSTOMER_HOME_TITLE, CUSTOMER_HOME_DESCRIPTION, HOME_FOOD_CATEGORIES, m
 import { checkoutEmail } from "@/lib/checkoutEmail";
 import { customerAuthErrorMessage, customerPaymentErrorMessage, geolocationErrorMessage } from "@/lib/customerUxErrors";
 import { CustomerImage } from "@/components/CustomerImage";
-import { customerCheckoutAttemptScope, prepareCustomerCheckoutAttempt, preserveCustomerCheckoutAttempt, resumeCustomerCheckoutAttempt, completeCustomerCheckoutAttempt, customerCheckoutAttemptForOrder, rejectUncreatedCustomerCheckoutAttempt, hasPendingCustomerCheckoutAttempt } from "@/lib/customerCheckoutAttempt";
+import { replaceUnsubmittedCustomerCheckoutAttempt, customerCheckoutAttemptScope, prepareCustomerCheckoutAttempt, preserveCustomerCheckoutAttempt, resumeCustomerCheckoutAttempt, completeCustomerCheckoutAttempt, customerCheckoutAttemptForOrder, rejectUncreatedCustomerCheckoutAttempt, hasPendingCustomerCheckoutAttempt } from "@/lib/customerCheckoutAttempt";
 import { effectivePaymentAvailability, canSelectPaymentForQuote, paymentAvailabilityMessage } from "@shared/customerPaymentAvailability";
 import { CustomerAccountIdentity } from "@/components/CustomerAccountIdentity";
 import { CustomerLiveTracking, liveTrackingEtaLabel, type CustomerTrackingView } from "@/components/CustomerLiveTracking";
@@ -1286,7 +1286,11 @@ export default function Home() {
     if (!quoteQuery.isCurrent() || !validCanonicalQuote(submittedQuote, subtotalCents)) { toast.error("Recotiza con tu sesión actual antes de pagar."); return; }
     const originalCheckoutInput = { ...quoteInput, address, deliveryLocation, deliveryNote: deliveryNote.trim(), recipientName: cleanRecipientName, recipientPhone: cleanRecipientPhone, customerEmail: cleanCustomerEmail, origin: window.location.origin, total, paymentMethod: submittedPaymentMethod, paymentPreference: submittedPaymentMethod === "stripe" ? "card" as const : undefined, expectation: submittedQuote.expectation };
     const attemptScope = customerCheckoutAttemptScope(submittedAsGuest ? null : String(user!.id));
-    const prepared = prepareCustomerCheckoutAttempt(attemptScope, originalCheckoutInput);
+    let prepared = prepareCustomerCheckoutAttempt(attemptScope, originalCheckoutInput);
+    if (prepared.status === "blocked" && prepared.reason === "intent_changed") {
+      // Intento anterior nunca enviado con otros datos: se puede reemplazar sin riesgo de duplicar.
+      prepared = replaceUnsubmittedCustomerCheckoutAttempt(attemptScope, originalCheckoutInput);
+    }
     if (prepared.status === "blocked") {
       toast.error("Revisa el pedido anterior antes de continuar", { description: "Hay una solicitud pendiente o no se puede conservar su acceso seguro. No crearemos otra con datos distintos: revisa el seguimiento o contacta con PIKI." });
       return;

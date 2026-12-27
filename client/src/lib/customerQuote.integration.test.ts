@@ -70,7 +70,7 @@ function homeHarness(quote = apiQuote(), options: { releaseReady?: boolean; auth
     paymentMethodReady: true, paymentUnavailableMessage: "Método no disponible", paymentMethodsQuery: { refetch: vi.fn() },
     customerEmail: "checkout@example.test", checkoutEmail, crypto, localStorage,
     user: (options.authenticated ?? true) ? { id: "A" } : null,
-    customerCheckoutAttemptScope, prepareCustomerCheckoutAttempt: attempts.prepare, preserveCustomerCheckoutAttempt: vi.fn(attempts.preserve), completeCustomerCheckoutAttempt: attempts.complete, rejectUncreatedCustomerCheckoutAttempt: vi.fn(attempts.rejectNotCreated),
+    customerCheckoutAttemptScope, prepareCustomerCheckoutAttempt: attempts.prepare, preserveCustomerCheckoutAttempt: vi.fn(attempts.preserve), completeCustomerCheckoutAttempt: attempts.complete, rejectUncreatedCustomerCheckoutAttempt: vi.fn(attempts.rejectNotCreated), replaceUnsubmittedCustomerCheckoutAttempt: vi.fn(attempts.replaceUnsubmitted),
     quoteReady: options.ready ?? true, checkoutMutation: { isPending: false, mutate: vi.fn((p, c) => { payload = p; callbacks = c; }) },
     quoteReadyForCheckout, quoteQuery: { data: quote, isCurrent: () => current, isFetching: false, isError: false, dataUpdatedAt: Date.now(), refetch: effects.refetch },
     subtotalCents: 1000, deliveryLocation: input.deliveryLocation, basketValid: true, catalogUpdatedAt: 1, quoteMessage: "recotiza", isAuthenticated: options.authenticated ?? true,

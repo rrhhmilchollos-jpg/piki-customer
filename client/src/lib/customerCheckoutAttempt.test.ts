@@ -459,3 +459,23 @@ describe("preserve/complete: acceso canónico primero y solo final seguro", () =
     expect(source).not.toMatch(/Math\.random|console\.|fetch\(|location\.|URLSearchParams/);
   });
 });
+
+describe("replaceUnsubmitted", () => {
+  it("reemplaza un intento nunca enviado y antiguo con el nuevo payload", () => {
+    const store = fakeStorage();
+    const attempts = createCustomerCheckoutAttemptStore({ storage: store, randomKey: () => key });
+    expect(attempts.prepare("guest", payload()).status).toBe("prepared");
+    const old = JSON.parse(store.values.get(guestStorageKey)!); old.createdAt = Date.now() - 120_000; store.values.set(guestStorageKey, JSON.stringify(old));
+    const replaced = attempts.replaceUnsubmitted("guest", { ...payload(), recipientName: "Luis" }, { maxAgeMs: 90_000 });
+    expect(replaced.status).toBe("prepared");
+    if (replaced.status === "prepared") expect((replaced.attempt.payload as { recipientName: string }).recipientName).toBe("Luis");
+  });
+  it("no reemplaza dentro del periodo de gracia ni si ya tiene pedido", () => {
+    const store = fakeStorage();
+    const attempts = createCustomerCheckoutAttemptStore({ storage: store, randomKey: () => key });
+    attempts.prepare("guest", payload());
+    expect(attempts.replaceUnsubmitted("guest", { ...payload(), recipientName: "Luis" }, { maxAgeMs: 90_000 })).toEqual({ status: "blocked", reason: "intent_changed" });
+    const rec = JSON.parse(store.values.get(guestStorageKey)!); rec.orderId = "123456"; rec.createdAt = 1; store.values.set(guestStorageKey, JSON.stringify(rec));
+    expect(attempts.replaceUnsubmitted("guest", { ...payload(), recipientName: "Luis" }, { maxAgeMs: 90_000 })).toEqual({ status: "blocked", reason: "intent_changed" });
+  });
+});

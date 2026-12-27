@@ -12,7 +12,7 @@ export type CustomerCheckoutAttempt<T extends object = Record<string, unknown>> 
   idempotencyKey: string;
   payload: T & { idempotencyKey: string };
 };
-type StoredAttempt = CustomerCheckoutAttempt & { version: 1; orderId?: string };
+type StoredAttempt = CustomerCheckoutAttempt & { version: 1; orderId?: string; createdAt?: number };
 type BlockReason = "invalid_scope" | "invalid_payload" | "invalid_storage" | "intent_changed" | "secure_random_unavailable" | "attempt_mismatch" | "unverified_completion" | "storage_error";
 export type CheckoutAttemptResult<T extends object> =
   | { status: "prepared" | "reused"; attempt: CustomerCheckoutAttempt<T>; persistence: CheckoutAttemptPersistence }
@@ -92,12 +92,16 @@ function parse(raw: string, scope: CustomerCheckoutAttemptScope): StoredAttempt 
     if (!raw || raw.length > MAX_STORED_LENGTH) return null;
     const data = JSON.parse(raw);
     if (!plain(data) || data.version !== 1 || data.scope !== scope || typeof data.idempotencyKey !== "string"
-      || !KEY_PATTERN.test(data.idempotencyKey) || Object.keys(data).some(key => !["version", "scope", "idempotencyKey", "payload", "orderId"].includes(key))) return null;
+      || !KEY_PATTERN.test(data.idempotencyKey) || Object.keys(data).some(key => !["version", "scope", "idempotencyKey", "payload", "orderId", "createdAt"].includes(key)) || (data.createdAt !== undefined && !Number.isFinite(data.createdAt))) return null;
     const payload = snapshot(data.payload);
     if (!payload || payload.idempotencyKey !== data.idempotencyKey || (data.orderId !== undefined && !hasPersistedCustomerOrderId(data.orderId))) return null;
-    return { version: 1, scope, idempotencyKey: data.idempotencyKey, payload: payload as StoredAttempt["payload"], ...(data.orderId ? { orderId: data.orderId as string } : {}) };
+    return { version: 1, scope, idempotencyKey: data.idempotencyKey, payload: payload as StoredAttempt["payload"], ...(data.orderId ? { orderId: data.orderId as string } : {}), ...(Number.isFinite(data.createdAt) ? { createdAt: data.createdAt as number } : {}) };
   } catch { return null; }
 }
+function canonicalRecord(record: StoredAttempt): StoredAttempt {
+  return { version: record.version, scope: record.scope, idempotencyKey: record.idempotencyKey, payload: record.payload, ...(record.orderId ? { orderId: record.orderId } : {}), ...(record.createdAt !== undefined ? { createdAt: record.createdAt } : {}) };
+}
+function storedJson(record: StoredAttempt): string { return JSON.stringify(canonicalRecord(record)); }
 function publicAttempt<T extends object>(record: StoredAttempt): CustomerCheckoutAttempt<T> {
   // No se comparte la referencia interna: el consumidor no puede cambiar el próximo retry.
   return { scope: record.scope, idempotencyKey: record.idempotencyKey, payload: JSON.parse(JSON.stringify(record.payload)) };
@@ -162,9 +166,9 @@ export function createCustomerCheckoutAttemptStore(options: {
       // Incluso una escritura que lanza podría haber llegado al almacenamiento.
       memory.set(record.scope, { record, persisted: true });
       try {
-        store.setItem(storageKey(record.scope), JSON.stringify(record));
+        store.setItem(storageKey(record.scope), storedJson(record));
         // Algunos WebViews ignoran escrituras sin lanzar excepción.
-        if (store.getItem(storageKey(record.scope)) === JSON.stringify(record)) {
+        if (store.getItem(storageKey(record.scope)) === storedJson(record)) {
           memory.set(record.scope, { record, persisted: true });
           return "durable";
         }
@@ -215,7 +219,7 @@ export function createCustomerCheckoutAttemptStore(options: {
       let key: string;
       try { key = (options.randomKey ?? secureKey)(); } catch { return { status: "blocked", reason: "secure_random_unavailable" }; }
       if (typeof key !== "string" || !KEY_PATTERN.test(key)) return { status: "blocked", reason: "secure_random_unavailable" };
-      const record: StoredAttempt = { version: 1, scope, idempotencyKey: key, payload: { ...clean, idempotencyKey: key } };
+      const record: StoredAttempt = canonicalRecord({ version: 1, scope, idempotencyKey: key, payload: { ...clean, idempotencyKey: key }, createdAt: Date.now() });
       if (JSON.stringify(record).length > MAX_STORED_LENGTH) return { status: "blocked", reason: "invalid_payload" };
       const persistence = persist(record);
       return { status: "prepared", attempt: publicAttempt<T>(record), persistence };
@@ -226,10 +230,25 @@ export function createCustomerCheckoutAttemptStore(options: {
       if (!loaded?.record) return { status: "blocked", reason: "attempt_mismatch" };
       const id = order?.orderId ?? order?.id;
       if (order && (!hasPersistedCustomerOrderId(id) || (loaded.record.orderId && loaded.record.orderId !== id))) return { status: "blocked", reason: "attempt_mismatch" };
-      const record = id ? { ...loaded.record, orderId: id as string } : loaded.record;
+      const record: StoredAttempt = id ? canonicalRecord({ ...loaded.record, orderId: id as string }) : loaded.record;
       return { status: "preserved", persistence: persist(record) };
     },
     /** Solo metadata de error de la API central; nunca texto, URL o un timeout. */
+    /** Reemplaza un intento NUNCA enviado cuyo contenido cambió (p. ej. el cliente edita método o datos
+     * tras un intento fallido). Un intento con pedido asociado nunca se reemplaza. Solo tras la gracia. */
+    replaceUnsubmitted<T extends object>(scope: CustomerCheckoutAttemptScope, payload: T, options: { maxAgeMs?: number } = {}): CheckoutAttemptResult<T> {
+      if (!validScope(scope)) return { status: "blocked", reason: "invalid_scope" };
+      const loaded = load(scope);
+      if (!loaded || loaded.invalid || !loaded.record) return tabAttempts.prepare(scope, payload);
+      if (loaded.record.orderId) return { status: "blocked", reason: "intent_changed" };
+      if (loaded.record.createdAt !== undefined && Date.now() - loaded.record.createdAt < (options.maxAgeMs ?? 90_000)) return { status: "blocked", reason: "intent_changed" };
+      const store = storage();
+      if (store) {
+        try { store.removeItem(storageKey(scope)); if (store.getItem(storageKey(scope)) !== null) return { status: "blocked", reason: "storage_error" }; } catch { return { status: "blocked", reason: "storage_error" }; }
+      } else if (memory.get(scope)?.persisted) return { status: "blocked", reason: "storage_error" };
+      memory.delete(scope);
+      return tabAttempts.prepare(scope, payload);
+    },
     rejectNotCreated(attempt: CustomerCheckoutAttempt, metadata: { checkoutNotCreated?: unknown } | null): CheckoutAttemptLifecycleResult {
       const loaded = matching(attempt);
       if (!loaded?.record || loaded.record.orderId || metadata?.checkoutNotCreated !== true) return { status: "blocked", reason: "unverified_completion" };
@@ -280,4 +299,5 @@ export const resumeCustomerCheckoutAttempt = tabAttempts.resume;
 export const completeCustomerCheckoutAttempt = tabAttempts.complete;
 export const customerCheckoutAttemptForOrder = tabAttempts.forOrder;
 export const rejectUncreatedCustomerCheckoutAttempt = tabAttempts.rejectNotCreated;
+export const replaceUnsubmittedCustomerCheckoutAttempt = tabAttempts.replaceUnsubmitted;
 export const hasPendingCustomerCheckoutAttempt = tabAttempts.hasPending;
