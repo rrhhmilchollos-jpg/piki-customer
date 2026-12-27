@@ -599,6 +599,16 @@ export default function Home() {
   // Delivery state, rider GPS and credentials are critical while an order is
   // active, so they do not pause in a hidden tab; failures still back off.
   const orderTrackingQuery = trpc.order.get.useQuery(trackingInput, { enabled: canReadTracking, refetchInterval: customerPollingInterval(3_000, { pauseWhenHidden: false }), refetchIntervalInBackground: true, retry: false });
+  // Si el pedido pendiente de comprobar ya no existe (NOT_FOUND en piki-api), liberamos
+  // el bloqueo: una referencia inexistente no puede duplicar pedidos ni cobros.
+  useEffect(() => {
+    if (!pendingCheckoutOrderId || orderTrackingQuery.error?.data?.code !== "NOT_FOUND") return;
+    if (trackingId !== pendingCheckoutOrderId) return;
+    if (guestAccess?.id === pendingCheckoutOrderId) { clearGuestOrderAccess(); setGuestAccess(null); }
+    setPendingCheckoutOrderId(null);
+    setRequestedOrderId(current => current === pendingCheckoutOrderId ? null : current);
+    toast("Pedido anterior no encontrado", { description: "No existe ningún pedido con esa referencia en tu acceso. Ya puedes volver a pedir." });
+  }, [pendingCheckoutOrderId, orderTrackingQuery.error, trackingId, guestAccess]);
   const customerTracking = trpc.order.customerTracking.useQuery(trackingInput, { enabled: Boolean(tracking) && canReadTracking, refetchInterval: customerPollingInterval(5_000, { pauseWhenHidden: false }), refetchIntervalInBackground: true, retry: false });
   const liveTracking = !orderTrackingQuery.isError && canReadTracking && orderTrackingQuery.data?.id === trackingInput.id ? orderTrackingQuery.data : undefined;
   const trackingRealtimeEnabled = Boolean(tracking && liveTracking && canReadTracking && !customerTrackingEnded(liveTracking.status) && trackingRealtimeClosedId !== trackingId);
