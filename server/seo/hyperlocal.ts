@@ -161,6 +161,30 @@ function listing(restaurants: Restaurant[]): string { return `<div class="grid">
 function restaurantEntity(r: Restaurant): RecordValue {
   return { "@type": "Restaurant", name: r.name, url: absolute(restaurantPath(r)), address: { "@type": "PostalAddress", ...(r.address ? { streetAddress: r.address } : {}), addressLocality: r.locality }, ...(r.cuisine ? { servesCuisine: r.cuisine } : {}) };
 }
+function localEditorial(l: Locality): { intro: string; areas: string; practical: string } {
+  const data: Record<string, { intro: string; areas: string; practical: string }> = {
+    xativa: {
+      intro: "En Xàtiva puedes consultar restaurantes y tipos de cocina locales desde PIKI y comprobar la entrega para tu dirección antes de pagar.",
+      areas: "La cobertura se confirma para cada dirección del municipio, incluido el casco urbano cuando el comercio y la flota están operativos.",
+      practical: "Código postal de referencia: 46800. Introduce calle y número para ver la oferta, el horario y el tiempo estimado que corresponden a tu pedido.",
+    },
+    algemesi: {
+      intro: "La página de Algemesí reúne la oferta que PIKI tenga publicada para este municipio y evita mostrar cartas o comercios que no estén confirmados en el catálogo público.",
+      areas: "La entrega no se presupone por el nombre de la localidad: PIKI valida la calle, el número, el comercio y la capacidad operativa del momento antes de permitir el pedido.",
+      practical: "Código postal de referencia: 46680. La ficha de Kazoku Algemesí y cualquier otra ficha solo se enlazan cuando existe una carta pública activa y datos suficientes.",
+    },
+    canals: {
+      intro: "En Canals, PIKI muestra las opciones de comida y los comercios que estén publicados y operativos, con información útil para comprobar la entrega antes de confirmar.",
+      areas: "La disponibilidad se valida para la dirección completa de Canals y no se mezcla con Xàtiva ni con Algemesí: la localidad, el comercio y el turno operativo determinan la oferta.",
+      practical: "Código postal de referencia: 46650. Go Tacos Canals se enlaza desde esta página únicamente cuando su catálogo público tiene productos activos.",
+    },
+  };
+  return data[l.slug] || {
+    intro: `Consulta la oferta publicada de PIKI en ${l.name} y comprueba la disponibilidad para tu dirección.`,
+    areas: "La cobertura se valida para la dirección completa, el comercio, el horario y la capacidad operativa del momento.",
+    practical: "Revisa siempre el precio, la tarifa y el tiempo estimado que aparecen antes de confirmar el pedido.",
+  };
+}
 function cityHtml(l: Locality, category?: Category, now = Date.now(), verified = WELCOME_SEO_VERIFIED, allLocalities: Locality[] = []): string {
   const path = category ? categoryPath(l, category) : cityPath(l);
   const heading = category ? `${category.label} en ${l.name}` : `Comida a domicilio en ${l.name}`;
@@ -178,9 +202,13 @@ function cityHtml(l: Locality, category?: Category, now = Date.now(), verified =
   const faqs = faqMarkup(questions);
   const promotion = metadata.welcome ? `<aside class="panel" aria-label="Condiciones de BIENVENIDA"><h2>5 € de regalo y envío gratis, si cumples las condiciones</h2><p>${escape(metadata.welcome.conditions)}</p></aside>` : "";
   const listings = restaurants.length ? listing(restaurants) : `<p>No hay opciones activas para esta localidad o categoría en este momento. Comprueba las opciones actuales y la cobertura de tu dirección en PIKI.</p>`;
-  const body = `<p class="breadcrumbs"><a href="/zonas">Localidades</a>${category ? ` / <a href="${cityPath(l)}">${escape(l.name)}</a>` : ""}</p><section class="hero"><span class="badge">PIKI Delivery · ${escape(l.name)}</span><h1>${escape(heading)}</h1><p class="lead">${escape(description)}</p><p>PIKI es una plataforma integral de reparto: coordina catálogo, pedido, pago, asignación de rider, recogida, entrega y seguimiento disponible. El nombre de una localidad puede ser compartido por varios municipios: selecciona tu municipio y valida la dirección completa. El horario, el comercio y la capacidad operativa determinan la disponibilidad final.</p><a class="cta" href="${purchaseLink()}">Ir a PIKI y elegir localidad</a></section>${promotion}<section class="panel"><h2>Comercios y comida disponibles con PIKI</h2>${listings}</section>${categoryLinks}${otherCityLinks}${faqs.html}`;
-  const list = { "@type": "ItemList", itemListElement: restaurants.map((r, i) => ({ "@type": "ListItem", position: i + 1, url: absolute(restaurantPath(r)), item: restaurantEntity(r) })) };
-  return shell(path, title, description, body, [breadcrumb(items), ...(restaurants.length ? [list] : []), faqs.schema], restaurants.length > 0);
+  const editorial = localEditorial(l);
+  const localDetails = category ? `Esta página agrupa la categoría ${category.label.toLocaleLowerCase("es-ES")} que el catálogo público relaciona con ${l.name}.` : `${editorial.intro} ${editorial.areas}`;
+  const body = `<p class="breadcrumbs"><a href="/zonas">Localidades</a>${category ? ` / <a href="${cityPath(l)}">${escape(l.name)}</a>` : ""}</p><section class="hero"><span class="badge">PIKI Delivery · ${escape(l.name)}</span><h1>${escape(heading)}</h1><p class="lead">${escape(description)}</p><p>${escape(localDetails)} El nombre de una localidad puede ser compartido por varios municipios: elige tu localidad y valida la dirección completa.</p><p>${escape(editorial.practical)} Los productos, precios, tarifas y tiempos estimados se muestran según el comercio, el horario y la dirección seleccionada.</p><a class="cta" href="${purchaseLink()}">Ir a PIKI y elegir localidad</a></section>${promotion}<section class="panel"><h2>Comercios y comida disponibles con PIKI</h2>${listings}</section>${categoryLinks}${otherCityLinks}${faqs.html}`;
+  const list = { "@type": "ItemList", "@id": `${absolute(path)}#listado`, name: `Comercios y comida a domicilio en ${l.name}`, itemListElement: restaurants.map((r, i) => ({ "@type": "ListItem", position: i + 1, url: absolute(restaurantPath(r)), item: restaurantEntity(r) })) };
+  const city = { "@type": "City", "@id": `${absolute(path)}#city`, name: l.name, containedInPlace: { "@type": "AdministrativeArea", name: "Valencia" }, areaServed: { "@type": "City", name: l.name } };
+  const collection = { "@type": "CollectionPage", "@id": `${absolute(path)}#collection`, url: absolute(path), name: heading, description, about: { "@id": `${absolute(path)}#city` }, isPartOf: { "@type": "WebSite", name: "PIKI Delivery", url: absolute("/") } };
+  return shell(path, title, description, body, [collection, city, breadcrumb(items), ...(restaurants.length ? [list] : []), faqs.schema], restaurants.length > 0);
 }
 function detailHtml(r: Restaurant, l: Locality): string {
   const path = restaurantPath(r); const title = getRestaurantSeoTitle(r.name, r.locality);
