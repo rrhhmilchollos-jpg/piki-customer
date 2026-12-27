@@ -326,6 +326,11 @@ export default function Home() {
   const [recipientName, setRecipientName] = useState("");
   const [recipientPhone, setRecipientPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
+  // Con sesión iniciada, la confirmación se envía al email de la cuenta.
+  useEffect(() => {
+    const accountEmail = String((user as any)?.email || "");
+    if (isAuthenticated && accountEmail) setCustomerEmail(prev => prev || accountEmail);
+  }, [isAuthenticated, user]);
   useEffect(() => {
     if (!checkoutScope || recoveredCheckoutScope.current === checkoutScope) return;
     const resumed = resumeCustomerCheckoutAttempt(checkoutScope);
@@ -1258,7 +1263,7 @@ export default function Home() {
       toast.error("Completa los datos de quien recibirá el pedido", { description: "Indica un nombre y un teléfono móvil válido para este pedido. Esto no modifica el perfil de la cuenta." });
       return;
     }
-    const cleanCustomerEmail = checkoutEmail(customerEmail) || "";
+    const cleanCustomerEmail = checkoutEmail(customerEmail || String((user as any)?.email || "")) || "";
     if (!cleanCustomerEmail && !isAuthenticated) {
       toast.error("Indica un correo electrónico válido", { description: "Es obligatorio también como invitado para enviarte la confirmación y el enlace de seguimiento." });
       return;
