@@ -39,9 +39,6 @@ export function HomeApp() {
         <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#f5a623]">Un antojo. Un toque.</p>
         <h2 id="home-app-title" className="text-2xl font-extrabold text-white">Tu próxima cena, a mano.</h2>
         <p className="mt-1 text-sm text-[#a7adb8]">Descarga la app oficial de Piki: Comida a domicilio en Android y sigue tus pedidos en tiempo real.</p>
-        <div className="mt-4">
-          <GooglePlayBadge />
-        </div>
       </div>
       <div className="mt-4 flex items-center gap-4 rounded-2xl border border-[#23262e] bg-[#12141a] p-5">
         <span className="text-2xl font-black text-[#f5a623]" aria-hidden="true">PIKI<span>.</span></span>
