@@ -370,6 +370,7 @@ function OrdersPanel({
             <p>Cargando pedidos…</p>
           ) : orders.length ? (
             orders.map(order => {
+              const closed = order.operationalStatus === "delivered" || order.operationalStatus === "cancelled" || order.active === false;
               const payment = customerOrderPayment(order);
               const message = customerOrderTrackingMessage({
                 id: order.id,
@@ -401,7 +402,7 @@ function OrdersPanel({
                       {message.title}
                     </span>
                     <span className="mt-1 block text-xs font-semibold text-[#7ee2b8]">
-                      {order.active
+                      {!closed
                         ? "Ver pedido y seguimiento"
                         : "Ver ficha del pedido"}
                     </span>
@@ -463,6 +464,7 @@ function OrderDetailPanel({
   const message = customerOrderTrackingMessage(payment);
   const canTrack = customerOrderCanTrackFulfillment(payment);
   const status = order?.operationalStatus || order?.status;
+  const closed = status === "delivered" || status === "cancelled" || order?.active === false;
   const timeline = orderTimeline(status, order);
   const money = (cents: number) =>
     `${(Number(cents || 0) / 100).toFixed(2).replace(".", ",")} €`;
@@ -502,9 +504,7 @@ function OrderDetailPanel({
                 {message.description}
               </p>
               <p className="mt-2 text-sm text-[#e3efe0]">
-                {canTrack && status === "delivered"
-                  ? "Pedido recibido"
-                  : "Seguimiento actualizado automáticamente"}
+                {closed ? (status === "delivered" && canTrack ? "Pedido recibido" : status === "cancelled" ? "Pedido cancelado" : "Estado cerrado") : "Seguimiento actualizado automáticamente"}
               </p>
               <button
                 type="button"
@@ -516,7 +516,7 @@ function OrderDetailPanel({
                 Volver a pedir
               </button>
             </div>
-            <section className="mt-5 rounded-2xl border border-[#23262e] bg-[#12141a] p-5">
+            {!closed && <section className="mt-5 rounded-2xl border border-[#23262e] bg-[#12141a] p-5">
               <h3 className="text-lg font-black">Seguimiento del pedido</h3>
               <div className="mt-5 space-y-4">
                 {timeline.map((step: any, index: number) => (
@@ -546,7 +546,7 @@ function OrderDetailPanel({
                   </div>
                 ))}
               </div>
-            </section>
+            </section>}
             <section className="mt-5 rounded-2xl border border-[#23262e] bg-[#12141a] p-5">
               <h3 className="text-lg font-black">Detalle del pedido</h3>
               <div className="mt-4 space-y-3">
