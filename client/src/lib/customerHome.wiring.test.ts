@@ -244,10 +244,14 @@ describe("customer Home reference sections", () => {
     expect(homeSource).toContain('className="relative flex h-[100dvh] max-h-none w-full max-w-none flex-col overflow-hidden bg-[#0b0d12] shadow-2xl lg:h-auto lg:max-h-[96dvh] lg:max-w-[770px] lg:rounded-[1.8rem]"');
   });
 
-  it("offers optional account access while the final checkout has no registration gate", () => {
+  it("keeps the guest checkout card without welcome-promotion copy or a registration gate", () => {
     const recipientSource = readFileSync(new URL("../components/CheckoutRecipientFields.tsx", import.meta.url), "utf8");
     expect(homeSource).not.toContain("Necesitas una cuenta para confirmar el pedido");
     expect(homeSource).toContain("<GuestCheckoutNotice />");
+    expect(homeSource).toContain("<CheckoutRecipientFields name={recipientName}");
+    expect(recipientSource).not.toContain("Completa tus datos de entrega");
+    expect(recipientSource).not.toContain("BIENVENIDA está retirada");
+    expect(recipientSource).not.toContain("Ver condiciones");
     expect(recipientSource).toContain('detail: { mode: "login" }');
     expect(accountSource).toContain('mode === "login" || mode === "register"');
     expect(accountSource).toContain("setAuthMode(mode);");

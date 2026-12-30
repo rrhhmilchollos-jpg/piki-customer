@@ -25,7 +25,8 @@ describe("último paso sin registro (SSR offline)", () => {
     expect(html).toContain("No se creará una cuenta"); expect(html).not.toContain("password");
     const notice = renderToStaticMarkup(createElement(GuestCheckoutNotice));
     expect(notice).toContain("Pide como invitado"); expect(notice).toContain("opcional");
-    expect(notice).toContain("BIENVENIDA está retirada y no se aplica a cuentas nuevas ni antiguas");
+    expect(notice).not.toContain("Completa tus datos de entrega");
+    expect(notice).not.toContain("BIENVENIDA"); expect(notice).not.toContain("Ver condiciones");
     expect(notice).not.toContain("cuentas elegibles");
     expect(notice).not.toContain("Crear cuenta");
   });

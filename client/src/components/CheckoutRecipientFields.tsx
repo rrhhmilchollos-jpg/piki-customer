@@ -25,7 +25,6 @@ export function CheckoutRecipientFields({ name, phone, email, emailRequired = tr
 export function GuestCheckoutNotice() {
   return <section className="rounded-2xl border border-[#2c2f36] bg-[#171a20] p-4">
     <p className="text-sm font-extrabold text-white">Pide como invitado</p>
-    <p className="mt-1 text-xs leading-relaxed text-[#a7adb8]">Completa tus datos de entrega y continúa al pago, sin registro. BIENVENIDA está retirada y no se aplica a cuentas nuevas ni antiguas; solo cuentan los descuentos confirmados en el desglose. <a href="/condiciones-bienvenida" className="underline" target="_blank" rel="noopener noreferrer">Ver condiciones</a></p>
     <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("piki:open-customer-auth", { detail: { mode: "login" } }))} className="mt-3 text-xs font-extrabold underline">Ya tengo cuenta (opcional)</button>
   </section>;
 }

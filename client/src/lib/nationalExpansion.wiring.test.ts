@@ -26,6 +26,7 @@ describe("expansión nacional · rutas y seguridad de integración", () => {
     expect(home).toContain("trpc.catalog.list.useQuery(catalogInput,");
     expect(home).toContain("refetchInterval: customerPollingInterval(30_000)");
     expect(home).toContain("<GuestCheckoutNotice />");
+    expect(home).toContain("<CheckoutRecipientFields name={recipientName}");
     expect(home).toContain('if (coverage !== "covered" || addressOpen)');
     expect(home).toContain('if (!deliveryLocation)');
     expect(home).toContain("addressConfirmationMatches(draftConfirmation");

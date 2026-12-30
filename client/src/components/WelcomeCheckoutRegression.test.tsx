@@ -25,12 +25,14 @@ describe("welcome and guest checkout regression (offline)", () => {
     const validHtml = renderToStaticMarkup(<CheckoutRecipientFields name="" phone="" email="" onName={noop} onPhone={noop} onEmail={noop} />);
     expect(validHtml).toContain("No se creará una cuenta");
   });
-  it("has a real conditions route, not a dead home anchor", () => {
+  it("keeps the conditions route available without welcome copy in the guest card", () => {
     const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
     const home = readFileSync(new URL('../pages/Home.tsx', import.meta.url), 'utf8');
     expect(app).toContain('path="/condiciones-bienvenida" component={WelcomeConditions}');
     expect(home).not.toContain('className="home-promo-strip"');
-    expect(renderToStaticMarkup(<GuestCheckoutNotice />)).toContain('href="/condiciones-bienvenida"');
+    const notice = renderToStaticMarkup(<GuestCheckoutNotice />);
+    expect(notice).not.toContain('href="/condiciones-bienvenida"');
+    expect(notice).not.toContain("BIENVENIDA");
   });
   it("renders retired BIENVENIDA instead of promising old benefits or a new free-shipping campaign", () => {
     const html = renderToStaticMarkup(<WelcomeConditions />);
