@@ -1,6 +1,4 @@
-/// <reference types="google.maps" />
-import { useEffect, useRef, useState } from "react";
-import { loadGoogleMaps, reportGoogleMapsFailure } from "@/lib/googlePlacesLoader";
+import { useMemo, useState } from "react";
 
 type AddressPinMapProps = {
   latitude: number;
@@ -8,78 +6,35 @@ type AddressPinMapProps = {
   onChange: (point: { latitude: number; longitude: number }) => void;
 };
 
+/**
+ * Mapa de contexto sin Google Maps JS: el mapa visual nunca debe bloquear la
+ * confirmación de una dirección ya geocodificada por PIKI.
+ */
 export function AddressPinMap({ latitude, longitude, onChange }: AddressPinMapProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<google.maps.Map | null>(null);
-  const markerRef = useRef<google.maps.Marker | null>(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    void loadGoogleMaps().then(({ Map }) => {
-      if (!active || !containerRef.current) return;
-      const position = { lat: latitude, lng: longitude };
-      const map = new Map(containerRef.current, {
-        center: position,
-        zoom: 18,
-        mapTypeId: google.maps.MapTypeId.ROADMAP,
-        mapTypeControl: true,
-        mapTypeControlOptions: { style: google.maps.MapTypeControlStyle.HORIZONTAL_BAR, position: google.maps.ControlPosition.TOP_RIGHT },
-        streetViewControl: false,
-        fullscreenControl: false,
-        clickableIcons: false,
-        gestureHandling: "greedy",
-      });
-      const marker = new google.maps.Marker({
-        map,
-        position,
-        draggable: true,
-        title: "Punto de entrega",
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          fillColor: "#dc5c35",
-          fillOpacity: 1,
-          strokeColor: "#ffffff",
-          strokeWeight: 3,
-          scale: 13,
-        },
-      });
-      map.addListener("click", (event: google.maps.MapMouseEvent) => {
-        if (!event.latLng) return;
-        const next = { latitude: event.latLng.lat(), longitude: event.latLng.lng() };
-        marker.setPosition({ lat: next.latitude, lng: next.longitude });
-        onChange(next);
-      });
-      marker.addListener("dragend", () => {
-        const point = marker.getPosition();
-        if (point) onChange({ latitude: point.lat(), longitude: point.lng() });
-      });
-      mapRef.current = map;
-      markerRef.current = marker;
-    }).catch(error => {
-      if (!active) return;
-      reportGoogleMapsFailure("Maps", error);
-      setError("Google Maps no está disponible. Comprueba la clave, la facturación y la cuota.");
-    });
-    return () => {
-      active = false;
-      markerRef.current?.setMap(null);
-      markerRef.current = null;
-      mapRef.current = null;
-    };
-  }, [onChange]);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    const marker = markerRef.current;
-    if (!map || !marker) return;
-    const position = { lat: latitude, lng: longitude };
-    marker.setPosition(position);
-    map.panTo(position);
+  const [tileError, setTileError] = useState(false);
+  const tile = useMemo(() => {
+    const zoom = 16;
+    const scale = 2 ** zoom;
+    const x = Math.floor(((longitude + 180) / 360) * scale);
+    const latitudeRadians = latitude * Math.PI / 180;
+    const y = Math.floor((1 - Math.asinh(Math.tan(latitudeRadians)) / Math.PI) / 2 * scale);
+    return { x, y, zoom };
   }, [latitude, longitude]);
 
   return <div className="overflow-hidden rounded-2xl border border-[#23262e] bg-[#12141a]">
-    <p className="bg-[#12141a] px-3 py-2 text-xs font-semibold text-[#a7adb8]">Ajusta el pin arrastrándolo o toca el punto exacto en el mapa de Google.</p>
-    {error ? <div className="grid h-80 place-items-center bg-[#12141a] p-4 text-center text-xs text-[#ff7a59]" role="alert">{error}</div> : <div ref={containerRef} className="h-80 w-full bg-[#12141a]" aria-label="Mapa de Google Maps para ajustar el punto de entrega" />}
+    <p className="bg-[#12141a] px-3 py-2 text-xs font-semibold text-[#a7adb8]">Comprueba el punto de entrega en el mapa. El botón de confirmación no depende de Google Maps.</p>
+    <div className="relative h-80 w-full overflow-hidden bg-[#dfe7d6]" aria-label="Mapa de OpenStreetMap para comprobar el punto de entrega">
+      {!tileError ? <img
+        src={`https://tile.openstreetmap.org/${tile.zoom}/${tile.x}/${tile.y}.png`}
+        alt="Mapa de la zona de entrega"
+        className="h-full w-full object-cover"
+        onError={() => setTileError(true)}
+      /> : <div className="grid h-full place-items-center bg-[#171a20] p-4 text-center text-xs text-[#c8cdd6]">Mapa visual no disponible; el punto GPS sigue siendo válido y se puede confirmar.</div>}
+      <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full" aria-hidden="true">
+        <div className="h-7 w-7 rounded-full border-[3px] border-white bg-[#dc5c35] shadow-lg" />
+      </div>
+      <button type="button" onClick={() => onChange({ latitude, longitude })} className="absolute bottom-3 right-3 rounded-xl border border-white/70 bg-[#0b0d12]/85 px-3 py-2 text-xs font-bold text-white shadow-lg">Mantener este punto</button>
+    </div>
+    <p className="bg-[#12141a] px-3 py-2 text-[11px] text-[#a7adb8]">Coordenadas: {latitude.toFixed(6)}, {longitude.toFixed(6)}</p>
   </div>;
 }

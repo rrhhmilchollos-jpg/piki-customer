@@ -33,7 +33,9 @@ describe("integración de direcciones en Home", () => {
     expect(saving).not.toContain('deliveryCoordinateSource: "non_google"');
     expect(home).toContain("canSearchDeliveryAddress(addressOpen, query, addressLocality, addressPostalCode)");
     expect(home).toContain("confirmAddressSuggestion(suggestion, officialMunicipalities, addressLocality, addressPostalCode, addressSearchQuery(addressDraft, addressPortal))");
-    expect(home).toContain("confirmMapPoint(mapCandidate, draftDeliveryLocation, addressDraft, addressLocality, addressPostalCode, officialMunicipalities, addressPortal)");
+    expect(home).toContain("const candidateForConfirmation = mapCandidate ||");
+    expect(home).toContain("confirmMapPoint(candidateForConfirmation, draftDeliveryLocation, addressDraft, addressLocality, addressPostalCode, officialMunicipalities, addressPortal)");
+    expect(home).toContain("!draftDeliveryLocation || !isValidAddressLocality(addressLocality) || !isValidSpanishPostalCode(addressPostalCode)");
     expect(home).toContain("Confirmo la dirección y este punto en el mapa");
     expect(home).toContain("|| !draftConfirmation} className=\"mt-6");
     expect(home).not.toContain("/^\\\\d{5}$/");
