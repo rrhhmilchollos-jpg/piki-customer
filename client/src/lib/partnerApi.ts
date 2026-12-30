@@ -21,7 +21,9 @@ const orderSchema = z.object({
   kitchenReleaseAt: z.string().nullable().optional(), kitchenReleasedAt: z.string().nullable().optional(),
   type: z.string().nullable().optional(), orderType: z.string().nullable().optional(),
   deliveryAddress: z.string().default(""), restaurant: z.object({ name: z.string() }).nullable().optional(),
-  customer: z.object({ name: z.string().default("") }).nullable().optional(), items: z.array(itemSchema),
+  customer: z.object({ name: z.string().default(""), phone: z.string().default("") }).nullable().optional(),
+  pickupPin: z.string().nullable().optional(), pickupQrUrl: z.string().url().nullable().optional(),
+  printCustomerContactEnabled: z.boolean().default(true), items: z.array(itemSchema),
 });
 const reservationSchema = z.object({
   id, restaurantId: id, publicCode: z.string().min(1), status: z.string(),

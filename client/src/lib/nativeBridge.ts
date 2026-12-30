@@ -2,7 +2,11 @@ export type NativeOrderTicket = {
   orderCode: string;
   restaurant: string;
   customerName: string;
+  customerPhone: string;
   address: string;
+  pickupPin: string;
+  pickupQrUrl: string;
+  printCustomerContactEnabled: boolean;
   totalCents: number;
   items: Array<{ name: string; quantity: number; notes?: string }>;
 };

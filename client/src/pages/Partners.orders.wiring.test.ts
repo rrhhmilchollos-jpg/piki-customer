@@ -21,7 +21,7 @@ const click = async (text: string) => { await act(async () => button(text).click
 
 describe("Partner orders real presentation (polling + realtime revalidation)", () => {
   it("updates the displayed tray from a newer snapshot and clears it after authoritative [] ACK", async () => {
-    await render(); expect(container.textContent).toContain("SYNTHETIC-ONLY");
+    await render(); expect(container.textContent).toContain("SYNTHETIC-ONLY"); expect(container.textContent).toContain("Cliente Sintético Completo"); expect(container.textContent).toContain("Dirección sintética completa"); expect(container.textContent).toContain("+34 600 111 222"); expect(container.textContent).toContain("AB23");
     props.orders = [fixtureOrder({ publicCode: "SYNTHETIC-NEW-SNAPSHOT", status: "accepted" })];
     await render();
     expect(container.textContent).toContain("SYNTHETIC-NEW-SNAPSHOT"); expect(container.textContent).not.toContain("SYNTHETIC-ONLY");
