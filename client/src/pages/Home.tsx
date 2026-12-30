@@ -42,7 +42,6 @@ import { checkoutRecipient } from "@/lib/customerCheckout";
 import { CheckoutRecipientFields, GuestCheckoutNotice } from "@/components/CheckoutRecipientFields";
 import { basketConfirmationKey, canClearSubmittedBasket, clearGuestOrderAccess, guestTokenForOrder, readGuestOrderAccess, saveGuestOrderAccess, validGuestToken, type GuestOrderAccess } from "@/lib/guestOrderAccess";
 import { customerChatAvailable, customerChatFinished } from "@shared/customerChat";
-import { RestaurantInfoModal } from "@/components/RestaurantInfoModal";
 import { resolveRestaurantCoverImage } from "@/lib/restaurantMedia";
 import { isMenuItemOrderable, selectedOptionNames } from "@/lib/menu";
 import { PENDING_ALLERGEN_INFORMATION } from "../../../shared/menuAllergens";
@@ -91,7 +90,6 @@ import {
   Flame,
   Gift,
   Home as HomeIcon,
-  Info,
   Leaf,
   LogIn,
   MapPin,
@@ -303,7 +301,6 @@ export default function Home() {
   const hasValidScheduledSlot = (restaurant: Restaurant | null | undefined) => Boolean(
     restaurant && canScheduleCustomerRestaurant(restaurant) && scheduledFor && nextOpeningSlots(restaurant).some(slot => slot.value === scheduledFor)
   );
-  const [restaurantInfoOpen, setRestaurantInfoOpen] = useState(false);
   const [basket, setBasket] = useState<CustomerBasket>(emptyBasket);
   const cartRestaurant = basket.restaurant;
   const cart = basket.lines;
@@ -689,7 +686,6 @@ export default function Home() {
       if (direct && linkedRestaurantQuery.isFetching && !linkedRestaurantQuery.isError) return;
       if (!refreshed) {
         setSelectedRestaurant(null);
-        setRestaurantInfoOpen(false);
       } else if (refreshed !== selectedRestaurant) {
         setSelectedRestaurant(refreshed);
       }
@@ -1523,13 +1519,6 @@ export default function Home() {
                 >
                   <Search className="h-5 w-5" />
                 </button>
-                <button
-                  onClick={() => setRestaurantInfoOpen(true)}
-                  className="grid h-10 w-10 place-items-center rounded-full bg-[#171a20]/85 text-white shadow-lg backdrop-blur"
-                  aria-label={`Información de ${selectedRestaurant.name}`}
-                >
-                  <Info className="h-5 w-5" />
-                </button>
               </div>
               <div className="restaurant-hero-card absolute bottom-5 left-4 right-4 rounded-2xl border border-[#23262e] bg-[#12141a] p-4 text-white sm:left-8 sm:right-8 sm:p-5">
                 <h1 className="text-2xl font-extrabold leading-tight tracking-[-0.02em] sm:text-3xl">
@@ -1541,7 +1530,7 @@ export default function Home() {
                 </div>
                 <p className="mt-2.5 flex flex-wrap items-center gap-x-1.5 text-sm text-[#a7adb8]">
                   <Star aria-hidden="true" className="h-4 w-4 fill-[#f5a623] text-[#f5a623]" />
-                  <span className="font-bold text-white">{typeof selectedRestaurant.reviews === "number" && selectedRestaurant.reviews >= 3 && typeof selectedRestaurant.rating === "number" ? `${selectedRestaurant.rating.toFixed(1)} (${selectedRestaurant.reviews})` : "Nuevo"}</span>
+                  {typeof selectedRestaurant.reviews === "number" && selectedRestaurant.reviews >= 3 && typeof selectedRestaurant.rating === "number" && Number.isFinite(selectedRestaurant.rating) && <span className="font-bold text-white">{`${selectedRestaurant.rating.toFixed(1)} (${selectedRestaurant.reviews})`}</span>}
                   {publishedDeliveryEstimate(selectedRestaurant) && <><span aria-hidden="true">·</span><span>{publishedDeliveryEstimate(selectedRestaurant)}</span></>}
                   <span aria-hidden="true">·</span><span>Envío {typeof selectedRestaurant.fee === "number" ? money.format(selectedRestaurant.fee) : "según tu dirección"}</span>
                   {Number.isInteger(selectedRestaurant.minimumOrderCents) && selectedRestaurant.minimumOrderCents! > 0 && <><span aria-hidden="true">·</span><span>Pedido mín. {money.format(selectedRestaurant.minimumOrderCents! / 100)}</span></>}
@@ -1564,13 +1553,6 @@ export default function Home() {
                     {selectedRestaurant.tagline}
                   </p>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setRestaurantInfoOpen(true)}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#2c2f36] bg-[#171a20] px-3 py-1.5 text-xs font-bold text-white"
-                >
-                  <Info className="h-3.5 w-3.5 text-[#f5a623]" /> Información
-                </button>
               </div>
               <div className="sticky top-0 z-20 -mx-4 mt-4 bg-[#0b0d12]/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
                 <label className="flex items-center gap-2 rounded-xl border border-[#2c2f36] bg-[#171a20] px-3 py-2.5">
@@ -1688,13 +1670,6 @@ export default function Home() {
           addItem(pending.restaurant, pending.item, pending.selections, pending.quantity, pending.silent, pending.notes, pending.basketKey);
         }}
       />}
-
-      {restaurantInfoOpen && selectedRestaurant && (
-        <RestaurantInfoModal
-          restaurant={selectedRestaurant}
-          onClose={() => setRestaurantInfoOpen(false)}
-        />
-      )}
 
       {cartOpen && (
         <div

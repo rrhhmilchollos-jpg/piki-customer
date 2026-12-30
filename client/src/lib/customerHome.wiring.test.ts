@@ -227,13 +227,19 @@ describe("customer Home reference sections", () => {
     expect(homeSource).not.toContain("searchTerm");
   });
 
-  it("shows weekly opening hours and a zero-review label without inventing a rating", () => {
+  it("shows weekly opening hours without marking unrated restaurants as new or exposing information controls", () => {
     expect(homeSource).toContain("publishedWeeklyHoursLabel(restaurant)");
-    expect(homeSource).toContain('"Nuevo"');
+    expect(homeSource).not.toContain('"Nuevo"');
     expect(homeSource).toContain('typeof restaurant.reviews === "number" && restaurant.reviews >= 3');
-    expect(restaurantModalSource).toContain('Number(restaurant.reviews) >= 3 && typeof restaurant.rating === "number" && Number.isFinite(restaurant.rating)');
-    expect(restaurantModalSource).toContain("Aún reuniendo reseñas");
-    expect(restaurantModalSource).toContain("{hasReviews ?");
+    const heroStart = homeSource.indexOf('className="restaurant-hero-card');
+    const heroEnd = homeSource.indexOf("</p>", heroStart);
+    const restaurantHero = homeSource.slice(heroStart, heroEnd);
+    expect(restaurantHero).toContain("<Star aria-hidden=\"true\"");
+    expect(restaurantHero).toContain("selectedRestaurant.rating.toFixed(1)");
+    expect(restaurantHero).not.toContain("Nuevo");
+    expect(restaurantHero).not.toContain("Información");
+    expect(homeSource).not.toContain("RestaurantInfoModal");
+    expect(homeSource).not.toContain("setRestaurantInfoOpen");
   });
 
   it("offers optional account access while the final checkout has no registration gate", () => {
