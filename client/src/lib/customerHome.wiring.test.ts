@@ -64,8 +64,8 @@ describe("customer Home reference sections", () => {
     for (const phrase of ["La API confirma", "no se presupone", "Fase 1", "Comercios publicados", "Elige algo que te apetezca", "geocerca", "catálogo operativo", "por el servidor", "El servidor ", "primer pedido elegible", "cuenta es elegible", "el checkout", "este checkout", "el worker", "build publicado", "nuevo build"]) {
       expect(visibleSources, phrase).not.toContain(phrase);
     }
-    expect(homeSource).toContain('currentMunicipality ? `Abierto ahora en ${currentMunicipality.name}` : "Abierto ahora cerca de ti"');
-    expect(homeSource.match(/Abierto ahora en \$\{currentMunicipality/g)).toHaveLength(1);
+    expect(homeSource).toContain('catalogueMunicipality ? `Abierto ahora en ${catalogueMunicipality.name}` : "Abierto ahora cerca de ti"');
+    expect(homeSource.match(/Abierto ahora en \$\{catalogueMunicipality/g)).toHaveLength(1);
   });
 
   it("no reinventa la franja de envío gratis retirada", () => {
@@ -137,7 +137,7 @@ describe("customer Home reference sections", () => {
   });
 
   it("keeps the storefront and non-Pass banners while removing the selected browse panels and controls", () => {
-    expect(homeSource).toContain("municipalCustomerCatalogue(publishedRestaurants, catalogInput, currentMunicipality, officialMunicipalities)");
+    expect(homeSource).toContain("municipalCustomerCatalogue(publishedRestaurants, catalogInput, catalogueMunicipality, officialMunicipalities)");
     expect(homeSource).toContain("visibleRestaurants!.map((restaurant) => <RestaurantCard");
     expect(homeSource).not.toContain("PikiPassBanner");
     expect(homeSource).not.toContain("<WeatherBanner");

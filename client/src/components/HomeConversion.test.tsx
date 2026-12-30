@@ -25,6 +25,10 @@ describe("Home conversion · categorías y cobertura", () => {
     expect(graph.find((item: any) => item["@type"] === "Service").areaServed.map((item: any) => item.name)).toEqual(["Xàtiva", "Algemesí", "Canals"]);
     expect(homeTemplate).not.toContain("BIENVENIDA: 5");
     expect(homeTemplate).toContain("BIENVENIDA está retirada y no se aplica a cuentas nuevas ni antiguas");
+    expect(homeTemplate).not.toContain("home-promo-strip");
+    expect(homeTemplate).not.toContain("home-promotion-terms");
+    const benefits = homeTemplate.split('<section class="home-section home-why"')[1]?.split("</section>")[0] || "";
+    expect(benefits).not.toMatch(/BIENVENIDA/i);
     expect(CUSTOMER_HOME_PROMOTION).not.toMatch(/€|gratis|Usa el código/i);
     expect(homeTemplate).toContain('href="/restaurantes/go-tacos-mxdfk0db-c7c253"');
   });
@@ -33,6 +37,14 @@ describe("Home conversion · categorías y cobertura", () => {
   ])("%s filtra una categoría publicada real: %s", (key, category) => {
     expect(matchesHomeFoodCategory({ category }, key)).toBe(true);
     expect(matchesHomeFoodCategory({ category: "Frutería" }, key)).toBe(false);
+  });
+  it("presenta búsqueda simplificada, chips de municipio y cinco categorías con conteos del catálogo", () => {
+    expect(homeSource).toContain('inputPlaceholder="Escribe tu calle y número en Xàtiva, Algemesí o Canals..."');
+    expect(homeSource).toContain("homeCategoryCounts.get(key)");
+    expect(homeSource).toContain("visibleCustomerCatalogue(orderedRestaurants)");
+    for (const key of ["burgers", "sushi", "tacos", "pizza", "kebab"]) expect(homeSource).toContain(`"${key}"`);
+    expect(homeSource).toContain("Destacados cerca de ti");
+    expect(homeSource).toContain("Ver carta");
   });
   it("no inventa coincidencia si falta categoría y no muta disponibilidad ni filas", () => {
     const rows = [fixture("Eleven Burgers", "Hamburguesas"), fixture("Kazoku Xàtiva", "Japonesa"), fixture("Kings Tacos", "Mexicana")];
@@ -61,11 +73,12 @@ describe("Home conversion · categorías y cobertura", () => {
     const rows = [fixture("Kazoku Xàtiva", "Japonesa"), fixture("Kazoku Algemesí", "Japonesa", { locality: "Algemesí" })];
     expect(strictOperationalZoneCatalogue(rows, { code: "46145", name: "Xàtiva", province: "Valencia" }).map(row => row.name)).toEqual(["Kazoku Xàtiva"]);
   });
-  it("las ventajas no prometen ahorro, tasas ni tiempos ficticios", () => {
+  it("las ventajas evitan promesas ficticias y destacan el pedido como invitado", () => {
     const html = renderToStaticMarkup(createElement(HomeWhyPiki));
     expect(html).toContain("Productos, envío y tasas visibles antes de pagar");
     expect(html).toContain("Comprueba envío con tu dirección y revisa el importe final");
-    expect(html).toContain("si tu amigo completa un primer pedido entregado de al menos 40 €");
+    expect(html).toContain("Pide sin registrarte");
+    expect(html).toContain("Explora cartas y haz tu pedido como invitado en segundos, sin crear cuenta obligatoria.");
     expect(html).not.toMatch(/Glovo|30 min|Envío gratis|BIENVENIDA/i);
   });
   it("usa el badge oficial de Google Play Store y enlace telefónico directo en el pie de página", () => {

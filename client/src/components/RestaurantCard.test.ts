@@ -82,7 +82,7 @@ describe("RestaurantCard · status and mobile identity", () => {
     expect(statuses[0].closest(".restaurant-card__media")).toBeNull();
     expect(document.querySelector(".restaurant-card__media")?.textContent).not.toContain("Cerrado ahora");
     expect(document.body.textContent).not.toContain("Admite pedidos");
-    expect(document.body.textContent).toContain("Consultar carta · programar");
+    expect(document.body.textContent).toContain("Ver carta");
     expect(JSON.stringify(restaurant)).toBe(snapshot);
   });
 

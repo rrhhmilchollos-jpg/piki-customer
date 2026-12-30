@@ -101,7 +101,7 @@ describe("real Home tracking effects (AST with offline mocks; no DOM/E2E)", () =
     expect(promotionsSource).not.toContain('5 € de regalo en tu primer pedido');
     expect(source).not.toContain('loadPublicWelcomePromotion(API_URL, signal)');
     expect(source).not.toContain('El mejor bocado');
-    expect(source).toContain('currentMunicipality ? `Abierto ahora en ${currentMunicipality.name}` : "Abierto ahora cerca de ti"');
+    expect(source).toContain('catalogueMunicipality ? `Abierto ahora en ${catalogueMunicipality.name}` : "Abierto ahora cerca de ti"');
     expect(source).not.toContain('aria-label="Partners PIKI y fichas del catálogo"');
     expect(source).not.toContain('Fichas publicadas en esta localidad');
     expect(source).not.toContain('Llévate la ruta navideña de PIKI');

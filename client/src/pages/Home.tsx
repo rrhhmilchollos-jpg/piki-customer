@@ -257,7 +257,7 @@ function RestaurantCard({ restaurant, onOpen, now, hasAddress = true }: { restau
         </p>
         <p className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-[#7d8593]"><Clock3 className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{schedule}</span></p>
         {available && <p className="mt-2 text-xs font-semibold text-[#7ee2b8]">Admite pedidos · confirma tu dirección</p>}
-        <p className="restaurant-card__action mt-2 flex items-center gap-1 text-xs font-extrabold text-[#f5a623]">{localDirectory ? "Solicitar en PIKI" : orderable ? "Ver carta" : "Consultar carta · programar"}<ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" /></p>
+        <p className="restaurant-card__action mt-3"><span aria-hidden="true" className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-[#f5a623] px-3 text-xs font-extrabold text-[#171a20] shadow-sm">{localDirectory ? "Ver ficha" : "Ver carta"}<ChevronRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" /></span></p>
       </div>
     </>
   );
@@ -386,13 +386,17 @@ export default function Home() {
   const expansionWaitlist = expansionSelection?.coverage === "not_covered";
   // Only the existing address/pin flow can update deliveryLocation or reviewed state.
   // A new saved/confirmed address ends browse-only context, not a CP selection.
-  useEffect(() => { setExpansionSelection(null); }, [address, deliveryLocation]);
+  useEffect(() => { setExpansionSelection(null); setBrowseMunicipality(null); }, [address, deliveryLocation]);
   const [selectedAnnouncementSlug, setSelectedAnnouncementSlug] = useState<string | null>(null);
   const browseLocality = browseMunicipality?.name ?? null;
   const currentMunicipality = useMemo(() => {
     const raw = deliveryMunicipality || browseMunicipality;
     return raw ? resolveMunicipality(officialMunicipalities, raw.code || raw.name, raw.province) || raw : null;
   }, [browseMunicipality, deliveryMunicipality, officialMunicipalities]);
+  const catalogueMunicipality = useMemo(() => {
+    const raw = browseMunicipality;
+    return raw ? resolveMunicipality(officialMunicipalities, raw.code || raw.name, raw.province) || raw : currentMunicipality;
+  }, [browseMunicipality, currentMunicipality, officialMunicipalities]);
   useEffect(() => {
     const controller = new AbortController();
     void fetch(`${API_URL}/api/v1/payments/status`, { signal: controller.signal, headers: { Accept: "application/json" }, cache: "no-store" })
@@ -518,8 +522,8 @@ export default function Home() {
     return () => { active = false; };
   }, []);
 
-  const announcements = localityContextError ? [] : visibleAnnouncements(publishedRestaurants || [], currentMunicipality, "", undefined, partnerInformation);
-  const restaurants = useMemo(() => catalogError || localityContextError ? [] : publishedRestaurants ? municipalCustomerCatalogue(publishedRestaurants, catalogInput, currentMunicipality, officialMunicipalities) : undefined, [publishedRestaurants, catalogInput, catalogError, currentMunicipality, officialMunicipalities, localityContextError]);
+  const announcements = localityContextError ? [] : visibleAnnouncements(publishedRestaurants || [], catalogueMunicipality, "", undefined, partnerInformation);
+  const restaurants = useMemo(() => catalogError || localityContextError ? [] : publishedRestaurants ? municipalCustomerCatalogue(publishedRestaurants, catalogInput, catalogueMunicipality, officialMunicipalities) : undefined, [publishedRestaurants, catalogInput, catalogError, catalogueMunicipality, officialMunicipalities, localityContextError]);
   const orderedRestaurants = useMemo(() => {
     if (!restaurants) return restaurants;
     return [...restaurants].sort((a, b) => {
@@ -539,6 +543,10 @@ export default function Home() {
     if (isHomeCategory) return visibleCustomerCatalogue(orderedRestaurants).filter((restaurant) => matchesHomeFoodCategory(restaurant, homeCategoryKey));
     return visibleCustomerCatalogue(orderedRestaurants, "", categoryFilter);
   }, [orderedRestaurants, categoryFilter]);
+  const homeCategoryCounts = useMemo(() => {
+    const catalogue = orderedRestaurants ? visibleCustomerCatalogue(orderedRestaurants) : [];
+    return new Map(HOME_FOOD_CATEGORIES.map(({ key }) => [key, catalogue.filter((restaurant) => matchesHomeFoodCategory(restaurant, key)).length]));
+  }, [orderedRestaurants]);
   const checkoutMutation = trpc.order.checkout.useMutation({
     // Hook-level callbacks also run if per-call callbacks are detached on unmount.
     // Stop BEFORE the per-call success handler can open Stripe or tracking.
@@ -1411,14 +1419,14 @@ export default function Home() {
           <h1 className="text-4xl font-extrabold leading-[1.05] tracking-[-0.03em] text-white sm:text-5xl">¿Qué cenamos hoy en <span className="text-[#f5a623]">Xàtiva, Canals o Algemesí?</span></h1>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[#a7adb8]">Tus restaurantes locales favoritos, directos a casa en minutos.<br />Sin sobrecostes.</p>
           <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Elige tu ciudad">
-            {[{ code: "46081", name: "Canals" }, { code: "46145", name: "Xàtiva" }, { code: "46029", name: "Algemesí" }].map((city) => {
-              const active = (currentMunicipality?.code || browseMunicipality?.code) === city.code;
-              return <button key={city.code} type="button" aria-pressed={active} onClick={() => { setBrowseMunicipality({ code: city.code, name: city.name, province: "Valencia/València" }); setExpansionSelection(null); setCategoryFilter(""); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }} className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold transition ${active ? "bg-[#f5a623] text-[#171a20]" : "border border-[#2c2f36] bg-[#171a20] text-[#c8cdd6] hover:border-[#f5a623]"}`}>{active && <Check className="h-4 w-4" />}{city.name}</button>;
+            {[{ code: "46145", name: "Xàtiva" }, { code: "46029", name: "Algemesí" }, { code: "46081", name: "Canals" }].map((city) => {
+              const active = (browseMunicipality?.code || currentMunicipality?.code) === city.code;
+              return <button key={city.code} type="button" aria-pressed={active} onClick={() => { setBrowseMunicipality({ code: city.code, name: city.name, province: "Valencia/València" }); setExpansionSelection(null); setCategoryFilter(""); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }} className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold transition ${active ? "bg-[#f5a623] text-[#171a20]" : "border border-[#2c2f36] bg-[#171a20] text-[#c8cdd6] hover:border-[#f5a623]"}`}>{active && <Check className="h-4 w-4" />}<span aria-hidden="true">📍 </span>{city.name}</button>;
             })}
           </div>
           {address && deliveryLocation ? <div className="home-saved-address mt-5 rounded-2xl border border-[#2c2f36] bg-[#12141a] p-4" data-home-saved-address>
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#f5a623]">Tu dirección seleccionada</p><p className="mt-1 text-sm text-[#c8cdd6]">Entregar en: <strong className="text-white">{address}</strong></p><CoverageNotice state={coverage} onRetry={() => void coverageQuery.refetch()} /><button type="button" onClick={() => void openAddressDialog()} className="mt-2 inline-flex items-center gap-1 text-sm font-extrabold text-[#f5a623]">Cambiar dirección <ArrowRight size={16} /></button>
-          </div> : <div className="mt-5"><ExpansionSearch onResolution={selectExpansionResolution} embedded placeholderCity={currentMunicipality?.name || browseMunicipality?.name} onUseLocation={detectLocationForBrowsing} onBrowse={() => requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }))} /></div>}
+          </div> : <div className="mt-5"><ExpansionSearch onResolution={selectExpansionResolution} embedded inputPlaceholder="Escribe tu calle y número en Xàtiva, Algemesí o Canals..." placeholderCity={currentMunicipality?.name || browseMunicipality?.name} onUseLocation={detectLocationForBrowsing} onBrowse={() => requestAnimationFrame(() => document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }))} /></div>}
         </div>
         <div className="home-hero-visual relative hidden h-[420px] overflow-hidden rounded-3xl lg:block" aria-hidden="true">
           <div className="absolute inset-0 grid grid-cols-4 gap-1.5">
@@ -1433,7 +1441,7 @@ export default function Home() {
       {!expansionWaitlist && !(address && deliveryLocation) && !addressOpen && (!expansionSelection || expansionSelection.precision === "address") && <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><CoverageNotice state={coverage} onRetry={() => void coverageQuery.refetch()} /></div>}
       {!expansionWaitlist && <section className="home-section home-categories mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8" aria-labelledby="home-categories-title">
         <div className="mb-3 flex items-end justify-between gap-4"><h2 id="home-categories-title" className="sr-only">¿Qué te apetece?</h2><button type="button" onClick={() => { setCategoryFilter(""); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }} className="ml-auto inline-flex items-center gap-1 text-sm font-bold text-[#f5a623]">Ver todo <ArrowRight size={16} /></button></div>
-        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-7" role="group" aria-label="Tipos de comida">{HOME_FOOD_CATEGORIES.map(({ key, label, emoji }) => <button key={key} type="button" aria-pressed={categoryFilter === `home:${key}` || categoryFilter === key} onClick={() => { setCategoryFilter(categoryFilter === `home:${key}` || categoryFilter === key ? "" : `home:${key}`); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }} className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left text-sm font-bold transition ${categoryFilter === `home:${key}` || categoryFilter === key ? "border-[#f5a623] bg-[#f5a623] text-[#171a20]" : "border-[#23262e] bg-[#12141a] text-white hover:border-[#f5a623]"}`}><span aria-hidden="true" className="text-xl leading-none">{emoji}</span><strong>{label}</strong></button>)}</div>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5" role="group" aria-label="Tipos de comida">{HOME_FOOD_CATEGORIES.filter(({ key }) => ["burgers", "sushi", "tacos", "pizza", "kebab"].includes(key)).map(({ key, label, emoji }) => { const selected = categoryFilter === `home:${key}` || categoryFilter === key; const count = orderedRestaurants ? homeCategoryCounts.get(key) ?? 0 : null; return <button key={key} type="button" aria-pressed={selected} aria-label={`${label}: ${count === null ? "cargando" : `${count} restaurantes disponibles`}`} onClick={() => { setCategoryFilter(selected ? "" : `home:${key}`); document.getElementById("restaurantes")?.scrollIntoView({ behavior: "smooth" }); }} className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-left text-sm font-bold transition ${selected ? "border-[#f5a623] bg-[#f5a623] text-[#171a20]" : "border-[#23262e] bg-[#12141a] text-white hover:border-[#f5a623]"}`}><span aria-hidden="true" className="text-xl leading-none">{emoji}</span><strong className="min-w-0 flex-1">{label}</strong><span className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${selected ? "bg-[#171a20]/10" : "bg-[#23262e] text-[#c8cdd6]"}`}>{count === null ? "…" : count}</span></button>; })}</div>
       </section>}
       {!expansionWaitlist && isAuthenticated && reorderCandidates.length > 0 && <div className="mx-auto max-w-7xl px-4 pb-2 sm:px-6 lg:px-8"><div className="flex flex-wrap items-center gap-2" data-home-reorder><span className="text-xs font-extrabold text-[#a7adb8]">Volver a pedir:</span>{reorderCandidates.map((r) => <button key={r.id} type="button" onClick={() => { setScheduledFor(null); setSelectedRestaurant(r); }} className="rounded-full bg-[#f5a623] px-3 py-1.5 text-xs font-extrabold text-[#171a20]">{r.name}</button>)}</div></div>}
       {isCheckoutReturn && <div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-3 text-sm text-[#c8cdd6]"><strong>{returnPaymentMessage.title}</strong><p>{returnPaymentMessage.description}</p></div>}
@@ -1441,7 +1449,7 @@ export default function Home() {
 
       <main>
         {!expansionWaitlist && <section id="restaurantes" className="mx-auto max-w-7xl scroll-mt-20 px-4 pb-28 pt-2 sm:px-6 lg:px-8">
-          <div className="mb-5 flex items-center justify-between gap-4"><h2 className="flex items-center gap-2 text-base font-extrabold text-white"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#12b76a]" />{currentMunicipality ? `Abierto ahora en ${currentMunicipality.name}` : "Abierto ahora cerca de ti"}</h2><button type="button" onClick={() => { setCategoryFilter(""); void refetchCatalogue(); }} className="hidden items-center gap-1 text-sm font-bold text-[#f5a623] sm:inline-flex">Ver más restaurantes ({visibleRestaurants?.length ?? 0}) <ArrowRight className="h-4 w-4" /></button></div>
+          <div className="mb-5 flex items-center justify-between gap-4"><div><h2 className="flex items-center gap-2 text-base font-extrabold text-white"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[#12b76a]" />{catalogueMunicipality ? `Abierto ahora en ${catalogueMunicipality.name}` : "Abierto ahora cerca de ti"}</h2><p className="mt-1 text-xs font-semibold text-[#a7adb8]">Destacados cerca de ti · disponibilidad y tiempo estimado por restaurante</p></div><button type="button" onClick={() => { setCategoryFilter(""); void refetchCatalogue(); }} className="hidden items-center gap-1 text-sm font-bold text-[#f5a623] sm:inline-flex">Ver más restaurantes ({visibleRestaurants?.length ?? 0}) <ArrowRight className="h-4 w-4" /></button></div>
           {expansionSelection && <p className="mb-4 text-sm text-[#a7adb8]">Restaurantes de {expansionSelection.city}: los que admiten pedidos aparecen primero. También puedes consultar las cartas y los horarios de los cerrados. La entrega se comprobará con tu dirección completa antes de pedir.</p>}
           {localityContextError && <p role="alert" className="mb-4 rounded-xl border border-[#6b2d1d] bg-[#2b1710] p-3 text-sm text-[#ffb59d]">{localityContextError}</p>}
           {catalogError && <div role="alert" className="mb-4 rounded-2xl border border-[#2c2f36] bg-[#12141a] p-4 text-sm"><p>No hemos podido actualizar los restaurantes. Reintenta para ver qué está abierto ahora.</p><button type="button" onClick={() => void refetchCatalogue()} className="mt-2 font-bold underline">Reintentar</button></div>}

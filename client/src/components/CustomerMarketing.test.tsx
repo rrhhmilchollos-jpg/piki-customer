@@ -31,7 +31,11 @@ describe("marketing compacto de Home", () => {
     expect(Array.from(container.querySelectorAll('input[name="channels"]')).map(node => (node as HTMLInputElement).value)).toEqual(CUSTOMER_ACQUISITION_CHANNELS.map(channel => channel.value));
     for (const channel of CUSTOMER_ACQUISITION_CHANNELS) expect(container.textContent).toContain(channel.label);
     expect(CUSTOMER_MARKETING_FAQS).toHaveLength(3);
-    expect(container.querySelectorAll("details")).toHaveLength(CUSTOMER_MARKETING_FAQS.length);
+    expect(container.querySelectorAll("details")).toHaveLength(CUSTOMER_MARKETING_FAQS.length + 1);
+    const surveyDisclosure = container.querySelector<HTMLDetailsElement>('[data-customer-survey="home"] details');
+    expect(surveyDisclosure?.open).toBe(false);
+    expect(surveyDisclosure?.querySelector('summary [role="heading"]')?.textContent).toBe("¿Cómo nos has conocido?");
+    expect(surveyDisclosure?.querySelector('summary [role="heading"]')?.getAttribute("aria-level")).toBe("2");
     for (const faq of CUSTOMER_MARKETING_FAQS) { expect(container.textContent).toContain(faq.question); expect(container.textContent).toContain(faq.answer); } expect(container.querySelectorAll("details[open]")).toHaveLength(0);
     expect(container.querySelectorAll('input[type="checkbox"]:checked')).toHaveLength(0); expect(container.querySelector('[role="dialog"]')).toBeNull(); expect(request).not.toHaveBeenCalled();
   });
@@ -39,6 +43,12 @@ describe("marketing compacto de Home", () => {
     await render(<AttributionSurvey />); expect(container.querySelector('input[name="other"]')?.getAttribute("maxlength")).toBe("200"); expect(container.querySelector('input[name="other"]')?.hasAttribute("required")).toBe(false);
     await click('input[value="google"]'); await click('input[value="tiktok"]'); expect(container.querySelectorAll('input[name="channels"]:checked')).toHaveLength(2);
     await click('input[value="google"]'); expect(container.querySelectorAll('input[name="channels"]:checked')).toHaveLength(1);
+  });
+  it("la encuesta pospedido conserva su encabezado y formulario visible, sin disclosure Home", async () => {
+    await render(<AttributionSurvey placement="post-order" />);
+    expect(container.querySelector(".customer-survey-disclosure")).toBeNull();
+    expect(container.querySelector("h2")?.textContent).toBe("¿Cómo nos has conocido?");
+    expect(container.querySelector("form")).not.toBeNull();
   });
   it("encuesta vacía comunica error recuperable sin POST", async () => {
     await render(<AttributionSurvey />); await submit(); expect(request).not.toHaveBeenCalled(); expect(container.querySelector('[role="alert"]')?.textContent).toContain("Selecciona");

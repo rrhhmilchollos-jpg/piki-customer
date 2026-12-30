@@ -39,8 +39,7 @@ export function AttributionSurvey({ city, zone, orderId, placement = "home" }: C
     event.preventDefault();
     void submit(signal => submitAttributionSurvey({ channels, other, city, zone, orderId }, signal));
   };
-  return <section className={`customer-survey customer-survey-${placement}`} data-customer-survey={placement} aria-labelledby={`${id}-title`}>
-    <h2 id={`${id}-title`}>¿Cómo nos has conocido?</h2>
+  const surveyContent = <>
     <p id={`${id}-help`} className="customer-marketing-note">Puedes marcar varias opciones. Es opcional y no te suscribe a comunicaciones.</p>
     {receipt ? <SubmissionFeedback id={`${id}-feedback`} receipt={receipt} error="" /> : <form aria-label={placement === "post-order" ? "Encuesta tras el pedido" : "Encuesta de adquisición"} onSubmit={handleSubmit} aria-busy={sending} aria-describedby={`${id}-help`}>
       <fieldset disabled={sending}>
@@ -50,6 +49,9 @@ export function AttributionSurvey({ city, zone, orderId, placement = "home" }: C
       </fieldset>
       <SubmissionFeedback id={`${id}-feedback`} receipt="" error={error} />
     </form>}
+  </>;
+  return <section className={`customer-survey customer-survey-${placement}`} data-customer-survey={placement} aria-labelledby={`${id}-title`}>
+    {placement === "home" ? <details className="customer-survey-disclosure"><summary><span id={`${id}-title`} role="heading" aria-level={2}>¿Cómo nos has conocido?</span><span className="customer-survey-summary-note">Opcional · varias respuestas</span></summary>{surveyContent}</details> : <><h2 id={`${id}-title`}>¿Cómo nos has conocido?</h2>{surveyContent}</>}
   </section>;
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, CheckCircle2, Loader2, MapPin, Search, Sparkles } from "lucide-react";
 import { resolveExpansion, submitExpansionDemand, validExpansionContact, type ExpansionResolution } from "@/lib/expansion";
 
-export function ExpansionSearch({ onResolution, onBrowse, onUseLocation, embedded = false, placeholderCity }: { onResolution: (result: ExpansionResolution | null) => void; onBrowse: () => void; onUseLocation?: () => void; embedded?: boolean; placeholderCity?: string }) {
+export function ExpansionSearch({ onResolution, onBrowse, onUseLocation, embedded = false, placeholderCity, inputPlaceholder }: { onResolution: (result: ExpansionResolution | null) => void; onBrowse: () => void; onUseLocation?: () => void; embedded?: boolean; placeholderCity?: string; inputPlaceholder?: string }) {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<ExpansionResolution[]>([]);
@@ -77,11 +77,11 @@ export function ExpansionSearch({ onResolution, onBrowse, onUseLocation, embedde
     <div className={embedded ? "home-address-inner" : "grid items-center gap-4 p-6 sm:p-9 lg:grid-cols-[1fr_280px]"}>
       <div>
         {!embedded && <><p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[.16em]"><Sparkles className="h-4 w-4" /> Tu barrio. Tus favoritos. PIKI.</p><h1 className="mt-4 max-w-3xl font-display text-3xl font-semibold leading-[1.06] tracking-[-.05em] sm:text-5xl">¿Dónde te lo llevamos?</h1></>}
-        <p id="expansion-search-help" className={embedded ? "sr-only" : "mt-4 max-w-xl text-sm leading-relaxed text-[#494326]"}>Busca tu dirección o CP en Xàtiva, Algemesí, Canals u otra localidad. El código postal permite explorar; la disponibilidad del reparto se comprueba con la dirección completa, el comercio y el horario.</p>
+        <p id="expansion-search-help" className={embedded ? "sr-only" : "mt-4 max-w-xl text-sm leading-relaxed text-[#494326]"}>{embedded ? "Escribe tu calle y número para consultar las opciones de tu zona." : "Busca tu dirección o CP en Xàtiva, Algemesí, Canals u otra localidad. El código postal permite explorar; la disponibilidad del reparto se comprueba con la dirección completa, el comercio y el horario."}</p>
         <form aria-label="Buscar mi zona" onSubmit={search} className={embedded ? "" : "mt-6"}>
           <label htmlFor="expansion-query" className="sr-only">Dirección o código postal</label>
           <div className={`flex flex-col gap-2 sm:flex-row ${embedded ? "rounded-2xl border border-[#2c2f36] bg-[#12141a] p-2 focus-within:border-[#f5a623]" : "rounded-2xl border border-[#2c2f36] bg-[#12141a] p-2 focus-within:border-[#f5a623]"}`}>
-            <div className="flex min-w-0 flex-1 items-center gap-2 px-2"><MapPin className={`h-5 w-5 shrink-0 ${embedded ? "text-[#f5a623]" : "text-[#6b5b18]"}`} /><input id="expansion-query" type="search" value={query} onChange={(event) => { reset(); setQuery(event.target.value); }} maxLength={280} autoComplete="street-address" placeholder={embedded ? (placeholderCity ? `Introduce tu calle y número en ${placeholderCity}…` : "Introduce tu calle, número y ciudad…") : "Calle, número y ciudad, o CP"} aria-describedby="expansion-search-help" className={`min-h-12 w-full min-w-0 bg-transparent text-base outline-none ${embedded ? "text-white placeholder:text-[#7d8593]" : ""}`} /></div>
+            <div className="flex min-w-0 flex-1 items-center gap-2 px-2"><MapPin className={`h-5 w-5 shrink-0 ${embedded ? "text-[#f5a623]" : "text-[#6b5b18]"}`} /><input id="expansion-query" type="search" value={query} onChange={(event) => { reset(); setQuery(event.target.value); }} maxLength={280} autoComplete="street-address" placeholder={inputPlaceholder || (embedded ? (placeholderCity ? `Introduce tu calle y número en ${placeholderCity}…` : "Introduce tu calle, número y ciudad…") : "Calle, número y ciudad, o CP")} aria-describedby="expansion-search-help" className={`min-h-12 w-full min-w-0 bg-transparent text-base outline-none ${embedded ? "text-white placeholder:text-[#7d8593]" : ""}`} /></div>
             <button className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 font-extrabold disabled:opacity-60 ${embedded ? "bg-[#f5a623] text-[#171a20] hover:bg-[#ffb840]" : "bg-[#171715] text-white"}`} disabled={loading}>{loading ? <Loader2 className="h-4 w-4 animate-spin" /> : embedded ? <span>Buscar cena</span> : <Search className="h-4 w-4" />}{loading ? "Consultando…" : embedded ? "→" : "Consultar delivery"}</button>
           </div>
           {loading && <div className="mt-3 flex items-center gap-4 text-sm" role="status"><span>Buscando tu ubicación…</span><button type="button" onClick={reset} className="font-bold underline">Cancelar búsqueda</button></div>}
@@ -116,6 +116,6 @@ export function ExpansionSearch({ onResolution, onBrowse, onUseLocation, embedde
       </form>}
     </div>}
     {error && <p role="alert" className="m-6 rounded-xl border border-[#7a3b26] bg-[#2a1710] p-4 text-sm text-[#ffb59d] sm:mx-9">{error}</p>}
-    <p className={embedded ? "px-4 pb-3 pt-2 text-[10px] leading-relaxed text-[#7d8593]" : "px-6 pb-5 pt-3 text-[11px] leading-relaxed text-[#494326] sm:px-9"}>Datos postales: <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer" className="underline">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline">CC BY 4.0</a>. Municipios del catálogo oficial INE. La búsqueda puede necesitar una dirección más precisa.</p>
+    <p className={embedded ? "sr-only" : "px-6 pb-5 pt-3 text-[11px] leading-relaxed text-[#494326] sm:px-9"}>Datos postales: <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer" className="underline">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline">CC BY 4.0</a>. Municipios del catálogo oficial INE. La búsqueda puede necesitar una dirección más precisa.</p>
   </div>;
 }

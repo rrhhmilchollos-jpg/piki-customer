@@ -15,15 +15,16 @@ const html = `
                 ${CUSTOMER_MARKETING_FAQS.map(faq => `<details><summary>${esc(faq.question)}</summary><p>${esc(faq.answer)}</p></details>`).join("\n                ")}
               </section>
               <section class="customer-survey customer-survey-home" data-customer-survey="home" aria-labelledby="static-survey-title">
-                <h2 id="static-survey-title">¿Cómo nos has conocido?</h2>
-                <p class="customer-marketing-note">Puedes marcar varias opciones. Es opcional y no te suscribe a comunicaciones. Para enviar la encuesta, activa JavaScript y carga PIKI.</p>
+                <details class="customer-survey-disclosure"><summary><span id="static-survey-title" role="heading" aria-level="2">¿Cómo nos has conocido?</span><span class="customer-survey-summary-note">Opcional · varias respuestas</span></summary>
+                <p class="customer-marketing-note">Puedes marcar varias opciones. Es opcional y no te suscribe a comunicaciones.</p><noscript><p class="customer-marketing-note">Para enviar la encuesta, activa JavaScript y carga PIKI.</p></noscript>
                 <fieldset disabled style="opacity:.65"><legend class="sr-only">Canales por los que conociste PIKI</legend>
                   <div class="customer-survey-options">${CUSTOMER_ACQUISITION_CHANNELS.map(channel => `<label><input type="checkbox" value="${channel.value}"><span>${esc(channel.label)}</span></label>`).join("")}</div>
                   <div class="customer-survey-bottom"><label>Otro <span>(opcional)</span><input type="text" maxlength="200" placeholder="¿Dónde? No incluyas datos personales"></label><button type="button">Enviar respuesta</button></div>
                 </fieldset>
+                </details>
               </section>
               <section class="customer-newsletter" data-customer-newsletter aria-labelledby="static-newsletter-title">
-                <div><h2 id="static-newsletter-title">${esc(CUSTOMER_NEWSLETTER_COPY)}</h2><p class="customer-marketing-note">El alta necesita confirmación por email en 48 h. Puedes darte de baja desde el enlace de ese correo o escribir a <a href="mailto:support@pikidelivery.com">support@pikidelivery.com</a>. Para enviar la solicitud, activa JavaScript y carga PIKI.</p></div>
+                <div><h2 id="static-newsletter-title">${esc(CUSTOMER_NEWSLETTER_COPY)}</h2><p class="customer-marketing-note">El alta necesita confirmación por email en 48 h. Puedes darte de baja desde el enlace de ese correo o escribir a <a href="mailto:support@pikidelivery.com">support@pikidelivery.com</a>.</p><noscript><p class="customer-marketing-note">Para enviar la solicitud, activa JavaScript y carga PIKI.</p></noscript></div>
                 <fieldset disabled style="opacity:.65"><legend class="sr-only">Suscripción al Club PIKI</legend>
                   <div class="customer-newsletter-fields"><label><span class="sr-only">Correo electrónico</span><input type="email" autocomplete="email" maxlength="254" required placeholder="Tu correo electrónico"></label><button type="button">Suscribirme</button></div>
                   <label class="customer-newsletter-consent"><input type="checkbox" required><span>He leído y acepto la <a href="/legal/privacidad">política de privacidad</a> y consiento recibir por email cupones y novedades del Club PIKI. Aceptar cookies no me suscribe.</span></label>

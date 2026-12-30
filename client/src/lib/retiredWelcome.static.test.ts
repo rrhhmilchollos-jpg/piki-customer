@@ -28,9 +28,21 @@ function generatedDocuments() {
 }
 
 describe("BIENVENIDA retirada · HTML previo a React y generador SEO real", () => {
-  it("el HTML inicial no anuncia descuento automático, elegibilidad o nueva campaña", () => {
-    expect(html).toContain("BIENVENIDA está retirada");
+  it("Home reserva BIENVENIDA al FAQ final y no repite el aviso en banner ni beneficios", () => {
+    expect(html).not.toContain("home-promo-strip");
+    expect(html).not.toContain("home-promotion-terms");
+    const benefits = html.split('<section class="home-section home-why"')[1]?.split("</section>")[0] || "";
+    expect(benefits).not.toMatch(/BIENVENIDA/i);
+    const faq = html.split('<section class="customer-marketing-faqs"')[1]?.split("</section>")[0] || "";
+    expect(faq).toContain("BIENVENIDA está retirada");
     expect(html).not.toMatch(/BIENVENIDA se aplica automáticamente|BIENVENIDA: consulta las condiciones|BIENVENIDA.*primer pedido elegible/);
+  });
+  it("los avisos técnicos solo se incluyen dentro de nodos noscript", () => {
+    for (const warning of ["Sin JavaScript puedes consultar las localidades, cartas y horarios públicos.", "Para enviar la encuesta, activa JavaScript y carga PIKI.", "Para enviar la solicitud, activa JavaScript y carga PIKI."]) {
+      const position = html.indexOf(warning);
+      expect(position).toBeGreaterThanOrEqual(0);
+      expect(html.lastIndexOf("<noscript>", position)).toBeGreaterThan(html.lastIndexOf("</noscript>", position));
+    }
   });
   it("publica condiciones retiradas y no vuelve a leer el snapshot compartido obsoleto", () => {
     const documents = generatedDocuments();
