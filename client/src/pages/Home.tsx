@@ -215,7 +215,6 @@ function RestaurantCard({ restaurant, onOpen, now, hasAddress = true }: { restau
   const statusId = `restaurant-card-${restaurant.id}-status`;
   const unavailableMessage = restaurantUnavailableMessage(restaurant);
   const hasRating = typeof restaurant.reviews === "number" && restaurant.reviews >= 3 && typeof restaurant.rating === "number" && Number.isFinite(restaurant.rating);
-  const isNewOnPiki = !hasRating;
   const deliveryEstimate = publishedDeliveryEstimate(restaurant);
   const deliveryFee = hasAddress && typeof restaurant.fee === "number" && Number.isFinite(restaurant.fee) ? money.format(restaurant.fee) : null;
   const minimumOrder = Number.isInteger(restaurant.minimumOrderCents) && restaurant.minimumOrderCents! > 0 ? money.format(restaurant.minimumOrderCents! / 100) : null;
@@ -242,7 +241,6 @@ function RestaurantCard({ restaurant, onOpen, now, hasAddress = true }: { restau
           <span className="absolute left-3 top-3 rounded-full bg-[#f5a623] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#171a20] shadow-sm">Destacado</span>
         ) : null}
         {orderable && <span className="absolute right-3 top-3 rounded-full bg-[#12b76a] px-2.5 py-1 text-[11px] font-extrabold text-white shadow-sm">Abierto ahora</span>}
-        {isNewOnPiki && restaurant.promoted !== true && <span className="absolute left-3 top-3 rounded-full bg-[#f5a623] px-2.5 py-1 text-[11px] font-extrabold text-[#171a20] shadow-sm">Nuevo · {restaurant.category || restaurant.cuisine || "Local"}</span>}
       </div>
       <div className="restaurant-card__body relative p-4">
         <div className="restaurant-card__identity mb-2 min-w-0 w-full">
@@ -253,7 +251,7 @@ function RestaurantCard({ restaurant, onOpen, now, hasAddress = true }: { restau
         {!orderable && !localDirectory && <span id={statusId} data-restaurant-status className="restaurant-card__status mb-3 inline-flex rounded-full bg-[#2b1710] px-2.5 py-1 text-xs font-extrabold text-[#ffb59d]">{unavailableMessage}</span>}
         <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-semibold text-[#a7adb8]">
           <Star aria-hidden="true" className="h-3.5 w-3.5 fill-[#f5a623] text-[#f5a623]" />
-          <span className="text-white">{hasRating ? `${restaurant.rating!.toFixed(1)} (${restaurant.reviews})` : "Nuevo"}</span>
+          {hasRating && <span className="text-white">{`${restaurant.rating!.toFixed(1)} (${restaurant.reviews})`}</span>}
           {deliveryEstimate && <><span aria-hidden="true">·</span><span>{deliveryEstimate}</span></>}
           {deliveryFee && <><span aria-hidden="true">·</span><span>Envío {deliveryFee}</span></>}
           {minimumOrder && <><span aria-hidden="true">·</span><span>Pedido mín. {minimumOrder}</span></>}

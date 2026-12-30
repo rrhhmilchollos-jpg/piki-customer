@@ -110,6 +110,22 @@ describe("RestaurantCard · status and mobile identity", () => {
     expect(JSON.stringify(restaurant)).toBe(snapshot);
   });
 
+  it("removes only the novelty labels while preserving the rating star and other card details", () => {
+    const unrated = fixture({ canOrder: true, isOpen: true, withinHours: true, reason: "open", promoted: true, fee: 3.99, etaMinutes: [20, 35] });
+    const unratedDocument = renderCard(unrated);
+    expect(unratedDocument.body.textContent).not.toMatch(/nuevo/i);
+    expect(unratedDocument.querySelector(".lucide-star")).not.toBeNull();
+    expect(unratedDocument.querySelector(".restaurant-card__media")?.textContent).toContain("Destacado");
+    expect(unratedDocument.querySelector(".restaurant-card__media")?.textContent).toContain("Abierto ahora");
+    expect(unratedDocument.body.textContent).toContain("20–35 min");
+    expect(unratedDocument.body.textContent).toMatch(/Envío\s+3,99\s+€/);
+
+    const ratedDocument = renderCard(fixture({ canOrder: true, isOpen: true, withinHours: true, reason: "open", rating: 4.8, reviews: 16 }));
+    expect(ratedDocument.body.textContent).not.toMatch(/nuevo/i);
+    expect(ratedDocument.body.textContent).toContain("4.8 (16)");
+    expect(ratedDocument.querySelector(".lucide-star")).not.toBeNull();
+  });
+
   it.each([320, 375])("keeps the complete merchant heading and locality outside cropped media at %ipx", (viewport) => {
     const restaurant = fixture({
       name: "Restaurante Kazoku Xàtiva — especialidades japonesas y cocina de temporada",
