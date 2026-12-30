@@ -240,6 +240,8 @@ describe("customer Home reference sections", () => {
     expect(restaurantHero).not.toContain("Información");
     expect(homeSource).not.toContain("RestaurantInfoModal");
     expect(homeSource).not.toContain("setRestaurantInfoOpen");
+    expect(homeSource).toContain('className="fixed inset-0 z-40 flex items-stretch justify-center bg-[#0b0d12] p-0 lg:items-center lg:bg-black/60 lg:p-4"');
+    expect(homeSource).toContain('className="relative flex h-[100dvh] max-h-none w-full max-w-none flex-col overflow-hidden bg-[#0b0d12] shadow-2xl lg:h-auto lg:max-h-[96dvh] lg:max-w-[770px] lg:rounded-[1.8rem]"');
   });
 
   it("offers optional account access while the final checkout has no registration gate", () => {

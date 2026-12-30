@@ -1476,11 +1476,11 @@ export default function Home() {
       {selectedAnnouncement && <AnnouncementDetail announcement={selectedAnnouncement} onClose={() => setSelectedAnnouncementSlug(null)} />}
       {selectedRestaurant && isCustomerVisibleRestaurant(selectedRestaurant) && (
         <div
-          className="fixed inset-0 z-40 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-40 flex items-stretch justify-center bg-[#0b0d12] p-0 lg:items-center lg:bg-black/60 lg:p-4"
           onMouseDown={() => setSelectedRestaurant(null)}
         >
           <div
-            className="relative flex max-h-[96vh] w-full max-w-[770px] flex-col overflow-hidden rounded-t-[1.8rem] bg-[#0b0d12] shadow-2xl sm:rounded-[1.8rem]"
+            className="relative flex h-[100dvh] max-h-none w-full max-w-none flex-col overflow-hidden bg-[#0b0d12] shadow-2xl lg:h-auto lg:max-h-[96dvh] lg:max-w-[770px] lg:rounded-[1.8rem]"
             onMouseDown={event => event.stopPropagation()}
           >
             <div className="relative h-[260px] shrink-0 overflow-hidden sm:h-[290px]">
