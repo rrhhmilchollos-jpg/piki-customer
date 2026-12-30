@@ -37,6 +37,7 @@ type Props = {
   getPosition: () => Promise<GeolocationPosition>;
   onSave: (address: string, point: DeliveryPoint, municipality: Municipality, coordinateSource: "google_places" | "google_geocoding", options: DeliveryAddressSaveOptions) => void;
   onClose: () => void;
+  onFallback?: () => void;
 };
 
 const normalizeText = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -55,7 +56,7 @@ function restoredSelection(address: string, point: DeliveryPoint | null | undefi
 }
 
 /** Google text and the non-Google map are never rendered in the same view. */
-export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = false, savedDefaultAddress = null, initialPoint = null, initialMunicipality = null, getPosition, onSave, onClose }: Props) {
+export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = false, savedDefaultAddress = null, initialPoint = null, initialMunicipality = null, getPosition, onSave, onClose, onFallback }: Props) {
   const savedInstructions = splitDeliveryInstructions(initialAddress);
   const [initial] = useState(() => {
     const details = splitSavedDeliveryAddress(savedInstructions.address);
@@ -94,9 +95,15 @@ export function GoogleDeliveryAddressFlow({ initialAddress, saving, guest = fals
   useEffect(() => {
     let active = true;
     setPlacesFailed(false);
-    void loadGooglePlaces().then(library => { if (active) { setPlaces(library); setError(""); } }).catch(error => { reportGoogleMapsFailure("Places Autocomplete", error); if (active) { setPlacesFailed(true); setError("El buscador de direcciones no está disponible. Reintenta la búsqueda o llama a PIKI; puedes seguir explorando. No se ha confirmado ninguna dirección."); } });
+    void loadGooglePlaces().then(library => { if (active) { setPlaces(library); setError(""); } }).catch(error => {
+      reportGoogleMapsFailure("Places Autocomplete", error);
+      if (active) {
+        setPlacesFailed(true);
+        onFallback?.();
+      }
+    });
     return () => { active = false; version.current++; };
-  }, [placesAttempt]);
+  }, [placesAttempt, onFallback]);
 
   const invalidate = () => {
     version.current++;
