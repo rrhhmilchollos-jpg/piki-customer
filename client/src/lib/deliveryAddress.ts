@@ -25,7 +25,9 @@ export function isSpecificUnnumberedStreet(street: string): boolean {
 }
 
 export function canSearchDeliveryAddress(open: boolean, query: string, locality: string, postalCode: string): boolean {
-  return open && query.trim().length >= 3 && isValidAddressLocality(locality) && isValidSpanishPostalCode(postalCode);
+  // Las sugerencias deben aparecer aunque el cliente aún no haya rellenado
+  // localidad o código postal; esos campos se validan al confirmar el punto.
+  return open && query.trim().length >= 3;
 }
 export function isValidDeliveryPoint(point: DeliveryPoint): boolean {
   return Number.isFinite(point.latitude) && Math.abs(point.latitude) <= 90 && Number.isFinite(point.longitude) && Math.abs(point.longitude) <= 180 && !(point.latitude === 0 && point.longitude === 0);
@@ -113,16 +115,19 @@ function matchesInputGeography(geography: AddressGeography, municipalities: read
 export function confirmAddressSuggestion(result: LocationSuggestion, municipalities: readonly Municipality[], locality: string, postalCode: string, query: string): AddressCandidate | null {
   if (!result || !isValidDeliveryPoint(result)) return null;
   const geography = verifiedAddressGeography(result, municipalities);
-  if (!geography || !isValidSpanishPostalCode(postalCode) || geography.postalCode !== postalCode.trim()) return null;
+  if (!geography) return null;
+  // La geografía devuelta por el proveedor completa los campos vacíos de la
+  // UI. Solo se rechaza por CP cuando el cliente ya ha escrito uno.
+  if (postalCode && (!isValidSpanishPostalCode(postalCode) || geography.postalCode !== postalCode.trim())) return null;
   const address = result.address || {};
   // A sub-locality is acceptable only when explicitly present in the result,
   // whose separate official municipality was already resolved above.
   const areaFields = [address.locality, address.suburb, address.neighbourhood, address.hamlet, address.village];
   const localTokens = tokens(locality).join(" ");
   const explicitArea = localTokens && areaFields.some(value => typeof value === "string" && tokens(value).join(" ") === localTokens);
-  const namedMunicipality = resolveMunicipality(municipalities, locality.trim(), postalCode.trim().slice(0, 2));
+  const namedMunicipality = postalCode ? resolveMunicipality(municipalities, locality.trim(), postalCode.trim().slice(0, 2)) : null;
   if (namedMunicipality?.code && namedMunicipality.code !== geography.municipality.code) return null;
-  if (!matchesInputGeography(geography, municipalities, locality, postalCode) && !explicitArea) return null;
+  if (postalCode && locality && !matchesInputGeography(geography, municipalities, locality, postalCode) && !explicitArea) return null;
   const kind = textField(result.type).toLowerCase();
   // A place name is not necessarily the name of its street.
   const road = textField(address.road) || textField(address.street) || ((kind === "street" || kind === "road" || address.osm_key === "highway") ? textField(address.name) : "");

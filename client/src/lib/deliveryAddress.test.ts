@@ -30,13 +30,14 @@ describe("dirección de entrega: búsqueda, pin y contexto", () => {
     expect(composeDeliveryInstructions(base, "texto\ncon salto")).toBeNull();
     expect(splitDeliveryInstructions("Calle 1 · instrucciones: A · instrucciones: B, 46800, Xàtiva").ambiguous).toBe(true);
   });
-  it("valida el CP completo, sin corregir ni inferir cobertura", () => {
+  it("valida el CP al confirmar, pero permite sugerencias tempranas", () => {
     expect(isValidSpanishPostalCode("46800")).toBe(true);
     expect(canSearchDeliveryAddress(true, "Carrer de la Reina 12", "Xàtiva", "46800")).toBe(true);
     for (const cp of ["", "4680", "468001", "46 800", "4680x", "00000", "53000", "\\d\\d\\d\\d\\d"]) {
       expect(isValidSpanishPostalCode(cp), cp).toBe(false);
-      expect(canSearchDeliveryAddress(true, "Carrer", "Xàtiva", cp), cp).toBe(false);
+      expect(canSearchDeliveryAddress(true, "Carrer", "Xàtiva", cp), cp).toBe(true);
     }
+    expect(canSearchDeliveryAddress(true, "Ca", "Xàtiva", "46800")).toBe(false);
     expect(canSearchDeliveryAddress(false, "Carrer", "Xàtiva", "46800")).toBe(false);
   });
   it("compara la calle estructurada: Cerdán no es Montcada ni otras calles devueltas con el mismo número", () => {

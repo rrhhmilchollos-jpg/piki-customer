@@ -766,7 +766,8 @@ export default function Home() {
   };
   const openAddressDialog = () => {
     invalidateAddressLookup();
-    const googleMode = true;
+    // Google es opcional: no debe bloquear las sugerencias ni el GPS.
+    const googleMode = false;
     setGoogleAddressMode(googleMode);
     setGoogleSeedAddress("");
     const savedInstructions = splitDeliveryInstructions(address);
@@ -784,6 +785,8 @@ export default function Home() {
     invalidateAddressLookup();
     setDraftDeliveryLocation(candidate.point);
     setMapCandidate(candidate);
+    setAddressLocality(current => current.trim() || candidate.municipality.name);
+    setAddressPostalCode(current => current.trim() || candidate.postalCode);
     setMapSearchLocked(true);
   };
   const selectExpansionResolution = (result: ExpansionResolution | null) => {
@@ -794,11 +797,10 @@ export default function Home() {
     setBrowseMunicipality(expansionMunicipality(result));
     const candidate = expansionAddressCandidate(result);
     if (candidate) {
-      // Dirección precisa: abrir el buscador de Google ya probado en el pago,
-      // sembrado con calle/CP/localidad. Nunca guardar sin confirmar pin.
+      // Abrir el buscador backend sembrado con calle/CP/localidad.
       const seed = addressWithGeography(splitSavedDeliveryAddress(result.label).street, result.postalCode, result.city);
       setGoogleSeedAddress(seed);
-      setGoogleAddressMode(true);
+      setGoogleAddressMode(false);
       setAddressOpen(true);
     }
   };
@@ -888,7 +890,9 @@ export default function Home() {
     const controller = new AbortController(); const timer = window.setTimeout(async () => {
       setLocationsLoading(true);
       try {
-        const params = new URLSearchParams({ q: query, locality: addressLocality.trim(), postalCode: addressPostalCode.trim() });
+        const params = new URLSearchParams({ q: query });
+        if (addressLocality.trim()) params.set("locality", addressLocality.trim());
+        if (addressPostalCode.trim()) params.set("postalCode", addressPostalCode.trim());
         const response = await fetch(`${API_URL}/api/v1/locations/search?${params}`, { signal: controller.signal });
         if (!response.ok) throw new Error("No se pudieron cargar las sugerencias de dirección.");
         const payload = await response.json() as { results?: LocationSuggestion[] };
