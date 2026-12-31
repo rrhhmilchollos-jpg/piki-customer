@@ -25,43 +25,22 @@ function coverageGuardPaths() {
 }
 
 describe("integración de direcciones en Home", () => {
-  it("mantiene candidatos separados de la confirmación explícita y guarda solo después de confirmarla", () => {
+  it("resuelve la dirección automáticamente y conserva la coordenada para cobertura", () => {
     const saving = home.slice(home.indexOf("  const saveSelectedAddress ="), home.indexOf("  useEffect(() => {\n    const query = addressSearchQuery("));
     expect(saving).toContain("isValidSpanishPostalCode(inferredPostalCode)");
-    expect(saving.indexOf("addressConfirmationMatches(")).toBeLessThan(saving.indexOf("saveDeliveryAddress.mutate({"));
     expect(saving).toContain('deliveryCoordinateSource: "google_geocoding"');
-    expect(saving).not.toContain('deliveryCoordinateSource: "non_google"');
-    expect(home).toContain("canSearchDeliveryAddress(addressOpen, query, addressLocality, addressPostalCode)");
-    expect(home).toContain("confirmAddressSuggestion(suggestion, officialMunicipalities, addressLocality, addressPostalCode, addressSearchQuery(addressDraft, addressPortal))");
-    expect(home).toContain("const candidateForConfirmation = mapCandidate ||");
-    expect(home).toContain("confirmMapPoint(candidateForConfirmation, draftDeliveryLocation, addressDraft, addressLocality, addressPostalCode, officialMunicipalities, addressPortal)");
-    expect(home).toContain("!draftDeliveryLocation || !isValidAddressLocality(addressLocality) || !isValidSpanishPostalCode(addressPostalCode)");
-    expect(home).not.toContain("!isValidSpanishPostalCode(addressPostalCode) || addressResolving || deviceLocationBusy} className=\"mt-2");
-    expect(home).toContain("Confirmo la dirección y este punto en el mapa");
-    expect(home).toContain("!draftDeliveryLocation || !isValidAddressLocality(addressLocality) || !isValidSpanishPostalCode(addressPostalCode)} className=\"mt-6");
+    expect(saving).toContain("/api/v1/locations/search?");
+    expect(saving).toContain("confirmAddressSuggestion(result, officialMunicipalities");
+    expect(home).toContain("Escribe tu dirección completa y listo.");
+    expect(home).not.toContain("Confirmo la dirección y este punto en el mapa");
+    expect(home).not.toContain("AddressPinMap");
     expect(home).not.toContain("/^\\\\d{5}$/");
   });
-  it("invalida búsquedas y respuestas GPS/pin obsoletas al cambiar, cancelar o reabrir", () => {
-    expect(home).toContain("addressLookupVersion.current += 1");
-    expect(home).toContain("suggestionsVersion.current !== addressLookupVersion.current");
-    expect(home).toContain("version === addressLookupVersion.current");
-    expect(home).toContain("version !== addressLookupVersion.current");
-    expect(home).toContain("setAddressDraft(event.target.value); setAmbiguousAddressInstructions(false); invalidateAddressLookup(true)");
-    expect(home).toContain("setAddressPortal(event.target.value); invalidateAddressLookup(true)");
-    expect(home).toContain("setAddressPostalCode(event.target.value); invalidateAddressLookup(true)");
-    expect(home).toContain("setAddressLocality(event.target.value); invalidateAddressLookup(true)");
-    // Naming the parsed response or passing it inline preserves reverse validation.
-    expect(home).toMatch(/confirmReverseAddress\(point, (?:reverseResult|await response\.json\(\) as LocationSuggestion), items\)/);
-    expect(home).toContain("Number.isFinite(position.coords.accuracy)");
-    expect(home).toContain("position.coords.accuracy >= 0");
-    expect(home).toContain("position.coords.accuracy <= MAX_ACCEPTABLE_GPS_ACCURACY_METERS");
-    const gpsLimit = home.match(/const MAX_ACCEPTABLE_GPS_ACCURACY_METERS = ([\d_]+);/);
-    expect(gpsLimit).not.toBeNull();
-    const gpsLimitMeters = Number(gpsLimit![1].replaceAll("_", ""));
-    // A tighter limit (currently 100 m) still guarantees the original <=1.5 km cap.
-    expect(gpsLimitMeters).toBeGreaterThan(0);
-    expect(gpsLimitMeters).toBeLessThanOrEqual(1_500);
-    expect(home).toContain("setAddressDraft(current => current.trim() || reverseRoad");
+  it("no expone GPS, mapa ni confirmación del pin en el checkout", () => {
+    expect(home).not.toContain("confirmReverseAddress(");
+    expect(home).not.toContain("AddressPinMap");
+    expect(home).not.toContain("Usar GPS");
+    expect(home).not.toContain("Confirmo la dirección y este punto en el mapa");
     expect(home).toContain('const closeAddressDialog = () => { invalidateAddressLookup(); setGoogleSeedAddress(""); setAddressOpen(false); }');
     expect(home.match(/setAddressOpen\(true\)/g)).toHaveLength(2);
     expect(home).toContain("openAddressDialog();");
@@ -72,7 +51,7 @@ describe("integración de direcciones en Home", () => {
   it("muestra GPS también en escritorio y distingue zona aproximada de cobertura y dirección exacta", () => {
     const gps = home.slice(home.indexOf("Usar mi ubicación actual") - 150, home.indexOf("Usar mi ubicación actual") + 150);
     expect(gps).not.toContain("md:hidden");
-    expect(home).toContain("Indica tu dirección y te confirmamos la entrega antes de pagar");
+    expect(home).toContain("Escribe tu dirección completa y listo.");
     expect(home).toContain("<CoverageNotice state={coverage} onRetry={() => void coverageQuery.refetch()} />");
     expect(home).toContain("fetchDeliveryCoverage(API_URL");
     // The waitlist guard moved to the parent wrapper. All three gates must still
@@ -81,7 +60,7 @@ describe("integración de direcciones en Home", () => {
     expect(coveragePaths).toHaveLength(1);
     expect(coveragePaths[0]).toContain("!expansionWaitlist");
     expect(coveragePaths[0]).toContain('!expansionSelection || expansionSelection.precision === "address"');
-    expect(home).toContain("No confirman la calle ni el número del punto.");
+    expect(home).not.toContain("No confirman la calle ni el número del punto.");
     expect(home).not.toContain("Coordenadas verificadas");
   });
 });

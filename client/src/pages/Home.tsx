@@ -18,13 +18,12 @@ import { latestRiderTracking } from "@shared/customerRiderIdentity";
 import { ProductCustomizer } from "@/components/ProductCustomizer";
 import { ProductAllergens } from "@/components/ProductAllergens";
 import { AnnouncementDetail } from "@/components/KazokuPartners";
-import { AddressPinMap } from "@/components/AddressPinMap";
 import { GoogleDeliveryAddressFlow } from "@/components/GoogleDeliveryAddressFlow";
 import { ExpansionSearch } from "@/components/ExpansionSearch";
 import { expansionAddressCandidate, expansionMunicipality, type ExpansionResolution } from "@/lib/expansion";
 import { canScheduleCustomerRestaurant, customerCatalogueUnavailableLabel, municipalCustomerCatalogue, visibleCustomerCatalogue } from "@/lib/customerCatalogueView";
 import { belongsToMunicipality, expansionLocality, loadOfficialMunicipalities, resolveMunicipality, restaurantMunicipality, structuredMunicipality, type LocationSuggestion, type Municipality } from "@/lib/municipalities";
-import { addressConfirmationMatches, addressHasStreetNumber, addressSearchQuery, addressWithGeography, canSearchDeliveryAddress, composeDeliveryAddress, composeDeliveryInstructions, confirmAddressSuggestion, confirmMapPoint, confirmReverseAddress, hasEmbeddedPostalCode, isValidAddressLocality, isValidDeliveryPoint, isSpecificUnnumberedStreet, isValidSpanishPostalCode, splitDeliveryInstructions, splitSavedDeliveryAddress, type AddressCandidate, type AddressConfirmation } from "@/lib/deliveryAddress";
+import { addressHasStreetNumber, addressSearchQuery, addressWithGeography, composeDeliveryAddress, composeDeliveryInstructions, confirmAddressSuggestion, hasEmbeddedPostalCode, isValidAddressLocality, isValidDeliveryPoint, isSpecificUnnumberedStreet, isValidSpanishPostalCode, splitDeliveryInstructions, splitSavedDeliveryAddress, type AddressCandidate, type AddressConfirmation } from "@/lib/deliveryAddress";
 import { loadPartnerInformation, visibleAnnouncements } from "@/lib/customerAnnouncements";
 import { readLastDeliveryAddress, writeLastDeliveryAddress } from "@/lib/lastDeliveryAddress";
 import { toggleFavoriteId, useFavoriteIds } from "@/lib/favorites";
@@ -368,12 +367,10 @@ export default function Home() {
   const [mapCandidate, setMapCandidate] = useState<AddressCandidate | null>(null);
   const [mapSearchLocked, setMapSearchLocked] = useState(false);
   const addressLookupVersion = useRef(0);
-  const suggestionsVersion = useRef(-1);
   const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
   const [deviceLocationBusy, setDeviceLocationBusy] = useState(false);
   const [addressResolving, setAddressResolving] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
-  const [locationSuggestions, setLocationSuggestions] = useState<LocationSuggestion[]>([]);
   const [locationsLoading, setLocationsLoading] = useState(false);
   const [tracking, setTracking] = useState<TrackingOrder | null>(null);
   const [trackingDismissedOrderId, setTrackingDismissedOrderId] = useState<string | null>(null);
@@ -759,7 +756,6 @@ export default function Home() {
     setMapCandidate(null);
     if (!keepPoint) setDraftDeliveryLocation(null);
     setMapSearchLocked(false);
-    setLocationSuggestions([]);
     setAddressResolving(false);
     setDeviceLocationBusy(false);
     setGpsAccuracy(null);
@@ -778,7 +774,6 @@ export default function Home() {
     setAddressWithoutNumber(false); setAddressInstructionsDraft(savedInstructions.instructions); setAmbiguousAddressInstructions(savedInstructions.ambiguous);
     setAddressPostalCode(details.postalCode); setAddressLocality(details.locality || deliveryMunicipality?.name || ""); setAddressOpen(true);
     // Recheck the saved point without pretending that it was moved.
-    if (!googleMode && deliveryLocation && isValidDeliveryPoint(deliveryLocation)) void adjustAddressPin(deliveryLocation);
   };
   const closeAddressDialog = () => { invalidateAddressLookup(); setGoogleSeedAddress(""); setAddressOpen(false); };
   const chooseAddressCandidate = (candidate: AddressCandidate) => {
@@ -812,44 +807,6 @@ export default function Home() {
     setAddressLocality(current => current.trim() || candidate.municipality.name);
     setAddressPostalCode(current => current.trim() || candidate.postalCode);
   };
-  const adjustAddressPin = async (point: { latitude: number; longitude: number }) => {
-    invalidateAddressLookup();
-    const version = addressLookupVersion.current;
-    if (isValidDeliveryPoint(point)) setDraftDeliveryLocation(point);
-    setMapSearchLocked(true); setAddressResolving(true);
-    try {
-      if (!isValidDeliveryPoint(point)) throw new Error("Punto inválido");
-      const [response, items] = await Promise.all([
-        fetch(`${API_URL}/api/v1/locations/reverse?latitude=${encodeURIComponent(point.latitude)}&longitude=${encodeURIComponent(point.longitude)}`, { headers: { Accept: "application/json" } }),
-        loadOfficialMunicipalities(),
-      ]);
-      if (!response.ok) throw new Error("REVERSE_LOOKUP_FAILED");
-      const candidate = confirmReverseAddress(point, await response.json() as LocationSuggestion, items);
-      if (!candidate) throw new Error("Geografía incompleta o ambigua");
-      if (version !== addressLookupVersion.current) return;
-      applyReverseCandidate(candidate);
-    } catch {
-      if (version !== addressLookupVersion.current) return;
-      toast.error("No se pudo obtener municipio y CP aproximados", { description: "Vuelve a ajustar el punto o selecciona una sugerencia." });
-    } finally { if (version === addressLookupVersion.current) setAddressResolving(false); }
-  };
-  const confirmCurrentMapPoint = () => {
-    const fallbackMunicipality = draftMunicipality || (isValidAddressLocality(addressLocality) && isValidSpanishPostalCode(addressPostalCode)
-      ? resolveMunicipality(officialMunicipalities, addressLocality.trim(), addressPostalCode.trim().slice(0, 2))
-      : null);
-    const candidateForConfirmation = mapCandidate || (draftDeliveryLocation && fallbackMunicipality && isValidSpanishPostalCode(addressPostalCode)
-      ? { point: draftDeliveryLocation, municipality: fallbackMunicipality, postalCode: addressPostalCode.trim(), precision: "area" as const, description: "Punto de entrega" }
-      : null);
-    const confirmation = confirmMapPoint(candidateForConfirmation, draftDeliveryLocation, addressDraft, addressLocality, addressPostalCode, officialMunicipalities, addressPortal);
-    if (!confirmation) {
-      toast.error("Revisa la dirección y el mapa", { description: "Indica dirección, localidad y CP de cinco cifras; selecciona una sugerencia o coloca el pin de nuevo." });
-      return;
-    }
-    setDraftMunicipality(confirmation.municipality);
-    setDraftConfirmation(confirmation);
-    setMapSearchLocked(true);
-    setLocationSuggestions([]);
-  };
   const saveSelectedAddress = async () => {
     const locality = addressLocality.trim();
     const inferredPostalCode = addressPostalCode.trim();
@@ -862,13 +819,28 @@ export default function Home() {
     if (hasEmbeddedPostalCode(splitSavedDeliveryAddress(street).street)) { toast.error("Revisa el CP anterior en la dirección", { description: "Hay un CP adicional en el campo de calle. Revísalo y elimínalo de ahí antes de guardar." }); return; }
     const query = addressWithGeography(street, inferredPostalCode, locality);
     if (query.length < 5) { toast.error("Escribe una dirección más completa"); return; }
-    let verifiedLocation = draftDeliveryLocation;
     const verifiedAddress = query;
-    const autoConfirmation = draftConfirmation || confirmMapPoint(mapCandidate, draftDeliveryLocation, addressDraft, locality, inferredPostalCode, officialMunicipalities, addressPortal);
-    if (!autoConfirmation) { toast.error("Confirma la ubicación antes de guardar", { description: "Comprueba el punto GPS y los datos de localidad y CP." }); return; }
-    const verifiedMunicipality = draftMunicipality || autoConfirmation.municipality;
-    if (!addressConfirmationMatches(autoConfirmation, verifiedLocation, addressDraft, locality, inferredPostalCode, addressPortal) || !verifiedLocation || verifiedMunicipality.code !== autoConfirmation.municipality.code) {
-      toast.error("Confirma la ubicación antes de guardar", { description: "Comprueba el punto en el mapa y confirma que es el lugar de entrega." });
+    let verifiedLocation = draftDeliveryLocation && isValidDeliveryPoint(draftDeliveryLocation) ? draftDeliveryLocation : null;
+    let verifiedMunicipality = draftMunicipality || resolveMunicipality(officialMunicipalities, locality, inferredPostalCode.slice(0, 2));
+    if (!verifiedLocation || !verifiedMunicipality) {
+      setAddressResolving(true);
+      try {
+        const params = new URLSearchParams({ q: query, locality, postalCode: inferredPostalCode });
+        const response = await fetch(`${API_URL}/api/v1/locations/search?${params}`, { headers: { Accept: "application/json" } });
+        const payload = response.ok ? await response.json() as { results?: LocationSuggestion[] } : null;
+        const candidate = payload?.results?.map(result => confirmAddressSuggestion(result, officialMunicipalities, locality, inferredPostalCode, addressSearchQuery(street, portal))).find(Boolean);
+        if (candidate) {
+          verifiedLocation = candidate.point;
+          verifiedMunicipality = candidate.municipality;
+        }
+      } catch {
+        // El mensaje inferior explica el único requisito que no se puede omitir: cobertura.
+      } finally {
+        setAddressResolving(false);
+      }
+    }
+    if (!verifiedLocation || !isValidDeliveryPoint(verifiedLocation) || !verifiedMunicipality) {
+      toast.error("No hemos podido localizar esta dirección", { description: "Revisa la dirección completa, localidad y código postal para poder comprobar la cobertura." });
       return;
     }
     const floor = addressFloor.trim();
@@ -889,63 +861,6 @@ export default function Home() {
       deliveryLocation: verifiedLocation,
       deliveryCoordinateSource: "google_geocoding",
     });
-  };
-
-  useEffect(() => {
-    const query = addressSearchQuery(addressDraft, addressPortal);
-    if (googleAddressMode || draftConfirmation || mapSearchLocked || addressResolving || deviceLocationBusy || !canSearchDeliveryAddress(addressOpen, query, addressLocality, addressPostalCode)) { setLocationSuggestions([]); return; }
-    const version = addressLookupVersion.current;
-    const controller = new AbortController(); const timer = window.setTimeout(async () => {
-      setLocationsLoading(true);
-      try {
-        const params = new URLSearchParams({ q: query });
-        if (addressLocality.trim()) params.set("locality", addressLocality.trim());
-        if (addressPostalCode.trim()) params.set("postalCode", addressPostalCode.trim());
-        const response = await fetch(`${API_URL}/api/v1/locations/search?${params}`, { signal: controller.signal });
-        if (!response.ok) throw new Error("No se pudieron cargar las sugerencias de dirección.");
-        const payload = await response.json() as { results?: LocationSuggestion[] };
-        if (!controller.signal.aborted && version === addressLookupVersion.current) {
-          suggestionsVersion.current = version;
-          setLocationSuggestions(Array.isArray(payload.results) ? payload.results.filter(result => result && typeof result === "object" && typeof result.label === "string") : []);
-        }
-      } catch (error) {
-        if (!isAbortError(error) && !controller.signal.aborted && version === addressLookupVersion.current) setLocationSuggestions([]);
-      } finally {
-        if (!controller.signal.aborted && version === addressLookupVersion.current) setLocationsLoading(false);
-      }
-    }, 300);
-    return () => { window.clearTimeout(timer); controller.abort(); setLocationsLoading(false); };
-  }, [addressDraft, addressPortal, addressLocality, addressPostalCode, addressOpen, googleAddressMode, draftConfirmation, mapSearchLocked, addressResolving, deviceLocationBusy]);
-
-  const useDeviceLocation = async () => {
-    if (!navigator.geolocation) { toast.error("Este dispositivo no permite usar tu GPS."); return; }
-    invalidateAddressLookup();
-    const version = addressLookupVersion.current;
-    setMapSearchLocked(true); setDeviceLocationBusy(true); setGpsAccuracy(null);
-    try {
-      const position = await getFreshPrecisePosition();
-      if (version !== addressLookupVersion.current) return;
-      const point = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-      const accuracy = Number(position.coords.accuracy);
-      const [response, items] = await Promise.all([
-        fetch(`${API_URL}/api/v1/locations/reverse?latitude=${encodeURIComponent(point.latitude)}&longitude=${encodeURIComponent(point.longitude)}`, { headers: { Accept: "application/json" } }),
-        loadOfficialMunicipalities(),
-      ]);
-      if (!response.ok) throw new Error("No se pudo convertir la ubicación en dirección.");
-      const reverseResult = await response.json() as LocationSuggestion;
-      const candidate = confirmReverseAddress(point, reverseResult, items);
-      if (!candidate) throw new Error("No se pudo obtener municipio y código postal aproximados para el GPS.");
-      if (version !== addressLookupVersion.current) return;
-      const reverseRoad = typeof reverseResult.address?.road === "string" ? reverseResult.address.road.trim()
-        : typeof reverseResult.address?.street === "string" ? reverseResult.address.street.trim()
-          : ["street", "road"].includes(reverseResult.type || "") && typeof reverseResult.address?.name === "string" ? reverseResult.address.name.trim() : "";
-      applyReverseCandidate(candidate); setGpsAccuracy(accuracy);
-      setAddressDraft(current => current.trim() || reverseRoad.replace(/\s+\d{1,4}[a-z]?$/i, "").trim() || candidate.municipality.name);
-      toast.success("Ubicación GPS detectada", { description: `Precisión aproximada: ${Math.round(accuracy)} m. Comprueba el punto y confirma en el mapa.` });
-    } catch (error: unknown) {
-      if (version !== addressLookupVersion.current) return;
-      toast.error("No se pudo verificar tu ubicación", { description: geolocationErrorMessage(error) });
-    } finally { if (version === addressLookupVersion.current) setDeviceLocationBusy(false); }
   };
 
   const detectLocationForBrowsing = async () => {
@@ -1862,7 +1777,19 @@ export default function Home() {
         pendingFullAddress.current = nextAddress;
         saveDeliveryAddress.mutate({ address: plainAddress, deliveryLocation: point, deliveryCoordinateSource: coordinateSource });
       }} />}
-      {addressOpen && !googleAddressMode && <div className="fixed inset-0 z-[70] grid place-items-center bg-[#171715]/45 p-5 backdrop-blur-sm" data-piki-sensitive-activity="true"><div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[2rem] border border-[#23262e] bg-[#0b0d12] p-6 text-white shadow-2xl"><div className="flex items-start justify-between"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#dc5c35]">Zona de entrega</p><h2 className="font-display text-3xl font-semibold tracking-[-.05em]">¿Dónde estás?</h2><p className="mt-1 text-xs text-[#a7adb8]">Indica tu dirección y te confirmamos la entrega antes de pagar.</p></div><button onClick={closeAddressDialog} aria-label="Cerrar dirección" disabled={saveDeliveryAddress.isPending} className="grid h-9 w-9 place-items-center rounded-full border border-[#2c2f36] bg-[#171a20] text-white"><X className="h-4 w-4" /></button></div>{draftDeliveryLocation && <CoverageNotice state={coverage} onRetry={() => void coverageQuery.refetch()} />}<fieldset disabled={saveDeliveryAddress.isPending}><div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-[#23262e] bg-[#12141a] p-3"><div><p className="text-sm font-extrabold text-[#c8cdd6]">Usar mi ubicación actual</p><p className="text-xs text-[#a7adb8]">Con tu permiso, usaremos tu posición para ubicar la dirección; el punto se guardará si lo confirmas.</p></div><button type="button" onClick={useDeviceLocation} disabled={deviceLocationBusy} className="rounded-xl bg-[#f5a623] px-3 py-2 text-xs font-extrabold text-[#171a20] disabled:opacity-60">{deviceLocationBusy ? "Localizando…" : "Usar GPS"}</button></div><div className="mt-3 rounded-2xl border border-[#23262e] bg-[#12141a] p-3"><label className="flex items-center gap-3"><MapPin className="h-5 w-5 text-[#f5a623]" /><input autoFocus value={addressDraft} onChange={(event) => { setAddressDraft(event.target.value); setAmbiguousAddressInstructions(false); invalidateAddressLookup(true); }} className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none" aria-label="Calle, número, localidad o código postal" placeholder="Calle, número, localidad o CP" /></label></div><div className="mt-3 grid grid-cols-2 gap-2"><label className="block"><span className="mb-1 block text-[11px] font-bold text-[#a7adb8]">Código postal</span><input value={addressPostalCode} onChange={(event) => { setAddressPostalCode(event.target.value); invalidateAddressLookup(true); }} inputMode="numeric" placeholder="46819" className="w-full rounded-xl border border-[#2c2f36] bg-[#171a20] px-3 py-2.5 text-white placeholder:text-[#7d8593] text-sm outline-none focus:border-[#FFD72E]" /></label><label className="block"><span className="mb-1 block text-[11px] font-bold text-[#a7adb8]">Localidad</span><input value={addressLocality} onChange={(event) => { setAddressLocality(event.target.value); invalidateAddressLookup(true); }} placeholder="Novetlè" className="w-full rounded-xl border border-[#2c2f36] bg-[#171a20] px-3 py-2.5 text-white placeholder:text-[#7d8593] text-sm outline-none focus:border-[#FFD72E]" /></label></div><p className="mt-2 text-[11px] text-[#a7adb8]">Indica localidad y CP para buscar. Si falta número en la calle, el portal numérico se usa solo como pista, no necesariamente como número de calle.</p><label className="mt-2 flex items-start gap-2 text-xs text-[#a7adb8]"><input type="checkbox" checked={addressWithoutNumber} onChange={(event) => { setAddressWithoutNumber(event.target.checked); invalidateAddressLookup(true); }} />Mi dirección no tiene número de calle</label><div className="mt-2 grid grid-cols-3 gap-2"><label className="block"><span className="mb-1 block text-[11px] font-bold text-[#a7adb8]">Portal</span><input value={addressPortal} onChange={(event) => { setAddressPortal(event.target.value); invalidateAddressLookup(true); }} inputMode="numeric" placeholder="12" className="w-full rounded-xl border border-[#2c2f36] bg-[#171a20] px-3 py-2.5 text-white placeholder:text-[#7d8593] text-sm outline-none focus:border-[#FFD72E]" /></label><label className="block"><span className="mb-1 block text-[11px] font-bold text-[#a7adb8]">Planta</span><input value={addressFloor} onChange={(event) => setAddressFloor(event.target.value)} placeholder="2ª" className="w-full rounded-xl border border-[#2c2f36] bg-[#171a20] px-3 py-2.5 text-white placeholder:text-[#7d8593] text-sm outline-none focus:border-[#FFD72E]" /></label><label className="block"><span className="mb-1 block text-[11px] font-bold text-[#a7adb8]">Puerta</span><input value={addressDoor} onChange={(event) => setAddressDoor(event.target.value)} placeholder="B" className="w-full rounded-xl border border-[#2c2f36] bg-[#171a20] px-3 py-2.5 text-white placeholder:text-[#7d8593] text-sm outline-none focus:border-[#FFD72E]" /></label></div><label className="mt-3 block text-xs font-bold text-[#a7adb8]">Instrucciones de entrega <span className="font-normal">(opcionales; se guardan con tu dirección para futuros pedidos y se muestran junto a ella)</span><textarea value={addressInstructionsDraft} onChange={(event) => setAddressInstructionsDraft(event.target.value)} maxLength={100} rows={2} placeholder="Ej.: llamar al timbre" className="mt-1 w-full rounded-xl border border-[#2c2f36] bg-[#171a20] px-3 py-2.5 text-white placeholder:text-[#7d8593] text-sm outline-none focus:border-[#FFD72E]" /></label>{locationsLoading && <p className="mt-3 text-xs font-semibold text-[#a7adb8]">Buscando calles y localidades…</p>}{locationSuggestions.length > 0 && <div className="mt-2 max-h-52 overflow-y-auto rounded-2xl border border-[#23262e] bg-[#12141a] p-1">{locationSuggestions.map((suggestion) => { const candidate = confirmAddressSuggestion(suggestion, officialMunicipalities, addressLocality, addressPostalCode, addressSearchQuery(addressDraft, addressPortal)); if (!candidate) return null; return <button type="button" key={`${suggestion.latitude}-${suggestion.longitude}-${suggestion.label}`} onClick={() => { if (suggestionsVersion.current !== addressLookupVersion.current) return; chooseAddressCandidate(candidate); }} className="flex w-full items-start gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-[#c8cdd6] hover:bg-[#2a2110]"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#dc5c35]" /><span>{candidate.description} <span className="font-normal">— {candidate.precision === "building" ? "resultado con número indicado, ubicación aproximada" : candidate.precision === "street" ? "tramo aproximado, número no localizado" : "zona aproximada"}; comprueba el mapa</span></span></button>; })}</div>}{draftDeliveryLocation && <div className="mt-3"><AddressPinMap latitude={draftDeliveryLocation.latitude} longitude={draftDeliveryLocation.longitude} onChange={(point) => { if (!saveDeliveryAddress.isPending) void adjustAddressPin(point); }} /><p className="mt-2 text-xs leading-relaxed text-[#a7adb8]">{mapCandidate ? `Municipio y CP aproximados según el buscador: ${mapCandidate.municipality.name}, ${mapCandidate.postalCode}. No confirman la calle ni el número del punto.` : "Este punto anterior ya no está asociado a los datos editados. Elige otra sugerencia o coloca el pin de nuevo en el mapa."} {gpsAccuracy !== null ? `Precisión GPS aproximada: ${Math.round(gpsAccuracy)} m.` : ""} La estimación puede diferir de tus datos y no verifica localidad ni CP. Revisa la dirección escrita y coloca el pin en el lugar de entrega.</p>{draftConfirmation ? <p className="mt-2 text-xs font-bold text-[#c8cdd6]" role="status">Dirección y punto revisados por ti. Cambiar la calle, portal, localidad, CP o pin exige una nueva confirmación.</p> : <button type="button" onClick={confirmCurrentMapPoint} disabled={!draftDeliveryLocation || !isValidAddressLocality(addressLocality) || !isValidSpanishPostalCode(addressPostalCode)} className="mt-2 rounded-xl border border-[#171715] px-3 py-2 text-xs font-extrabold disabled:opacity-50">Confirmo la dirección y este punto en el mapa</button>}</div>}<div className="mt-3 flex items-start gap-2 rounded-xl bg-[#2a2110] p-3 text-xs leading-relaxed text-[#c8cdd6]"><Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#f5a623]" />La selección y los tiempos se ajustan a tu zona. Los resultados proceden del buscador geográfico de PIKI.</div><button onClick={() => void saveSelectedAddress()} disabled={saveDeliveryAddress.isPending || !draftDeliveryLocation || !isValidAddressLocality(addressLocality) || !isValidSpanishPostalCode(addressPostalCode)} className="mt-6 w-full rounded-xl bg-[#171715] py-3.5 text-sm font-extrabold text-white transition hover:bg-[#050505] disabled:opacity-60">{addressResolving ? "Consultando municipio y CP aproximados…" : saveDeliveryAddress.isPending ? "Guardando dirección…" : isAuthenticated ? "Guardar esta dirección" : "Usar esta dirección"}</button><p className="mt-3 text-center text-xs leading-relaxed text-[#7d8593]">{isAuthenticated ? "La guardaremos para tus próximos envíos. Puedes modificarla cuando quieras." : "La usaremos solo para este pedido, sin crear una cuenta."}</p></fieldset></div></div>}
+      {addressOpen && !googleAddressMode && <div className="fixed inset-0 z-[70] grid place-items-center bg-[#171715]/45 p-5 backdrop-blur-sm" data-piki-sensitive-activity="true">
+        <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[2rem] border border-[#2c2f36] bg-[#0b0d12] p-6 text-white shadow-2xl">
+          <div className="flex items-start justify-between"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#f5a623]">Datos de entrega</p><h2 className="font-display text-3xl font-semibold tracking-[-.05em]">¿Dónde te lo llevamos?</h2><p className="mt-1 text-xs text-[#a7adb8]">Escribe tu dirección completa y listo.</p></div><button onClick={closeAddressDialog} aria-label="Cerrar dirección" disabled={saveDeliveryAddress.isPending} className="grid h-9 w-9 place-items-center rounded-full border border-[#2c2f36] bg-[#171a20] text-white"><X className="h-4 w-4" /></button></div>
+          <fieldset disabled={saveDeliveryAddress.isPending}>
+            <label className="mt-6 block text-sm font-bold text-[#c8cdd6]">Dirección completa<input autoFocus value={addressDraft} onChange={(event) => { setAddressDraft(event.target.value); setAmbiguousAddressInstructions(false); invalidateAddressLookup(); }} className="mt-2 w-full rounded-xl border border-[#2c2f36] bg-[#171a20] px-3 py-3 text-sm font-normal text-white outline-none placeholder:text-[#7d8593] focus:border-[#f5a623]" aria-label="Dirección completa" placeholder="Calle, número, portal…" /></label>
+            <div className="mt-3 grid grid-cols-2 gap-2"><label className="block text-sm font-bold text-[#c8cdd6]">Código postal<input value={addressPostalCode} onChange={(event) => { setAddressPostalCode(event.target.value); invalidateAddressLookup(); }} inputMode="numeric" placeholder="46650" className="mt-2 w-full rounded-xl border border-[#2c2f36] bg-[#171a20] px-3 py-3 text-sm font-normal text-white outline-none focus:border-[#f5a623]" /></label><label className="block text-sm font-bold text-[#c8cdd6]">Localidad<input value={addressLocality} onChange={(event) => { setAddressLocality(event.target.value); invalidateAddressLookup(); }} placeholder="Canals" className="mt-2 w-full rounded-xl border border-[#2c2f36] bg-[#171a20] px-3 py-3 text-sm font-normal text-white outline-none focus:border-[#f5a623]" /></label></div>
+            {addressResolving && <p className="mt-3 text-xs text-[#a7adb8]" role="status">Comprobando la dirección…</p>}
+            {saveDeliveryAddress.isError && <p className="mt-3 text-xs font-semibold text-[#ff7a59]" role="alert">No se ha podido guardar la dirección. Revisa los datos e inténtalo de nuevo.</p>}
+            <button type="button" onClick={() => void saveSelectedAddress()} disabled={saveDeliveryAddress.isPending || addressResolving || !addressDraft.trim() || !isValidAddressLocality(addressLocality) || !isValidSpanishPostalCode(addressPostalCode)} className="mt-6 w-full rounded-xl bg-[#f5a623] py-3.5 text-sm font-extrabold text-[#171a20] transition hover:bg-[#ffb840] disabled:opacity-60">{saveDeliveryAddress.isPending ? "Guardando…" : addressResolving ? "Comprobando dirección…" : "Continuar"}</button>
+            <p className="mt-3 text-center text-xs leading-relaxed text-[#7d8593]">Solo necesitamos tu nombre, dirección, correo y teléfono para tramitar el pedido.</p>
+          </fieldset>
+        </div>
+      </div>}
 
 
       {tracking && <CustomerTrackingCard

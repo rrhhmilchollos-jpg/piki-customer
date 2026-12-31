@@ -10,8 +10,8 @@ describe("expansión nacional · rutas y seguridad de integración", () => {
     expect(selection).not.toContain("setDeliveryAddressReviewed(");
     expect(selection).not.toContain("setDeliveryLocation("); expect(selection).not.toContain("setDeliveryAddressReviewed(true)");
     expect(selection).not.toContain("saveDeliveryAddress.mutate");
-    expect(selection).toContain("expansionAddressCandidate(result)"); expect(selection).toContain("setGoogleSeedAddress(seed)"); expect(selection).toContain("setGoogleAddressMode(true)"); expect(selection).toContain("setAddressOpen(true)");
-    expect(home).toContain("<GoogleDeliveryAddressFlow initialAddress={googleSeedAddress || address}");
+    expect(selection).toContain("expansionAddressCandidate(result)"); expect(selection).toContain("setGoogleSeedAddress(seed)"); expect(selection).toContain("setGoogleAddressMode(false)"); expect(selection).toContain("setAddressOpen(true)");
+    expect(home).toContain("/api/v1/locations/search?");
     const input = home.slice(home.indexOf("const catalogInput ="), home.indexOf("// Opening/closing"));
     expect(input).toContain('if (expansionSelection && expansionSelection.coverage !== "not_covered") return catalogueBrowseFilter("", expansionSelection.city, null)');
     expect(home).not.toContain("(!expansionSelection || isExpansionRestaurantOpen(r))");
@@ -29,7 +29,7 @@ describe("expansión nacional · rutas y seguridad de integración", () => {
     expect(home).toContain("<CheckoutRecipientFields name={recipientName}");
     expect(home).toContain('if (coverage !== "covered" || addressOpen)');
     expect(home).toContain('if (!deliveryLocation)');
-    expect(home).toContain("addressConfirmationMatches(draftConfirmation");
+    expect(home).toContain("confirmAddressSuggestion(result, officialMunicipalities");
     expect(home).toContain("quoteReadyForCheckout("); expect(home).toContain("checkoutMatchesQuote(response, submittedQuote)");
     expect(home).toContain("validCanonicalQuote(submittedQuote, subtotalCents)");
   });
