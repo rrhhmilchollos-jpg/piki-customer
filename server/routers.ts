@@ -124,6 +124,7 @@ const basketInput = z.object({
   total: z.number().positive().optional(),
   customerName: z.string().max(160).optional(),
   recipientName: z.string().trim().min(1).max(160).optional(),
+  recipientAlias: z.string().trim().max(80).optional(),
   recipientPhone: z.string().trim().min(7).max(40).optional(),
   paymentMethod: z.enum(["cash", "stripe", "bizum", "bizum_manual"]).default("stripe"),
   paymentPreference: z.enum(["card", "bizum"]).optional(),
