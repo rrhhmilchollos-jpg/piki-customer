@@ -47,9 +47,9 @@ export function customerCatalogueUnavailableLabel(restaurant: Restaurant): strin
   return getRestaurantUnavailableLabel(restaurant);
 }
 
-/** Only an explicitly scheduled closure permits the existing future reservation flow. */
+/** Future delivery reservations are available for open partners and explicitly closed partners, never paused or inactive ones. */
 export function canScheduleCustomerRestaurant(restaurant: Restaurant): boolean {
-  return restaurant.canOrder === false && restaurant.reason === "closed" && isCustomerVisibleRestaurant(restaurant);
+  return (hasPublishedOrderAvailability(restaurant) || (restaurant.canOrder === false && restaurant.reason === "closed")) && isCustomerVisibleRestaurant(restaurant);
 }
 
 /** Municipal browsing includes closed partners; a postal selection is not a delivery point. */

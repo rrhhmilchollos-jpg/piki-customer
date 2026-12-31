@@ -80,7 +80,8 @@ describe("46800 municipal catalogue: discovery is independent of runtime orderab
     expect(canScheduleCustomerRestaurant(paused)).toBe(false);
     expect(customerCatalogueUnavailableLabel(paused)).toBe("Pedidos pausados");
     expect(canScheduleCustomerRestaurant({ ...shops[1], reason: "paused" })).toBe(false);
-    expect(canScheduleCustomerRestaurant(shops[1])).toBe(true); // Existing explicit future-slot flow, not immediate ordering.
+    expect(canScheduleCustomerRestaurant(shops[0])).toBe(true); // Open partners may also accept future reservations.
+    expect(canScheduleCustomerRestaurant(shops[1])).toBe(true); // Closed partners retain future-slot flow, not immediate ordering.
   });
   it("applies category/text filters to closed and undefined shops without accent-dependent name exclusion", async () => {
     const municipal = municipalCustomerCatalogue(shops, input, place, await loadOfficialMunicipalities());
