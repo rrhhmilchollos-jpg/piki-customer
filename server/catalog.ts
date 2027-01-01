@@ -754,7 +754,7 @@ export function buildOrderQuote(
   const commissionCents = subtotalCents - partnerSubtotalCents;
   // Tarifa operativa única: las promociones o créditos se aplican aparte
   // en el checkout; el precio estándar nunca depende del partner.
-  const deliveryCents = 399;
+  const deliveryCents = subtotalCents > 800 ? 0 : 399;
   const serviceCents = 0;
 
   return {

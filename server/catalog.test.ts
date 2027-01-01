@@ -23,23 +23,32 @@ describe("buildOrderQuote", () => {
       }),
     ]);
     expect(quote.subtotalCents).toBe(4084);
-    expect(quote.totalCents).toBe(4483);
+    expect(quote.deliveryCents).toBe(0);
+    expect(quote.serviceCents).toBe(0);
+    expect(quote.totalCents).toBe(4084);
   });
 
-  it("mantiene la tarifa estándar aunque el partner tenga una promoción de envío", () => {
+  it("aplica envío gratis (> 8 €) y tarifa estándar (<= 8 €) independientemente del partner", () => {
     const catalogue = [{
       id: "golden",
       name: "Partner Golden",
       fee: 3.99,
       freeDeliveryEligible: true,
       freeDeliveryOrdersRemaining: 30,
-      menu: [{ id: "menu-golden", name: "Plato Golden", description: "", price: 10 }],
+      menu: [
+        { id: "menu-golden", name: "Plato Golden", description: "", price: 10 },
+        { id: "menu-small", name: "Plato pequeño", description: "", price: 5 },
+      ],
     }];
 
     const { quote } = buildOrderQuote("golden", [{ id: "menu-golden", quantity: 1 }], catalogue);
+    expect(quote.deliveryCents).toBe(0);
+    expect(quote.serviceCents).toBe(0);
+    expect(quote.totalCents).toBe(1180);
 
-    expect(quote.deliveryCents).toBe(399);
-    expect(quote.totalCents).toBe(1579);
+    const { quote: smallQuote } = buildOrderQuote("golden", [{ id: "menu-small", quantity: 1 }], catalogue);
+    expect(smallQuote.deliveryCents).toBe(399);
+    expect(smallQuote.totalCents).toBe(989);
   });
 
   it("rechaza precios y opciones que no pertenecen al producto", () => {
@@ -74,6 +83,7 @@ describe("buildOrderQuote", () => {
       "B2B y logística",
     ]));
     const { quote } = buildOrderQuote("piki-market-xativa", [{ id: "market-1", quantity: 1 }]);
-    expect(quote.totalCents).toBe(1338);
+    expect(quote.deliveryCents).toBe(0);
+    expect(quote.totalCents).toBe(939);
   });
 });

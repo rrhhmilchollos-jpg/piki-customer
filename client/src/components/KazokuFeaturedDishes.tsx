@@ -20,7 +20,7 @@ function normalized(value: string | undefined) {
 export function kazokuProductPhoto(item: MenuItem) {
   if (item.image?.trim()) return item.image;
   const sourceCode = item.id.match(/^kazoku-(\d+)$/)?.[1];
-  return sourceCode ? `/catalog/kazoku/v20261112/kazoku-${sourceCode}.jpg` : undefined;
+  return sourceCode ? `/catalog/kazoku/v20270101/kazoku-${sourceCode}.jpg` : undefined;
 }
 
 export function selectKazokuFeaturedDishes(restaurants: readonly Restaurant[]) {
