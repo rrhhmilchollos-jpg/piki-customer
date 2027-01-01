@@ -8,12 +8,9 @@ type Requirement = { type: string; inputMode?: "file" | "form" | string; optiona
 type RequestState = { recipientName: string; message?: string; requirements?: Requirement[]; uploadedTypes?: string[]; formResponses?: { type: string; value: string; completed?: boolean }[]; status?: string };
 type FormValues = Record<string, string>;
 const FORM_LABELS: Record<string, string> = { shifts: "Jornada y turnos", jacket_size: "Talla de chaqueta", vest_size: "Talla de chaleco", helmet_size: "Talla de casco", nss: "Número de Seguridad Social" };
+// Mama 2027-01-01: si un enlace no trae requisitos, solo se pide la identidad.
 const DEFAULT_REQUIREMENTS: Requirement[] = [
-  { type: "shifts", inputMode: "form", label: FORM_LABELS.shifts }, { type: "jacket_size", inputMode: "form", label: FORM_LABELS.jacket_size },
-  { type: "vest_size", inputMode: "form", label: FORM_LABELS.vest_size }, { type: "helmet_size", inputMode: "form", label: FORM_LABELS.helmet_size },
-  { type: "nss", inputMode: "form", label: FORM_LABELS.nss }, { type: "identity_front", inputMode: "file", label: "DNI/NIE · anverso" },
-  { type: "identity_back", inputMode: "file", label: "DNI/NIE · reverso" },
-  { type: "social_security_number", inputMode: "file", label: "NSS · documento acreditativo" },
+  { type: "identity", inputMode: "file", label: "Documento de identidad", description: "DNI, NIE o pasaporte vigente · anverso y reverso" },
 ];
 function requirementLabel(requirement: Requirement): string { return requirement.label || FORM_LABELS[requirement.type] || requirement.type.replaceAll("_", " "); }
 function isFormRequirement(requirement: Requirement): boolean { return (requirement.inputMode || "file") === "form"; }
