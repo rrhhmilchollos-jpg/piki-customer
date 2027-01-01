@@ -5,7 +5,7 @@ import {
   type CatalogOnboardingStatus,
 } from "../shared/catalogAvailability.js";
 import { normalizeMenuAllergens } from "../shared/menuAllergens.js";
-import { isPublishedCustomerPartner } from "../shared/customerPartnerPublication.js";
+import { isListableCustomerPartner, isPublishedCustomerPartner } from "../shared/customerPartnerPublication.js";
 import { isPublishedInterval, isPublishedOverride } from "../shared/publishedHoursValidation.js";
 import type {
   MenuItem,
@@ -386,6 +386,7 @@ export function mapPublicCatalogueRestaurant(
       : {}),
     ...(partnerProfile ? { partnerProfile } : {}),
     ...(availabilityStatus ? { availabilityStatus } : {}),
+    ...(stringValue(value.upcomingMessage, 200) ? { upcomingMessage: stringValue(value.upcomingMessage, 200) } : {}),
     ...(booleanValue(value.isActive) !== undefined
       ? { isActive: booleanValue(value.isActive) }
       : {}),
@@ -423,9 +424,9 @@ export function mapPublicCataloguePayload(
         : null;
   if (!rows) return null;
   return rows
-    .filter((row): row is UnknownRecord => isRecord(row) && !isHiddenFromCustomerCatalogue(row) && isPublishedCustomerPartner(row))
+    .filter((row): row is UnknownRecord => isRecord(row) && !isHiddenFromCustomerCatalogue(row) && isListableCustomerPartner(row))
     .map(mapPublicCatalogueRestaurant)
-    .filter((restaurant): restaurant is Restaurant => restaurant !== null && isPublishedCustomerPartner(restaurant));
+    .filter((restaurant): restaurant is Restaurant => restaurant !== null && isListableCustomerPartner(restaurant));
 }
 
 export async function fetchPublicCatalogue(): Promise<Restaurant[] | null> {

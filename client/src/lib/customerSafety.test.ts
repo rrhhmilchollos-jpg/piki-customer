@@ -189,7 +189,8 @@ describe('national municipalities, structured geocoder and honest announcements'
     expect(visibleAnnouncements([], { name: 'Algemesi' }, 'kazoku')).toEqual([]);
     expect(visibleAnnouncements([{ ...b, name: 'Kazoku', slug: 'kazoku-algemesi', availabilityStatus: 'coming_soon' }], null)).toEqual([]);
     expect(visibleAnnouncements([], { code: '28079', name: 'Madrid' })).toHaveLength(0);
-    expect(mapPublicCataloguePayload([{ ...b, availabilityStatus: 'coming_soon' }])).toEqual([]);
+    expect(mapPublicCataloguePayload([{ ...b, availabilityStatus: 'coming_soon' }])).toHaveLength(1);
+    expect(mapPublicCataloguePayload([{ ...b, availabilityStatus: 'coming_soon' }])![0].menu).toEqual([]);
     expect(mapPublicCataloguePayload([{ ...b, onboardingStatus: 'pending_review', canOrder: false }])).toEqual([]);
     expect(read('./customerAnnouncements.ts')).not.toContain('export const kazokuAnnouncements');
   });

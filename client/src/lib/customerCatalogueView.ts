@@ -42,6 +42,7 @@ export function strictOperationalZoneCatalogue(
 }
 
 export function customerCatalogueUnavailableLabel(restaurant: Restaurant): string {
+  if (restaurant.availabilityStatus === "coming_soon") return restaurant.upcomingMessage || "Disponible muy pronto";
   if (restaurant.reason === "paused") return "Pedidos pausados";
   if (restaurant.canOrder === undefined && restaurant.isOpen !== false && restaurant.withinHours !== false) return "Disponibilidad por confirmar";
   return getRestaurantUnavailableLabel(restaurant);

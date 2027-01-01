@@ -1,3 +1,4 @@
+import { isRestaurantOrderable } from "../../../shared/catalogAvailability";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { catalogueWithLinkedRestaurant, GO_TACOS_CANALS, restaurantIdentifierFromSearch, restaurantLinkIdentifier, restaurantMatchesIdentifier } from "./restaurantLinks";
@@ -28,8 +29,13 @@ describe("cartas públicas con identidad exacta", () => {
     expect(restaurantMatchesIdentifier(xativa, "Kazoku Xàtiva")).toBe(false);
     expect(restaurantMatchesIdentifier(null, "missing")).toBe(false);
   });
-  it.each([{ isActive: false }, { onboardingStatus: "pending_review" as const }, { availabilityStatus: "coming_soon" as const }, { name: "Nakama Sushi Xàtiva" }])("never opens an unpublished/hidden restaurant: %j", patch => {
+  it.each([{ isActive: false }, { onboardingStatus: "pending_review" as const }, { name: "Nakama Sushi Xàtiva" }])("never opens an unpublished/hidden restaurant: %j", patch => {
     expect(restaurantMatchesIdentifier({ ...canals, ...patch }, canals.slug!)).toBe(false);
+  });
+  it("opens a coming-soon partner card but never as an orderable target", () => {
+    const soon = { ...canals, availabilityStatus: "coming_soon" as const, canOrder: false, orderable: false, menu: [] };
+    expect(restaurantMatchesIdentifier(soon, canals.slug!)).toBe(true);
+    expect(isRestaurantOrderable(soon)).toBe(false);
   });
   it("adds a direct public menu outside default Xàtiva without changing rows, address, quantities or existing basket", () => {
     const catalogue = [xativa]; const address = { label: "Dirección de prueba", latitude: 39, longitude: -.5 };

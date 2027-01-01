@@ -17,3 +17,27 @@ export function isPublishedCustomerPartner(restaurant: {
     && restaurant.fulfillmentMode !== "assisted_purchase"
     && (restaurant.listingType === undefined || restaurant.listingType === "official_partner" || restaurant.listingType === "restaurant");
 }
+
+/**
+ * Home listing gate: published partners PLUS "Próximamente" (coming_soon)
+ * partners. Coming-soon rows are visible with a label but can never be
+ * ordered (isRestaurantOrderable vetoes them and their public menu is empty).
+ */
+export function isListableCustomerPartner(restaurant: {
+  listingType?: unknown;
+  fulfillmentMode?: unknown;
+  internalDemo?: unknown;
+  slug?: unknown;
+  isActive?: unknown;
+  onboardingStatus?: unknown;
+  availabilityStatus?: unknown;
+  menu?: unknown;
+}): boolean {
+  if (isPublishedCustomerPartner(restaurant)) return true;
+  return restaurant.availabilityStatus === "coming_soon"
+    && restaurant.internalDemo !== true
+    && restaurant.slug !== "kfc-xativa-test" && restaurant.slug !== "partner-test"
+    && restaurant.isActive === true && restaurant.onboardingStatus === "approved"
+    && restaurant.fulfillmentMode !== "assisted_purchase"
+    && (restaurant.listingType === undefined || restaurant.listingType === "official_partner" || restaurant.listingType === "restaurant");
+}

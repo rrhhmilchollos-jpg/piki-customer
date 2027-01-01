@@ -1,5 +1,5 @@
 import type { Restaurant } from "../../../server/catalog";
-import { isPublishedCustomerPartner } from "../../../shared/customerPartnerPublication";
+import { isListableCustomerPartner } from "../../../shared/customerPartnerPublication";
 
 const HIDDEN_PARTNER_NAMES = new Set([
   "la papa king",
@@ -7,7 +7,7 @@ const HIDDEN_PARTNER_NAMES = new Set([
 ]);
 
 export function isCustomerVisibleRestaurant(restaurant: Restaurant): boolean {
-  return isPublishedCustomerPartner(restaurant) && !HIDDEN_PARTNER_NAMES.has(
+  return isListableCustomerPartner(restaurant) && !HIDDEN_PARTNER_NAMES.has(
     restaurant.name.trim().toLocaleLowerCase("es-ES"),
   );
 }

@@ -28,7 +28,7 @@ describe("public partner publication across Customer lists and details", () => {
     { listingType: "local_directory" }, { listingType: "local_directory", canOrder: true, orderable: true },
     { listingType: "unknown" }, { listingType: null }, { fulfillmentMode: "assisted_purchase" },
     { isActive: false }, { onboardingStatus: "draft" }, { onboardingStatus: "pending_review" },
-    { onboardingStatus: "suspended" }, { onboardingStatus: undefined }, { availabilityStatus: "coming_soon" },
+    { onboardingStatus: "suspended" }, { onboardingStatus: undefined }, { availabilityStatus: "coming_soon", isActive: false },
     { availabilityStatus: undefined }, { menu: [] }, { menu: undefined }, { internalDemo: true }, { slug: "partner-test" },
   ])("excludes unsafe lifecycle %j from list, detail and UI", override => {
     const row = { ...fixture, ...override };
@@ -37,6 +37,16 @@ describe("public partner publication across Customer lists and details", () => {
       const catalogue = mapPublicCataloguePayload(payload)!;
       expect(catalogue).toEqual([]);
       expect(findRestaurant(fixture.id, catalogue)).toBeUndefined();
+    }
+  });
+  it("lists coming_soon partners as visible but never orderable", () => {
+    const row = { ...fixture, availabilityStatus: "coming_soon" as const, canOrder: false, orderable: false, menu: [], upcomingMessage: "Próximamente en PIKI Delivery" };
+    expect(isCustomerVisibleRestaurant(row)).toBe(true);
+    for (const payload of [[row], { restaurants: [row] }, { data: { restaurants: [row] } }]) {
+      const catalogue = mapPublicCataloguePayload(payload)!;
+      expect(catalogue).toHaveLength(1);
+      expect(findRestaurant(fixture.id, catalogue)?.availabilityStatus).toBe("coming_soon");
+      expect(isRestaurantOrderable(catalogue[0])).toBe(false);
     }
   });
 });

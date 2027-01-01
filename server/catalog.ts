@@ -124,6 +124,8 @@ export type Restaurant = {
   menu: MenuItem[];
   /** Visible lifecycle signals from the canonical public catalogue. */
   availabilityStatus?: CatalogAvailabilityStatus;
+  /** Public "coming soon" announcement from the canonical catalogue. */
+  upcomingMessage?: string;
   isActive?: boolean;
   onboardingStatus?: CatalogOnboardingStatus;
   commissionRateBps?: number;

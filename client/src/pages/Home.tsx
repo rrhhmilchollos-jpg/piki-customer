@@ -206,6 +206,7 @@ function RestaurantCard({ restaurant, onOpen, now, hasAddress = true }: { restau
   const favoriteIds = useFavoriteIds();
   const isFavorite = favoriteIds.includes(restaurant.id);
   const orderable = isRestaurantOrderable(restaurant);
+  const comingSoon = !orderable && restaurant.availabilityStatus === "coming_soon";
   const localDirectory = restaurant.listingType === "local_directory";
   const locality = restaurant.locality?.trim() || "Localidad por confirmar";
   const titleId = `restaurant-card-${restaurant.id}-title`;
@@ -236,6 +237,8 @@ function RestaurantCard({ restaurant, onOpen, now, hasAddress = true }: { restau
           <span className="absolute left-3 top-3 rounded-full bg-[#171a20]/90 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#c8cdd6] shadow-sm">Comercio local</span>
         ) : orderable && restaurant.promoted ? (
           <span className="absolute left-3 top-3 rounded-full bg-[#f5a623] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#171a20] shadow-sm">Destacado</span>
+        ) : comingSoon ? (
+          <span className="absolute left-3 top-3 rounded-full bg-[#f5a623] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#171a20] shadow-sm">Próximamente</span>
         ) : null}
         {orderable && <span className="absolute right-3 top-3 rounded-full bg-[#12b76a] px-2.5 py-1 text-[11px] font-extrabold text-white shadow-sm">Abierto ahora</span>}
       </div>
@@ -245,7 +248,9 @@ function RestaurantCard({ restaurant, onOpen, now, hasAddress = true }: { restau
           <p className="restaurant-card__locality mt-1 flex items-start gap-1.5 text-sm font-semibold text-[#a7adb8]"><MapPin aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" /><span>{locality}</span></p>
           {(restaurant.goldenFounder || restaurant.goldFounder) && <p className="mt-0.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#f5a623]">Partner Gold fundador de PIKI</p>}
         </div>
-        {!orderable && !localDirectory && <span id={statusId} data-restaurant-status className="restaurant-card__status mb-3 inline-flex rounded-full bg-[#2b1710] px-2.5 py-1 text-xs font-extrabold text-[#ffb59d]">{unavailableMessage}</span>}
+        {!orderable && !localDirectory && (comingSoon
+          ? <span id={statusId} data-restaurant-status className="restaurant-card__status mb-3 inline-flex rounded-full bg-[#2d2508] px-2.5 py-1 text-xs font-extrabold text-[#f5c451]">{unavailableMessage}</span>
+          : <span id={statusId} data-restaurant-status className="restaurant-card__status mb-3 inline-flex rounded-full bg-[#2b1710] px-2.5 py-1 text-xs font-extrabold text-[#ffb59d]">{unavailableMessage}</span>)}
         <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs font-semibold text-[#a7adb8]">
           <Star aria-hidden="true" className="h-3.5 w-3.5 fill-[#f5a623] text-[#f5a623]" />
           {hasRating && <span className="text-white">{`${restaurant.rating!.toFixed(1)} (${restaurant.reviews})`}</span>}
@@ -256,7 +261,7 @@ function RestaurantCard({ restaurant, onOpen, now, hasAddress = true }: { restau
         </p>
         <p className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-[#7d8593]"><Clock3 className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{schedule}</span></p>
         {available && <p className="mt-2 text-xs font-semibold text-[#7ee2b8]">Admite pedidos · confirma tu dirección</p>}
-        <p className="restaurant-card__action mt-2 flex items-center gap-1 text-xs font-extrabold text-[#f5a623]">{localDirectory ? "Solicitar en PIKI" : orderable ? "Ver carta" : "Consultar carta · programar"}<ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" /></p>
+        <p className="restaurant-card__action mt-2 flex items-center gap-1 text-xs font-extrabold text-[#f5a623]">{localDirectory ? "Solicitar en PIKI" : orderable ? "Ver carta" : comingSoon ? "Descubre su carta" : "Consultar carta · programar"}<ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1" /></p>
       </div>
     </>
   );
@@ -1460,7 +1465,7 @@ export default function Home() {
                   {selectedRestaurant.name}
                 </h1>
                 <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
-                  <span className={`inline-flex rounded-full px-2.5 py-1 font-extrabold ${isRestaurantOrderable(selectedRestaurant) ? "bg-[#12b76a] text-white" : "bg-[#2b1710] text-[#ffb59d]"}`}>● {isRestaurantOrderable(selectedRestaurant) ? "Abierto ahora" : restaurantUnavailableMessage(selectedRestaurant)}</span>
+                  <span className={`inline-flex rounded-full px-2.5 py-1 font-extrabold ${isRestaurantOrderable(selectedRestaurant) ? "bg-[#12b76a] text-white" : selectedRestaurant.availabilityStatus === "coming_soon" ? "bg-[#f5a623] text-[#171a20]" : "bg-[#2b1710] text-[#ffb59d]"}`}>● {isRestaurantOrderable(selectedRestaurant) ? "Abierto ahora" : selectedRestaurant.availabilityStatus === "coming_soon" ? "Próximamente" : restaurantUnavailableMessage(selectedRestaurant)}</span>
                   {(selectedRestaurant.cuisine || selectedRestaurant.category) && <span className="inline-flex rounded-full bg-[#1d3a2f] px-2.5 py-1 font-bold text-[#7ee2b8]">{[selectedRestaurant.cuisine, selectedRestaurant.category].filter(Boolean).join(" · ")}</span>}
                 </div>
                 <p className="mt-2.5 flex flex-wrap items-center gap-x-1.5 text-sm text-[#a7adb8]">
@@ -1473,7 +1478,11 @@ export default function Home() {
               </div>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto bg-[#0b0d12] px-4 py-5 sm:px-6 sm:py-6">
-              {!isRestaurantOrderable(selectedRestaurant) && <div role="status" className="mb-5 rounded-2xl border border-[#6b2d1d] bg-[#2b1710] p-4 text-[#ffb59d]">
+              {!isRestaurantOrderable(selectedRestaurant) && selectedRestaurant.availabilityStatus === "coming_soon" && <div role="status" className="mb-5 rounded-2xl border border-[#6b5320] bg-[#2d2508] p-4 text-[#f5c451]">
+                <p className="text-sm font-extrabold">{restaurantUnavailableMessage(selectedRestaurant)}</p>
+                <p className="mt-1 text-sm text-[#e0c98a]">{selectedRestaurant.name} está preparando su lanzamiento en PIKI. Ya puedes ver cómo será su carta; los pedidos se activarán en cuanto abramos el reparto. ¡Sigue atento!</p>
+              </div>}
+              {!isRestaurantOrderable(selectedRestaurant) && selectedRestaurant.availabilityStatus !== "coming_soon" && <div role="status" className="mb-5 rounded-2xl border border-[#6b2d1d] bg-[#2b1710] p-4 text-[#ffb59d]">
                 <p className="text-sm font-extrabold">{restaurantUnavailableMessage(selectedRestaurant)} · consulta la carta completa</p>
                 <p className="mt-1 text-sm text-[#c8a08f]">{publishedHoursLabel(selectedRestaurant, new Date(now))}</p>
                 {canScheduleCustomerRestaurant(selectedRestaurant) ? <>
