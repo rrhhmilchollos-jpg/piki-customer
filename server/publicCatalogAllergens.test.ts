@@ -87,7 +87,7 @@ describe("public catalogue · unknown allergen preservation", () => {
     expect(() => buildOrderQuote("fixture", [{ id: "dish", quantity: 1, selections: [{ groupId: "size", optionIds: ["small", "large"] }] }], catalogue)).toThrow("Puedes elegir hasta 1");
     for (const veto of [{ canOrder: false }, { isOpen: false }, { isActive: false }, { availabilityStatus: "coming_soon" }, { onboardingStatus: "pending_review" }]) {
       const mapped = mapPublicCataloguePayload([{ ...source(fields), ...veto }])!;
-      if ("availabilityStatus" in veto) { expect(mapped).toHaveLength(1); expect(mapped[0].menu).toEqual([]); expect(isRestaurantOrderable(mapped[0])).toBe(false); }
+      if ("availabilityStatus" in veto) { expect(mapped).toHaveLength(1); expect(mapped[0].menu.length).toBeGreaterThan(0); expect(mapped[0].menu.every((item: any) => item.orderable === false && item.available === false)).toBe(true); expect(isRestaurantOrderable(mapped[0])).toBe(false); }
       else if ("isActive" in veto || "onboardingStatus" in veto) expect(mapped).toEqual([]);
       else expect(isRestaurantOrderable(mapped[0])).toBe(false);
     }
