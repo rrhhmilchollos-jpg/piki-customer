@@ -11,6 +11,16 @@ export function LiveLocalSeoPage() {
   return <main className="grid min-h-screen place-items-center bg-[#fffdf5] p-6 text-center"><p>Consultando restaurantes y cartas actuales… <a href={location} className="underline">Abrir página</a></p></main>;
 }
 
+/** Expansion capture pages are static server documents (vercel.json), not
+ * catalogue SSR. SPA navigation reloads the same document a direct visit
+ * serves, so the honest "próximamente" copy is what the user always sees.
+ */
+export function ExpansionSeoPage(_props: { page: string }) {
+  const [location] = useLocation();
+  useEffect(() => { window.location.replace(`${window.location.pathname}${window.location.search}${window.location.hash}`); }, [location]);
+  return <main className="grid min-h-screen place-items-center bg-[#fffdf5] p-6 text-center"><p>Abriendo la página de PIKI… <a href={location} className="underline">Abrir página</a></p></main>;
+}
+
 type PageKey = "food" | "pizza" | "pickup" | "restaurants" | "riders" | "partners" | "coverage" | "canals" | "alberic" | "algemesi";
 
 type LocalPage = {

@@ -8,7 +8,7 @@ import viteConfig from "../../vite.config";
 
 const siteOrigin = "https://pikidelivery.com";
 const localPages: Record<string, { title: string; description: string }> = {
-  "/": { title: "PIKI | Comida a domicilio en Xàtiva y Algemesí", description: "Tus restaurantes favoritos de Xàtiva y Algemesí, sin pagar de más. Comprueba tu dirección, descubre la carta y revisa el total antes de pagar en PIKI." },
+  "/": { title: "PIKI | Comida a domicilio en Xàtiva, Algemesí y Canals", description: "Tus restaurantes favoritos de Xàtiva, Algemesí y Canals, sin pagar de más. Comprueba tu dirección, descubre la carta y revisa el total antes de pagar en PIKI." },
   "/como-funciona": { title: "Cómo funciona PIKI | Pedido, entrega y seguimiento", description: "Cómo pedir con PIKI: dirección, catálogo, total antes del pago, promoción aplicable y seguimiento del pedido en las zonas operativas." },
   "/hazte-partner-xativa": { title: "Hazte partner de delivery en Xàtiva | PIKI", description: "Los comercios de Xàtiva pueden solicitar información para colaborar con PIKI y preparar su catálogo de reparto." },
   "/trabajo-rider-xativa": { title: "Trabajo de rider en Xàtiva | PIKI Riders", description: "Solicita información para repartir con PIKI Riders en Xàtiva. El equipo revisa documentación, vehículo y disponibilidad." },
@@ -100,6 +100,15 @@ export function serveStatic(app: Express) {
     "/unete-como-restaurante",
     "/repartidores",
     "/noticias",
+    "/comida-a-domicilio-alzira",
+    "/comida-a-domicilio-valencia",
+    "/comida-a-domicilio-albalat-de-la-ribera",
+    "/comida-a-domicilio-guadassuar",
+    "/comida-a-domicilio-polinya-de-xuquer",
+    "/hazte-partner-alzira",
+    "/hazte-partner-valencia",
+    "/trabajo-rider-alzira",
+    "/trabajo-rider-valencia",
   ];
   app.get(generatedPageRoutes, (req, res, next) => {
     const segment = req.path.slice(1);

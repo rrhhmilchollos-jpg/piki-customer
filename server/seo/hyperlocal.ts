@@ -16,6 +16,9 @@ const HIDDEN_SLUGS = new Set(["la-papa-king-mudk72i5", "nakama-sushi-xativa"]);
 const HIDDEN_NAMES = new Set(["la papa king", "nakama sushi xàtiva"]);
 // Catalogue-dependent pages are added separately only while indexable.
 const STATIC_PATHS = ["/", "/como-funciona", "/comida-para-recoger-xativa", "/trabajo-rider-xativa", "/hazte-partner-xativa", "/cobertura", "/unete", "/unete-como-restaurante", "/repartidores", "/noticias", "/noticias/politica-editorial", "/noticias/autoria-y-transparencia", "/legal/politica-privacidad", "/legal/terminos", "/legal/cookies", "/legal/eliminacion-cuenta"];
+// Honest expansion/capture pages: static informational content only. They are
+// not catalogue-backed delivery pages and must never claim delivery coverage.
+const EXPANSION_PATHS = ["/comida-a-domicilio-alzira", "/comida-a-domicilio-valencia", "/comida-a-domicilio-albalat-de-la-ribera", "/comida-a-domicilio-guadassuar", "/comida-a-domicilio-polinya-de-xuquer", "/hazte-partner-alzira", "/hazte-partner-valencia", "/trabajo-rider-alzira", "/trabajo-rider-valencia"];
 const SAFE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 type RecordValue = Record<string, unknown>;
 type Restaurant = { slug: string; name: string; locality: string; localitySlug: string; localityCode: string; province: string; provinceCode: string; address: string; cuisine: string; category: string; menu: MenuItem[]; partnerDelivery: boolean; welcomeDeliveryPossible: boolean };
@@ -211,8 +214,8 @@ function cityHtml(l: Locality, category?: Category, now = Date.now(), verified =
   return shell(path, title, description, body, [collection, city, breadcrumb(items), ...(restaurants.length ? [list] : []), faqs.schema], restaurants.length > 0);
 }
 function detailHtml(r: Restaurant, l: Locality): string {
-  const path = restaurantPath(r); const title = getRestaurantSeoTitle(r.name, r.locality);
-  const description = `Consulta la ficha de ${r.name} en ${r.locality}, su carta y horarios, y comprueba el reparto para tu dirección con PIKI Delivery antes de pedir online.`;
+  const path = restaurantPath(r); const title = getRestaurantSeoTitle(r.name, r.locality, r.menu.length > 0);
+  const description = `Consulta la carta y los precios de ${r.name} en ${r.locality}, sus horarios, y comprueba el reparto para tu dirección con PIKI Delivery antes de pedir online.`;
   const cuisineLabel = r.cuisine || r.category || "comida";
   const catDef = categoryDefinition(r);
   const matchedCategory = catDef ? l.categories.find(c => c.segment === catDef.segment) : undefined;
@@ -253,7 +256,7 @@ function directoryHtml(localities: Locality[]): string {
 function sitemap(catalogue: Catalogue): string {
   const restaurants = catalogue.restaurants.filter(r => r.menu.length > 0);
   const localities = catalogue.localities.filter(l => l.restaurants.some(r => r.menu.length > 0));
-  const paths = [...STATIC_PATHS, ...blog.articles.map(post => `/noticias/${post.slug}`), ...(localities.length ? ["/zonas"] : []), ...localities.flatMap(l => [cityPath(l), ...l.categories.filter(c => c.restaurants.some(r => r.menu.length > 0)).map(c => categoryPath(l, c))]), ...restaurants.map(restaurantPath)];
+  const paths = [...STATIC_PATHS, ...EXPANSION_PATHS, ...blog.articles.map(post => `/noticias/${post.slug}`), ...(localities.length ? ["/zonas"] : []), ...localities.flatMap(l => [cityPath(l), ...l.categories.filter(c => c.restaurants.some(r => r.menu.length > 0)).map(c => categoryPath(l, c))]), ...restaurants.map(restaurantPath)];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Array.from(new Set(paths)).map(path => `  <url><loc>${escape(absolute(path))}</loc></url>`).join("\n")}\n</urlset>\n`;
 }
 function plain(status: number, title: string, extra = ""): SeoResult { return { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Vercel-CDN-Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", ...(status === 503 ? { "Retry-After": "60" } : {}) }, body: `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${escape(title)} | PIKI</title></head><body><main><h1>${escape(title)}</h1><p>${escape(extra)}</p><p><a href="/">Ir a PIKI</a> · <a href="/zonas">Explorar localidades</a></p></main></body></html>` }; }

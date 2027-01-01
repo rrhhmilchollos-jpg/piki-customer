@@ -61,7 +61,7 @@ describe("SEO hiperlocal serverless", () => {
     expect(city.body).toContain('rel="canonical" href="https://pikidelivery.com/comida-a-domicilio-algemesi"');
     expect(city.body).toContain('href="/cocina/tacos/algemesi"');
     const detail = await renderSeo({ page: "restaurant", slug: newCity.slug }, fetchCatalog([newCity]));
-    expect(detail.body).toContain("<title>Tacos Algemesí a domicilio en Algemesí | PIKI Delivery</title>");
+    expect(detail.body).toContain("<title>Tacos Algemesí: carta y precios | PIKI Delivery</title>");
     expect(detail.body).toContain("Taco real");
     expect(detail.body).not.toMatch(/Pausado|No vendible|Consultar/);
     for (const emptyMenu of [[], [{ id: "paused", name: "Pausado", price: 3, available: false }], [{ id: "no", name: "No vendible", price: 3, orderable: false }], [{ id: "request", name: "Consultar", price: 0, requestOnly: true }], [{ id: "no", name: "No vendible", orderable: false }], [{ id: "request", name: "Consultar", requestOnly: true }]]) {

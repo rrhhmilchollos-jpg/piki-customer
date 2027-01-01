@@ -39,6 +39,9 @@ describe("SEO editorial · BIENVENIDA retirada", () => {
     expect(getWelcomeSeoEditorial(now, true)).toBeNull();
   });
   it("usa nombre y ciudad exactos sin detalles ni invitación a comprar en un comercio cerrado", () => {
-    expect(getRestaurantSeoTitle("Kazoku Xàtiva", "Xàtiva")).toBe("Kazoku Xàtiva a domicilio en Xàtiva | PIKI Delivery");
+    expect(getRestaurantSeoTitle("Kazoku Xàtiva", "Xàtiva")).toBe("Kazoku Xàtiva: carta y precios | PIKI Delivery");
+    expect(getRestaurantSeoTitle("Kazoku Algemesí", "Algemesí")).toBe("Kazoku Algemesí: carta y precios | PIKI Delivery");
+    expect(getRestaurantSeoTitle("Burger Canals", "Canals")).toBe("Burger Canals: carta y precios | PIKI Delivery");
+    expect(getRestaurantSeoTitle("Kazoku", "Xàtiva", false)).toBe("Kazoku en Xàtiva a domicilio | PIKI Delivery");
   });
 });

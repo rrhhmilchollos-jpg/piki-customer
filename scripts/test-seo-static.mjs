@@ -111,8 +111,14 @@ try {
   assert.doesNotMatch(home, /<form[^>]*seo-address|name="address"|en tu puerta en 30 min|más baratos que en Glovo/i);
   assert.doesNotMatch(home, /las solicitudes de partners y riders se revisan una a una/);
   assert.match(llms, /plataforma integral de reparto a domicilio/);
-  assert.match(llms, /3,99 €/);
+  assert.match(llms, /supera los 8 €/);
   assert.match(llms, /10 %/);
+  assert.doesNotMatch(llms, /3,99 €/);
+  assert.match(llms, /comida-a-domicilio-alzira/);
+  assert.match(llms, /todavía no reparte en Alzira/);
+  assert.match(llms, /comida-a-domicilio-valencia/);
+  assert.match(llms, /comida-a-domicilio-albalat-de-la-ribera/);
+  assert.match(llms, /hub de Algemesí/);
   assert.match(llms, /flota propia de riders/i);
   assert.doesNotMatch(llms, /\/restaurante\//);
   assert.doesNotMatch(llms, /Restaurantes y comida a domicilio en Xàtiva y La Costera/);
@@ -141,6 +147,15 @@ try {
   assert.match(join, /La captación de solicitudes desde España no anuncia reparto nacional/);
   assert.match(coverage, /operación actual en La Costera/);
   assert.match(coverage, /href="\/zonas"/);
+  for (const slug of ["comida-a-domicilio-alzira", "comida-a-domicilio-valencia", "comida-a-domicilio-albalat-de-la-ribera", "comida-a-domicilio-guadassuar", "comida-a-domicilio-polinya-de-xuquer", "hazte-partner-alzira", "hazte-partner-valencia", "trabajo-rider-alzira", "trabajo-rider-valencia"]) {
+    const html = read(`${slug}/index.html`);
+    assert.match(html, /rel="canonical"/, `${slug} must have a canonical`);
+    assert.match(html, /property="og:title"/, `${slug} must have og:title`);
+    assert.doesNotMatch(html, /3,99 €/, `${slug} must not publish the retired fixed fee`);
+  }
+  assert.match(read("comida-a-domicilio-alzira/index.html"), /todavía no reparte en Alzira/);
+  assert.match(read("comida-a-domicilio-valencia/index.html"), /todavía no reparte en València/);
+  assert.match(read("comida-a-domicilio-albalat-de-la-ribera/index.html"), /desde su hub de Algemesí/);
   assertMeta(coverage, "property", "og:title", "Cobertura PIKI Delivery en La Costera | Tu dirección");
   assertMeta(coverage, "property", "og:url", "https://pikidelivery.com/cobertura");
   assertMeta(coverage, "property", "og:image", "https://pikidelivery.com/piki-hero.webp");
@@ -167,7 +182,10 @@ try {
   execFileSync(process.execPath, [path.join(projectRoot, "scripts", "generate-seo-static.mjs")], { cwd: fixture, env: { ...process.env, PIKI_SEO_ROOT: fixture, PIKI_SEO_NOW: "2027-01-01T00:00:00+01:00" }, stdio: "pipe" });
   for (const forbidden of ["sitemap.xml", ...dynamicPaths]) assert.equal(fs.existsSync(path.join(fixture, "dist/public", forbidden)), false);
   assert.equal(read("index.html"), home, "initial Home must remain a timeless, no-amount fallback after expiry");
-  assert.doesNotMatch(read("index.html"), /5 €|8 €|envío gratis en tu primer pedido/i);
+  assert.doesNotMatch(read("index.html"), /5 €|envío gratis en tu primer pedido/i);
+  // The live fee rule (free delivery/service over 8 €) is current catalogue
+  // policy, not the retired welcome promo, so it may appear in JSON-LD.
+  assert.match(read("index.html"), /supera los 8 €/);
 
   console.log("SEO static generator checks passed.");
 } finally {

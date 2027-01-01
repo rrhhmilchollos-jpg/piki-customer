@@ -30,11 +30,13 @@ export function getCitySeoMetadata(city: string, offerPossible = true, now = Dat
     welcome,
   } : {
     title: `Comida a domicilio en ${city} | PIKI Delivery local`,
-    description: `Pide a domicilio con PIKI en las zonas operativas de ${city}: comercios locales, riders PIKI y seguimiento del pedido. Comprueba tu dirección.`,
+    description: `Pide a domicilio con PIKI en las zonas operativas de ${city}: comercios locales, riders PIKI y seguimiento del pedido. Envío y gestión gratis en pedidos superiores a 8 €. Comprueba tu dirección.`,
     welcome: null,
   };
 }
 
-export function getRestaurantSeoTitle(restaurant: string, city: string): string {
-  return `${restaurant} a domicilio en ${city} | PIKI Delivery`;
+export function getRestaurantSeoTitle(restaurant: string, city: string, hasMenu = true): string {
+  const sameCity = restaurant.toLocaleLowerCase("es-ES").endsWith(city.toLocaleLowerCase("es-ES"));
+  const base = sameCity ? restaurant : `${restaurant} en ${city}`;
+  return hasMenu ? `${base}: carta y precios | PIKI Delivery` : `${base} a domicilio | PIKI Delivery`;
 }

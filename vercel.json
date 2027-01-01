@@ -392,6 +392,78 @@
       "destination": "/cobertura/index.html"
     },
     {
+      "source": "/comida-a-domicilio-alzira",
+      "destination": "/comida-a-domicilio-alzira/index.html"
+    },
+    {
+      "source": "/comida-a-domicilio-alzira/",
+      "destination": "/comida-a-domicilio-alzira/index.html"
+    },
+    {
+      "source": "/comida-a-domicilio-valencia",
+      "destination": "/comida-a-domicilio-valencia/index.html"
+    },
+    {
+      "source": "/comida-a-domicilio-valencia/",
+      "destination": "/comida-a-domicilio-valencia/index.html"
+    },
+    {
+      "source": "/comida-a-domicilio-albalat-de-la-ribera",
+      "destination": "/comida-a-domicilio-albalat-de-la-ribera/index.html"
+    },
+    {
+      "source": "/comida-a-domicilio-albalat-de-la-ribera/",
+      "destination": "/comida-a-domicilio-albalat-de-la-ribera/index.html"
+    },
+    {
+      "source": "/comida-a-domicilio-guadassuar",
+      "destination": "/comida-a-domicilio-guadassuar/index.html"
+    },
+    {
+      "source": "/comida-a-domicilio-guadassuar/",
+      "destination": "/comida-a-domicilio-guadassuar/index.html"
+    },
+    {
+      "source": "/comida-a-domicilio-polinya-de-xuquer",
+      "destination": "/comida-a-domicilio-polinya-de-xuquer/index.html"
+    },
+    {
+      "source": "/comida-a-domicilio-polinya-de-xuquer/",
+      "destination": "/comida-a-domicilio-polinya-de-xuquer/index.html"
+    },
+    {
+      "source": "/hazte-partner-alzira",
+      "destination": "/hazte-partner-alzira/index.html"
+    },
+    {
+      "source": "/hazte-partner-alzira/",
+      "destination": "/hazte-partner-alzira/index.html"
+    },
+    {
+      "source": "/hazte-partner-valencia",
+      "destination": "/hazte-partner-valencia/index.html"
+    },
+    {
+      "source": "/hazte-partner-valencia/",
+      "destination": "/hazte-partner-valencia/index.html"
+    },
+    {
+      "source": "/trabajo-rider-alzira",
+      "destination": "/trabajo-rider-alzira/index.html"
+    },
+    {
+      "source": "/trabajo-rider-alzira/",
+      "destination": "/trabajo-rider-alzira/index.html"
+    },
+    {
+      "source": "/trabajo-rider-valencia",
+      "destination": "/trabajo-rider-valencia/index.html"
+    },
+    {
+      "source": "/trabajo-rider-valencia/",
+      "destination": "/trabajo-rider-valencia/index.html"
+    },
+    {
       "source": "/noticias",
       "destination": "/noticias/index.html"
     },

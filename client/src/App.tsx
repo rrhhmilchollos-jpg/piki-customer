@@ -55,6 +55,17 @@ function Router() {
         <Route path="/piki-club" component={PikiClub} />
         <Route path="/piki-pass" component={PikiClub} />
         <Route path="/formacion-prl" component={PrlCoursePage} />
+        {/* Expansion capture pages are static server documents (vercel.json
+            rewrites), never catalogue SSR: keep them ahead of the wildcard. */}
+        <Route path="/comida-a-domicilio-alzira"><ExpansionSeoPage page="alzira" /></Route>
+        <Route path="/comida-a-domicilio-valencia"><ExpansionSeoPage page="valencia" /></Route>
+        <Route path="/comida-a-domicilio-albalat-de-la-ribera"><ExpansionSeoPage page="albalat" /></Route>
+        <Route path="/comida-a-domicilio-guadassuar"><ExpansionSeoPage page="guadassuar" /></Route>
+        <Route path="/comida-a-domicilio-polinya-de-xuquer"><ExpansionSeoPage page="polinya" /></Route>
+        <Route path="/hazte-partner-alzira"><ExpansionSeoPage page="partner-alzira" /></Route>
+        <Route path="/hazte-partner-valencia"><ExpansionSeoPage page="partner-valencia" /></Route>
+        <Route path="/trabajo-rider-alzira"><ExpansionSeoPage page="rider-alzira" /></Route>
+        <Route path="/trabajo-rider-valencia"><ExpansionSeoPage page="rider-valencia" /></Route>
         <Route path={/^\/(?:zonas(?:\/|$)|comida-a-domicilio(?:-|\/)|restaurantes-a-domicilio-xativa(?:\/|$)|restaurantes?(?:\/|$)|pizza-a-domicilio(?:-|\/)|hamburguesas(?:-a-domicilio-|\/)|sushi-a-domicilio-|kebab-a-domicilio(?:-|\/)|comida-china-a-domicilio-|cocina\/)/} component={LiveLocalSeoPage} />
         <Route path="/comida-para-recoger-xativa"><LocalSeoPage page="pickup" /></Route>
         <Route path="/hazte-partner-xativa"><LocalSeoPage page="partners" /></Route>
@@ -214,3 +225,4 @@ export default function App() {
     </ErrorBoundary>
   );
 }
+const ExpansionSeoPage = lazy(() => import("./pages/LocalSeoPage").then((module) => ({ default: module.ExpansionSeoPage })));

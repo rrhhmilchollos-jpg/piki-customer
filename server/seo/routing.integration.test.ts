@@ -175,6 +175,17 @@ describe("SEO route identity through rewrites and HTTP", () => {
     ]));
   });
 
+  it("serves honest expansion capture pages as static files, never as catalogue rewrites", () => {
+    const staticRewrites = new Map(config.rewrites.map((r: { source: string; destination: string }) => [r.source, r.destination]));
+    for (const slug of ["comida-a-domicilio-alzira", "comida-a-domicilio-valencia", "comida-a-domicilio-albalat-de-la-ribera", "comida-a-domicilio-guadassuar", "comida-a-domicilio-polinya-de-xuquer", "hazte-partner-alzira", "hazte-partner-valencia", "trabajo-rider-alzira", "trabajo-rider-valencia"]) {
+      expect(staticRewrites.get(`/${slug}`), slug).toBe(`/${slug}/index.html`);
+      expect(staticRewrites.get(`/${slug}/`), slug).toBe(`/${slug}/index.html`);
+    }
+    // The generic city rewrite must stay catalogue-only: expansion slugs are
+    // resolved by the exact static rewrites above, which Vercel matches first.
+    expect(staticRewrites.get("/:city(comida-a-domicilio-[a-z0-9-]+)")).toBe("/api/seo-route/ciudad-url/:city");
+  });
+
   it("keeps the RSS feed crawlable for subscribers but out of the index", () => {
     expect(config.headers).toEqual(expect.arrayContaining([
       { source: "/noticias/rss.xml", headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }] },
@@ -268,7 +279,11 @@ describe("SEO route identity through rewrites and HTTP", () => {
       expect(new Set(urls).size).toBe(urls.length);
       expect(urls.some(url => url.includes("/restaurante/"))).toBe(false);
       for (const city of ["xativa", "algemesi", "canals"]) expect(urls).toContain(`https://pikidelivery.com/comida-a-domicilio-${city}`);
-      const catalogueUrls = urls.filter(url => /^https:\/\/pikidelivery\.com\/(?:zonas$|comida-a-domicilio-|pizza-a-domicilio|hamburguesas|kebab-a-domicilio|sushi-a-domicilio-|comida-china-a-domicilio-|cocina\/|restaurantes\/)/.test(url));
+      // Expansion capture pages are static files (see vercel.json), not
+      // catalogue-backed SSR pages, so they are not fetched through the handler.
+      const expansionStatic = new Set(["comida-a-domicilio-alzira", "comida-a-domicilio-valencia", "comida-a-domicilio-albalat-de-la-ribera", "comida-a-domicilio-guadassuar", "comida-a-domicilio-polinya-de-xuquer", "hazte-partner-alzira", "hazte-partner-valencia", "trabajo-rider-alzira", "trabajo-rider-valencia"]);
+      for (const slug of expansionStatic) expect(urls).toContain(`https://pikidelivery.com/${slug}`);
+      const catalogueUrls = urls.filter(url => /^https:\/\/pikidelivery\.com\/(?:zonas$|comida-a-domicilio-|pizza-a-domicilio|hamburguesas|kebab-a-domicilio|sushi-a-domicilio-|comida-china-a-domicilio-|cocina\/|restaurantes\/)/.test(url) && !expansionStatic.has(new URL(url).pathname.slice(1)));
       for (const canonical of catalogueUrls) {
         const path = new URL(canonical).pathname;
         const page = await nativeFetch(`${origin}${path}`, { redirect: "manual" });
