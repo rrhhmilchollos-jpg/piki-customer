@@ -32,7 +32,9 @@ describe("JoinPiki · aviso de partners", () => {
     expect(html).toContain('href="https://pikidelivery.com/legal/politica-privacidad" target="_blank" rel="noopener noreferrer"');
     expect(html).toContain('name="website"');
     expect(html).toContain('maxLength="254"');
-    expect(html).toContain('maxLength="280"');
+    expect(html).not.toContain('maxLength="280"');
+    expect(html).toContain(escape(joinDictionaries[code]["join.partner.declaration"]));
+    expect(html).toContain(escape(joinDictionaries[code]["join.rider.declaration"]));
     expect(html).toContain('value="electric_bike"');
     expect(fetchMock).not.toHaveBeenCalled();
   });

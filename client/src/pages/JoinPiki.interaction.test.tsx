@@ -170,13 +170,16 @@ async function fill(target: "riders" | "partners", code = "es", localityKey = op
     tree = render();
     const vehicle = nodes(byId(tree, target)).find(candidate => candidate.type === "select" && !candidate.props.id)!;
     change(vehicle, "motorcycle");
-  } else change(input(byId(tree, target), dictionary["join.partner.fields.address"]), "Carrer de la Pau, 12");
+  }
   tree = render();
   change(byId(tree, target === "riders" ? "rider-province" : "partner-province"), "46");
   tree = render();
   change(byId(tree, target === "riders" ? "rider-locality" : "partner-locality"), localityKey);
   tree = render();
-  change(nodes(byId(tree, target)).find(candidate => candidate.props.type === "checkbox")!, true);
+  for (let boxIndex = 0; boxIndex < 2; boxIndex++) {
+    const fresh = nodes(byId(render(), target)).filter(candidate => candidate.props.type === "checkbox");
+    change(fresh[boxIndex]!, true);
+  }
   return render();
 }
 async function submit(tree: TestNode, target: "riders" | "partners"): Promise<TestNode> {
@@ -247,11 +250,11 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
     expect(posts[0][0]).toBe("https://api.pikidelivery.com/api/v1/public/rider-leads");
     expect(posts[1][0]).toBe("https://api.pikidelivery.com/api/v1/public/partner-leads");
     expect(JSON.parse(String(posts[0][1]?.body))).toEqual({
-      name: "Nombre ya escrito", email: "mock@example.invalid", phone: "+34 600000000", vehicle: "motorcycle", availability: "Lunes por la mañana, texto mío", privacyNoticeAccepted: true,
+      name: "Nombre ya escrito", email: "mock@example.invalid", phone: "+34 600000000", vehicle: "motorcycle", employmentStatus: "indiferente", availability: "Lunes por la mañana, texto mío", privacyNoticeAccepted: true, responsibleDeclarationAccepted: true,
       city: "Xàtiva", provinceCode: "46", localityCode: "46257", requestedZoneSlug: "xativa-centre", website: "",
     });
     expect(JSON.parse(String(posts[1][1]?.body))).toEqual({
-      name: "Nombre ya escrito", email: "mock@example.invalid", phone: "+34 600000000", address: "Carrer de la Pau, 12", privacyNoticeAccepted: true,
+      name: "Nombre ya escrito", email: "mock@example.invalid", phone: "+34 600000000", privacyNoticeAccepted: true, responsibleDeclarationAccepted: true,
       city: "Xàtiva", provinceCode: "46", localityCode: "46257", website: "",
     });
     expect(toast.success).toHaveBeenCalledWith(joinDictionaries[code]["join.status.receivedToast"], expect.objectContaining({ description: joinDictionaries[code]["join.partner.receiptFallback"] }));
@@ -265,7 +268,7 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
     expect(alerts).toHaveLength(1);
     expect(text(alerts[0])).toBe(`${joinDictionaries[code]["join.errors.submitFallback"]} INVALID_RECRUITMENT_AREA`);
     expect(input(byId(tree, "riders"), joinDictionaries[code]["join.rider.fields.name"]).props.value).toBe("Nombre ya escrito");
-    expect(nodes(byId(tree, "riders")).find(node => node.props.type === "checkbox")!.props.checked).toBe(true);
+    expect(nodes(byId(tree, "riders")).filter(node => node.props.type === "checkbox").every(node => node.props.checked === true)).toBe(true);
     expect(toast.success).not.toHaveBeenCalled();
   });
 
@@ -288,6 +291,9 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
     tree = await submit(tree, "riders");
     expect(toast.error).toHaveBeenCalledWith(joinDictionaries.de["join.validation.privacyRequired"], expect.any(Object));
     change(nodes(byId(tree, "riders")).find(node => node.props.type === "checkbox")!, true); tree = render();
+    tree = await submit(tree, "riders");
+    expect(toast.error).toHaveBeenCalledWith(joinDictionaries.de["join.validation.declarationRequired"], expect.any(Object));
+    change(nodes(byId(tree, "riders")).filter(node => node.props.type === "checkbox")[1]!, true); tree = render();
     tree = await submit(tree, "riders");
     expect(toast.error).toHaveBeenCalledWith(joinDictionaries.de["join.validation.areaRequired"].replace("{target}", "riders"), expect.any(Object));
     tree = await fill("riders", "de"); honeypot = "bot";

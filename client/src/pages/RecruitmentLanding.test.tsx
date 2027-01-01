@@ -27,10 +27,9 @@ async function fill(target: "partner" | "rider" = "partner") {
   await inputLabel(target === "partner" ? "Nombre del restaurante o comercio" : "Nombre y apellidos", target === "partner" ? "Restaurante Fixture" : "Persona Fixture");
   await inputLabel("Email de contacto", "qa@example.invalid");
   await inputLabel(target === "partner" ? "Teléfono de contacto" : "Teléfono móvil (con WhatsApp)", "600000000");
-  if (target === "partner") await inputLabel("Dirección del establecimiento", "Calle Fixture 1");
-  else await inputLabel("Disponibilidad", "Fines de semana");
+  if (target === "rider") await inputLabel("Disponibilidad (opcional, la confirmamos por WhatsApp)", "Fines de semana");
   await select(`#landing-${target}-province`, "28"); await select(`#landing-${target}-locality`, JSON.stringify(["28079", null]));
-  await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+  for (const box of Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'))) await act(async () => { box.click(); });
 }
 async function submit() {
   await act(async () => {
@@ -64,9 +63,9 @@ describe("landings nacionales · formularios públicos reales", () => {
     expect(onboardingCall).toBeDefined();
     const [url, options] = onboardingCall!; expect(url).toBe(expectedUrl);
     expect(options.method).toBe("POST"); const body = JSON.parse(options.body);
-    if (target === "partner") expect(body).toEqual({ name: "Restaurante Fixture", email: "qa@example.invalid", phone: "600000000", address: "Calle Fixture 1", city: "Madrid", provinceCode: "28", localityCode: "28079", privacyNoticeAccepted: true, website: "" });
+    if (target === "partner") expect(body).toEqual({ name: "Restaurante Fixture", email: "qa@example.invalid", phone: "600000000", city: "Madrid", provinceCode: "28", localityCode: "28079", privacyNoticeAccepted: true, responsibleDeclarationAccepted: true, website: "" });
     else {
-      expect(body).toEqual({ name: "Persona Fixture", email: "qa@example.invalid", phone: "600000000", vehicle: "motorcycle", availability: "Fines de semana", city: "Madrid", provinceCode: "28", localityCode: "28079", privacyNoticeAccepted: true, website: "" });
+      expect(body).toEqual({ name: "Persona Fixture", email: "qa@example.invalid", phone: "600000000", vehicle: "motorcycle", employmentStatus: "indiferente", availability: "Fines de semana", city: "Madrid", provinceCode: "28", localityCode: "28079", privacyNoticeAccepted: true, responsibleDeclarationAccepted: true, website: "" });
       const whatsappLink = container.querySelector<HTMLAnchorElement>('a[href^="https://wa.me/34634038662"]');
       expect(whatsappLink).not.toBeNull();
       const decodedHref = decodeURIComponent(whatsappLink!.href);
@@ -89,17 +88,17 @@ describe("landings nacionales · formularios públicos reales", () => {
     await inputLabel("Nombre y apellidos", "Persona Canals");
     await inputLabel("Email de contacto", "canals@example.invalid");
     await inputLabel("Teléfono móvil (con WhatsApp)", "600000000");
-    await inputLabel("Disponibilidad", "Fines de semana");
+    await inputLabel("Disponibilidad (opcional, la confirmamos por WhatsApp)", "Fines de semana");
     await select("#landing-rider-province", "46");
     expect(Array.from(container.querySelectorAll<HTMLSelectElement>("#landing-rider-locality option")).filter(option => option.textContent === "Canals")).toHaveLength(1);
     await select("#landing-rider-locality", JSON.stringify(["46081", "canals"]));
-    await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    for (const box of Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'))) await act(async () => { box.click(); });
     expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(false);
   });
   it("no envía sin localidad oficial y sin consentimiento", async () => {
     await render(); await submit(); expect(request).toHaveBeenCalledTimes(1);
     expect(container.querySelector('[role="alert"]')?.textContent).toContain("Selecciona tu provincia");
-    await fill(); await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click()); await submit();
+    await fill(); for (const box of Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'))) await act(async () => { box.click(); }); await submit();
     expect(request).toHaveBeenCalledTimes(1); expect(container.querySelector('[role="alert"]')?.textContent).toContain("Acepta");
   });
   it("búsqueda nacional filtra municipios y cambiar provincia invalida selección previa", async () => {

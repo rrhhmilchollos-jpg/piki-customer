@@ -10,7 +10,9 @@ export type RecruitmentLeadForm = {
   address: string;
   vehicle: string;
   availability: string;
+  employmentStatus: string;
   privacyNoticeAccepted: boolean;
+  responsibleDeclarationAccepted: boolean;
 };
 
 export function formatRiderApplicationCode(lead: { id: string; applicationCode?: string }): string {
@@ -35,18 +37,20 @@ export function recruitmentLeadBody(target: RecruitmentTarget, selection: Recrui
   if (locality.provinceCode !== selection.province.code || !(target === "partner" ? locality.acceptingPartners : locality.acceptingRiders)) {
     throw new Error("Selecciona una localidad válida para tu solicitud.");
   }
+  if (!form.responsibleDeclarationAccepted) throw new Error("Acepta la declaración responsable para enviar la solicitud.");
   return {
     name: form.name.trim(),
     email: form.email.trim(),
     phone: form.phone.trim(),
     ...(target === "partner"
-      ? { address: form.address.trim() }
-      : { vehicle: form.vehicle, availability: form.availability.trim() }),
+      ? {}
+      : { vehicle: form.vehicle, employmentStatus: (form.employmentStatus || "indiferente") as "autonomo" | "contrato" | "indiferente", availability: form.availability.trim() || "Sin especificar (confirmar por WhatsApp)" }),
     city: locality.name,
     provinceCode: selection.province.code,
     localityCode: locality.code,
     ...(locality.zoneSlug ? { requestedZoneSlug: locality.zoneSlug } : {}),
     privacyNoticeAccepted: true,
+    responsibleDeclarationAccepted: true,
     website: "",
   };
 }

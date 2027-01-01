@@ -25,6 +25,7 @@ type AreasStatus = "loading" | "ready" | "error";
 type LeadResponse = { message?: string; error?: string };
 
 const vehicles: readonly Vehicle[] = ["bicycle", "bike", "electric_bike", "electric_scooter", "motorbike", "motorcycle", "scooter", "car"];
+const employmentStatuses = ["autonomo", "contrato", "indiferente"] as const;
 
 async function submitLead(path: string, body: Record<string, unknown>): Promise<LeadResponse> {
   const controller = new AbortController();
@@ -47,8 +48,8 @@ export default function JoinPiki() {
   const [areasError, setAreasError] = useState("");
   // Translate only the initial/default value. Never rewrite an editable value
   // (or any other form data/consent/selection) when the language changes.
-  const [rider, setRider] = useState(() => ({ name: "", email: "", phone: "", provinceCode: "", localitySelectionKey: "", vehicle: "electric_bike" as Vehicle, availability: t("join.rider.availability.default"), privacyNoticeAccepted: false }));
-  const [partner, setPartner] = useState({ name: "", email: "", phone: "", address: "", provinceCode: "", localitySelectionKey: "", privacyNoticeAccepted: false });
+  const [rider, setRider] = useState(() => ({ name: "", email: "", phone: "", provinceCode: "", localitySelectionKey: "", vehicle: "electric_bike" as Vehicle, employmentStatus: "indiferente" as "autonomo" | "contrato" | "indiferente", availability: t("join.rider.availability.default"), privacyNoticeAccepted: false, responsibleDeclarationAccepted: false }));
+  const [partner, setPartner] = useState({ name: "", email: "", phone: "", provinceCode: "", localitySelectionKey: "", privacyNoticeAccepted: false, responsibleDeclarationAccepted: false });
   const [riderState, setRiderState] = useState<LeadStatus>("idle");
   const [partnerState, setPartnerState] = useState<LeadStatus>("idle");
   const [riderError, setRiderError] = useState("");
@@ -89,18 +90,19 @@ export default function JoinPiki() {
   const submitRider = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!rider.privacyNoticeAccepted) return notify("error", (noticeT) => ({ title: noticeT("join.validation.privacyRequired") }));
+    if (!rider.responsibleDeclarationAccepted) return notify("error", (noticeT) => ({ title: noticeT("join.validation.declarationRequired") }));
     if (!riderSelection) return notify("error", (noticeT) => ({ title: noticeT("join.validation.areaRequired", { target: noticeT("join.areas.target.rider") }) }));
     const website = new FormData(event.currentTarget).get("website");
     if (typeof website === "string" && website.trim()) return;
     setRiderError(""); setRiderState("loading");
     try {
       const payload = await submitLead("/api/v1/public/rider-leads", {
-        name: rider.name, email: rider.email, phone: rider.phone, vehicle: rider.vehicle, availability: rider.availability, privacyNoticeAccepted: rider.privacyNoticeAccepted,
+        name: rider.name, email: rider.email, phone: rider.phone, vehicle: rider.vehicle, employmentStatus: rider.employmentStatus, availability: rider.availability, privacyNoticeAccepted: rider.privacyNoticeAccepted, responsibleDeclarationAccepted: rider.responsibleDeclarationAccepted,
         city: riderSelection.locality.name, provinceCode: riderSelection.province.code, localityCode: riderSelection.locality.code, requestedZoneSlug: riderSelection.locality.zoneSlug || undefined, website: "",
       });
       const latestT = currentTranslator();
       setRiderState("success");
-      setRider({ name: "", email: "", phone: "", provinceCode: "", localitySelectionKey: "", vehicle: "electric_bike", availability: latestT("join.rider.availability.default"), privacyNoticeAccepted: false });
+      setRider({ name: "", email: "", phone: "", provinceCode: "", localitySelectionKey: "", vehicle: "electric_bike", employmentStatus: "indiferente", availability: latestT("join.rider.availability.default"), privacyNoticeAccepted: false, responsibleDeclarationAccepted: false });
       notify("success", (noticeT) => ({ title: noticeT("join.status.receivedToast"), description: localiseJoinReceipt(payload.message, noticeT, "join.rider.receiptFallback") }));
     } catch (error) {
       const rawMessage = error instanceof Error ? error.message : "";
@@ -112,17 +114,18 @@ export default function JoinPiki() {
   const submitPartner = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!partner.privacyNoticeAccepted) return notify("error", (noticeT) => ({ title: noticeT("join.validation.privacyRequired") }));
+    if (!partner.responsibleDeclarationAccepted) return notify("error", (noticeT) => ({ title: noticeT("join.validation.declarationRequired") }));
     if (!partnerSelection) return notify("error", (noticeT) => ({ title: noticeT("join.validation.areaRequired", { target: noticeT("join.areas.target.partner") }) }));
     const website = new FormData(event.currentTarget).get("website");
     if (typeof website === "string" && website.trim()) return;
     setPartnerError(""); setPartnerState("loading");
     try {
       const payload = await submitLead("/api/v1/public/partner-leads", {
-        name: partner.name, email: partner.email, phone: partner.phone, address: partner.address, privacyNoticeAccepted: partner.privacyNoticeAccepted,
+        name: partner.name, email: partner.email, phone: partner.phone, privacyNoticeAccepted: partner.privacyNoticeAccepted, responsibleDeclarationAccepted: partner.responsibleDeclarationAccepted,
         city: partnerSelection.locality.name, provinceCode: partnerSelection.province.code, localityCode: partnerSelection.locality.code, requestedZoneSlug: partnerSelection.locality.zoneSlug || undefined, website: "",
       });
       setPartnerState("success");
-      setPartner({ name: "", email: "", phone: "", address: "", provinceCode: "", localitySelectionKey: "", privacyNoticeAccepted: false });
+      setPartner({ name: "", email: "", phone: "", provinceCode: "", localitySelectionKey: "", privacyNoticeAccepted: false, responsibleDeclarationAccepted: false });
       notify("success", (noticeT) => ({ title: noticeT("join.status.receivedToast"), description: localiseJoinReceipt(payload.message, noticeT, "join.partner.receiptFallback") }));
     } catch (error) {
       const rawMessage = error instanceof Error ? error.message : "";
@@ -162,22 +165,22 @@ export default function JoinPiki() {
           <div className="grid gap-4 sm:grid-cols-2"><Field label={t("join.rider.fields.email")} type="email" value={rider.email} onChange={(value) => setRider({ ...rider, email: value })} autoComplete="email" maxLength={254} required /><Field label={t("join.fields.phone")} type="tel" value={rider.phone} onChange={(value) => setRider({ ...rider, phone: value })} autoComplete="tel" maxLength={32} required /></div>
           <RecruitmentAreaFields t={t} target="rider" idPrefix="rider" areas={areas} status={areasStatus} error={areasError} provinceCode={rider.provinceCode} localitySelectionKey={rider.localitySelectionKey} onRetry={loadRecruitmentAreas} onProvinceChange={(provinceCode) => setRider((current) => ({ ...current, provinceCode, localitySelectionKey: "" }))} onLocalityChange={(localitySelectionKey) => setRider((current) => ({ ...current, localitySelectionKey }))} />
           <label className="grid gap-2 text-sm font-bold">{t("join.rider.fields.vehicle")}<select value={rider.vehicle} onChange={(event) => setRider({ ...rider, vehicle: event.target.value as Vehicle })} className="rounded-xl border border-[#e2d8cd] bg-white px-3 py-3 font-normal outline-none focus:border-[#dc5c35]">{vehicles.map(value => <option key={value} value={value}>{t(`join.vehicles.${value}`)}</option>)}</select></label>
-          <Field label={t("join.rider.fields.availability")} value={rider.availability} onChange={(value) => setRider({ ...rider, availability: value })} maxLength={160} required />
-          <PrivacyConsent t={t} checked={rider.privacyNoticeAccepted} onChange={(checked) => setRider({ ...rider, privacyNoticeAccepted: checked })} /><Honeypot t={t} />
+          <label className="grid gap-2 text-sm font-bold">{t("join.rider.fields.employmentStatus")}<select value={rider.employmentStatus} onChange={(event) => setRider({ ...rider, employmentStatus: event.target.value as "autonomo" | "contrato" | "indiferente" })} className="rounded-xl border border-[#e2d8cd] bg-white px-3 py-3 font-normal outline-none focus:border-[#dc5c35]">{employmentStatuses.map(value => <option key={value} value={value}>{t(`join.rider.employment.${value}`)}</option>)}</select></label>
+          <Field label={t("join.rider.fields.availability")} value={rider.availability} onChange={(value) => setRider({ ...rider, availability: value })} maxLength={160} />
+          <PrivacyConsent t={t} checked={rider.privacyNoticeAccepted} onChange={(checked) => setRider({ ...rider, privacyNoticeAccepted: checked })} /><ResponsibleDeclaration t={t} kind="rider" checked={rider.responsibleDeclarationAccepted} onChange={(checked) => setRider({ ...rider, responsibleDeclarationAccepted: checked })} /><Honeypot t={t} />
           {riderError && <p role="alert" className="rounded-xl bg-[#fff0e9] px-3 py-2 text-sm font-semibold text-[#a85135]">{localiseJoinError(riderError, t, "join.errors.submitFallback")}</p>}
-          <button disabled={riderState === "loading" || !rider.privacyNoticeAccepted || !riderSelection} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#171715] px-5 py-3.5 text-sm font-black text-white disabled:opacity-60">{riderState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bike className="h-4 w-4" />} {t(riderState === "loading" ? "join.status.sending" : "join.rider.submit")}</button>
+          <button disabled={riderState === "loading" || !rider.privacyNoticeAccepted || !rider.responsibleDeclarationAccepted || !riderSelection} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#171715] px-5 py-3.5 text-sm font-black text-white disabled:opacity-60">{riderState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bike className="h-4 w-4" />} {t(riderState === "loading" ? "join.status.sending" : "join.rider.submit")}</button>
         </form>
       </FormShell>
       <FormShell t={t} id="partners" icon={Store} eyebrow={t("join.partner.eyebrow")} title={t("join.partner.title")} description={t("join.partner.description")} success={partnerState === "success"}>
         <form onSubmit={submitPartner} className="space-y-4">
           <Field label={t("join.partner.fields.name")} value={partner.name} onChange={(value) => setPartner({ ...partner, name: value })} autoComplete="organization" maxLength={160} required />
           <div className="grid gap-4 sm:grid-cols-2"><Field label={t("join.partner.fields.email")} type="email" value={partner.email} onChange={(value) => setPartner({ ...partner, email: value })} autoComplete="email" maxLength={254} required /><Field label={t("join.fields.phone")} type="tel" value={partner.phone} onChange={(value) => setPartner({ ...partner, phone: value })} autoComplete="tel" maxLength={32} required /></div>
-          <Field label={t("join.partner.fields.address")} value={partner.address} onChange={(value) => setPartner({ ...partner, address: value })} autoComplete="street-address" maxLength={280} required />
           <RecruitmentAreaFields t={t} target="partner" idPrefix="partner" areas={areas} status={areasStatus} error={areasError} provinceCode={partner.provinceCode} localitySelectionKey={partner.localitySelectionKey} onRetry={loadRecruitmentAreas} onProvinceChange={(provinceCode) => setPartner((current) => ({ ...current, provinceCode, localitySelectionKey: "" }))} onLocalityChange={(localitySelectionKey) => setPartner((current) => ({ ...current, localitySelectionKey }))} />
           <div className="rounded-xl bg-[#fff4be] p-4 text-sm leading-relaxed text-[#5d531f]"><strong>{t("join.partner.terms.heading")}</strong>{t("join.partner.terms.body")}</div>
-          <PrivacyConsent t={t} checked={partner.privacyNoticeAccepted} onChange={(checked) => setPartner({ ...partner, privacyNoticeAccepted: checked })} /><Honeypot t={t} />
+          <PrivacyConsent t={t} checked={partner.privacyNoticeAccepted} onChange={(checked) => setPartner({ ...partner, privacyNoticeAccepted: checked })} /><ResponsibleDeclaration t={t} kind="partner" checked={partner.responsibleDeclarationAccepted} onChange={(checked) => setPartner({ ...partner, responsibleDeclarationAccepted: checked })} /><Honeypot t={t} />
           {partnerError && <p role="alert" className="rounded-xl bg-[#fff0e9] px-3 py-2 text-sm font-semibold text-[#a85135]">{localiseJoinError(partnerError, t, "join.errors.submitFallback")}</p>}
-          <button disabled={partnerState === "loading" || !partner.privacyNoticeAccepted || !partnerSelection} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#ffd72e] px-5 py-3.5 text-sm font-black text-[#171715] disabled:opacity-60">{partnerState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Store className="h-4 w-4" />} {t(partnerState === "loading" ? "join.status.sending" : "join.partner.submit")}</button>
+          <button disabled={partnerState === "loading" || !partner.privacyNoticeAccepted || !partner.responsibleDeclarationAccepted || !partnerSelection} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#ffd72e] px-5 py-3.5 text-sm font-black text-[#171715] disabled:opacity-60">{partnerState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Store className="h-4 w-4" />} {t(partnerState === "loading" ? "join.status.sending" : "join.partner.submit")}</button>
         </form>
       </FormShell>
     </section>
@@ -218,4 +221,7 @@ function Benefit({ icon: Icon, title, text }: { icon: typeof MapPin; title: stri
 function FormShell({ t, id, icon: Icon, eyebrow, title, description, success, children }: { t: JoinTranslator; id: string; icon: typeof MapPin; eyebrow: string; title: string; description: string; success: boolean; children: ReactNode }) { return <article id={id} className="scroll-mt-8 rounded-[2rem] border border-[#eadfd3] bg-white p-6 shadow-[0_12px_40px_rgba(55,45,35,.05)] sm:p-8"><div className="flex items-start gap-4"><div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#fff4be]"><Icon className="h-6 w-6" /></div><div><p className="text-xs font-black uppercase tracking-[.16em] text-[#dc5c35]">{eyebrow}</p><h2 className="mt-1 font-display text-3xl font-semibold tracking-[-.06em]">{title}</h2><p className="mt-2 text-sm leading-relaxed text-[#6c786e]">{description}</p></div></div>{success ? <div className="mt-8 flex items-start gap-3 rounded-2xl bg-[#e8f1e4] p-5 text-sm leading-relaxed"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#43834d]" /><p><strong>{t("join.status.receivedHeading")}</strong>{t("join.status.receivedBody")}</p></div> : <div className="mt-8">{children}</div>}</article>; }
 export function Field({ label, value, onChange, type = "text", required = false, maxLength, autoComplete }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; maxLength?: number; autoComplete?: string }) { return <label className="grid gap-2 text-sm font-bold">{label}<input type={type} value={value} onChange={(event) => onChange(event.target.value)} required={required} maxLength={maxLength} autoComplete={autoComplete} className="rounded-xl border border-[#e2d8cd] bg-white px-3 py-3 font-normal outline-none focus:border-[#dc5c35]" /></label>; }
 export function PrivacyConsent({ t, checked, onChange }: { t: JoinTranslator; checked: boolean; onChange: (checked: boolean) => void }) { return <label className="flex items-start gap-3 rounded-xl border border-[#eadfd3] bg-[#fffaf0] p-3 text-xs leading-relaxed"><input className="mt-0.5" type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} required /><span>{t("join.privacy.beforeLink")}<a className="underline" href="https://pikidelivery.com/legal/politica-privacidad" target="_blank" rel="noopener noreferrer">{t("join.privacy.link")}</a>{t("join.privacy.afterLink")}</span></label>; }
+export function ResponsibleDeclaration({ t, kind, checked, onChange }: { t: JoinTranslator; kind: "partner" | "rider"; checked: boolean; onChange: (checked: boolean) => void }) {
+  return <label className="flex items-start gap-3 rounded-xl border border-[#eadfd3] bg-[#fffaf0] p-3 text-xs leading-relaxed"><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} required /><span>{t(kind === "partner" ? "join.partner.declaration" : "join.rider.declaration")}</span></label>;
+}
 export function Honeypot({ t }: { t: JoinTranslator }) { return <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}><label>{t("join.honeypot.label")}<input name="website" tabIndex={-1} autoComplete="off" /></label></div>; }
