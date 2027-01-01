@@ -101,8 +101,14 @@ export function checkoutPaymentMessage(paymentState: unknown): { title: string; 
   if (paymentState === "refunded") {
     return { title: "Pago reembolsado", description: "Hemos registrado un reembolso. Consulta el estado de tu pedido antes de volver a comprar." };
   }
+  if (paymentState === "requires_action" || paymentState === "requires_confirmation" || paymentState === "pending_bizum_confirmation") {
+    return {
+      title: "Tu banco espera tu confirmación",
+      description: "El pago todavía no está confirmado: tu banco espera que completes la verificación (por ejemplo, confirmar en la app de tu banco o con el código que te haya enviado). Completa esa confirmación para terminar el pago. Si la pantalla de tu banco se cerró o no te llega el código, no repitas el pedido sin revisarlo antes: consulta Mis pedidos o contacta con soporte y te ayudamos.",
+    };
+  }
   return {
     title: "Pago pendiente de verificación",
-    description: "Volver de Stripe no confirma el pago. Este pedido todavía no tiene un pago corroborado en esta pantalla; si todavía no nos llega el estado del pago, no podemos verificarlo aquí. Consulta Mis pedidos o soporte antes de repetir la compra.",
+    description: "El pago todavía no está confirmado. Si tu banco te pide verificar la operación (app del banco o código por SMS), complétala para terminar el pago: volver a esta pantalla no lo confirma por sí solo. Si no ves la pantalla de tu banco, puede que la verificación haya quedado a medias. No repitas el pedido sin revisar antes Mis pedidos o contactar con soporte; te ayudamos a comprobarlo.",
   };
 }

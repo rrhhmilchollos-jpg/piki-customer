@@ -47,9 +47,24 @@ describe("trusted Stripe checkout destination", () => {
 });
 
 describe("checkout return is not payment evidence", () => {
-  it.each([undefined, null, "", "success", "completed", "pending", "pending_payment", "pending_cash_collection", "requires_action", "processing", "requires_capture", { status: "paid" }])("does not confirm unverified state %s", (state) => {
+  it.each([undefined, null, "", "success", "completed", "pending", "pending_payment", "pending_cash_collection", "processing", "requires_capture", { status: "paid" }])("does not confirm unverified state %s", (state) => {
     expect(hasVerifiedPayment(state)).toBe(false);
     expect(checkoutPaymentMessage(state).title).toBe("Pago pendiente de verificación");
+  });
+  it.each(["requires_action", "requires_confirmation", "pending_bizum_confirmation"])("avisa de la confirmación bancaria pendiente en %s sin darlo por pagado", (state) => {
+    expect(hasVerifiedPayment(state)).toBe(false);
+    const message = checkoutPaymentMessage(state);
+    expect(message.title).toBe("Tu banco espera tu confirmación");
+    expect(message.description).toContain("tu banco espera");
+    expect(message.description).toContain("app de tu banco");
+    expect(message.description).toContain("no repitas el pedido");
+    expect(message.title).not.toBe("Pago confirmado");
+  });
+  it("el aviso pendiente genérico menciona la verificación bancaria sin confirmar el pago", () => {
+    const message = checkoutPaymentMessage("pending");
+    expect(message.description).toContain("todavía no está confirmado");
+    expect(message.description).toContain("Si tu banco te pide verificar");
+    expect(message.description).toContain("No repitas el pedido");
   });
   it("uses the actual paid response rather than a query parameter", () => {
     expect(hasVerifiedPayment("paid")).toBe(true);
