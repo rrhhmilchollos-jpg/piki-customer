@@ -155,6 +155,14 @@ try {
   }
   assert.match(read("comida-a-domicilio-alzira/index.html"), /todavía no reparte en Alzira/);
   assert.match(read("comida-a-domicilio-valencia/index.html"), /todavía no reparte en València/);
+  for (const [slug, code] of [["comida-a-domicilio-alzira", "46017"], ["comida-a-domicilio-valencia", "46250"]]) {
+    const html = read(`${slug}/index.html`);
+    assert.match(html, /id="piki-waitlist-form"/, `${slug} must render the consumer waitlist form`);
+    assert.match(html, new RegExp(`data-locality-code="${code}"`), `${slug} must carry its official locality code`);
+    assert.match(html, /api\/v1\/public\/consumer-waitlist/, `${slug} must post to the consumer waitlist endpoint`);
+    assert.match(html, /name="marketingConsent"/, `${slug} must require explicit marketing consent`);
+  }
+  assert.doesNotMatch(read("comida-a-domicilio-albalat-de-la-ribera/index.html"), /piki-waitlist-form/, "covered neighbour pages must not render the waitlist form");
   assert.match(read("comida-a-domicilio-albalat-de-la-ribera/index.html"), /desde su hub de Algemesí/);
   assertMeta(coverage, "property", "og:title", "Cobertura PIKI Delivery en La Costera | Tu dirección");
   assertMeta(coverage, "property", "og:url", "https://pikidelivery.com/cobertura");
