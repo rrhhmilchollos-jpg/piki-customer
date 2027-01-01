@@ -54,6 +54,7 @@ export default function JoinPiki() {
   const [partnerState, setPartnerState] = useState<LeadStatus>("idle");
   const [riderError, setRiderError] = useState("");
   const [partnerError, setPartnerError] = useState("");
+  const [selectedTarget, setSelectedTarget] = useState<RecruitmentTarget | null>(null);
   const areasRequest = useRef<AbortController | null>(null);
 
   const loadRecruitmentAreas = useCallback(async () => {
@@ -78,6 +79,7 @@ export default function JoinPiki() {
   useEffect(() => {
     const id = window.location.hash.slice(1);
     if (id === "riders" || id === "partners") {
+      setSelectedTarget(id === "riders" ? "rider" : "partner");
       const frame = requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start" }));
       return () => cancelAnimationFrame(frame);
     }
@@ -155,11 +157,22 @@ export default function JoinPiki() {
     <section className="mx-auto max-w-7xl px-5 pb-12 pt-14 sm:px-8 sm:pt-20">
       <div className="mb-10 overflow-hidden rounded-[1.75rem] border border-[#e7d92c] bg-[#ffd72e]"><img src="/piki-join-banner.png" alt={t("join.hero.bannerAlt")} className="h-auto w-full object-cover" /></div>
       <div className="max-w-3xl"><p className="text-xs font-black uppercase tracking-[.2em] text-[#171715]">{t("join.hero.eyebrow")}</p><h1 className="mt-4 font-display text-5xl font-semibold leading-[.98] tracking-[-.07em] sm:text-7xl">{t("join.hero.title")}</h1><p className="mt-6 max-w-2xl text-lg leading-relaxed text-[#66736a]">{t("join.hero.description")}</p></div>
-      <div className="mt-8 flex flex-wrap gap-3"><a href="#partners" className="rounded-xl bg-[#ffd72e] px-6 py-3 font-extrabold">{t("join.hero.partnerAction")} <ArrowRight className="ml-2 inline h-4 w-4" /></a><a href="#riders" className="rounded-xl bg-[#171715] px-6 py-3 font-extrabold text-white">{t("join.hero.riderAction")} <Bike className="ml-2 inline h-4 w-4" /></a></div>
+      <div role="group" aria-label={t("join.hero.eyebrow")} className="mt-8 grid gap-4 sm:grid-cols-2">
+        <button type="button" data-join-target="partners" aria-pressed={selectedTarget === "partner"} onClick={() => setSelectedTarget("partner")} className={`rounded-2xl border px-6 py-5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#dc5c35] ${selectedTarget === "partner" ? "border-[#171715] bg-[#ffd72e]" : "border-[#eadfd3] bg-white hover:border-[#dc5c35]"}`}>
+          <span className="flex items-center gap-2 font-black"><Store className="h-5 w-5" />{t("join.partner.title")}</span>
+          <span className="mt-2 block text-sm leading-relaxed">{t("join.partner.description")}</span>
+          <span className="mt-4 inline-flex items-center font-extrabold">{t("join.hero.partnerAction")} <ArrowRight className="ml-2 h-4 w-4" /></span>
+        </button>
+        <button type="button" data-join-target="riders" aria-pressed={selectedTarget === "rider"} onClick={() => setSelectedTarget("rider")} className={`rounded-2xl border px-6 py-5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#dc5c35] ${selectedTarget === "rider" ? "border-[#171715] bg-[#171715] text-white" : "border-[#eadfd3] bg-white hover:border-[#dc5c35]"}`}>
+          <span className="flex items-center gap-2 font-black"><Bike className="h-5 w-5" />{t("join.rider.title")}</span>
+          <span className={`mt-2 block text-sm leading-relaxed ${selectedTarget === "rider" ? "text-white/80" : "text-[#6c786e]"}`}>{t("join.rider.description")}</span>
+          <span className="mt-4 inline-flex items-center font-extrabold">{t("join.hero.riderAction")} <ArrowRight className="ml-2 h-4 w-4" /></span>
+        </button>
+      </div>
       <div className="mt-10 grid gap-4 sm:grid-cols-3"><Benefit icon={MapPin} title={t("join.benefits.openApplications.title")} text={t("join.benefits.openApplications.description")} /><Benefit icon={Zap} title={t("join.benefits.coverage.title")} text={t("join.benefits.coverage.description")} /><Benefit icon={Handshake} title={t("join.benefits.stages.title")} text={t("join.benefits.stages.description")} /></div>
     </section>
-    <section className="mx-auto grid max-w-7xl gap-8 px-5 pb-20 sm:px-8 lg:grid-cols-2">
-      <FormShell t={t} id="riders" icon={Bike} eyebrow={t("join.rider.eyebrow")} title={t("join.rider.title")} description={t("join.rider.description")} success={riderState === "success"}>
+    <section className="mx-auto grid max-w-4xl gap-8 px-5 pb-20 sm:px-8" aria-live="polite">
+      {selectedTarget === "rider" && <FormShell t={t} id="riders" icon={Bike} eyebrow={t("join.rider.eyebrow")} title={t("join.rider.title")} description={t("join.rider.description")} success={riderState === "success"}>
         <form onSubmit={submitRider} className="space-y-4">
           <Field label={t("join.rider.fields.name")} value={rider.name} onChange={(value) => setRider({ ...rider, name: value })} autoComplete="name" maxLength={160} required />
           <div className="grid gap-4 sm:grid-cols-2"><Field label={t("join.rider.fields.email")} type="email" value={rider.email} onChange={(value) => setRider({ ...rider, email: value })} autoComplete="email" maxLength={254} required /><Field label={t("join.fields.phone")} type="tel" value={rider.phone} onChange={(value) => setRider({ ...rider, phone: value })} autoComplete="tel" maxLength={32} required /></div>
@@ -171,8 +184,8 @@ export default function JoinPiki() {
           {riderError && <p role="alert" className="rounded-xl bg-[#fff0e9] px-3 py-2 text-sm font-semibold text-[#a85135]">{localiseJoinError(riderError, t, "join.errors.submitFallback")}</p>}
           <button disabled={riderState === "loading" || !rider.privacyNoticeAccepted || !rider.responsibleDeclarationAccepted || !riderSelection} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#171715] px-5 py-3.5 text-sm font-black text-white disabled:opacity-60">{riderState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bike className="h-4 w-4" />} {t(riderState === "loading" ? "join.status.sending" : "join.rider.submit")}</button>
         </form>
-      </FormShell>
-      <FormShell t={t} id="partners" icon={Store} eyebrow={t("join.partner.eyebrow")} title={t("join.partner.title")} description={t("join.partner.description")} success={partnerState === "success"}>
+      </FormShell>}
+      {selectedTarget === "partner" && <FormShell t={t} id="partners" icon={Store} eyebrow={t("join.partner.eyebrow")} title={t("join.partner.title")} description={t("join.partner.description")} success={partnerState === "success"}>
         <form onSubmit={submitPartner} className="space-y-4">
           <Field label={t("join.partner.fields.name")} value={partner.name} onChange={(value) => setPartner({ ...partner, name: value })} autoComplete="organization" maxLength={160} required />
           <div className="grid gap-4 sm:grid-cols-2"><Field label={t("join.partner.fields.email")} type="email" value={partner.email} onChange={(value) => setPartner({ ...partner, email: value })} autoComplete="email" maxLength={254} required /><Field label={t("join.fields.phone")} type="tel" value={partner.phone} onChange={(value) => setPartner({ ...partner, phone: value })} autoComplete="tel" maxLength={32} required /></div>
@@ -182,7 +195,7 @@ export default function JoinPiki() {
           {partnerError && <p role="alert" className="rounded-xl bg-[#fff0e9] px-3 py-2 text-sm font-semibold text-[#a85135]">{localiseJoinError(partnerError, t, "join.errors.submitFallback")}</p>}
           <button disabled={partnerState === "loading" || !partner.privacyNoticeAccepted || !partner.responsibleDeclarationAccepted || !partnerSelection} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#ffd72e] px-5 py-3.5 text-sm font-black text-[#171715] disabled:opacity-60">{partnerState === "loading" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Store className="h-4 w-4" />} {t(partnerState === "loading" ? "join.status.sending" : "join.partner.submit")}</button>
         </form>
-      </FormShell>
+      </FormShell>}
     </section>
   </main>;
 }

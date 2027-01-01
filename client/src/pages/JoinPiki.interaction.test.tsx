@@ -109,6 +109,12 @@ async function settle(): Promise<TestNode> {
   for (let index = 0; index < 8; index++) await Promise.resolve();
   return render();
 }
+function choose(tree: TestNode, target: "riders" | "partners"): TestNode {
+  const button = nodes(tree).find(node => node.type === "button" && node.props["data-join-target"] === target);
+  if (!button) throw new Error(`Missing ${target} choice`);
+  button.props.onClick();
+  return render();
+}
 
 const operational = {
   code: "46257", name: "Xàtiva", provinceCode: "46", zoneSlug: "xativa-centre",
@@ -129,7 +135,7 @@ let fakeUrl: URL;
 beforeEach(() => {
   hooks.contexts.clear(); hooks.effects = []; hooks.active = null;
   vi.clearAllMocks();
-  fakeUrl = new URL("https://pikidelivery.com/unete#riders");
+  fakeUrl = new URL("https://pikidelivery.com/unete");
   storage = new Map(); honeypot = "";
   const events = new EventTarget();
   replaceState = vi.fn((_state, _title, path: string) => { fakeUrl.href = new URL(path, fakeUrl).href; });
@@ -159,7 +165,7 @@ async function ready(search = ""): Promise<TestNode> {
 }
 async function fill(target: "riders" | "partners", code = "es", localityKey = operationalKey): Promise<TestNode> {
   const dictionary = joinDictionaries[code as keyof typeof joinDictionaries];
-  let tree = render();
+  let tree = choose(render(), target);
   change(input(byId(tree, target), dictionary[target === "riders" ? "join.rider.fields.name" : "join.partner.fields.name"]), "Nombre ya escrito");
   tree = render();
   change(input(byId(tree, target), dictionary[target === "riders" ? "join.rider.fields.email" : "join.partner.fields.email"]), "mock@example.invalid");
@@ -188,6 +194,17 @@ async function submit(tree: TestNode, target: "riders" | "partners"): Promise<Te
 }
 
 describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
+  it("muestra una elección inicial y nunca renderiza los dos formularios a la vez", async () => {
+    let tree = await ready();
+    expect(nodes(tree).some(node => node.props.id === "riders" || node.props.id === "partners")).toBe(false);
+    tree = choose(tree, "riders");
+    expect(byId(tree, "riders")).toBeDefined();
+    expect(() => byId(tree, "partners")).toThrow("Missing #partners");
+    tree = choose(tree, "partners");
+    expect(byId(tree, "partners")).toBeDefined();
+    expect(() => byId(tree, "riders")).toThrow("Missing #riders");
+  });
+
   it("prioriza ?lang=, normaliza, persiste y cae a español para valores no admitidos", async () => {
     storage.set(PIKI_LANGUAGE_STORAGE_KEY, "de");
     expect(getJoinLanguage("")).toBe("de");
@@ -202,7 +219,7 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
   });
 
   it("ofrece los seis vehículos solicitados en el formulario y los traduce en todos los idiomas", async () => {
-    const tree = await ready();
+    const tree = choose(await ready(), "riders");
     const selector = nodes(byId(tree, "riders")).find(node => node.type === "select" && !node.props.id)!;
     const values = nodes(selector).filter(node => node.type === "option").map(node => node.props.value);
     for (const vehicle of ["bicycle", "electric_bike", "electric_scooter", "motorbike", "motorcycle", "car"]) expect(values).toContain(vehicle);
@@ -214,7 +231,7 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
   it.each(["#riders", "#partners"])("conserva %s, todos los datos, consentimientos, búsqueda y selecciones al recorrer seis idiomas", async hash => {
     fakeUrl.hash = hash;
     let tree = await ready("?campaign=local&lang=es");
-    tree = await fill("riders"); tree = await fill("partners", "es", nationalKey);
+    tree = await fill("riders");
     change(byId(tree, "rider-locality-search"), "Játiva"); tree = render();
     const before = nodes(tree).filter(node => node.type === "input" || (node.type === "select" && node.props.id !== "join-language"))
       .map(node => ({ value: node.props.value, checked: node.props.checked, required: node.props.required, maxLength: node.props.maxLength, type: node.props.type, name: node.props.name }));
@@ -232,8 +249,12 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
         .map(node => ({ value: node.props.value, checked: node.props.checked, required: node.props.required, maxLength: node.props.maxLength, type: node.props.type, name: node.props.name }));
       expect(after).toEqual(before);
       expect(byId(tree, "rider-locality").props.value).toBe(operationalKey);
-      expect(byId(tree, "partner-locality").props.value).toBe(nationalKey);
     }
+    change(byId(tree, "join-language"), "es"); tree = render();
+    tree = await fill("partners", "es", nationalKey);
+    expect(byId(tree, "partner-locality").props.value).toBe(nationalKey);
+    tree = choose(tree, "riders");
+    expect(byId(tree, "rider-locality").props.value).toBe(operationalKey);
     expect(fetchMock).toHaveBeenCalledTimes(1); // Changing language never fetches or submits.
     expect(replaceState).toHaveBeenCalledWith({ preserved: true }, "", expect.stringContaining(hash));
   });
@@ -286,7 +307,7 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
   });
 
   it("mantiene privacidad, área y honeypot como barreras sin relajar validación", async () => {
-    let tree = await ready("?lang=de");
+    let tree = choose(await ready("?lang=de"), "riders");
     expect(nodes(form(tree, "riders")).find(node => node.type === "button")!.props.disabled).toBe(true);
     tree = await submit(tree, "riders");
     expect(toast.error).toHaveBeenCalledWith(joinDictionaries.de["join.validation.privacyRequired"], expect.any(Object));
@@ -307,7 +328,7 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
   it("traduce carga, retry, ausencia de zonas y error de áreas sin fabricar datos", async () => {
     fakeUrl.search = "?lang=it";
     fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ invalid: true }) });
-    let tree = render();
+    let tree = choose(render(), "riders");
     expect(text(tree)).toContain(joinDictionaries.it["join.areas.loading"]);
     tree = await settle();
     expect(text(tree)).toContain(joinDictionaries.it["join.areas.errors.invalidResponse"]);
@@ -315,7 +336,7 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
     change(byId(tree, "join-language"), "pt"); tree = render();
     expect(text(tree)).toContain(joinDictionaries.pt["join.areas.errors.invalidResponse"]);
     fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ provinces: [] }) });
-    const retry = nodes(tree).find(node => node.type === "button" && node.props.type === "button")!;
+    const retry = nodes(tree).find(node => node.type === "button" && node.props.type === "button" && text(node).includes(joinDictionaries.pt["join.areas.retry"]))!;
     await retry.props.onClick(); tree = await settle();
     expect(text(tree)).toContain(joinDictionaries.pt["join.areas.noAvailability"].replace("{target}", "estafetas"));
     expect(nodes(byId(tree, "rider-province")).filter(node => node.type === "option")).toHaveLength(1);
@@ -353,7 +374,7 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
   });
 
   it("localiza el default inicial pero no lo convierte al cambiar idioma, aun sin editarlo", async () => {
-    let tree = await ready("?lang=fr");
+    let tree = choose(await ready("?lang=fr"), "riders");
     expect(input(byId(tree, "riders"), joinDictionaries.fr["join.rider.fields.availability"]).props.value)
       .toBe(joinDictionaries.fr["join.rider.availability.default"]);
     change(byId(tree, "join-language"), "en"); tree = render();
@@ -363,7 +384,7 @@ describe("JoinPiki · idiomas y contrato con solicitudes simuladas", () => {
   });
 
   it("no revive toasts descartados o expirados al cambiar idioma", async () => {
-    let tree = await ready(); tree = await submit(tree, "riders");
+    let tree = choose(await ready(), "riders"); tree = await submit(tree, "riders");
     const firstOptions = vi.mocked(toast.error).mock.calls[0][1]!;
     firstOptions.onDismiss?.({} as never);
     const callsAfterDismiss = vi.mocked(toast.error).mock.calls.length;
