@@ -14,8 +14,8 @@ PIKI opera como plataforma integral de reparto a domicilio con flota propia de r
 
 ## Tarifas oficiales vigentes y métodos de pago
 
-- Gastos de envío (deliveryFee): gratis cuando el subtotal de productos supera los 8 €. En pedidos de 8 € o menos se aplica la tarifa vigente mostrada antes de confirmar.
-- Tasa de servicio (serviceFee): gratis cuando el subtotal supera los 8 €. En pedidos de 8 € o menos, 10 % sobre el subtotal de productos antes de descuentos, con un mínimo de 0,99 € y un tope máximo de 2,99 € por pedido.
+- Gastos de envío (deliveryFee): gratis cuando el subtotal de productos supera los 20 €. En pedidos de 20 € o menos se aplica la tarifa vigente mostrada antes de confirmar.
+- Tasa de servicio (serviceFee): siempre, 10 % sobre el subtotal de productos antes de descuentos, con un mínimo de 0,99 € y un tope máximo de 2,99 € por pedido, mostrada antes de confirmar.
 - Alcance: se aplica por igual a todos los restaurantes, localidades y métodos de pago disponibles (Tarjeta, Bizum y Efectivo).
 - Programa de referidos: bonos promocionales gestionados y confirmados directamente en el resumen del pedido cuando el cliente cumple las condiciones vigentes.
 
@@ -79,7 +79,7 @@ BIENVENIDA está retirada y no se aplica a cuentas nuevas ni antiguas. No se inv
 No. PIKI gestiona el pedido, la coordinación de su flota propia de riders con seguimiento GPS en tiempo real y la entrega en las zonas operativas. Al escribir tu calle, PIKI te confirma al momento si llegamos a tu puerta, antes de llenar la cesta.
 
 ### ¿Cuánto cuesta el envío y la tasa de servicio en PIKI?
-Si el subtotal de productos supera los 8 €, el envío y la tasa de servicio son gratis. En pedidos de 8 € o menos, la tasa de servicio es del 10 % sobre el subtotal de los productos antes de descuentos, con un mínimo de 0,99 € y un máximo de 2,99 €, más la tarifa de envío vigente mostrada antes de confirmar. Se aplica por igual en Tarjeta, Bizum y Efectivo.
+Si el subtotal de productos supera los 20 €, el envío es gratis. La tasa de servicio es siempre del 10 % sobre el subtotal de los productos antes de descuentos, con un mínimo de 0,99 € y un máximo de 2,99 €. En pedidos de 20 € o menos también se aplica la tarifa de envío vigente mostrada antes de confirmar. Se aplica por igual en Tarjeta, Bizum y Efectivo.
 
 ### ¿Dónde opera PIKI?
 La operación actual de comida a domicilio está activa en Xàtiva, Algemesí y Canals (Valencia), y desde Algemesí en Albalat de la Ribera, Guadassuar y Polinyà de Xúquer según la dirección, con expansión progresiva. Alzira y València están en preparación: todavía no hay reparto allí. La disponibilidad final se muestra al validar la dirección y durante el pago.

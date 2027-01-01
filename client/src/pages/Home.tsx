@@ -255,7 +255,7 @@ function RestaurantCard({ restaurant, onOpen, now, hasAddress = true }: { restau
           <Star aria-hidden="true" className="h-3.5 w-3.5 fill-[#f5a623] text-[#f5a623]" />
           {hasRating && <span className="text-white">{`${restaurant.rating!.toFixed(1)} (${restaurant.reviews})`}</span>}
           {deliveryEstimate && <><span aria-hidden="true">·</span><span>{deliveryEstimate}</span></>}
-          {deliveryFee && <><span aria-hidden="true">·</span><span>Envío {deliveryFee}</span><span aria-hidden="true">·</span><span className="text-[#7ee2b8]">Gratis &gt; 8 €</span></>}
+          {deliveryFee && <><span aria-hidden="true">·</span><span>Envío {deliveryFee}</span><span aria-hidden="true">·</span><span className="text-[#7ee2b8]">Gratis &gt; 20 €</span></>}
           {minimumOrder && <><span aria-hidden="true">·</span><span>Pedido mín. {minimumOrder}</span></>}
           {closingSoon && <><span aria-hidden="true">·</span><span className="text-[#ffb59d]">{closingSoon}</span></>}
         </p>

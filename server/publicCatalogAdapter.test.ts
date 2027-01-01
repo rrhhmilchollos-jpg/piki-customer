@@ -314,7 +314,9 @@ describe("public catalogue availability adapter", () => {
       catalogue ?? [],
     );
     expect(quote.subtotalCents).toBe(1323);
-    expect(quote.totalCents).toBe(1722);
+    expect(quote.deliveryCents).toBe(399);
+    expect(quote.serviceCents).toBe(132);
+    expect(quote.totalCents).toBe(1854);
   });
 
   it("fails closed for a coming-soon restaurant even if a caller submits menu lines", () => {

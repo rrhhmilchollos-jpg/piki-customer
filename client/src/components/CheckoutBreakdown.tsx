@@ -20,7 +20,7 @@ export function CheckoutBreakdown({
   const minimumOrderCents = quote && typeof quote.minimumOrderCents === "number" && Number.isSafeInteger(quote.minimumOrderCents) ? quote.minimumOrderCents : 0;
   const minimumMet = quote?.minimumOrderMet === true;
   const missingMinimumCents = Math.max(0, minimumOrderCents - subtotalCents);
-  const freeOverEight = hasQuote && subtotalCents > 800 && quote!.deliveryFeeCents === 0 && quote!.serviceFeeCents === 0;
+  const freeDelivery = hasQuote && subtotalCents > 2_000 && quote!.deliveryFeeCents === 0;
 
   return (
     <div role="status" aria-live="polite">
@@ -32,16 +32,16 @@ export function CheckoutBreakdown({
       </div>
       {hasQuote && <div className="mt-3 space-y-1.5 text-sm text-[#a7adb8]">
         <p className="flex justify-between gap-3"><span>Productos</span><span>{euros.format(subtotalCents / 100)}</span></p>
-        <p className={`flex justify-between gap-3 ${freeOverEight ? "font-bold text-[#7ee2b8]" : ""}`}>
+        <p className={`flex justify-between gap-3 ${freeDelivery ? "font-bold text-[#7ee2b8]" : ""}`}>
           <span>Envío a tu dirección</span>
-          <span>{freeOverEight ? "Gratis (0,00 €)" : euros.format(quote!.deliveryFeeCents! / 100)}</span>
+          <span>{freeDelivery ? "Gratis (0,00 €)" : euros.format(quote!.deliveryFeeCents! / 100)}</span>
         </p>
         {Number.isSafeInteger(quote!.serviceFeeCents) && <p className="flex justify-between gap-3"><span>Tasa de servicio</span><span>{euros.format(quote!.serviceFeeCents! / 100)}</span></p>}
         <p className={`flex justify-between gap-3 ${minimumMet ? "text-[#7ee2b8]" : "font-extrabold text-[#ffb59d]"}`}>
           <span>Pedido mínimo de productos</span><span>{euros.format(minimumOrderCents / 100)}</span>
         </p>
       </div>}
-      {freeOverEight && <p className="mt-2 text-xs font-bold text-[#7ee2b8]">Pedido superior a 8 €: envío gratis y sin gastos de gestión.</p>}
+      {freeDelivery && <p className="mt-2 text-xs font-bold text-[#7ee2b8]">Pedido superior a 20 €: envío gratis. La tasa de servicio se muestra arriba antes de pagar.</p>}
       {hasQuote && !minimumMet && missingMinimumCents > 0 && <p className="mt-2 text-xs font-bold text-[#ffb59d]">Añade {euros.format(missingMinimumCents / 100)} en productos para alcanzar el mínimo. El envío y las tasas no cuentan.</p>}
       {!hasQuote && <p className="mt-2 text-xs text-[#a7adb8]">Envío, tasas y mínimo pendientes de comprobar con tu dirección. Este importe es solo de productos.</p>}
       {showTotal && quote!.creditAppliedCents > 0 && <p className="mt-2 text-[11px] font-bold text-[#7ee2b8]">Crédito aplicado por PIKI: −{euros.format(quote!.creditAppliedCents / 100)}</p>}

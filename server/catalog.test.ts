@@ -24,11 +24,11 @@ describe("buildOrderQuote", () => {
     ]);
     expect(quote.subtotalCents).toBe(4084);
     expect(quote.deliveryCents).toBe(0);
-    expect(quote.serviceCents).toBe(0);
-    expect(quote.totalCents).toBe(4084);
+    expect(quote.serviceCents).toBe(299);
+    expect(quote.totalCents).toBe(4383);
   });
 
-  it("aplica envío gratis (> 8 €) y tarifa estándar (<= 8 €) independientemente del partner", () => {
+  it("aplica envío gratis (> 20 €) y tarifa estándar (<= 20 €) independientemente del partner; tasa siempre", () => {
     const catalogue = [{
       id: "golden",
       name: "Partner Golden",
@@ -36,19 +36,23 @@ describe("buildOrderQuote", () => {
       freeDeliveryEligible: true,
       freeDeliveryOrdersRemaining: 30,
       menu: [
-        { id: "menu-golden", name: "Plato Golden", description: "", price: 10 },
+        { id: "menu-golden", name: "Plato Golden", description: "", price: 18 },
         { id: "menu-small", name: "Plato pequeño", description: "", price: 5 },
       ],
     }];
 
+    // 18 € x 1,18 = 2124 subtotal > 2000: envío 0, tasa 212 (10 %).
     const { quote } = buildOrderQuote("golden", [{ id: "menu-golden", quantity: 1 }], catalogue);
+    expect(quote.subtotalCents).toBe(2124);
     expect(quote.deliveryCents).toBe(0);
-    expect(quote.serviceCents).toBe(0);
-    expect(quote.totalCents).toBe(1180);
+    expect(quote.serviceCents).toBe(212);
+    expect(quote.totalCents).toBe(2336);
 
+    // 5 € x 1,18 = 590 subtotal: envío 399, tasa 99 (mínimo).
     const { quote: smallQuote } = buildOrderQuote("golden", [{ id: "menu-small", quantity: 1 }], catalogue);
     expect(smallQuote.deliveryCents).toBe(399);
-    expect(smallQuote.totalCents).toBe(989);
+    expect(smallQuote.serviceCents).toBe(99);
+    expect(smallQuote.totalCents).toBe(1088);
   });
 
   it("rechaza precios y opciones que no pertenecen al producto", () => {
@@ -83,7 +87,8 @@ describe("buildOrderQuote", () => {
       "B2B y logística",
     ]));
     const { quote } = buildOrderQuote("piki-market-xativa", [{ id: "market-1", quantity: 1 }]);
-    expect(quote.deliveryCents).toBe(0);
-    expect(quote.totalCents).toBe(939);
+    expect(quote.deliveryCents).toBe(399);
+    expect(quote.serviceCents).toBe(99);
+    expect(quote.totalCents).toBe(1437);
   });
 });

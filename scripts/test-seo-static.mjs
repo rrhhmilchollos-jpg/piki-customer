@@ -111,7 +111,7 @@ try {
   assert.doesNotMatch(home, /<form[^>]*seo-address|name="address"|en tu puerta en 30 min|más baratos que en Glovo/i);
   assert.doesNotMatch(home, /las solicitudes de partners y riders se revisan una a una/);
   assert.match(llms, /plataforma integral de reparto a domicilio/);
-  assert.match(llms, /supera los 8 €/);
+  assert.match(llms, /supera los 20 €/);
   assert.match(llms, /10 %/);
   assert.doesNotMatch(llms, /3,99 €/);
   assert.match(llms, /comida-a-domicilio-alzira/);
@@ -191,9 +191,9 @@ try {
   for (const forbidden of ["sitemap.xml", ...dynamicPaths]) assert.equal(fs.existsSync(path.join(fixture, "dist/public", forbidden)), false);
   assert.equal(read("index.html"), home, "initial Home must remain a timeless, no-amount fallback after expiry");
   assert.doesNotMatch(read("index.html"), /5 €|envío gratis en tu primer pedido/i);
-  // The live fee rule (free delivery/service over 8 €) is current catalogue
+  // The live fee rule (free delivery over 20 €, service fee always) is current catalogue
   // policy, not the retired welcome promo, so it may appear in JSON-LD.
-  assert.match(read("index.html"), /supera los 8 €/);
+  assert.match(read("index.html"), /supera los 20 €/);
 
   console.log("SEO static generator checks passed.");
 } finally {

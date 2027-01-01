@@ -81,9 +81,9 @@ describe("public catalogue · unknown allergen preservation", () => {
     expect(quote.displayLines[0].partnerUnitCents).toBe(1000);
     expect(quote.subtotalCents).toBe(2000);
     expect(quote.commissionCents).toBe(0);
-    expect(quote.deliveryCents).toBe(0);
-    expect(quote.serviceCents).toBe(0);
-    expect(quote.totalCents).toBe(2000);
+    expect(quote.deliveryCents).toBe(399);
+    expect(quote.serviceCents).toBe(200);
+    expect(quote.totalCents).toBe(2599);
     expect(() => buildOrderQuote("fixture", [{ id: "dish", quantity: 1, selections: [{ groupId: "size", optionIds: ["small", "large"] }] }], catalogue)).toThrow("Puedes elegir hasta 1");
     for (const veto of [{ canOrder: false }, { isOpen: false }, { isActive: false }, { availabilityStatus: "coming_soon" }, { onboardingStatus: "pending_review" }]) {
       const mapped = mapPublicCataloguePayload([{ ...source(fields), ...veto }])!;

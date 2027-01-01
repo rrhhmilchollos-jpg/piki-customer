@@ -30,7 +30,7 @@ export function getCitySeoMetadata(city: string, offerPossible = true, now = Dat
     welcome,
   } : {
     title: `Comida a domicilio en ${city} | PIKI Delivery local`,
-    description: `Pide a domicilio con PIKI en las zonas operativas de ${city}: comercios locales, riders PIKI y seguimiento del pedido. Envío y gestión gratis en pedidos superiores a 8 €. Comprueba tu dirección.`,
+    description: `Pide a domicilio con PIKI en las zonas operativas de ${city}: comercios locales, riders PIKI y seguimiento del pedido. Envío gratis en pedidos superiores a 20 €; tasa de servicio siempre visible antes de pagar. Comprueba tu dirección.`,
     welcome: null,
   };
 }

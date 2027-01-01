@@ -14,8 +14,8 @@ PIKI opera como plataforma integral de reparto a domicilio con flota propia de r
 
 ## Tarifas oficiales vigentes y métodos de pago
 
-- Gastos de envío (deliveryFee): gratis cuando el subtotal de productos supera los 8 €. En pedidos de 8 € o menos se aplica la tarifa vigente mostrada antes de confirmar.
-- Tasa de servicio (serviceFee): gratis cuando el subtotal supera los 8 €. En pedidos de 8 € o menos, 10 % sobre el subtotal de productos antes de descuentos, con un mínimo de 0,99 € y un tope máximo de 2,99 € por pedido.
+- Gastos de envío (deliveryFee): gratis cuando el subtotal de productos supera los 20 €. En pedidos de 20 € o menos se aplica la tarifa vigente mostrada antes de confirmar.
+- Tasa de servicio (serviceFee): siempre, 10 % sobre el subtotal de productos antes de descuentos, con un mínimo de 0,99 € y un tope máximo de 2,99 € por pedido, mostrada antes de confirmar.
 - Alcance: se aplica por igual a todos los restaurantes, localidades y métodos de pago disponibles (Tarjeta, Bizum y Efectivo).
 - Programa de referidos: bonos promocionales gestionados y confirmados directamente en el resumen del pedido cuando el cliente cumple las condiciones vigentes.
 

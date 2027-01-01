@@ -754,8 +754,11 @@ export function buildOrderQuote(
   const commissionCents = subtotalCents - partnerSubtotalCents;
   // Tarifa operativa única: las promociones o créditos se aplican aparte
   // en el checkout; el precio estándar nunca depende del partner.
-  const deliveryCents = subtotalCents > 800 ? 0 : 399;
-  const serviceCents = 0;
+  // Envío gratis solo si el subtotal supera 20,00 €; la tasa de servicio
+  // (10 %, mínimo 0,99 €, máximo 2,99 €) se cobra siempre. El mínimo de
+  // pedido de 8,00 € se valida en la API canónica, no aquí.
+  const deliveryCents = subtotalCents > 2_000 ? 0 : 399;
+  const serviceCents = Math.min(299, Math.max(99, Math.round(subtotalCents * 0.1)));
 
   return {
     restaurant,
