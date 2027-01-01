@@ -12,7 +12,7 @@ const DEFAULT_REQUIREMENTS: Requirement[] = [
   { type: "shifts", inputMode: "form", label: FORM_LABELS.shifts }, { type: "jacket_size", inputMode: "form", label: FORM_LABELS.jacket_size },
   { type: "vest_size", inputMode: "form", label: FORM_LABELS.vest_size }, { type: "helmet_size", inputMode: "form", label: FORM_LABELS.helmet_size },
   { type: "nss", inputMode: "form", label: FORM_LABELS.nss }, { type: "identity_front", inputMode: "file", label: "DNI/NIE · anverso" },
-  { type: "identity_back", inputMode: "file", label: "DNI/NIE · reverso" }, { type: "driving_license", inputMode: "file", label: "Carné de conducir" },
+  { type: "identity_back", inputMode: "file", label: "DNI/NIE · reverso" },
   { type: "social_security_number", inputMode: "file", label: "NSS · documento acreditativo" },
 ];
 function requirementLabel(requirement: Requirement): string { return requirement.label || FORM_LABELS[requirement.type] || requirement.type.replaceAll("_", " "); }
