@@ -20,8 +20,9 @@ export function isPublishedCustomerPartner(restaurant: {
 
 /**
  * Home listing gate: published partners PLUS "Próximamente" (coming_soon)
- * partners. Coming-soon rows are visible with a label but can never be
- * ordered (isRestaurantOrderable vetoes them and their public menu is empty).
+ * partners. Coming-soon rows are visible with a label and their full menu
+ * and prices, but can never be ordered (isRestaurantOrderable vetoes them and
+ * every dish is non-selectable).
  */
 export function isListableCustomerPartner(restaurant: {
   listingType?: unknown;

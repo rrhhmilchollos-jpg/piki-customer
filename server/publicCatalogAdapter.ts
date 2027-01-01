@@ -232,9 +232,12 @@ function mapModifierGroup(value: unknown): MenuModifierGroup | null {
   };
 }
 
-function mapMenuItem(value: unknown): MenuItem | null {
+function mapMenuItem(value: unknown, displayOnly = false): MenuItem | null {
   if (!isRecord(value)) return null;
-  if (booleanValue(value.available) === false) return null;
+  // En "Próximamente" la carta se muestra completa (precios y fotos) pero
+  // ningún plato es seleccionable: se conserva el plato marcado como no
+  // disponible/no seleccionable en vez de descartarlo o vaciar la carta.
+  if (!displayOnly && booleanValue(value.available) === false) return null;
   const id = stringValue(value.id, 80);
   const name = stringValue(value.name, 160);
   const price = numberValue(value.price);
@@ -251,7 +254,7 @@ function mapMenuItem(value: unknown): MenuItem | null {
     .filter((group): group is MenuModifierGroup => group !== null);
   // Retain contractual required groups, but never turn an API-vetoed or
   // unsatisfiable product into an orderable one by deleting paused options.
-  if (value.orderable === false || modifierGroups.some(group => group.options.length < (group.minSelections ?? 0) || (group.maxSelections ?? group.options.length) < (group.minSelections ?? 0))) return null;
+  if (!displayOnly && (value.orderable === false || modifierGroups.some(group => group.options.length < (group.minSelections ?? 0) || (group.maxSelections ?? group.options.length) < (group.minSelections ?? 0)))) return null;
   const category = stringValue(value.category, 160);
   const image =
     stringValue(value.image, 2_000) ??
@@ -274,6 +277,7 @@ function mapMenuItem(value: unknown): MenuItem | null {
       ? { popular: booleanValue(value.popular) }
       : {}),
     ...(modifierGroups.length ? { modifierGroups } : {}),
+    ...(displayOnly ? { available: false, orderable: false } : {}),
   };
 }
 
@@ -292,13 +296,14 @@ export function mapPublicCatalogueRestaurant(
   // Catalogue metadata is not a quote. Do not manufacture a delivery fee.
   const fee = numberValue(value.fee) ?? (numberValue(value.deliveryFeeCents) !== undefined ? numberValue(value.deliveryFeeCents)! / 100 : undefined);
   const menuRows = Array.isArray(value.menu) ? value.menu : [];
-  const menu = menuRows
-    .map(mapMenuItem)
-    .filter((item): item is MenuItem => item !== null);
   const availabilityStatus = enumValue(
     value.availabilityStatus,
     catalogAvailabilityStatuses
   ) as CatalogAvailabilityStatus | undefined;
+  const displayOnlyMenu = availabilityStatus === "coming_soon";
+  const menu = menuRows
+    .map(row => mapMenuItem(row, displayOnlyMenu))
+    .filter((item): item is MenuItem => item !== null);
   const onboardingStatus = enumValue(
     value.onboardingStatus,
     catalogOnboardingStatuses
@@ -323,7 +328,8 @@ export function mapPublicCatalogueRestaurant(
   return {
     id,
     name,
-    menu: availabilityStatus === "coming_soon" ? [] : menu,
+    // "Próximamente": carta completa visible con precios, platos no seleccionables.
+    menu: displayOnlyMenu ? menu.map(item => ({ ...item, available: false, orderable: false })) : menu,
     ...(Array.isArray(value.paymentMethods) ? { paymentMethods: value.paymentMethods.filter((method): method is string => typeof method === "string" && ["stripe", "bizum", "cash"].includes(method)) } : {}),
     ...(Array.isArray(value.allowedPaymentMethods) ? { allowedPaymentMethods: value.allowedPaymentMethods.filter((method): method is string => typeof method === "string" && ["stripe", "bizum", "cash"].includes(method)) } : {}),
     ...(booleanValue(value.bizumOnly) !== undefined ? { bizumOnly: booleanValue(value.bizumOnly) } : {}),
