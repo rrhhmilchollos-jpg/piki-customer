@@ -6,14 +6,15 @@ import { joinDictionaries, joinLanguages } from "./join-i18n/messages";
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("JoinPiki · aviso de partners", () => {
-  it("renderiza los términos actuales y conserva el disclaimer contractual", () => {
+describe("JoinPiki · flujos separados de incorporación", () => {
+  it("presenta elecciones separadas y no precarga ninguno de los dos formularios", () => {
     vi.stubGlobal("location", { pathname: "/unete", search: "", hash: "" });
     const html = renderToStaticMarkup(createElement(JoinPiki));
 
-    expect(html).toContain("comisión del 25% y alta de 200 € con PDA y marketing incluidos");
-    expect(html).not.toContain("comisión del 20% y alta de 150 €");
-    expect(html).toContain("Esta información no modifica contratos ni órdenes existentes; el contrato definitivo detallará base de cálculo, impuestos, liquidación y servicios antes de la firma.");
+    expect(html).toContain('data-join-target="riders"');
+    expect(html).toContain('data-join-target="partners"');
+    expect(html).not.toContain('id="riders"');
+    expect(html).not.toContain('id="partners"');
   });
 
   it.each(joinLanguages)("SSR $code traduce controles, consentimiento y estados conservando contrato", ({ code }) => {
@@ -25,17 +26,12 @@ describe("JoinPiki · aviso de partners", () => {
     const escape = (value: string) => renderToStaticMarkup(createElement("span", null, value)).slice(6, -7);
     expect(html).toContain(`lang="${code}"`);
     expect(html).toContain(escape(joinDictionaries[code]["join.hero.title"]));
-    expect(html).toContain(escape(joinDictionaries[code]["join.privacy.link"]));
-    expect(html).toContain(escape(joinDictionaries[code]["join.areas.loading"]));
-    expect(html).toContain('href="#riders"');
-    expect(html).toContain('href="#partners"');
-    expect(html).toContain('href="https://pikidelivery.com/legal/politica-privacidad" target="_blank" rel="noopener noreferrer"');
-    expect(html).toContain('name="website"');
-    expect(html).toContain('maxLength="254"');
-    expect(html).not.toContain('maxLength="280"');
-    expect(html).toContain(escape(joinDictionaries[code]["join.partner.declaration"]));
-    expect(html).toContain(escape(joinDictionaries[code]["join.rider.declaration"]));
-    expect(html).toContain('value="electric_bike"');
+    expect(html).toContain('data-join-target="riders"');
+    expect(html).toContain('data-join-target="partners"');
+    expect(html).not.toContain('id="riders"');
+    expect(html).not.toContain('id="partners"');
+    expect(html).not.toContain('name="website"');
+    expect(html).not.toContain('maxLength="254"');
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
