@@ -63,6 +63,15 @@ export function belongsToMunicipality(restaurant: Restaurant, place: Municipalit
   if (!place.code && !place.province) return true;
   const provinceCode = restaurant.provinceCode || restaurant.localityCode?.slice(0, 2) || restaurant.postalCode?.slice(0, 2);
   if (place.code && provinceCode) return place.code.slice(0, 2) === provinceCode;
+  // Sin código INE ni provincia en la fila pública, el CP de 5 dígitos sí
+  // confirma la provincia (p. ej. 46650 → 46, Valencia) para un nombre de
+  // localidad único. Esto no relaja los homónimos: si el CP apunta a otra
+  // provincia, la comparación anterior ya ha devuelto false.
+  if (place.code && /^\d{5}$/.test(restaurant.postalCode || "") && place.code.slice(0, 2) === (restaurant.postalCode || "").slice(0, 2)) {
+    const sameName = officialItems.filter(item => [item.name, ...(item.aliases || [])].some(name => normalize(name) === normalize(restaurant.locality)));
+    const uniqueInProvince = sameName.filter(item => item.code?.slice(0, 2) === (restaurant.postalCode || "").slice(0, 2));
+    if (uniqueInProvince.length === 1) return uniqueInProvince[0].code === place.code;
+  }
   if (place.province && restaurant.province) return sameProvince(place.province, restaurant.province);
   // Unknown province: do not associate an ambiguous legacy label with a coded municipality.
   return false;

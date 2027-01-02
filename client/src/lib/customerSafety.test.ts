@@ -168,6 +168,17 @@ describe('national municipalities, structured geocoder and honest announcements'
     expect(belongsToMunicipality({ ...b, postalCode: undefined, availabilityStatus: 'coming_soon', menu: [] }, place, items)).toBe(true);
     expect(belongsToMunicipality({ ...b, locality: 'Otro municipio' }, place, items)).toBe(false);
   });
+  it('incluye filas públicas sin provincia cuando el CP confirma la provincia del municipio único', async () => {
+    const items = await loadOfficialMunicipalities();
+    const canals = resolveMunicipality(items, 'Canals')!;
+    expect(canals.code).toBe('46081');
+    const hong = { ...b, name: 'Restaurante Chino Hong FaFa', locality: 'Canals', postalCode: '46650', province: undefined, provinceCode: undefined, localityCode: undefined };
+    const doner = { ...b, name: 'Döner Kebab Canals', locality: 'Canals', postalCode: '46650', province: undefined, provinceCode: undefined, localityCode: undefined };
+    expect(belongsToMunicipality(hong as any, canals, items)).toBe(true);
+    expect(belongsToMunicipality(doner as any, canals, items)).toBe(true);
+    // Un CP de otra provincia con el mismo nombre sigue excluido.
+    expect(belongsToMunicipality({ ...hong, postalCode: '01001' } as any, canals, items)).toBe(false);
+  });
   it('consumes both Expansion query names and preserves geocoder city/province, not España display suffix', () => {
     expect(expansionLocality(new URLSearchParams('locality=Xativa'))?.value).toBe('Xativa');
     expect(expansionLocality(new URLSearchParams('municipality=Algemesi&provinceCode=46'))).toEqual({ value: 'Algemesi', province: '46' });
