@@ -6,7 +6,10 @@ import { hasPublishedOrderAvailability, publishedDeliveryEstimate } from "./cust
 import { belongsToMunicipality, type Municipality } from "./municipalities";
 
 const COSTERA_CORREDOR_MUNICIPALITIES = new Set(["xativa", "canals", "l alcudia de crespins"]);
-const COSTERA_CORREDOR_RESTAURANTS = new Set(["kazoku xativa", "alibaba kebab", "mr rooster", "eleven burgers", "kings tacos"]);
+// Hong FaFa, Go Tacos y Döner Kebab Canals son partners oficiales activos:
+// sin incluirlos, la navegación municipal del corredor los ocultaba aunque
+// la API los devuelve como available con carta completa.
+const COSTERA_CORREDOR_RESTAURANTS = new Set(["kazoku xativa", "alibaba kebab", "mr rooster", "eleven burgers", "kings tacos", "go tacos", "restaurante chino hong fafa", "hong fafa", "doner kebab canals", "döner kebab canals"]);
 
 function catalogueName(value?: string): string {
   return normalizeCatalogueText(value).replace(/[’']/g, " ").replace(/\s+/g, " ").trim();

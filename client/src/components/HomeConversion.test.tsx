@@ -29,7 +29,7 @@ describe("Home conversion · categorías y cobertura", () => {
     expect(homeTemplate).toContain('href="/restaurantes/go-tacos-mxdfk0db-c7c253"');
   });
   it.each([
-    ["burgers", "Hamburguesas"], ["sushi", "Restaurante japonés"], ["tacos", "Mexicana"], ["pizza", "Pizzería"], ["kebab", "Kebab"],
+    ["burgers", "Hamburguesas"], ["sushi", "Restaurante japonés"], ["tacos", "Mexicana"], ["pizza", "Pizzería"], ["kebab", "Kebab"], ["china", "Cocina china"],
   ])("%s filtra una categoría publicada real: %s", (key, category) => {
     expect(matchesHomeFoodCategory({ category }, key)).toBe(true);
     expect(matchesHomeFoodCategory({ category: "Frutería" }, key)).toBe(false);
@@ -42,7 +42,9 @@ describe("Home conversion · categorías y cobertura", () => {
     expect(filtered[0].canOrder).toBe(false);
     expect(JSON.stringify(rows)).toBe(snapshot);
     expect(matchesHomeFoodCategory({}, "pizza")).toBe(false);
-    expect(HOME_FOOD_CATEGORIES).toHaveLength(7);
+    expect(HOME_FOOD_CATEGORIES).toHaveLength(8);
+    expect(HOME_FOOD_CATEGORIES.map(({ key }) => key)).toContain("china");
+    expect(matchesHomeFoodCategory({ category: "Cocina china", cuisine: "Comida china / asiática" }, "china")).toBe(true);
   });
   it("elimina la sección editorial y sus seis tarjetas de la Home React y del shell estático", () => {
     expect(homeSource).not.toContain("HomePartnerDiscovery");

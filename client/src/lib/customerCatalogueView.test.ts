@@ -118,8 +118,11 @@ describe("46800 municipal catalogue: discovery is independent of runtime orderab
       ...shops,
       restaurant("Kazoku Algemesí", { locality: "Algemesí", postalCode: "46680" }),
       restaurant("Otro local", { locality: "Canals" }),
+      restaurant("Restaurante Chino Hong FaFa", { locality: "Canals", postalCode: "46650", category: "Cocina china" }),
+      restaurant("Döner Kebab Canals", { locality: "Canals", postalCode: "46650", category: "Kebab" }),
+      restaurant("Go Tacos", { locality: "Canals", postalCode: "46650", category: "FRENCH TACOS" }),
     ], { code: "46145", name: "Xàtiva", province: "Valencia/València" });
-    expect(costera.map(row => row.name)).toEqual(expect.arrayContaining(["Alibaba Kebab Xàtiva", "Mr Rooster Xàtiva", "Kazoku Xàtiva", "Eleven Burgers Xàtiva", "Kings Tacos Xàtiva"]));
+    expect(costera.map(row => row.name)).toEqual(expect.arrayContaining(["Alibaba Kebab Xàtiva", "Mr Rooster Xàtiva", "Kazoku Xàtiva", "Eleven Burgers Xàtiva", "Kings Tacos Xàtiva", "Restaurante Chino Hong FaFa", "Döner Kebab Canals", "Go Tacos"]));
     expect(costera.map(row => row.name)).not.toContain("Kazoku Algemesí");
     expect(costera.map(row => row.name)).not.toContain("Otro local");
   });
